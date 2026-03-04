@@ -69,8 +69,10 @@ VPN service (vpntea.store) on server 167.17.182.242 generates OpenVPN certificat
 - [x] Removed `fragment 1400` (caused FRAG_TEST not implemented error on OpenVPN Connect)
 
 ### VERIFIED WORKING (2026-03-04)
-- UDP (port 50443): ✅ WORKS - User confirmed, IP shows server address
-- TCP-443 (via SNI routing): ✅ WORKS - 7.7MB data transferred, active connections visible
+- XRay VLESS+REALITY (port 2053): ✅ WORKS on dom.ru DPI — confirmed by user
+- OpenVPN UDP (port 50443): ✅ WORKS on ISPs without DPI
+- OpenVPN TCP-443 (via stunnel): ✅ WORKS as fallback
+- Recommended client: **Hiddify** (macOS/iOS/Android, open-source)
 
 ### XRay VLESS+REALITY (2026-03-04)
 - [x] Installed Xray v26.2.6 with VLESS+REALITY protocol
