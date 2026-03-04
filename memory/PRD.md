@@ -49,14 +49,26 @@ VPN service (vpntea.store) on server 167.17.182.242 generates OpenVPN certificat
 
 ### tls-crypt Added (2026-03-04)
 - [x] Generated static key `/etc/openvpn/server/tc.key`
-- [x] Added `tls-crypt` to vpn-main.conf and vpn-tcp.conf
-- [x] Updated `generate_local_ovpn_config()` to embed tls-crypt key in client configs
-- [x] Generated new test configs: `vpntea_tls_20260304_160514_udp/tcp.ovpn`
+- [x] Added `tls-crypt` to all server configs
+- [x] Updated `generate_local_ovpn_config()` to embed tls-crypt key
 - [x] All new certificates auto-include tls-crypt key
 - **NOTE:** Old configs without tls-crypt will NO LONGER work
 
+### SNI Routing on Port 443 (2026-03-04)
+- [x] Nginx `stream` module with `ssl_preread` on port 443
+- [x] vpntea.store/www.vpntea.store → Nginx HTTPS (127.0.0.1:8443)
+- [x] Everything else (no SNI) → OpenVPN TCP (127.0.0.1:4443)
+- [x] New OpenVPN instance `vpn-tcp443` on subnet 10.30.0.0/22
+- [x] NAT and forwarding rules added for 10.30.0.0/22
+- [x] Test configs: UDP, TCP-1194, TCP-443, MULTI (auto-fallback)
+
+### Test Configs (vpntea_test_0304_1608)
+- UDP:      https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_udp.ovpn
+- TCP-1194: https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_tcp.ovpn
+- TCP-443:  https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_tcp443.ovpn
+- MULTI:    https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_multi.ovpn
+
 ## Backlog / Next Steps
-- P0: User needs to TEST VPN connection with new tls-crypt configs
-- P1: Configure TCP 443 OpenVPN (needs Nginx port-sharing or SNI routing)
+- P0: User needs to TEST VPN connection with new configs
 - P1: Regenerate all existing user certificates with tls-crypt
 - P2: Add WireGuard support (wg0 interface already exists)
