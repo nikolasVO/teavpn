@@ -62,13 +62,17 @@ VPN service (vpntea.store) on server 167.17.182.242 generates OpenVPN certificat
 - [x] NAT and forwarding rules added for 10.30.0.0/22
 - [x] Test configs: UDP, TCP-1194, TCP-443, MULTI (auto-fallback)
 
-### Test Configs (vpntea_test_0304_1608)
-- UDP:      https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_udp.ovpn
-- TCP-1194: https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_tcp.ovpn
-- TCP-443:  https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_tcp443.ovpn
-- MULTI:    https://vpntea.store/ovpn_configs/vpntea_test_0304_1608_multi.ovpn
+### MTU/mssfix Fix (2026-03-04)
+- [x] Removed invalid `push "mssfix 1360"` (client rejects with error)
+- [x] Added `tun-mtu 1400` + `mssfix 1360` to both server AND client configs
+- [x] Added iptables TCPMSS clamp-to-pmtu in mangle FORWARD chain
+- [x] Removed `fragment 1400` (caused FRAG_TEST not implemented error on OpenVPN Connect)
+
+### VERIFIED WORKING (2026-03-04)
+- UDP (port 50443): ✅ WORKS - User confirmed, IP shows server address
+- TCP-443 (via SNI routing): ✅ WORKS - 7.7MB data transferred, active connections visible
 
 ## Backlog / Next Steps
-- P0: User needs to TEST VPN connection with new configs
-- P1: Regenerate all existing user certificates with tls-crypt
+- P1: Regenerate all existing user certificates with tls-crypt + tun-mtu 1400 + mssfix 1360
 - P2: Add WireGuard support (wg0 interface already exists)
+- P2: Update backend provisioning to include mssfix in client configs
