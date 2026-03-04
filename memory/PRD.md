@@ -72,7 +72,27 @@ VPN service (vpntea.store) on server 167.17.182.242 generates OpenVPN certificat
 - UDP (port 50443): ✅ WORKS - User confirmed, IP shows server address
 - TCP-443 (via SNI routing): ✅ WORKS - 7.7MB data transferred, active connections visible
 
+### XRay VLESS+REALITY (2026-03-04)
+- [x] Installed Xray v26.2.6 with VLESS+REALITY protocol
+- [x] Configured with google.com as camouflage target
+- [x] Port 2053 (direct) + Port 443 (via Nginx SNI routing)
+- [x] DPI sees: normal TLS handshake to www.google.com
+- [x] BBR TCP congestion control enabled
+- [x] Client link generated for iOS/Android/macOS
+
+## Architecture (Final)
+```
+Port 443 (Nginx stream + ssl_preread):
+  SNI vpntea.store     → Nginx HTTPS (8443) → site/API
+  SNI www.google.com   → Xray VLESS+REALITY (2053) ← ОБХОД DPI
+  SNI default/none     → stunnel (5443) → OpenVPN TCP (4443)
+
+Port 2053: Xray VLESS+REALITY (direct)
+Port 50443: OpenVPN UDP (for ISPs without DPI)
+```
+
 ## Backlog / Next Steps
-- P1: Regenerate all existing user certificates with tls-crypt + tun-mtu 1400 + mssfix 1360
+- P1: Integrate Xray user management into backend API
+- P1: Generate per-user UUIDs for Xray
 - P2: Add WireGuard support (wg0 interface already exists)
-- P2: Update backend provisioning to include mssfix in client configs
+- P2: Update backend provisioning for all protocols
