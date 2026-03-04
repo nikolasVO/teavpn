@@ -93,8 +93,20 @@ Port 2053: Xray VLESS+REALITY (direct)
 Port 50443: OpenVPN UDP (for ISPs without DPI)
 ```
 
+### XRay Admin Panel + API (2026-03-04)
+- [x] Backend: `/api/admin/xray/*` - full CRUD (create/list/delete/toggle/extend clients)
+- [x] Backend: `/api/admin/xray/sync-config` - sync DB with xray config.json
+- [x] Backend: `/api/sub/{token}` - subscription URL for Hiddify auto-update (base64 encoded)
+- [x] Frontend: `/xray-admin` - standalone admin page with dark theme
+- [x] Per-user UUID generation, auto xray config reload on changes
+- [x] Each client gets: vless link (443 + 2053) + subscription URL
+
+### Admin URLs
+- Main dashboard: https://vpntea.store/admin
+- XRay management: https://vpntea.store/xray-admin
+- Credentials: admin / admin123
+
 ## Backlog / Next Steps
-- P1: Integrate Xray user management into backend API
-- P1: Generate per-user UUIDs for Xray
 - P2: Add WireGuard support (wg0 interface already exists)
-- P2: Update backend provisioning for all protocols
+- P2: Traffic tracking per Xray user (parse xray access.log)
+- P3: Telegram bot integration for Xray user management
