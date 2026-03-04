@@ -106,6 +106,11 @@ Port 50443: OpenVPN UDP (for ISPs without DPI)
 - XRay management: https://vpntea.store/xray-admin
 - Credentials: admin / admin123
 
+### Admin Panel Verification (2026-03-04)
+- [x] All 30 admin API endpoints tested: **30/30 = 200 OK**
+- [x] Fixed alerts/create ObjectId serialization error
+- [x] All services running: backend, nginx, xray, openvpn-udp, openvpn-tcp, stunnel, mongodb
+
 ## Backlog / Next Steps
 - P2: Add WireGuard support (wg0 interface already exists)
 - P2: Traffic tracking per Xray user (parse xray access.log)
