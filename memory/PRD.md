@@ -1,0 +1,55 @@
+# VPN TEA - Server Fix PRD
+
+## Problem Statement
+VPN service (vpntea.store) on server 167.17.182.242 generates OpenVPN certificates but they don't work. Clients connect successfully (TLS handshake) but no internet traffic passes through the tunnel. Connection drops after 120 seconds (keepalive timeout).
+
+## Architecture
+- Backend: Python FastAPI on port 8001
+- Frontend: React (static build via Nginx)
+- Database: MongoDB (vpntea_production)
+- VPN: OpenVPN (UDP 50443, TCP 1194)
+- Web: Nginx reverse proxy + SSL
+- Telegram Bot: integrated with backend
+
+## Root Cause Analysis (2026-03-04)
+
+### Primary Issue: UFW Firewall Blocking VPN Forwarding
+- **`/etc/ufw/before.rules`** had NO forwarding rules for VPN interfaces (vpn-main, vpn-tcp)
+- **dmesg** showed: `[UFW BLOCK] IN=vpn-main OUT=eth0 SRC=10.28.0.2 DST=...`
+- Data from VPN clients was decrypted and placed on tun interface, but kernel forwarding was blocked by UFW
+
+### Secondary Issues
+1. **Missing NAT rule for TCP VPN** - Only 10.28.0.0/22 had MASQUERADE, not 10.29.0.0/22
+2. **rp_filter=2** on VPN interfaces (strict reverse path filtering) in `/etc/sysctl.d/10-network-security.conf`
+3. **Duplicate NAT rules** - 4 identical MASQUERADE rules added manually
+4. **vpn-tcp443 service crash loop** - Port 443 conflict with Nginx
+5. **Client configs missing `data-ciphers`** directive
+6. **Backend couldn't generate local server certs** - Only remote servers (KZ-1, DE-1) were configured
+
+## What Was Fixed (2026-03-04)
+
+### Server Configuration
+- [x] Added VPN forwarding rules to `/etc/ufw/before.rules` (persistent)
+- [x] Added NAT MASQUERADE for both 10.28.0.0/22 and 10.29.0.0/22
+- [x] Set rp_filter=0 in `/etc/sysctl.d/10-network-security.conf`
+- [x] Created systemd service `fix-vpn-rp-filter.service` to fix rp_filter after OpenVPN restart
+- [x] Cleaned up duplicate NAT rules
+- [x] Disabled vpn-tcp443 service (port conflict with Nginx)
+- [x] Updated OpenVPN server configs with `data-ciphers` and `verb 4`
+
+### Backend Code
+- [x] Added `generate_local_ovpn_config()` in `services/provisioning.py`
+- [x] Added local server (167.17.182.242) to MongoDB servers collection
+- [x] Updated `vpn_provisioner.py` template with `data-ciphers`
+- [x] Backend now generates real certs for local server using Easy-RSA
+
+### Generated Test Configs
+- UDP: `/var/www/vpntea/ovpn_configs/vpntea_fixed_20260304_155819_udp.ovpn`
+- TCP: `/var/www/vpntea/ovpn_configs/vpntea_fixed_20260304_155819_tcp.ovpn`
+
+## Backlog / Next Steps
+- P0: User needs to TEST VPN connection with new configs
+- P1: Configure TCP 443 OpenVPN (needs Nginx port-sharing or SNI routing)
+- P1: Set up tls-crypt for DPI resistance (important for Russian ISPs)
+- P2: Fix all old client certificates in DB with updated configs
+- P2: Add WireGuard support (wg0 interface already exists)
