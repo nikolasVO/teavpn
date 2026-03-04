@@ -111,7 +111,21 @@ Port 50443: OpenVPN UDP (for ISPs without DPI)
 - [x] Fixed alerts/create ObjectId serialization error
 - [x] All services running: backend, nginx, xray, openvpn-udp, openvpn-tcp, stunnel, mongodb
 
+### Traffic Tracking (2026-03-04)
+- [x] Xray stats API enabled (port 10085, per-user uplink/downlink)
+- [x] `GET /api/admin/xray/traffic` - per-user traffic stats
+- [x] `POST /api/admin/xray/traffic/save` - persist stats to DB
+- [x] Traffic column added to xray-admin.html
+- [x] Config auto-generates unique email per user for stats tracking
+
+### Telegram Bot + Xray (2026-03-04)
+- [x] `/newvpn` - creates Xray VPN, sends vless link + subscription URL
+- [x] `/myvpn` - shows existing VPN link
+- [x] `/vpnstatus` - shows status, expiry, traffic usage
+- [x] Webhook set: https://vpntea.store/api/telegram/webhook
+- [x] Auto-creates xray client, updates config, restarts xray
+
 ## Backlog / Next Steps
-- P2: Add WireGuard support (wg0 interface already exists)
-- P2: Traffic tracking per Xray user (parse xray access.log)
-- P3: Telegram bot integration for Xray user management
+- P2: Add WireGuard support
+- P3: Auto-expire cron job for xray clients
+- P3: Traffic limit enforcement (auto-disable on limit)
