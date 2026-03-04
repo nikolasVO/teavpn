@@ -47,9 +47,16 @@ VPN service (vpntea.store) on server 167.17.182.242 generates OpenVPN certificat
 - UDP: `/var/www/vpntea/ovpn_configs/vpntea_fixed_20260304_155819_udp.ovpn`
 - TCP: `/var/www/vpntea/ovpn_configs/vpntea_fixed_20260304_155819_tcp.ovpn`
 
+### tls-crypt Added (2026-03-04)
+- [x] Generated static key `/etc/openvpn/server/tc.key`
+- [x] Added `tls-crypt` to vpn-main.conf and vpn-tcp.conf
+- [x] Updated `generate_local_ovpn_config()` to embed tls-crypt key in client configs
+- [x] Generated new test configs: `vpntea_tls_20260304_160514_udp/tcp.ovpn`
+- [x] All new certificates auto-include tls-crypt key
+- **NOTE:** Old configs without tls-crypt will NO LONGER work
+
 ## Backlog / Next Steps
-- P0: User needs to TEST VPN connection with new configs
+- P0: User needs to TEST VPN connection with new tls-crypt configs
 - P1: Configure TCP 443 OpenVPN (needs Nginx port-sharing or SNI routing)
-- P1: Set up tls-crypt for DPI resistance (important for Russian ISPs)
-- P2: Fix all old client certificates in DB with updated configs
+- P1: Regenerate all existing user certificates with tls-crypt
 - P2: Add WireGuard support (wg0 interface already exists)
