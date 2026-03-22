@@ -1,0 +1,18 @@
+{
+    "success": true,
+    "result": 0,
+    "status": 200,
+    "token": "PgrHR47dhzmeY3yVs91eZVUC6QP7GFE8",
+    "processingUrl": "https://clients.oxy-pay.com/checkout/PgrHR47dhzmeY3yVs91eZVUC6QP7GFE8?customer%5Bemail%5D=admin%40vpntea.store",
+    "payment": {
+        "amount": 1000,
+        "gateway_amount": 0,
+        "gateway_currency": "RUB",
+        "currency": "RUB",
+        "status": "init",
+        "two_stage_mode": false,
+        "token": "PgrHR47dhzmeY3yVs91eZVUC6QP7GFE8"
+    }
+}
+
+=== USE selectorUrl for SBP ===
