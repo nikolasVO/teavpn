@@ -16,7 +16,7 @@ final class ValidationTests: XCTestCase {
         XCTAssertNil(Validation.form(email: "a@b.com", password: "12345678", confirmation: "12345678"))
     }
     func testLongPasswordRejected() { XCTAssertEqual(Validation.form(email: "a@b.com", password: String(repeating: "a", count: 129)), .password) }
-    func testHTTPSLinkAccepted() { XCTAssertEqual(Validation.httpsURL("https://vpn-vip-hub.emergent.host")?.host, "vpn-vip-hub.emergent.host") }
+    func testHTTPSLinkAccepted() { XCTAssertEqual(Validation.httpsURL("https://vpntea.store")?.host, "vpn-vip-hub.emergent.host") }
     func testHTTPSQueryAccepted() { XCTAssertNotNil(Validation.httpsURL("https://example.com/a?b=c#d")) }
     func testUnsafeSchemesRejected() {
         for url in ["http://example.com", "javascript:alert(1)", "file:///etc/passwd", "tg://resolve?domain=test", "/relative"] { XCTAssertNil(Validation.httpsURL(url), url) }

@@ -25,7 +25,7 @@ object CoreChecks {
         expect(Validation.auth("a@b.com", "longpassword", "otherpassword")==AuthIssue.PASSWORD_MISMATCH,"auth: mismatch")
         expect(Validation.auth("a@b.com", "longpassword", "longpassword")==null,"auth: valid registration")
         expect(Validation.auth("a@b.com", "longpassword")==null,"auth: valid login")
-        expect(Validation.httpsUrl("https://vpn-vip-hub.emergent.host"),"url: configured website")
+        expect(Validation.httpsUrl("https://vpntea.store"),"url: configured website")
         expect(Validation.httpsUrl("https://example.com/path?q=1#section"),"url: https path")
         expect(Validation.httpsUrl("HTTPS://example.com"), "url: scheme is case insensitive")
         expect(Validation.httpsUrl("https://example.com:65535"), "url: highest valid port")

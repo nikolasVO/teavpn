@@ -1,0 +1,136 @@
+"""Node/channel health monitoring: TLS probes + remote service checks, Telegram alerts on state change."""
+import asyncio
+import json
+import logging
+import os
+import ssl
+import subprocess
+import time
+from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
+
+CHANNELS = [
+    {"key": "ru1-xhttp", "name": "RU1 · XHTTP (мост, Москва)", "server": "RU", "location": "Москва", "host": "m1.broker01.site", "port": 443, "sni": "m1.broker01.site", "kind": "tls"},
+    {"key": "ru2-xhttp", "name": "RU2 · XHTTP (мост, Новосибирск)", "server": "RU2", "location": "Новосибирск", "host": "m2.broker01.site", "port": 443, "sni": "m2.broker01.site", "kind": "tls"},
+    {"key": "ru1-reality", "name": "RU1 · REALITY (мост)", "server": "RU", "location": "Москва", "host": "m1.broker01.site", "port": 443, "sni": "m1.broker01.site", "kind": "tls"},
+    {"key": "ru2-reality", "name": "RU2 · REALITY (мост)", "server": "RU2", "location": "Новосибирск", "host": "m2.broker01.site", "port": 443, "sni": "m2.broker01.site", "kind": "tls"},
+    {"key": "nl-xhttp", "name": "NL · XHTTP", "server": "NL", "location": "Амстердам", "host": "dostup24online.store", "port": 443, "sni": "dostup24online.store", "kind": "tls"},
+    {"key": "de-xhttp", "name": "DE · XHTTP", "server": "DE", "location": "Франкфурт", "host": "de.dostup24online.store", "port": 443, "sni": "de.dostup24online.store", "kind": "tls"},
+    {"key": "tw-xhttp", "name": "TW · XHTTP", "server": "TW", "location": "Амстердам", "host": "tw.vpntea.store", "port": 443, "sni": "tw.vpntea.store", "kind": "tls"},
+    {"key": "de-reality", "name": "DE · REALITY", "server": "DE", "location": "Франкфурт", "host": "185.47.174.145", "port": 443, "sni": "de.dostup24online.store", "kind": "tls"},
+    {"key": "nl-reality", "name": "NL · REALITY", "server": "NL", "location": "Амстердам", "host": "103.118.208.46", "port": 443, "sni": "dostup24online.store", "kind": "tls"},
+    {"key": "tw-reality", "name": "TW · REALITY", "server": "TW", "location": "Амстердам", "host": "31.130.128.100", "port": 443, "sni": "tw.vpntea.store", "kind": "tls"},
+    {"key": "nl-hy2", "name": "NL · Hysteria2 (UDP)", "server": "NL", "location": "Амстердам", "kind": "service", "service": "hysteria-server"},
+    {"key": "de-hy2", "name": "DE · Hysteria2 (UDP)", "server": "DE", "location": "Франкфурт", "kind": "service", "service": "hysteria-server"},
+    {"key": "cdn-ws", "name": "CDN · WebSocket", "server": "TW", "location": "Cloudflare", "host": "cdn.vpntea.store", "port": 8443, "sni": "cdn.vpntea.store", "kind": "tls"},
+]
+
+FAILS_BEFORE_ALERT = 2
+
+
+def _remote_servers():
+    import json
+    from pathlib import Path
+    return {n['name']:n for n in json.loads(Path('/etc/teavpn/nodes.json').read_text())}
+
+
+async def _probe_tls(host: str, port: int, sni: str, timeout: float = 8.0) -> dict:
+    ctx = ssl.create_default_context()
+    start = time.monotonic()
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port, ssl=ctx, server_hostname=sni), timeout=timeout)
+        latency = int((time.monotonic() - start) * 1000)
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+        return {"up": True, "latency_ms": latency}
+    except Exception as e:
+        return {"up": False, "latency_ms": None, "error": type(e).__name__ + ": " + str(e)[:120]}
+
+
+def _ssh_services(server: dict):
+    from services.node_control import control
+    return control('health',server['name'])[server['name']]
+
+
+async def _collect() -> list:
+    loop = asyncio.get_running_loop()
+    remotes = _remote_servers()
+    service_states = {}
+    needed = {c["server"] for c in CHANNELS if c["kind"] == "service"}
+    for name in needed:
+        if name in remotes:
+            service_states[name] = await loop.run_in_executor(None, _ssh_services, remotes[name])
+
+    results = []
+    tls = [c for c in CHANNELS if c["kind"] == "tls"]
+    probes = await asyncio.gather(*[_probe_tls(c["host"], c["port"], c["sni"]) for c in tls])
+    for c, p in zip(tls, probes):
+        results.append({**{k: c[k] for k in ("key", "name", "server", "location")}, **p})
+    for c in CHANNELS:
+        if c["kind"] != "service":
+            continue
+        st = service_states.get(c["server"], {})
+        up = st.get(c["service"]) == "active"
+        results.append({**{k: c[k] for k in ("key", "name", "server", "location")}, "up": up, "latency_ms": None,
+                        "error": None if up else f"{c['service']}={st.get(c['service'], st.get('_ssh', 'unknown'))}"})
+    return results
+
+
+async def _alert(text: str, db=None):
+    ids = [x.strip() for x in os.environ.get("ADMIN_TELEGRAM_IDS", "").split(",") if x.strip()]
+    if db is not None:
+        doc = await db.settings.find_one({"key": "alert_chat_ids"}, {"_id": 0})
+        ids += [str(x) for x in (doc or {}).get("value", [])]
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        logger.warning("No alert chat ids; alert not sent: %s", text.replace("\n", " | "))
+        return
+    try:
+        from telegram_bot import send_message
+        for cid in ids:
+            await send_message(int(cid), text)
+    except Exception as e:
+        logger.error("Telegram alert failed: %s", e)
+
+
+async def run_health_check(db):
+    now = datetime.now(timezone.utc).isoformat()
+    results = await _collect()
+    went_down, went_up = [], []
+    for r in results:
+        prev = await db.node_health.find_one({"key": r["key"]}, {"_id": 0}) or {}
+        fails = 0 if r["up"] else prev.get("fail_count", 0) + 1
+        was_down = prev.get("status") == "down"
+        status = "down" if fails >= FAILS_BEFORE_ALERT else ("degraded" if fails else "up")
+        if status == "down" and not was_down:
+            went_down.append(r)
+        if r["up"] and was_down:
+            went_up.append(r)
+        doc = {"key": r["key"], "name": r["name"], "server": r["server"], "location": r["location"],
+               "status": status, "latency_ms": r.get("latency_ms"), "error": r.get("error"),
+               "fail_count": fails, "checked_at": now,
+               "last_up_at": now if r["up"] else prev.get("last_up_at"),
+               "down_since": (prev.get("down_since") or now) if not r["up"] else None}
+        await db.node_health.update_one({"key": r["key"]}, {"$set": doc}, upsert=True)
+    if went_down:
+        await _alert("🔴 <b>VPN TEA: канал недоступен</b>\n" + "\n".join(f"• {r['name']} — {r.get('error') or 'нет ответа'}" for r in went_down), db)
+    if went_up:
+        await _alert("🟢 <b>VPN TEA: канал восстановлен</b>\n" + "\n".join(f"• {r['name']} — {r.get('latency_ms')} мс" for r in went_up), db)
+    logger.info("Health check: %d/%d channels up", sum(1 for r in results if r["up"]), len(results))
+    return results
+
+
+async def get_status(db, public: bool = False) -> dict:
+    docs = await db.node_health.find({}, {"_id": 0}).to_list(100)
+    order = {c["key"]: i for i, c in enumerate(CHANNELS)}
+    docs.sort(key=lambda d: order.get(d["key"], 99))
+    if public:
+        docs = [{k: d.get(k) for k in ("key", "name", "server", "location", "status", "latency_ms", "checked_at")} for d in docs]
+    up = sum(1 for d in docs if d.get("status") == "up")
+    return {"channels": docs, "up": up, "total": len(docs),
+            "checked_at": max((d.get("checked_at") or "" for d in docs), default=None)}

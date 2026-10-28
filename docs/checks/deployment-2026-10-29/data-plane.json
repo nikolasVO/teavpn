@@ -1,0 +1,62 @@
+{
+  "checked_at": "2026-10-28T22:14:48.787008+00:00",
+  "kind": "authenticated_tunnel",
+  "channels": {
+    "proxy-xhttp-ru1": {
+      "up": true,
+      "latency_ms": 476,
+      "egress_ip": "103.118.208.46"
+    },
+    "proxy-xhttp-ru2": {
+      "up": true,
+      "latency_ms": 657,
+      "egress_ip": "103.118.208.46"
+    },
+    "proxy-reality-ru1": {
+      "up": true,
+      "latency_ms": 383,
+      "egress_ip": "103.118.208.46"
+    },
+    "proxy-reality-ru2": {
+      "up": true,
+      "latency_ms": 614,
+      "egress_ip": "103.118.208.46"
+    },
+    "proxy-xhttp": {
+      "up": true,
+      "latency_ms": 258,
+      "egress_ip": "103.118.208.46"
+    },
+    "proxy-xhttp-de": {
+      "up": true,
+      "latency_ms": 171,
+      "egress_ip": "185.47.174.145"
+    },
+    "proxy-xhttp-tw": {
+      "up": true,
+      "latency_ms": 344,
+      "egress_ip": "2a03:6f02::1:aa8"
+    },
+    "proxy-reality-main": {
+      "up": true,
+      "latency_ms": 165,
+      "egress_ip": "2a03:6f02::1:aa8"
+    },
+    "proxy-reality-de": {
+      "up": true,
+      "latency_ms": 109,
+      "egress_ip": "185.47.174.145"
+    },
+    "proxy-reality-nl": {
+      "up": true,
+      "latency_ms": 227,
+      "egress_ip": "103.118.208.46"
+    },
+    "proxy-cdn-ws": {
+      "up": true,
+      "latency_ms": 477,
+      "egress_ip": "2a03:6f02::1:aa8"
+    }
+  },
+  "up": true
+}

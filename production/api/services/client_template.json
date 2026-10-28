@@ -1,0 +1,596 @@
+{
+  "dns": {
+    "queryStrategy": "UseIPv4",
+    "servers": [
+      {
+        "address": "https://77.88.8.8/dns-query",
+        "domains": [
+          "geosite:private",
+          "geosite:category-ru",
+          "domain:ru",
+          "domain:su",
+          "domain:xn--p1ai",
+          "domain:broker01.site",
+          "domain:vpntea.store",
+          "domain:dostup24online.store"
+        ],
+        "skipFallback": true
+      },
+      "https://77.88.8.8/dns-query",
+      "https://8.8.8.8/dns-query"
+    ],
+    "hosts": {
+      "m1.broker01.site": "201.24.50.167",
+      "m2.broker01.site": "201.24.61.175",
+      "msk.vpntea.store": "201.24.50.167",
+      "tw.vpntea.store": "31.130.128.100",
+      "de.dostup24online.store": "185.47.174.145",
+      "dostup24online.store": "103.118.208.46"
+    }
+  },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": 10808,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      },
+      "sniffing": {
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "enabled": true,
+        "routeOnly": false
+      },
+      "tag": "socks"
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": 10809,
+      "protocol": "http",
+      "settings": {
+        "allowTransparent": false
+      },
+      "sniffing": {
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "enabled": true,
+        "routeOnly": false
+      },
+      "tag": "http"
+    }
+  ],
+  "log": {
+    "loglevel": "warning",
+    "dnsLog": false
+  },
+  "meta": {
+    "serverDescription": "VPN TEA Multi-Server"
+  },
+  "outbounds": [
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "201.24.50.167",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "fingerprint": "firefox",
+          "serverName": "m1.broker01.site"
+        },
+        "xhttpSettings": {
+          "extra": {
+            "noGRPCHeader": false,
+            "scMaxEachPostBytes": 1000000,
+            "scMinPostsIntervalMs": 30,
+            "scStreamUpServerSecs": "10-25",
+            "xmux": {
+              "cMaxReuseTimes": 0,
+              "hKeepAlivePeriod": 0,
+              "maxConcurrency": "2-4",
+              "maxConnections": 0
+            },
+            "xPaddingBytes": "100-1000"
+          },
+          "host": "m1.broker01.site",
+          "mode": "packet-up",
+          "path": "/exchange/"
+        }
+      },
+      "tag": "proxy-xhttp-ru1"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "201.24.61.175",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "fingerprint": "firefox",
+          "serverName": "m2.broker01.site"
+        },
+        "xhttpSettings": {
+          "extra": {
+            "noGRPCHeader": false,
+            "scMaxEachPostBytes": 1000000,
+            "scMinPostsIntervalMs": 30,
+            "scStreamUpServerSecs": "10-25",
+            "xmux": {
+              "cMaxReuseTimes": 0,
+              "hKeepAlivePeriod": 0,
+              "maxConcurrency": "2-4",
+              "maxConnections": 0
+            },
+            "xPaddingBytes": "100-1000"
+          },
+          "host": "m2.broker01.site",
+          "mode": "packet-up",
+          "path": "/exchange/"
+        }
+      },
+      "tag": "proxy-xhttp-ru2"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "201.24.50.167",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "phv8XoVenxWZxfwIf8_11GFEQj7L5CWH6P0678o3SS4",
+          "serverName": "m1.broker01.site",
+          "shortId": "4bb6bfe1d3c82c06"
+        }
+      },
+      "tag": "proxy-reality-ru1"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "201.24.61.175",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "AQbAHC84gHz1jh_lTk7d82Sg-WIlae6a0fmmHgQ7zls",
+          "serverName": "m2.broker01.site",
+          "shortId": "77288ecb0019bb1a"
+        }
+      },
+      "tag": "proxy-reality-ru2"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "dostup24online.store",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "fingerprint": "firefox",
+          "serverName": "dostup24online.store"
+        },
+        "xhttpSettings": {
+          "extra": {
+            "noGRPCHeader": false,
+            "scMaxEachPostBytes": 1000000,
+            "scMinPostsIntervalMs": 30,
+            "scStreamUpServerSecs": "10-25",
+            "xmux": {
+              "cMaxReuseTimes": 0,
+              "hKeepAlivePeriod": 0,
+              "maxConcurrency": "2-4",
+              "maxConnections": 0
+            },
+            "xPaddingBytes": "100-1000"
+          },
+          "host": "dostup24online.store",
+          "mode": "packet-up",
+          "path": "/exchange/"
+        }
+      },
+      "tag": "proxy-xhttp"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "de.dostup24online.store",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "fingerprint": "firefox",
+          "serverName": "de.dostup24online.store"
+        },
+        "xhttpSettings": {
+          "extra": {
+            "noGRPCHeader": false,
+            "scMaxEachPostBytes": 1000000,
+            "scMinPostsIntervalMs": 30,
+            "scStreamUpServerSecs": "10-25",
+            "xmux": {
+              "cMaxReuseTimes": 0,
+              "hKeepAlivePeriod": 0,
+              "maxConcurrency": "2-4",
+              "maxConnections": 0
+            },
+            "xPaddingBytes": "100-1000"
+          },
+          "host": "de.dostup24online.store",
+          "mode": "packet-up",
+          "path": "/exchange/"
+        }
+      },
+      "tag": "proxy-xhttp-de"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "tw.vpntea.store",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "tlsSettings": {
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ],
+          "fingerprint": "firefox",
+          "serverName": "tw.vpntea.store"
+        },
+        "xhttpSettings": {
+          "extra": {
+            "noGRPCHeader": false,
+            "scMaxEachPostBytes": 1000000,
+            "scMinPostsIntervalMs": 30,
+            "scStreamUpServerSecs": "10-25",
+            "xmux": {
+              "cMaxReuseTimes": 0,
+              "hKeepAlivePeriod": 0,
+              "maxConcurrency": "2-4",
+              "maxConnections": 0
+            },
+            "xPaddingBytes": "100-1000"
+          },
+          "host": "tw.vpntea.store",
+          "mode": "packet-up",
+          "path": "/exchange/"
+        }
+      },
+      "tag": "proxy-xhttp-tw"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "31.130.128.100",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "nzpoAI671lExMulOuJ9iTWfiwhbkLmOh9bGhnNq7Dmc",
+          "serverName": "tw.vpntea.store",
+          "shortId": "1a2061eb29db2d27"
+        }
+      },
+      "tag": "proxy-reality-main"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "de.dostup24online.store",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "OBdR3oG8qNGvtFRvkvlz9nmFedG-R39KCuZWLU9LkBQ",
+          "serverName": "de.dostup24online.store",
+          "shortId": "36c8b9da7e5f4ad7"
+        }
+      },
+      "tag": "proxy-reality-de"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "103.118.208.46",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "GuiGjGQXSio1dIAPoS7Sodld0uc1Nt3ZidotfIs6IGU",
+          "serverName": "dostup24online.store",
+          "shortId": "c0930c542b3378fe"
+        }
+      },
+      "tag": "proxy-reality-nl"
+    },
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "cdn.vpntea.store",
+            "port": 8443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "",
+                "id": "__UUID__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "ws",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "cdn.vpntea.store",
+          "fingerprint": "chrome"
+        },
+        "wsSettings": {
+          "path": "/vpnws",
+          "host": "cdn.vpntea.store"
+        }
+      },
+      "tag": "proxy-cdn-ws"
+    },
+    {
+      "protocol": "freedom",
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "block"
+    }
+  ],
+  "burstObservatory": {
+    "subjectSelector": [
+      "proxy-"
+    ],
+    "pingConfig": {
+      "destination": "https://www.gstatic.com/generate_204",
+      "connectivity": "",
+      "interval": "30s",
+      "sampling": 2,
+      "timeout": "6s"
+    }
+  },
+  "remarks": "VPN TEA __NAME__",
+  "routing": {
+    "domainMatcher": "hybrid",
+    "domainStrategy": "IPIfNonMatch",
+    "balancers": [
+      {
+        "tag": "vpn-balancer",
+        "selector": [
+          "proxy-"
+        ],
+        "fallbackTag": "proxy-xhttp-ru1",
+        "strategy": {
+          "type": "leastPing"
+        }
+      }
+    ],
+    "rules": [
+      {
+        "type": "field",
+        "protocol": [
+          "bittorrent"
+        ],
+        "outboundTag": "block"
+      },
+      {
+        "domain": [
+          "geosite:private",
+          "geosite:category-ru",
+          "domain:ru",
+          "domain:su",
+          "domain:xn--p1ai",
+          "domain:moscow",
+          "domain:ya.cc",
+          "domain:yandex.com",
+          "domain:yandex.net",
+          "domain:yango.com",
+          "domain:vk.com",
+          "domain:vk.cc",
+          "domain:mvk.com",
+          "domain:mycdn.me",
+          "domain:my.com",
+          "domain:my.games",
+          "domain:ok.me",
+          "domain:kaspersky.com",
+          "domain:ozon.com",
+          "domain:ozon.by",
+          "domain:ozon.kz",
+          "domain:wildberries.by",
+          "domain:wildberries.kz",
+          "domain:2gis.com",
+          "domain:magnit.com",
+          "domain:fix-price.com",
+          "domain:x5.tech",
+          "domain:megafon.com",
+          "domain:moex.com",
+          "domain:okko.tv",
+          "domain:okko.sport",
+          "domain:boosty.to",
+          "domain:lenta.com",
+          "domain:meduza.io",
+          "domain:premier.one",
+          "domain:hh.by",
+          "domain:hh.kz",
+          "domain:mosmetro.tech",
+          "domain:avs.io"
+        ],
+        "outboundTag": "direct",
+        "type": "field"
+      },
+      {
+        "balancerTag": "vpn-balancer",
+        "network": "tcp,udp",
+        "type": "field"
+      }
+    ]
+  }
+}

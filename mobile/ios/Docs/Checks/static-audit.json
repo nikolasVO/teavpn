@@ -1440,19 +1440,19 @@
       "passed": true
     },
     {
-      "check": "Literal asset callsite resolves: check",
-      "passed": true
-    },
-    {
       "check": "Literal asset callsite resolves: back",
       "passed": true
     },
     {
-      "check": "Literal asset callsite resolves: eye",
+      "check": "Literal asset callsite resolves: check",
       "passed": true
     },
     {
       "check": "Literal asset callsite resolves: chevron",
+      "passed": true
+    },
+    {
+      "check": "Literal asset callsite resolves: eye",
       "passed": true
     },
     {

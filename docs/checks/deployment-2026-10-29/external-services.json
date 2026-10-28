@@ -1,0 +1,12 @@
+[
+  {
+    "telegram_valid": false,
+    "telegram_http_status": 401,
+    "invalid_token_removed_from_active_environment": true
+  },
+  {
+    "provider_read_only_status": 200,
+    "provider_authenticated_read_success": true,
+    "real_payment_created": false
+  }
+]

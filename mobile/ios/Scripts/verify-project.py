@@ -92,7 +92,7 @@ for a in asset_manifest:
   asset_checks+=1
 check(asset_checks==81,'All 27 original assets have 1x/2x/3x PNGs')
 swift='\n'.join(f.read_text() for f in compiled)
-for name in set(re.findall(r'AssetIcon\(name: "([a-z_]+)"',swift)):
+for name in sorted(set(re.findall(r'AssetIcon\(name: "([a-z_]+)"',swift))):
  check((ROOT/'TeaVPN/Resources/Assets.xcassets'/(name+'.imageset')).exists(),'Literal asset callsite resolves: '+name)
 for name in ['flag_nl','flag_de','flag_fi','flag_pl','flag_fr','power','check','home','globe','card','user','brand_google','brand_telegram','phone','monitor']:
  check((ROOT/'TeaVPN/Resources/Assets.xcassets'/(name+'.imageset')).exists(),'Dynamic asset callsite resolves: '+name)

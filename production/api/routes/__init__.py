@@ -1,0 +1,47 @@
+"""
+Routes module - exports all API routers
+"""
+from fastapi import APIRouter
+
+# Import all routers
+from .auth import router as auth_router
+from .public import router as public_router
+from .orders import router as orders_router
+from .payments import router as payments_router
+from .certificates import router as certificates_router
+from .gifts import router as gifts_router
+from .user import router as user_router
+from .invitations import router as invitations_router
+from .admin import router as admin_router
+from .vpn import router as vpn_router
+from .stats import router as stats_router
+from .dns import router as dns_router
+from .utils import router as utils_router
+from .xray import router as xray_router
+
+# Create main API router with /api prefix
+api_router = APIRouter(prefix="/api")
+
+# Include all sub-routers
+api_router.include_router(auth_router)
+api_router.include_router(public_router)
+api_router.include_router(orders_router)
+api_router.include_router(payments_router)
+api_router.include_router(certificates_router)
+api_router.include_router(gifts_router)
+api_router.include_router(user_router)
+api_router.include_router(invitations_router)
+api_router.include_router(admin_router)
+api_router.include_router(vpn_router)
+api_router.include_router(stats_router)
+api_router.include_router(dns_router)
+api_router.include_router(utils_router)
+api_router.include_router(xray_router)
+
+
+@api_router.get("/")
+async def root():
+    return {"message": "VPN TEA API", "version": "3.1.0"}
+
+
+__all__ = ['api_router']

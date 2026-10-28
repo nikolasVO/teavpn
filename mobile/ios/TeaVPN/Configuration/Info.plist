@@ -48,7 +48,7 @@
 	<key>TEAConfiguration</key>
 	<dict>
 		<key>WebsiteURL</key>
-		<string>https://vpn-vip-hub.emergent.host</string>
+		<string>https://vpntea.store</string>
 		<key>APIBaseURL</key>
 		<string></string>
 		<key>CheckoutURL</key>

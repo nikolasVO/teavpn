@@ -1,0 +1,19 @@
+[
+  {
+    "checked_at": "2026-10-28T22:32:30.490395+00:00",
+    "owner_recovery_key_verified": true,
+    "archives": [
+      {
+        "file": "teavpn-20261028T221628Z.tar.age",
+        "decrypted_and_verified": true,
+        "member_count": 4
+      },
+      {
+        "file": "nl-nginx-before-20261029.tar.gz.age",
+        "decrypted_and_verified": true,
+        "member_count": 1
+      }
+    ],
+    "decryption_key_removed_from_backup_host": true
+  }
+]

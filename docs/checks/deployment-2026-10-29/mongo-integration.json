@@ -1,0 +1,14 @@
+{
+  "integration_checks": [
+    "concurrent_wallet_spend_is_atomic",
+    "twelve_duplicate_notifications_credit_once",
+    "webhook_requires_matching_provider_fact",
+    "single_use_invitation_is_atomic",
+    "retry_keeps_device_identity_and_does_not_duplicate_profiles",
+    "failed_node_sync_never_issues_ready_profile",
+    "late_transaction_failure_rolls_back_balance_and_order",
+    "paid_gift_has_one_recipient_and_one_provisioning_job"
+  ],
+  "passed": 8,
+  "database_removed_on_exit": true
+}

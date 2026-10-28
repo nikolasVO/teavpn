@@ -1,7 +1,7 @@
 {
   "name": "tea-vpn-desktop",
   "productName": "TEA VPN",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "TEA VPN desktop — offline application for Windows, Linux and macOS",
   "author": "TEA VPN",
