@@ -208,7 +208,7 @@ function App() {
                   <Route path="/payment/fail" element={<PaymentFailPage />} />
 
                   {/* Club Routes */}
-                  <Route path="/join/:code" element={<JoinClubPage />} />
+                  <Route path="/join/:code" element={<UserRoutesWrapper><Navigate to="/club" replace /></UserRoutesWrapper>} />
                   <Route path="/club" element={<UserRoutesWrapper><ClubProfilePage /></UserRoutesWrapper>} />
                   <Route path="/cards" element={<UserRoutesWrapper><CardsPage /></UserRoutesWrapper>} />
                   <Route path="/stats" element={<UserRoutesWrapper><StatsPage /></UserRoutesWrapper>} />
@@ -217,8 +217,8 @@ function App() {
 
                   {/* Gift Routes */}
                   <Route path="/gift" element={<UserRoutesWrapper><GiftPage /></UserRoutesWrapper>} />
-                  <Route path="/gift/:code" element={<GiftClaimPage />} />
-                  <Route path="/gifts/claim" element={<GiftClaimPage />} />
+                  <Route path="/gift/:code" element={<UserRoutesWrapper><GiftClaimPage /></UserRoutesWrapper>} />
+                  <Route path="/gifts/claim" element={<UserRoutesWrapper><GiftClaimPage /></UserRoutesWrapper>} />
                   <Route path="/gifts/history" element={<UserRoutesWrapper><GiftHistoryPage /></UserRoutesWrapper>} />
 
                 {/* Admin Routes */}

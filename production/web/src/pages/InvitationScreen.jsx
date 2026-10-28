@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useLocation,useParams} from 'react-router-dom';
 import axios from 'axios';
 import {toast} from 'sonner';
 import {Shield} from 'lucide-react';
@@ -8,7 +9,9 @@ import {Card,CardContent,CardHeader,CardTitle,CardDescription} from '../componen
 import {API} from '../App';
 
 export default function InvitationScreen({onSuccess}){
- const [register,setRegister]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(''),[busy,setBusy]=useState(false);
+ const params=useParams(),location=useLocation();
+ const invitation=location.pathname.startsWith('/join/') ? params.code || '' : '';
+ const [register,setRegister]=useState(Boolean(invitation)),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(invitation),[busy,setBusy]=useState(false);
  const submit=async(event)=>{
   event.preventDefault();setBusy(true);
   try{
