@@ -2,6 +2,7 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
+from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
 _CACHE = None
@@ -25,20 +26,24 @@ def convert(amount_minor, source, target, rates):
     return int(value.quantize(Decimal('1'),rounding=ROUND_HALF_UP))
 
 
+def valid_source_date(value, zone, now):
+    effective=datetime.strptime(value,'%d.%m.%Y').replace(tzinfo=ZoneInfo(zone))
+    return 0 <= (now-effective).total_seconds() <= 8*86400
+
+
 async def central_bank_rates():
     global _CACHE
     now=datetime.now(timezone.utc)
     if _CACHE and (now-_CACHE[0]).total_seconds()<3600:return _CACHE[1]
     try:
         async with httpx.AsyncClient(timeout=12) as client:
-            n=await client.get('https://nationalbank.kz/rss/get_rates.cfm',params={'fdate':now.strftime('%d.%m.%Y')});n.raise_for_status()
-            c=await client.get('https://www.cbr.ru/scripts/XML_daily.asp');c.raise_for_status()
+            n=await client.get('https://nationalbank.kz/rss/get_rates.cfm',params={'fdate':now.astimezone(ZoneInfo('Asia/Almaty')).strftime('%d.%m.%Y')});n.raise_for_status()
+            c=await client.get('https://www.cbr.ru/scripts/XML_daily.asp',params={'date_req':now.astimezone(ZoneInfo('Europe/Moscow')).strftime('%d/%m/%Y')});c.raise_for_status()
         nroot=ET.fromstring(n.content);croot=ET.fromstring(c.content)
         kzt=next(decimal(x.findtext('description').replace(',','.'))/decimal(x.findtext('quant') or '1') for x in nroot.findall('.//item') if x.findtext('title')=='USD')
         rub=next(decimal(x.findtext('Value').replace(',','.'))/decimal(x.findtext('Nominal')) for x in croot.findall('.//Valute') if x.findtext('CharCode')=='USD')
         # Reject stale publisher data, including silently cached holiday/weekend responses older than a week.
-        cdate=datetime.strptime(croot.attrib['Date'],'%d.%m.%Y').replace(tzinfo=timezone.utc)
-        if not 0 <= (now-cdate).total_seconds() <= 8*86400 or not 1<kzt<10000 or not 1<rub<10000:raise ValueError('Invalid rates')
+        if not valid_source_date(croot.attrib['Date'],'Europe/Moscow',now) or not 1<kzt<10000 or not 1<rub<10000:raise ValueError('Invalid rates')
         rates={'USD':'1','KZT':str(kzt),'RUB':str(rub),'source_date':croot.attrib['Date'],'fetched_at':now.isoformat()}
         _CACHE=(now,rates);return rates
     except Exception:raise HTTPException(503,'Exchange rates are temporarily unavailable; payment has not been created')

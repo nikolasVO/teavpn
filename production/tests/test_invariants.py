@@ -82,3 +82,12 @@ def test_runtime_modules_never_import_from_the_legacy_deployment_directory():
         for node in ast.walk(ast.parse(source.read_text())):
             if isinstance(node,ast.Call):
                 assert not (isinstance(node.func,ast.Attribute) and isinstance(node.func.value,ast.Attribute) and isinstance(node.func.value.value,ast.Name) and node.func.value.value.id=='sys' and node.func.value.attr=='path' and node.func.attr in ('insert','append')),str(source)
+
+
+def test_bank_business_dates_use_moscow_timezone_at_utc_day_boundary():
+    from services.money import valid_source_date
+    now=datetime(2026,10,28,22,0,tzinfo=timezone.utc)
+    assert valid_source_date('29.10.2026','Europe/Moscow',now)
+    assert valid_source_date('29.10.2026','Asia/Almaty',now)
+    assert not valid_source_date('30.10.2026','Europe/Moscow',now)
+    assert not valid_source_date('19.10.2026','Europe/Moscow',now)

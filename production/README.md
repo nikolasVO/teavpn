@@ -34,4 +34,4 @@ npm --prefix production/web run build
 
 Root-инструменты и установка находятся в `../deploy/teavpn`. Подробные фактические пути, состояние и восстановление: [отчёт о развёртывании](../docs/DEPLOYMENT_2026-10-29.md).
 
-Официальные контракты, использованные при исправлениях: [OXYPAY API](https://docs.oxypay.kz/), [Hysteria ACL](https://v2.hysteria.network/docs/advanced/ACL/), [Hysteria Traffic Stats](https://v2.hysteria.network/docs/advanced/Traffic-Stats-API/).
+Официальные контракты, использованные при исправлениях: [OXYPAY API](https://docs.oxypay.kz/), [Hysteria ACL](https://v2.hysteria.network/docs/advanced/ACL/), [Hysteria Traffic Stats](https://v2.hysteria.network/docs/advanced/Traffic-Stats-API/), [XML Банка России](https://cbr.ru/development/sxml/), [RSS НБК](https://nationalbank.kz/ru/page/RSS).

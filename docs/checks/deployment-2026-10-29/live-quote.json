@@ -1,0 +1,11 @@
+{
+  "live_quote": true,
+  "catalog_minor": 299000,
+  "catalog_currency": "KZT",
+  "wallet_minor": 654,
+  "wallet_currency": "USD",
+  "provider_minor": 55543,
+  "provider_currency": "RUB",
+  "rate_source_date": "29.10.2026",
+  "no_payment_created": true
+}
