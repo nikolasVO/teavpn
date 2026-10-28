@@ -1,0 +1,17 @@
+{
+  "layers": [
+    {
+      "filename": "Mark.imagestacklayer"
+    },
+    {
+      "filename": "Panel.imagestacklayer"
+    },
+    {
+      "filename": "Background.imagestacklayer"
+    }
+  ],
+  "info": {
+    "author": "app.teavpn.tv.demo",
+    "version": 1
+  }
+}

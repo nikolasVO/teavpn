@@ -1,0 +1,49 @@
+{
+  "scope": "Offline source probes. Synthetic accounts/DB only; no provider calls, no actual payments, no changes to production.",
+  "checks": [
+    {
+      "check": "Telegram signature required",
+      "secure": false,
+      "observation": "Function issued a synthetic token after verification returned None",
+      "production_requests": 0
+    },
+    {
+      "check": "Production order requires confirmed payment",
+      "secure": false,
+      "observation": "Mock pay function marks a pending order paid without a provider payment",
+      "production_requests": 0
+    },
+    {
+      "check": "Webhook requires authenticity and amount/currency match",
+      "secure": false,
+      "observation": "Unsigned synthetic webhook with mismatched amount/currency credited the fake balance",
+      "production_requests": 0
+    },
+    {
+      "check": "Concurrent webhook delivery is idempotent",
+      "secure": false,
+      "observation": "Two concurrent synthetic deliveries credited the fake balance twice",
+      "production_requests": 0
+    },
+    {
+      "check": "Manual scheduler success means a job actually ran",
+      "secure": false,
+      "observation": "Handler reported success while its asynchronous job was never awaited",
+      "production_requests": 0
+    },
+    {
+      "check": "Certificate file requires explicit ownership authentication",
+      "secure": false,
+      "observation": "Certificate ID alone returns the synthetic private profile; capability-link policy must be explicit",
+      "production_requests": 0,
+      "policy_dependent": true
+    },
+    {
+      "check": "Failed provisioning never grants an active VPN profile",
+      "secure": false,
+      "observation": "Failed generation leaves an active demo certificate and delivered_demo order",
+      "production_requests": 0
+    }
+  ],
+  "unsafe_or_policy_findings": 7
+}

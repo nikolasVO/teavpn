@@ -1,0 +1,332 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = 1;
+	"classes" = {
+	};
+	"objectVersion" = 56;
+	"objects" = {
+		"1C401E8301DB929FE9BAEC00" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "TVModel.swift";
+			"path" = "Sources/TVModel.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A430AE5C60FDC0F5FEF7AA1B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "TVRootView.swift";
+			"path" = "Sources/TVRootView.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"B9D58B8A2AB0F5ADDAF91E75" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "TeaTVApp.swift";
+			"path" = "Sources/TeaTVApp.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"17794C565161ACB34A75EA5A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "Models.swift";
+			"path" = "../../mobile/ios/TeaVPN/Core/Models.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"F5E3B926E96CA96F8DE6D330" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "ConnectionMachine.swift";
+			"path" = "../../mobile/ios/TeaVPN/Core/ConnectionMachine.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"1B5B17A1B2FFB56223F71BA5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "SettingsRepository.swift";
+			"path" = "../../mobile/ios/TeaVPN/Core/SettingsRepository.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"6327A1005FF0B783151E530B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.xml";
+			"name" = "PrivacyInfo.xcprivacy";
+			"path" = "Resources/PrivacyInfo.xcprivacy";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"B4C297FAE232B10312D65A3D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder.assetcatalog";
+			"name" = "TVAssets.xcassets";
+			"path" = "Resources/TVAssets.xcassets";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"93DE64BA23D71186D904CD31" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"name" = "Info.plist";
+			"path" = "Configuration/Info.plist";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"9642F1047C1002A1EE72F0DB" = {
+			"isa" = "PBXGroup";
+			"name" = "Apple TV Sources";
+			"children" = (
+				"1C401E8301DB929FE9BAEC00",
+				"A430AE5C60FDC0F5FEF7AA1B",
+				"B9D58B8A2AB0F5ADDAF91E75",
+			);
+			"sourceTree" = "<group>";
+		};
+		"7A6860A1A04070265E6C4DE6" = {
+			"isa" = "PBXGroup";
+			"name" = "Shared iOS Core (source references)";
+			"children" = (
+				"17794C565161ACB34A75EA5A",
+				"F5E3B926E96CA96F8DE6D330",
+				"1B5B17A1B2FFB56223F71BA5",
+			);
+			"sourceTree" = "<group>";
+		};
+		"22D02A9EFAC9B3FBBAEBE062" = {
+			"isa" = "PBXGroup";
+			"name" = "Configuration & Privacy";
+			"children" = (
+				"6327A1005FF0B783151E530B",
+				"B4C297FAE232B10312D65A3D",
+				"93DE64BA23D71186D904CD31",
+			);
+			"sourceTree" = "<group>";
+		};
+		"38A007151ABE87CC01A5B6E9" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = 0;
+			"path" = "TeaTV.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"00C45FD35CB0F9C5F764F070" = {
+			"isa" = "PBXGroup";
+			"name" = "Products";
+			"children" = (
+				"38A007151ABE87CC01A5B6E9",
+			);
+			"sourceTree" = "<group>";
+		};
+		"ADCF10F76EBF2A74473E9DC4" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"9642F1047C1002A1EE72F0DB",
+				"7A6860A1A04070265E6C4DE6",
+				"22D02A9EFAC9B3FBBAEBE062",
+				"00C45FD35CB0F9C5F764F070",
+			);
+			"sourceTree" = "<group>";
+		};
+		"1DDC54A7467D100A5749B6E9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1C401E8301DB929FE9BAEC00";
+		};
+		"A8F820A2239DB7A2B7570145" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A430AE5C60FDC0F5FEF7AA1B";
+		};
+		"CFFA1BA4BF9E22669DB1B046" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B9D58B8A2AB0F5ADDAF91E75";
+		};
+		"3412685B241C1B5F156689BD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "17794C565161ACB34A75EA5A";
+		};
+		"8F65FFEEC42E26FBC369F935" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F5E3B926E96CA96F8DE6D330";
+		};
+		"AA6F669D9CF1CEC11DAA268B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1B5B17A1B2FFB56223F71BA5";
+		};
+		"1CDF2F71A52B082132B04DFF" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"1DDC54A7467D100A5749B6E9",
+				"A8F820A2239DB7A2B7570145",
+				"CFFA1BA4BF9E22669DB1B046",
+				"3412685B241C1B5F156689BD",
+				"8F65FFEEC42E26FBC369F935",
+				"AA6F669D9CF1CEC11DAA268B",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"FC0CB21E6ADF24E540AC513C" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6327A1005FF0B783151E530B";
+		};
+		"8B310F33FFF7050D2013BF1B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B4C297FAE232B10312D65A3D";
+		};
+		"C02F1309AF4906C92F1EAD44" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"FC0CB21E6ADF24E540AC513C",
+				"8B310F33FFF7050D2013BF1B",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"CF5BDB0BEAFE176F9629192A" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"877A6BA951A2EA0025A2ABE8" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"ALWAYS_SEARCH_USER_PATHS" = "NO";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SDKROOT" = "appletvos";
+				"TVOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"SWIFT_STRICT_CONCURRENCY" = "targeted";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+				"ONLY_ACTIVE_ARCH" = "YES";
+			};
+		};
+		"959134B361DD7E21ADEA3164" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"ALWAYS_SEARCH_USER_PATHS" = "NO";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SDKROOT" = "appletvos";
+				"TVOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"SWIFT_STRICT_CONCURRENCY" = "targeted";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "";
+				"ONLY_ACTIVE_ARCH" = "NO";
+			};
+		};
+		"247BF104A9AD002C539DA531" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"877A6BA951A2EA0025A2ABE8",
+				"959134B361DD7E21ADEA3164",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"3CF6A4F2E05B3AAE7E2CBFEE" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.1.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "Configuration/Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.tv.demo";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SUPPORTED_PLATFORMS" = "appletvos appletvsimulator";
+				"TARGETED_DEVICE_FAMILY" = "3";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"ENABLE_PREVIEWS" = "YES";
+				"SWIFT_EMIT_LOC_STRINGS" = "NO";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "TEABrand";
+			};
+		};
+		"23FB2CAEB38545C3793097DD" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.1.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "Configuration/Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.tv.demo";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"SUPPORTED_PLATFORMS" = "appletvos appletvsimulator";
+				"TARGETED_DEVICE_FAMILY" = "3";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"ENABLE_PREVIEWS" = "YES";
+				"SWIFT_EMIT_LOC_STRINGS" = "NO";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "TEABrand";
+			};
+		};
+		"9EA62D25DFD1EFBA21F6DE7B" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"3CF6A4F2E05B3AAE7E2CBFEE",
+				"23FB2CAEB38545C3793097DD",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
+		"0E8A3AD980EC179856012B7E" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "9EA62D25DFD1EFBA21F6DE7B";
+			"buildPhases" = (
+				"1CDF2F71A52B082132B04DFF",
+				"CF5BDB0BEAFE176F9629192A",
+				"C02F1309AF4906C92F1EAD44",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"name" = "TeaTV";
+			"productName" = "TeaTV";
+			"productReference" = "38A007151ABE87CC01A5B6E9";
+			"productType" = "com.apple.product-type.application";
+		};
+		"98F54143AB4E86B28C3AFEE0" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"BuildIndependentTargetsInParallel" = "YES";
+				"LastUpgradeCheck" = "1600";
+				"TargetAttributes" = {
+					"0E8A3AD980EC179856012B7E" = {
+						"CreatedOnToolsVersion" = "16.0";
+					};
+				};
+			};
+			"buildConfigurationList" = "247BF104A9AD002C539DA531";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "ru";
+			"hasScannedForEncodings" = 0;
+			"knownRegions" = (
+				"ru",
+				"en",
+				"Base",
+			);
+			"mainGroup" = "ADCF10F76EBF2A74473E9DC4";
+			"productRefGroup" = "00C45FD35CB0F9C5F764F070";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = (
+				"0E8A3AD980EC179856012B7E",
+			);
+		};
+	};
+	"rootObject" = "98F54143AB4E86B28C3AFEE0";
+}

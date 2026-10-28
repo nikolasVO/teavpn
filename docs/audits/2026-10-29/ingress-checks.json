@@ -1,0 +1,30 @@
+[
+  {
+    "host": "201.24.50.167",
+    "scope": "Synthetic loopback client using existing service relay identity; actual Russian ingress, production routing and foreign exit; no persisted changes.",
+    "tunnels": [
+      {
+        "tag": "ru1-ingress-xhttp",
+        "target_host": "201.24.50.167",
+        "temporary_client_only": true,
+        "http204_exit": 0,
+        "http204_status": "204",
+        "http204_ok": true,
+        "http204_error": "",
+        "observed_egress_ip": "103.118.208.46",
+        "temporary_client_stopped": true
+      },
+      {
+        "tag": "ru1-ingress-reality",
+        "target_host": "201.24.50.167",
+        "temporary_client_only": true,
+        "http204_exit": 0,
+        "http204_status": "204",
+        "http204_ok": true,
+        "http204_error": "",
+        "observed_egress_ip": "103.118.208.46",
+        "temporary_client_stopped": true
+      }
+    ]
+  }
+]

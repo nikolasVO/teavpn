@@ -1,0 +1,450 @@
+{
+  "scope": "current monorepo platform sources",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 101,
+      "sha256": "ad0de4a8908a20848d875eaf3cd0a1c290031f4f4c9d17147095349234d2e423"
+    },
+    {
+      "path": "README.md",
+      "bytes": 361,
+      "sha256": "d8ae7f22aaeed0278105c6a43f3feab72bc463411900f4da458a654093679508"
+    },
+    {
+      "path": "README_RU.md",
+      "bytes": 10794,
+      "sha256": "b020139121a6d4397dfea275f167a25002cd43681bfefbb6cc8511727e5b31ad"
+    },
+    {
+      "path": "TEA_VPN_preview.html",
+      "bytes": 49248,
+      "sha256": "2c7e33807982bd80e8bececb2cf48fc665e0db63ec8feabb3f5495350f54648c"
+    },
+    {
+      "path": "app/build.gradle.kts",
+      "bytes": 4740,
+      "sha256": "2c391dc0c26abb139fa362b2169a00c8d27717c3f68e00650e3aa71104b29e55"
+    },
+    {
+      "path": "app/proguard-rules.pro",
+      "bytes": 46,
+      "sha256": "0d53fb6f3711ca7cc1da3a8cb450e987d11613e8e555e3ad47230063b6c4f649"
+    },
+    {
+      "path": "app/src/androidTest/java/app/teavpn/android/NavigationSmokeTest.kt",
+      "bytes": 2081,
+      "sha256": "f6e11f8b2ca23586f40214b341344ac23d0124295705e329c828aa8b47b968eb"
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "bytes": 921,
+      "sha256": "3acba23322e4db5619674b2c5cce22ad7f18b0d1be701232b98bf22855cce9bc"
+    },
+    {
+      "path": "app/src/main/assets/figma/back.svg",
+      "bytes": 241,
+      "sha256": "9f187b2f66cd847507cb293bac07df374ef525a8da0832143c62304cf8b47f25"
+    },
+    {
+      "path": "app/src/main/assets/figma/bell.svg",
+      "bytes": 391,
+      "sha256": "aa3e86c845ee710d90f417b73fa07697602d05723332dd9212839a1fe78af70f"
+    },
+    {
+      "path": "app/src/main/assets/figma/brand_google.svg",
+      "bytes": 1065,
+      "sha256": "f04714846aba62b44b796f09b50de6b2c5d502f5482e675427310cea1b0e3a6a"
+    },
+    {
+      "path": "app/src/main/assets/figma/brand_telegram.svg",
+      "bytes": 723,
+      "sha256": "0d58e3192399bde0d2fa35350491980f113823a996c2529829f935f551dc818b"
+    },
+    {
+      "path": "app/src/main/assets/figma/card.svg",
+      "bytes": 544,
+      "sha256": "45d7dfa00ee1df84111227f7b309e7895438c266a25c2e531feb887ff370190c"
+    },
+    {
+      "path": "app/src/main/assets/figma/check.svg",
+      "bytes": 230,
+      "sha256": "fb3ebf28e3dc61053451eb6efd64e17671229341756f03bcdb32e22e13ec2648"
+    },
+    {
+      "path": "app/src/main/assets/figma/chevron.svg",
+      "bytes": 218,
+      "sha256": "2150473dc15b139b23f67fcd144e9ed2f1f95ab27c3ad0dcc8f4db8d7e40266b"
+    },
+    {
+      "path": "app/src/main/assets/figma/external.svg",
+      "bytes": 261,
+      "sha256": "272bced0d522210d428f90874732101bd42e0c05bf1e7afeb0a63832eb4b31e2"
+    },
+    {
+      "path": "app/src/main/assets/figma/eye.svg",
+      "bytes": 595,
+      "sha256": "9debef3176f938159315b47b22ef46f6389a102f8ee4ed659bfbead3499d468e"
+    },
+    {
+      "path": "app/src/main/assets/figma/flag_de.svg",
+      "bytes": 367,
+      "sha256": "0c27cb4b1be1d6c603d1e85c89547372fc186d63a095f9975b43272a74bed23b"
+    },
+    {
+      "path": "app/src/main/assets/figma/flag_fi.svg",
+      "bytes": 339,
+      "sha256": "de633fbf639021694e01b20267fc44d9bf687f922db44513bedad45bab04565c"
+    },
+    {
+      "path": "app/src/main/assets/figma/flag_fr.svg",
+      "bytes": 368,
+      "sha256": "61f6841a49a8211f48a2b869bea355d39c3bbc0076132691bb4ea66c1885459e"
+    },
+    {
+      "path": "app/src/main/assets/figma/flag_nl.svg",
+      "bytes": 361,
+      "sha256": "2c389e45a9e26468962642c51c91d4ee1b20e4597ea8787f656510a6781dad7f"
+    },
+    {
+      "path": "app/src/main/assets/figma/flag_pl.svg",
+      "bytes": 324,
+      "sha256": "dfa0dbdbdc9b46de3ad5a75d2173aa52826924b051725bc98f507d2c494afc0d"
+    },
+    {
+      "path": "app/src/main/assets/figma/globe.svg",
+      "bytes": 719,
+      "sha256": "1cb177bb4855352f416273c31f1d7c09519fc4964a0df56e832b0119a66d4044"
+    },
+    {
+      "path": "app/src/main/assets/figma/help.svg",
+      "bytes": 663,
+      "sha256": "d16791343ac4fddc20ae061fc70202c4d0b38987a02c579b1a65e4d04228eaac"
+    },
+    {
+      "path": "app/src/main/assets/figma/home.svg",
+      "bytes": 461,
+      "sha256": "6ce7a8900d92d26ea59b89df36be4063df39331d5af8e3772d3026eb924fc6d1"
+    },
+    {
+      "path": "app/src/main/assets/figma/info.svg",
+      "bytes": 425,
+      "sha256": "c9292fe89c9555221437165dfeb2e56b2e55203274243be8956c8746b2c7fd4d"
+    },
+    {
+      "path": "app/src/main/assets/figma/monitor.svg",
+      "bytes": 429,
+      "sha256": "0efed2e75a700ee17193d0f2f010f853260485744ef4bbfbc9666cbf79d76f41"
+    },
+    {
+      "path": "app/src/main/assets/figma/moon.svg",
+      "bytes": 778,
+      "sha256": "41959e54f438f1e4acecb431023ac57c841d3e1f929cb1b25050aa9167c569b7"
+    },
+    {
+      "path": "app/src/main/assets/figma/phone.svg",
+      "bytes": 445,
+      "sha256": "9b03eabeb6f79fe6fedc8e832bfee8e621168eea1957d0a85d99548c986d565a"
+    },
+    {
+      "path": "app/src/main/assets/figma/power.svg",
+      "bytes": 606,
+      "sha256": "d2742776052c133e0beab5b52acbf6b4da328a603de1c5ccb0ee3aea925cfcca"
+    },
+    {
+      "path": "app/src/main/assets/figma/settings.svg",
+      "bytes": 841,
+      "sha256": "25eb14682f60bfded48facae78274fcaa42231627c1334544ec97d7f1852512c"
+    },
+    {
+      "path": "app/src/main/assets/figma/shield.svg",
+      "bytes": 364,
+      "sha256": "81a5ec9d363f09dcbd15e32c93fc2354dc5bdde6ab891016bd49af4be01767b5"
+    },
+    {
+      "path": "app/src/main/assets/figma/spark.svg",
+      "bytes": 261,
+      "sha256": "fa4ff10afb207d2f2210abb48ecb9149bf642bef79bd42c1118d6a1f4a0aa4da"
+    },
+    {
+      "path": "app/src/main/assets/figma/support_telegram.svg",
+      "bytes": 688,
+      "sha256": "57faf4434a2931768bea5a307e3be6dd87a0d44ea5173ddd9175ed9b87bf978a"
+    },
+    {
+      "path": "app/src/main/assets/figma/user.svg",
+      "bytes": 692,
+      "sha256": "28eae0d713d301defed90640a75b4c319b1db69a43e5fb19f351df1b024403ab"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/MainActivity.kt",
+      "bytes": 1394,
+      "sha256": "7c082e36f0d198405bc994e8a749c79c252fd70c388d59cfa17f9ec49b14d5eb"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/TeaViewModel.kt",
+      "bytes": 3200,
+      "sha256": "275cf0198bb996da38238876e38834e3861466a5ef8ffd4c546c565ad72f838d"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/data/IntegrationConfig.kt",
+      "bytes": 1153,
+      "sha256": "59fcadfaee6cc2a7e1e64f69f8a1dc1fff14996786a2e8890da7a79ae6b54e4f"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/data/PreferencesStore.kt",
+      "bytes": 1937,
+      "sha256": "d13a01370cf2957dd9a4f751b490ff202b6f70d693eaba9c99b64a28ee9b2bd3"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/components/Assets.kt",
+      "bytes": 1968,
+      "sha256": "c13f4dab3bd83ecd3167d711b5db44c12cefce16fdf75105b3e89be95e2d04ec"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/components/Chrome.kt",
+      "bytes": 2598,
+      "sha256": "689bde9af6e44564e963780c36b795d286735eeed6e90b4590d13018485a6c89"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/components/Common.kt",
+      "bytes": 9133,
+      "sha256": "8dff0989ff428128ce32b3b5d165816f90fd31d1574af67a30b44dcd4f0dcb50"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/i18n/Language.kt",
+      "bytes": 947,
+      "sha256": "09854d0e4d7545147c2c3be51480b991d6d12d420d24eccfb7853db8adf1baba"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/navigation/TeaApp.kt",
+      "bytes": 4983,
+      "sha256": "abbf2498b278cbf03cd953b442bad50961fb1f047967c73775301c322740537d"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/screens/AuthScreens.kt",
+      "bytes": 9149,
+      "sha256": "b26ac50ac5e114ad2207ec83d3e0824d1447555fe60c5d4556a0e043d0106ce8"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/screens/HomeScreens.kt",
+      "bytes": 7126,
+      "sha256": "ae265ecd29b576fa5d35242984a01b6f9c601c80695cfc674494dcc6d39f8a3f"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/screens/ProfileScreens.kt",
+      "bytes": 13605,
+      "sha256": "98c5930739b30e3e3b52f713e0ad0034d73608685eb2fd603aebd92b16d996e8"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/screens/SettingsScreens.kt",
+      "bytes": 10763,
+      "sha256": "c8b53c32349bcf273287a4ab6c63f43cb131399f3af3ba2e9f7192163ca4a05c"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/screens/SubscriptionScreen.kt",
+      "bytes": 4289,
+      "sha256": "3b67387ab293106e8875feed259e80104e9317ca4ac40526ccd531068c6a227d"
+    },
+    {
+      "path": "app/src/main/java/app/teavpn/android/ui/theme/Theme.kt",
+      "bytes": 2847,
+      "sha256": "3a51c6fb60d77182345af0b94c365666f170f9a2b282d8ceb3692e6b915f88e0"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_launcher.xml",
+      "bytes": 471,
+      "sha256": "62c1de08edf332d11ce2884b8b4f9d38f97cde204cfdaa455ef4e62d80be9d1f"
+    },
+    {
+      "path": "app/src/main/res/values/styles.xml",
+      "bytes": 423,
+      "sha256": "14be6eb4d52cf8eaafb4ea65cf88df0f20931ebf5c773bb0f939bda8e5b3e826"
+    },
+    {
+      "path": "build.gradle.kts",
+      "bytes": 282,
+      "sha256": "b3159c099262e758068d1e4ae0240bc82bc9b2ad61669e8e6ccc199c04601988"
+    },
+    {
+      "path": "core/build.gradle.kts",
+      "bytes": 305,
+      "sha256": "fb23b242945777559ce399dde0bb12e0fd6ed079f7c0f84b46c20a898a9fbe48"
+    },
+    {
+      "path": "core/src/main/kotlin/app/teavpn/core/Gateways.kt",
+      "bytes": 1322,
+      "sha256": "78ceab241bb54f243587d509a9e71305ed2e991145bfb820e1eea5e201226875"
+    },
+    {
+      "path": "core/src/main/kotlin/app/teavpn/core/Models.kt",
+      "bytes": 1822,
+      "sha256": "57d96c3c76b9f72e32d1e0c0a368137a95de8255c839f0a6c4dbb48fd281bad3"
+    },
+    {
+      "path": "core/src/main/kotlin/app/teavpn/core/Validation.kt",
+      "bytes": 1255,
+      "sha256": "2ca27afff030d511e7471cd24c312713689716e8b9a8d77cc31f647f22f63d73"
+    },
+    {
+      "path": "core/src/main/kotlin/app/teavpn/core/VpnEngine.kt",
+      "bytes": 2112,
+      "sha256": "e9d0b8ff1ed740451c273f539184f0634a7c1786fec9923cc13587cb8b663868"
+    },
+    {
+      "path": "core/src/test/kotlin/app/teavpn/core/CoreTest.kt",
+      "bytes": 292,
+      "sha256": "42d3adcadd40a9f6db696e719849d5aeed8fcc2189a6237c251ee029ea2fae87"
+    },
+    {
+      "path": "docs/API_INTEGRATION.md",
+      "bytes": 5421,
+      "sha256": "162f81ab5147fcc2249864194e958a51fdb7dd3ca7f8720b084ce17b10e981ed"
+    },
+    {
+      "path": "docs/BUILD_NOTES.md",
+      "bytes": 1466,
+      "sha256": "bf556d128fd2d726b6873a0a59554472ff6af7201b6ccb23a5db61b9734fffea"
+    },
+    {
+      "path": "docs/DESIGN.md",
+      "bytes": 2739,
+      "sha256": "b3ac84a72540b9eb7ee8672cd41d5918ff3f513ed5cebfa634c210382920b68a"
+    },
+    {
+      "path": "docs/PLACEHOLDERS.md",
+      "bytes": 4015,
+      "sha256": "6d66975914422a204b53edf5ac4df04f4122731aa282b5e4728bbed584a40e85"
+    },
+    {
+      "path": "docs/RELEASE_CHECKLIST.md",
+      "bytes": 3948,
+      "sha256": "971b13bc62f8759e3cc655e40a7113f3c669518cf6b5e6498ac3bb2b73513c4c"
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "bytes": 3960,
+      "sha256": "52b2fc74da04d18cc63920b37d786e21becb8571353f3b2554d627b513cc285a"
+    },
+    {
+      "path": "docs/checks/browser.json",
+      "bytes": 1173,
+      "sha256": "d256cac2f29bd3dbeaa82c0bfb156d88c06cff62219951d8076e8d5cb138dc77"
+    },
+    {
+      "path": "docs/checks/core.log",
+      "bytes": 59,
+      "sha256": "5cb9d300faeb1c2f8d7fc381b8b4248cfb38df76c170ec59bdf9cd98698ab79c"
+    },
+    {
+      "path": "docs/checks/static.json",
+      "bytes": 2425,
+      "sha256": "b214bedf57458aea4c923bf1e85cfd6273da7fa482a4f6ba5d87a3a8bc67207b"
+    },
+    {
+      "path": "docs/figma-assets.json",
+      "bytes": 863,
+      "sha256": "6da84453680553847318f00ad723ac9c54fdfa18d7f633eb6f2d19985420a8ed"
+    },
+    {
+      "path": "docs/preview-screenshots/appearance-light.png",
+      "bytes": 46505,
+      "sha256": "f9387e96b6cc153c6730348e1b22ddecb0832bdd19548c06aa5ef31851348ae9"
+    },
+    {
+      "path": "docs/preview-screenshots/home-dark.png",
+      "bytes": 41508,
+      "sha256": "0037a9f3243f3dc4d3cbab8f498b1c8eae703b33299d7b63b67f943b0e07efe3"
+    },
+    {
+      "path": "docs/preview-screenshots/registration-light.png",
+      "bytes": 43028,
+      "sha256": "250d179c8ba57f982d056bb06932c083e1cfd73f88076fcf869c43cabd481c1b"
+    },
+    {
+      "path": "docs/preview-screenshots/servers-dark.png",
+      "bytes": 47383,
+      "sha256": "4a1531e961cb797045cf6c1f4428ac79ff97463ca677d46bf59fe89db0da68fb"
+    },
+    {
+      "path": "docs/preview-screenshots/settings-light.png",
+      "bytes": 47437,
+      "sha256": "abfead3149cebe74f4f956d51a339583acd6465fbbfc8c2b2b69e7752f982635"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "bytes": 251,
+      "sha256": "cdab1ffb439219b1db125e3c99a86cf2424f8762b9b3faa404ed061e3635ecde"
+    },
+    {
+      "path": "gradle.properties",
+      "bytes": 507,
+      "sha256": "14f5c0080adf981e95c5ccf031d05498952c2d62f91810400ef4b09cff637f82"
+    },
+    {
+      "path": "gradlew",
+      "bytes": 1677,
+      "sha256": "ec56f62b8046447b28faad64d48d315b677a4512c98ee6542e1993113a9181c0"
+    },
+    {
+      "path": "gradlew.bat",
+      "bytes": 126,
+      "sha256": "4db6f335200c3a81ce3c25e5f73ec3739137340c5f5ea302efc9dda6e241b94a"
+    },
+    {
+      "path": "keystore.properties.example",
+      "bytes": 300,
+      "sha256": "697ace84073219d344b06cec17bc0f777677e4cd1896fdaf58ca570e8e4615cd"
+    },
+    {
+      "path": "preview/app.js",
+      "bytes": 19774,
+      "sha256": "8d0726cfaf2c19e23551cc47c97272b385ca02b2e2338fa293ce1f5c3c64cee8"
+    },
+    {
+      "path": "preview/index.html",
+      "bytes": 1471,
+      "sha256": "7a54c0fff82ea0f892273405a21e9377287ef3b48b48432c0901951bf56b9ede"
+    },
+    {
+      "path": "preview/style.css",
+      "bytes": 9010,
+      "sha256": "d60afdc880bc6fcc2256fc3d5b9142041b54aeb4b75e841ff11ff9c9aab63735"
+    },
+    {
+      "path": "scripts/build-demo.sh",
+      "bytes": 294,
+      "sha256": "dbdbbecfea520177b3e628c313ed1dc59756f961970d3f73af7c9b344ed439bd"
+    },
+    {
+      "path": "scripts/gradle-bootstrap.ps1",
+      "bytes": 1130,
+      "sha256": "91fc4c2f7304d9f08fc881a7567d68cd8c1db0aaf26a42c30dd204ed4871106e"
+    },
+    {
+      "path": "scripts/test-core-offline.sh",
+      "bytes": 790,
+      "sha256": "e3da3a537d299624d7f97e3c7809b7d71d4417f545c8feefc5485df3650329cb"
+    },
+    {
+      "path": "settings.gradle.kts",
+      "bytes": 291,
+      "sha256": "6268cc9928bb73c1ec29da494c4e1661f44b6832bbbea3eb687c71aa9c1925d3"
+    },
+    {
+      "path": "verification/CoreChecks.kt",
+      "bytes": 6361,
+      "sha256": "c2614aa5d5b2ca25b9332f7ab4de74defa5fa72517b899fe75c6c456a9b39477"
+    },
+    {
+      "path": "verification/preview_checks.py",
+      "bytes": 5932,
+      "sha256": "cbade3262e1306f3c49486dca52d6efbc3392295c75eb112a5cce2c752686f43"
+    },
+    {
+      "path": "verification/static_checks.py",
+      "bytes": 3372,
+      "sha256": "6ce781be6f32d35c671d879b1e63cdbb1d29e9542f7ea1acc3a0c62cc7f34039"
+    }
+  ]
+}

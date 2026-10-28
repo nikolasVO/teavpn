@@ -1,0 +1,70 @@
+[
+  {
+    "host": "31.130.128.100",
+    "scope": "Read-only checks using existing relay identity; temporary loopback-only Xray clients; no files, users, config reloads or billing changes.",
+    "tunnels": [],
+    "cdn_listener_certificates": [
+      {
+        "connect": "31.130.128.100:8443",
+        "sni": "cdn.vpntea.store",
+        "metadata": "notBefore=Jun 10 09:36:40 2026 GMT\nnotAfter=Sep  8 09:36:39 2026 GMT\nsubject=CN = cdn.vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:cdn.vpntea.store\n"
+      },
+      {
+        "connect": "127.0.0.1:8443",
+        "sni": "cdn.vpntea.store",
+        "metadata": "notBefore=Oct  8 05:39:07 2026 GMT\nnotAfter=Jan  6 05:39:06 2027 GMT\nsubject=CN = vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:vpntea.store, DNS:www.vpntea.store\n"
+      }
+    ]
+  },
+  {
+    "host": "201.24.50.167",
+    "scope": "Read-only checks using existing relay identity; temporary loopback-only Xray clients; no files, users, config reloads or billing changes.",
+    "tunnels": [
+      {
+        "tag": "exit-nl",
+        "target_host": "dostup24online.store",
+        "temporary_client_only": true,
+        "http204_exit": 0,
+        "http204_status": "204",
+        "http204_ok": true,
+        "http204_error": "",
+        "observed_egress_ip": "103.118.208.46",
+        "temporary_client_stopped": true
+      },
+      {
+        "tag": "exit-de",
+        "target_host": "de.dostup24online.store",
+        "temporary_client_only": true,
+        "http204_exit": 0,
+        "http204_status": "204",
+        "http204_ok": true,
+        "http204_error": "",
+        "observed_egress_ip": "185.47.174.145",
+        "temporary_client_stopped": true
+      },
+      {
+        "tag": "exit-tw",
+        "target_host": "tw.vpntea.store",
+        "temporary_client_only": true,
+        "http204_exit": 0,
+        "http204_status": "204",
+        "http204_ok": true,
+        "http204_error": "",
+        "observed_egress_ip": "31.130.128.100",
+        "temporary_client_stopped": true
+      }
+    ],
+    "cdn_listener_certificates": [
+      {
+        "connect": "31.130.128.100:8443",
+        "sni": "cdn.vpntea.store",
+        "metadata": "notBefore=Jun 10 09:36:40 2026 GMT\nnotAfter=Sep  8 09:36:39 2026 GMT\nsubject=CN=cdn.vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:cdn.vpntea.store\n"
+      },
+      {
+        "connect": "127.0.0.1:8443",
+        "sni": "cdn.vpntea.store",
+        "metadata": "notBefore=Sep  4 11:51:35 2026 GMT\nnotAfter=Dec  3 11:51:34 2026 GMT\nsubject=CN=msk.vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:msk.vpntea.store\n"
+      }
+    ]
+  }
+]

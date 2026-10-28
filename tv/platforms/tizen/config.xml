@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://teavpn.app/tv/demo" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="TeaTVdemo1.TeaVPN" package="TeaTVdemo1" required_version="6.0"/>
+  <content src="index.html"/>
+  <name>TEA VPN Demo</name>
+  <description>Offline TV interface. No active VPN connection.</description>
+  <icon src="icon-117.png"/>
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

@@ -1,0 +1,154 @@
+[
+  {
+    "host": "72.56.108.126"
+  },
+  {
+    "host": "31.130.128.100",
+    "read_only_stats": {
+      "exit": 0,
+      "counters_reset": false,
+      "user_counter_count": 50,
+      "nonzero_user_counters": 26,
+      "user_bytes_total_since_last_scheduled_reset": 5107565,
+      "outbound_counters": [
+        {
+          "name": "outbound>>>block>>>traffic>>>downlink",
+          "bytes": null
+        },
+        {
+          "name": "outbound>>>direct>>>traffic>>>uplink",
+          "bytes": 1564360
+        },
+        {
+          "name": "outbound>>>direct>>>traffic>>>downlink",
+          "bytes": 3519204
+        },
+        {
+          "name": "outbound>>>block>>>traffic>>>uplink",
+          "bytes": null
+        }
+      ]
+    },
+    "www_data_read_access": [
+      {
+        "path": "/usr/local/etc/xray/config.json",
+        "readable": true
+      },
+      {
+        "path": "/root/xray-keys.txt",
+        "readable": false
+      }
+    ],
+    "actual_certificate_files": [
+      {
+        "path": "/etc/letsencrypt/live/tw.vpntea.store/fullchain.pem",
+        "exit": 0,
+        "metadata": "notBefore=Sep  4 11:23:51 2026 GMT\nnotAfter=Dec  3 11:23:50 2026 GMT\nsubject=CN = tw.vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:tw.vpntea.store\n"
+      },
+      {
+        "path": "/etc/letsencrypt/live/vpntea.store/fullchain.pem",
+        "exit": 0,
+        "metadata": "notBefore=Oct  8 05:39:07 2026 GMT\nnotAfter=Jan  6 05:39:06 2027 GMT\nsubject=CN = vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:vpntea.store, DNS:www.vpntea.store\n"
+      },
+      {
+        "path": "/etc/letsencrypt/live/cdn.vpntea.store/fullchain.pem",
+        "exit": 0,
+        "metadata": "notBefore=Jun 10 09:36:40 2026 GMT\nnotAfter=Sep  8 09:36:39 2026 GMT\nsubject=CN = cdn.vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:cdn.vpntea.store\n"
+      }
+    ],
+    "loopback_tls": {
+      "sni": "cdn.vpntea.store",
+      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'cdn.vpntea.store'. (_ssl.c:1000)"
+    },
+    "renewal_settings": [
+      {
+        "path": "/etc/letsencrypt/renewal/vpntea.store.conf",
+        "values": {
+          "cert": "/etc/letsencrypt/live/vpntea.store/cert.pem",
+          "chain": "/etc/letsencrypt/live/vpntea.store/chain.pem",
+          "fullchain": "/etc/letsencrypt/live/vpntea.store/fullchain.pem",
+          "authenticator": "webroot",
+          "webroot_path": "/var/www/vpntea/frontend,",
+          "server": "https://acme-v02.api.letsencrypt.org/directory",
+          "key_type": "ecdsa"
+        }
+      },
+      {
+        "path": "/etc/letsencrypt/renewal/cdn.vpntea.store.conf",
+        "values": {
+          "cert": "/etc/letsencrypt/live/cdn.vpntea.store/cert.pem",
+          "chain": "/etc/letsencrypt/live/cdn.vpntea.store/chain.pem",
+          "fullchain": "/etc/letsencrypt/live/cdn.vpntea.store/fullchain.pem",
+          "authenticator": "webroot",
+          "webroot_path": "/var/www/vpntea/frontend,",
+          "server": "https://acme-v02.api.letsencrypt.org/directory",
+          "key_type": "ecdsa"
+        }
+      },
+      {
+        "path": "/etc/letsencrypt/renewal/tw.vpntea.store.conf",
+        "values": {
+          "cert": "/etc/letsencrypt/live/tw.vpntea.store/cert.pem",
+          "chain": "/etc/letsencrypt/live/tw.vpntea.store/chain.pem",
+          "fullchain": "/etc/letsencrypt/live/tw.vpntea.store/fullchain.pem",
+          "authenticator": "webroot",
+          "webroot_path": "/var/www/acme,",
+          "server": "https://acme-v02.api.letsencrypt.org/directory",
+          "key_type": "ecdsa"
+        }
+      }
+    ]
+  },
+  {
+    "host": "201.24.50.167",
+    "read_only_stats": {
+      "exit": 0,
+      "counters_reset": false,
+      "user_counter_count": 30,
+      "nonzero_user_counters": 16,
+      "user_bytes_total_since_last_scheduled_reset": 8552040,
+      "outbound_counters": []
+    },
+    "www_data_read_access": [
+      {
+        "path": "/usr/local/etc/xray/config.json",
+        "readable": true
+      },
+      {
+        "path": "/root/xray-keys.txt",
+        "readable": false
+      }
+    ],
+    "actual_certificate_files": [
+      {
+        "path": "/etc/letsencrypt/live/m1.broker01.site/fullchain.pem",
+        "exit": 0,
+        "metadata": "notBefore=Sep  4 12:42:48 2026 GMT\nnotAfter=Dec  3 12:42:47 2026 GMT\nsubject=CN=m1.broker01.site\nX509v3 Subject Alternative Name: \n    DNS:m1.broker01.site\n"
+      },
+      {
+        "path": "/etc/letsencrypt/live/msk.vpntea.store/fullchain.pem",
+        "exit": 0,
+        "metadata": "notBefore=Sep  4 11:51:35 2026 GMT\nnotAfter=Dec  3 11:51:34 2026 GMT\nsubject=CN=msk.vpntea.store\nX509v3 Subject Alternative Name: \n    DNS:msk.vpntea.store\n"
+      }
+    ],
+    "loopback_tls": {
+      "sni": "m1.broker01.site",
+      "verified": true,
+      "subject": [
+        [
+          [
+            "commonName",
+            "m1.broker01.site"
+          ]
+        ]
+      ],
+      "expires": "Dec  3 12:42:47 2026 GMT",
+      "names": [
+        [
+          "DNS",
+          "m1.broker01.site"
+        ]
+      ]
+    }
+  }
+]

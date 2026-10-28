@@ -1,0 +1,40 @@
+name: iOS demo checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["TeaVPN/**", "TeaVPN.xcodeproj/**", "Tests/**", "Scripts/**", "Package.swift", ".github/workflows/ios-demo.yml"]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: ["TeaVPN Demo", "TeaVPN Store Preview"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain information
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Core tests (no third-party packages)
+        run: swift test
+      - name: Project and resource audit
+        run: python3 Scripts/verify-project.py
+      - name: Build native simulator app
+        run: bash Scripts/build-simulator.sh "${{ matrix.scheme }}"
+      - name: Run native UI tests and capture screenshots
+        run: bash Scripts/test-ios.sh "${{ matrix.scheme }}"
+      - name: Upload simulator build and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scheme }}-simulator-results
+          path: |
+            build/DerivedData/Build/Products/*-iphonesimulator/TeaVPN.app
+            build/TestResults-*.xcresult
+          if-no-files-found: warn
+# This workflow DOES NOT sign, upload, publish or distribute an IPA.

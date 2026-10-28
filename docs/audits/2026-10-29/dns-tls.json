@@ -1,0 +1,191 @@
+[
+  {
+    "domain": "vpntea.store",
+    "ipv4": [
+      "31.130.128.100"
+    ],
+    "tls": "verified",
+    "expires": "Jan  6 05:39:06 2027 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "vpntea.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "vpntea.store"
+      ],
+      [
+        "DNS",
+        "www.vpntea.store"
+      ]
+    ]
+  },
+  {
+    "domain": "www.vpntea.store",
+    "ipv4": [
+      "31.130.128.100"
+    ],
+    "tls": "verified",
+    "expires": "Jan  6 05:39:06 2027 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "vpntea.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "vpntea.store"
+      ],
+      [
+        "DNS",
+        "www.vpntea.store"
+      ]
+    ]
+  },
+  {
+    "domain": "tw.vpntea.store",
+    "ipv4": [
+      "31.130.128.100"
+    ],
+    "tls": "verified",
+    "expires": "Dec  3 11:23:50 2026 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "tw.vpntea.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "tw.vpntea.store"
+      ]
+    ]
+  },
+  {
+    "domain": "cdn.vpntea.store",
+    "ipv4": [
+      "8.47.69.0",
+      "8.6.112.0"
+    ],
+    "tls": "verified",
+    "expires": "Dec  8 13:05:01 2026 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "vpntea.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "*.vpntea.store"
+      ],
+      [
+        "DNS",
+        "vpntea.store"
+      ]
+    ]
+  },
+  {
+    "domain": "msk.vpntea.store",
+    "ipv4": [
+      "201.24.50.167"
+    ],
+    "tls": "verified",
+    "expires": "Dec  3 11:51:34 2026 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "msk.vpntea.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "msk.vpntea.store"
+      ]
+    ]
+  },
+  {
+    "domain": "m1.broker01.site",
+    "ipv4": [
+      "201.24.50.167"
+    ],
+    "tls": "verified",
+    "expires": "Dec  3 12:42:47 2026 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "m1.broker01.site"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "m1.broker01.site"
+      ]
+    ]
+  },
+  {
+    "domain": "dostup24online.store",
+    "ipv4": [
+      "103.118.208.46"
+    ],
+    "tls": "verified",
+    "expires": "Nov 13 17:37:42 2026 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "dostup24online.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "dostup24online.store"
+      ]
+    ]
+  },
+  {
+    "domain": "de.dostup24online.store",
+    "ipv4": [
+      "185.47.174.145"
+    ],
+    "tls": "verified",
+    "expires": "Dec  4 07:51:58 2026 GMT",
+    "subject": [
+      [
+        [
+          "commonName",
+          "de.dostup24online.store"
+        ]
+      ]
+    ],
+    "names": [
+      [
+        "DNS",
+        "de.dostup24online.store"
+      ]
+    ]
+  }
+]

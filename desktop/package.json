@@ -1,0 +1,41 @@
+{
+  "name": "tea-vpn-desktop",
+  "productName": "TEA VPN",
+  "version": "0.2.0",
+  "private": true,
+  "description": "TEA VPN desktop — offline application for Windows, Linux and macOS",
+  "author": "TEA VPN",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && node scripts/prepare.mjs",
+    "start": "npm run build && node scripts/start.mjs",
+    "test": "tsx --test tests/core/*.test.ts && node --test tests/*.test.mjs",
+    "test:ui": "playwright test",
+    "package": "npm run build && node scripts/package.mjs",
+    "package:all": "npm run build && node scripts/package.mjs --all"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "electron": "45.1.0",
+    "sharp": "0.35.5",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

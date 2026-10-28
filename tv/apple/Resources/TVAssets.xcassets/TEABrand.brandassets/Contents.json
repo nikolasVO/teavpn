@@ -1,0 +1,32 @@
+{
+  "assets": [
+    {
+      "size": "400x240",
+      "idiom": "tv",
+      "filename": "AppIcon.imagestack",
+      "role": "primary-app-icon"
+    },
+    {
+      "size": "1280x768",
+      "idiom": "tv",
+      "filename": "AppStoreIcon.imagestack",
+      "role": "primary-app-icon"
+    },
+    {
+      "size": "1920x720",
+      "idiom": "tv",
+      "filename": "TopShelf.imageset",
+      "role": "top-shelf-image"
+    },
+    {
+      "size": "2320x720",
+      "idiom": "tv",
+      "filename": "TopShelfWide.imageset",
+      "role": "top-shelf-image-wide"
+    }
+  ],
+  "info": {
+    "author": "app.teavpn.tv.demo",
+    "version": 1
+  }
+}

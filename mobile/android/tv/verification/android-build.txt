@@ -1,0 +1,108 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :tv:preBuild UP-TO-DATE
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tv:preDebugBuild UP-TO-DATE
+> Task :tv:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :tv:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core:processResources NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :tv:checkDebugAarMetadata UP-TO-DATE
+> Task :tv:processDebugNavigationResources UP-TO-DATE
+> Task :tv:compileDebugNavigationResources UP-TO-DATE
+> Task :tv:generateDebugResValues UP-TO-DATE
+> Task :tv:mapDebugSourceSetPaths UP-TO-DATE
+> Task :tv:generateDebugResources UP-TO-DATE
+> Task :tv:mergeDebugResources UP-TO-DATE
+> Task :tv:packageDebugResources UP-TO-DATE
+> Task :tv:parseDebugLocalResources UP-TO-DATE
+> Task :tv:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :tv:extractDeepLinksDebug UP-TO-DATE
+> Task :tv:processDebugMainManifest UP-TO-DATE
+> Task :tv:processDebugManifest UP-TO-DATE
+> Task :tv:processDebugManifestForPackage UP-TO-DATE
+> Task :tv:processDebugResources UP-TO-DATE
+> Task :tv:javaPreCompileDebug UP-TO-DATE
+> Task :tv:mergeDebugShaders UP-TO-DATE
+> Task :tv:compileDebugShaders NO-SOURCE
+> Task :tv:generateDebugAssets UP-TO-DATE
+> Task :tv:mergeDebugAssets UP-TO-DATE
+> Task :tv:compressDebugAssets UP-TO-DATE
+> Task :tv:desugarDebugFileDependencies UP-TO-DATE
+> Task :tv:checkDebugDuplicateClasses UP-TO-DATE
+> Task :tv:mergeExtDexDebug UP-TO-DATE
+> Task :tv:mergeLibDexDebug UP-TO-DATE
+> Task :tv:mergeDebugJniLibFolders UP-TO-DATE
+> Task :tv:mergeDebugNativeLibs UP-TO-DATE
+> Task :tv:stripDebugDebugSymbols UP-TO-DATE
+> Task :tv:validateSigningDebug UP-TO-DATE
+> Task :tv:writeDebugAppMetadata UP-TO-DATE
+> Task :tv:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :tv:preDebugAndroidTestBuild SKIPPED
+> Task :tv:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :tv:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :tv:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :tv:generateDebugAndroidTestResValues UP-TO-DATE
+> Task :tv:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :tv:generateDebugAndroidTestResources UP-TO-DATE
+> Task :tv:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :tv:processDebugAndroidTestManifest UP-TO-DATE
+> Task :tv:processDebugAndroidTestResources UP-TO-DATE
+> Task :tv:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :tv:mergeDebugAndroidTestShaders UP-TO-DATE
+> Task :tv:compileDebugAndroidTestShaders NO-SOURCE
+> Task :tv:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :tv:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :tv:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :tv:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :tv:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :tv:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :tv:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :tv:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :tv:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :tv:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :tv:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :tv:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :tv:preDebugUnitTestBuild UP-TO-DATE
+> Task :tv:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :tv:extractProguardFiles UP-TO-DATE
+> Task :tv:compileDebugKotlin
+> Task :tv:compileDebugJavaWithJavac NO-SOURCE
+> Task :tv:dexBuilderDebug
+> Task :tv:mergeDebugGlobalSynthetics UP-TO-DATE
+> Task :tv:processDebugJavaRes UP-TO-DATE
+> Task :tv:mergeDebugJavaResource UP-TO-DATE
+> Task :tv:bundleDebugClassesToCompileJar
+> Task :tv:bundleDebugClassesToRuntimeJar
+> Task :tv:generateDebugLintReportModel
+> Task :tv:mergeProjectDexDebug
+> Task :tv:generateDebugAndroidTestLintModel
+> Task :tv:generateDebugUnitTestLintModel
+> Task :tv:compileDebugUnitTestKotlin
+> Task :tv:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :tv:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :tv:compileDebugAndroidTestKotlin
+> Task :tv:testDebugUnitTest
+> Task :tv:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :tv:dexBuilderDebugAndroidTest
+> Task :tv:mergeDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :tv:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :tv:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :tv:mergeProjectDexDebugAndroidTest
+> Task :tv:packageDebug
+> Task :tv:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :tv:assembleDebug
+> Task :tv:packageDebugAndroidTest
+> Task :tv:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+> Task :tv:assembleDebugAndroidTest
+> Task :tv:lintAnalyzeDebugAndroidTest
+> Task :tv:lintAnalyzeDebugUnitTest
+> Task :tv:lintAnalyzeDebug
+> Task :tv:lintReportDebug UP-TO-DATE
+> Task :tv:lintDebug
+
+BUILD SUCCESSFUL in 1m
+82 actionable tasks: 19 executed, 63 up-to-date

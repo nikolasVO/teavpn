@@ -1,0 +1,12 @@
+# Optional local development container. This is the provided React scaffold,
+# not a copy of the externally deployed site.
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY package*.json ./
+# The original archive has no lockfile and has legacy peer-dependency conflicts.
+# Keep original versions/ranges; generate and audit a lockfile before release.
+RUN npm install --legacy-peer-deps --no-audit --no-fund
+COPY . .
+ENV HOST=0.0.0.0 PORT=3000 BROWSER=none
+EXPOSE 3000
+CMD ["npm", "start"]

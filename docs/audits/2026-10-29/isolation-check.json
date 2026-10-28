@@ -1,0 +1,16 @@
+[
+  {
+    "host": "201.24.50.167",
+    "target_exit": "31.130.128.100",
+    "destination": "127.0.0.1:27017",
+    "probe": "MongoDB hello metadata only; no user records or writes",
+    "temporary_client_only": true,
+    "socks_reply_code": 0,
+    "mongodb_response_opcode": 2013,
+    "mongodb_hello_succeeded": true,
+    "mongodb_reply_bytes": 313,
+    "database_metadata_available_without_mongo_auth": true,
+    "user_documents_read": 0,
+    "temporary_client_stopped": true
+  }
+]

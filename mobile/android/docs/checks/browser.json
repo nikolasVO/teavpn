@@ -1,0 +1,31 @@
+{
+  "passed": 24,
+  "checks": [
+    "initial: no tunnel warning",
+    "cancel prevents late demo activation",
+    "active state explicitly demo",
+    "traffic counters not fabricated",
+    "all flags loaded",
+    "country selection reflected on home",
+    "switch country disconnects demo",
+    "support placeholder honest",
+    "light theme selected",
+    "light theme preserved during navigation",
+    "Google Play has no purchase button",
+    "website variant has browser button",
+    "expired access routes to subscription",
+    "offline scenario visible",
+    "Google placeholder not fake login",
+    "email placeholder no account created",
+    "password cleared after submit",
+    "no horizontal overflow at 320px",
+    "all form buttons within phone at 320px",
+    "no horizontal overflow at 393px",
+    "all form buttons within phone at 393px",
+    "no horizontal overflow at 480px",
+    "all form buttons within phone at 480px",
+    "no JavaScript runtime errors"
+  ],
+  "scope": "Offline browser preview via set_content, not Android instrumentation. Persistent localStorage across reload was not verified because browser navigation is blocked.",
+  "errors": []
+}

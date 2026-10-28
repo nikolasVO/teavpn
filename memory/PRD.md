@@ -1,3 +1,7 @@
+> Historical document imported from the supplied backend archive.
+> The described production features are NOT present in the supplied source.
+> See `../docs/INTEGRATION_STATUS.md` for the actual state.
+
 # VPN TEA - Server Fix PRD
 
 ## Problem Statement
@@ -104,7 +108,7 @@ Port 50443: OpenVPN UDP (for ISPs without DPI)
 ### Admin URLs
 - Main dashboard: https://vpntea.store/admin
 - XRay management: https://vpntea.store/xray-admin
-- Credentials: admin / admin123
+- Credentials: [REMOVED — set privately; historical credentials are not part of this delivery]
 
 ### Admin Panel Verification (2026-03-04)
 - [x] All 30 admin API endpoints tested: **30/30 = 200 OK**

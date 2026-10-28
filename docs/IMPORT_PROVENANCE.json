@@ -1,0 +1,2543 @@
+{
+  "scope": "source archive provenance, not a production verification",
+  "imports": [
+    {
+      "part": "backend",
+      "archive": "TEA_VPN-main(1).zip",
+      "archive_sha256": "aff8e283b0891cf05c9b720303f7e55a4b7ac3d48c2fe1e14591ca79ac65c810",
+      "files": [
+        {
+          "source": ".emergent/emergent.yml",
+          "original_sha256": "ffdc704548ea00e700bd1e4262d00afa6f3e3e54cb23f4696accd1b6741003f3",
+          "destination": ".emergent/emergent.yml",
+          "destination_sha256": "ffdc704548ea00e700bd1e4262d00afa6f3e3e54cb23f4696accd1b6741003f3",
+          "unchanged": true
+        },
+        {
+          "source": ".gitconfig",
+          "original_sha256": "54697504ab97c049b54bee0f23c45296a0a4f5fd3cca1f69cb855356d145b55c",
+          "destination": null,
+          "reason": "Excluded: environment-specific Git configuration"
+        },
+        {
+          "source": ".gitignore",
+          "original_sha256": "8e219fc3a3b929acc8714ea8061f5c3e811564a2ed3f35f2d213071787079789",
+          "destination": ".gitignore",
+          "destination_sha256": "000c9a642691769ef29276f31971a098bbb37907b617eaa813384c9773432842",
+          "unchanged": false
+        },
+        {
+          "source": "README.md",
+          "original_sha256": "4d98a881426d611841978ecdc7192d83446a2191081b08776b94c39019ccda1f",
+          "destination": "docs/imported/backend-original-README.md",
+          "destination_sha256": "4d98a881426d611841978ecdc7192d83446a2191081b08776b94c39019ccda1f",
+          "unchanged": true
+        },
+        {
+          "source": "backend/requirements.txt",
+          "original_sha256": "42e597a301f83fb73fd6b622d38a6bd8f916379054cc1e4a56305b2b3ff24ba8",
+          "destination": "backend/requirements.txt",
+          "destination_sha256": "42e597a301f83fb73fd6b622d38a6bd8f916379054cc1e4a56305b2b3ff24ba8",
+          "unchanged": true
+        },
+        {
+          "source": "backend/server.py",
+          "original_sha256": "9aea2a00a0f2e9db4685b689e9684d42012e038ee5d9d14d059115c7767725cb",
+          "destination": "backend/server.py",
+          "destination_sha256": "9aea2a00a0f2e9db4685b689e9684d42012e038ee5d9d14d059115c7767725cb",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/.gitignore",
+          "original_sha256": "d373417ea2a8844e3b7a1515aab123e90fbeb4b7225144d55d243d9f6f04f73a",
+          "destination": "frontend/.gitignore",
+          "destination_sha256": "d373417ea2a8844e3b7a1515aab123e90fbeb4b7225144d55d243d9f6f04f73a",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/README.md",
+          "original_sha256": "70eafbc7a5fd466aa3213b5a7e1b2a41383cbe5d4e6fc5f4582efc58bdb509d1",
+          "destination": "frontend/README.md",
+          "destination_sha256": "70eafbc7a5fd466aa3213b5a7e1b2a41383cbe5d4e6fc5f4582efc58bdb509d1",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/components.json",
+          "original_sha256": "73e1334afce0f20f01500532e3b63a7cc36238d8a05addef40c476fadf9dc349",
+          "destination": "frontend/components.json",
+          "destination_sha256": "73e1334afce0f20f01500532e3b63a7cc36238d8a05addef40c476fadf9dc349",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/craco.config.js",
+          "original_sha256": "aea155ec8d46906cf2cb8ca4a5d91905f7966e00f869ecbbb58c0c784096989e",
+          "destination": "frontend/craco.config.js",
+          "destination_sha256": "aea155ec8d46906cf2cb8ca4a5d91905f7966e00f869ecbbb58c0c784096989e",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/jsconfig.json",
+          "original_sha256": "696e14c6f246163a299d7ce3bd1003d52bc0fd4d97629ca468fbd38e8fe1f72f",
+          "destination": "frontend/jsconfig.json",
+          "destination_sha256": "696e14c6f246163a299d7ce3bd1003d52bc0fd4d97629ca468fbd38e8fe1f72f",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/package.json",
+          "original_sha256": "198a2e5272c2163a1308d87753d95823b1c31eb5dab9c16b810f65cec72704eb",
+          "destination": "frontend/package.json",
+          "destination_sha256": "198a2e5272c2163a1308d87753d95823b1c31eb5dab9c16b810f65cec72704eb",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/plugins/health-check/health-endpoints.js",
+          "original_sha256": "cd02f57c2f5921a7134e8de6e794a0f46ba597c592d17bc614d7250f7023cb03",
+          "destination": "frontend/plugins/health-check/health-endpoints.js",
+          "destination_sha256": "cd02f57c2f5921a7134e8de6e794a0f46ba597c592d17bc614d7250f7023cb03",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/plugins/health-check/webpack-health-plugin.js",
+          "original_sha256": "9dc8e0a6fe52decded5ec55ea9f6864ec4a9bb456aa4e8a8524067d9ed58f8a3",
+          "destination": "frontend/plugins/health-check/webpack-health-plugin.js",
+          "destination_sha256": "9dc8e0a6fe52decded5ec55ea9f6864ec4a9bb456aa4e8a8524067d9ed58f8a3",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/postcss.config.js",
+          "original_sha256": "251ecddd4672c9cf467547e3dc535de00ad2129df26e7e7ae728fa4e5ac45fc5",
+          "destination": "frontend/postcss.config.js",
+          "destination_sha256": "251ecddd4672c9cf467547e3dc535de00ad2129df26e7e7ae728fa4e5ac45fc5",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/public/index.html",
+          "original_sha256": "3f25cc5a8e07a56ae4f4fbd392bda76aa16a753873a2b5f4b76e607bb84588c5",
+          "destination": "frontend/public/index.html",
+          "destination_sha256": "3f25cc5a8e07a56ae4f4fbd392bda76aa16a753873a2b5f4b76e607bb84588c5",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/App.css",
+          "original_sha256": "39b7a2796f8551e47da88687f485d4a2993341254639d76d3130b951ba6502d8",
+          "destination": "frontend/src/App.css",
+          "destination_sha256": "39b7a2796f8551e47da88687f485d4a2993341254639d76d3130b951ba6502d8",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/App.js",
+          "original_sha256": "2863d6458cb8059b77fbb2b5a96d3d927c4d29665cb014dc957c6dc67430b889",
+          "destination": "frontend/src/App.js",
+          "destination_sha256": "2863d6458cb8059b77fbb2b5a96d3d927c4d29665cb014dc957c6dc67430b889",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/accordion.jsx",
+          "original_sha256": "b47533b3783b8149550b8481e4ae93d54bdcbc51d434793c176b0aec5558ee1c",
+          "destination": "frontend/src/components/ui/accordion.jsx",
+          "destination_sha256": "b47533b3783b8149550b8481e4ae93d54bdcbc51d434793c176b0aec5558ee1c",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/alert-dialog.jsx",
+          "original_sha256": "a20098cdc2eb2b5915575d3f0fb7a3e8e6c1035c7eef77144f3fc389e0fdbda0",
+          "destination": "frontend/src/components/ui/alert-dialog.jsx",
+          "destination_sha256": "a20098cdc2eb2b5915575d3f0fb7a3e8e6c1035c7eef77144f3fc389e0fdbda0",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/alert.jsx",
+          "original_sha256": "c5baf27fb6a4bf130236fa0f336c21084fee192e8215bb6b20c87436c27f3b38",
+          "destination": "frontend/src/components/ui/alert.jsx",
+          "destination_sha256": "c5baf27fb6a4bf130236fa0f336c21084fee192e8215bb6b20c87436c27f3b38",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/aspect-ratio.jsx",
+          "original_sha256": "08b0aa0b05efc573c7d63363c03e83d4b101bfeb54140764e96ddea30659cfcc",
+          "destination": "frontend/src/components/ui/aspect-ratio.jsx",
+          "destination_sha256": "08b0aa0b05efc573c7d63363c03e83d4b101bfeb54140764e96ddea30659cfcc",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/avatar.jsx",
+          "original_sha256": "dc91f6b15da007904343e580ceeccc58fba37f8c207e12b1edd3057820805475",
+          "destination": "frontend/src/components/ui/avatar.jsx",
+          "destination_sha256": "dc91f6b15da007904343e580ceeccc58fba37f8c207e12b1edd3057820805475",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/badge.jsx",
+          "original_sha256": "380dcda78ff8fdd80c82b89cb7dd38ffd84c355735fc8f16300ff647e15988aa",
+          "destination": "frontend/src/components/ui/badge.jsx",
+          "destination_sha256": "380dcda78ff8fdd80c82b89cb7dd38ffd84c355735fc8f16300ff647e15988aa",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/breadcrumb.jsx",
+          "original_sha256": "bb43d4d07119e0cf1a458feac2c9cfb3946b33813b12e11e576d9eb7dcddf189",
+          "destination": "frontend/src/components/ui/breadcrumb.jsx",
+          "destination_sha256": "bb43d4d07119e0cf1a458feac2c9cfb3946b33813b12e11e576d9eb7dcddf189",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/button.jsx",
+          "original_sha256": "e933a3f77c7ed8bf7186ca1fc049b940bd1e80e75b34eb9853dbb9fae7af9a47",
+          "destination": "frontend/src/components/ui/button.jsx",
+          "destination_sha256": "e933a3f77c7ed8bf7186ca1fc049b940bd1e80e75b34eb9853dbb9fae7af9a47",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/calendar.jsx",
+          "original_sha256": "235b31ac855e8a373d683c1175f14afb065ee3f00a0f4b19e89311665e0934ea",
+          "destination": "frontend/src/components/ui/calendar.jsx",
+          "destination_sha256": "235b31ac855e8a373d683c1175f14afb065ee3f00a0f4b19e89311665e0934ea",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/card.jsx",
+          "original_sha256": "8ab6f42e722e9c51752ce2f14aabb2696bddc0b6818041fb8f313f670955c2c4",
+          "destination": "frontend/src/components/ui/card.jsx",
+          "destination_sha256": "8ab6f42e722e9c51752ce2f14aabb2696bddc0b6818041fb8f313f670955c2c4",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/carousel.jsx",
+          "original_sha256": "62842d0a01459ffd8d9a83b0e5a34b8cc639eb2d06a7076c8488b7ac56864cdd",
+          "destination": "frontend/src/components/ui/carousel.jsx",
+          "destination_sha256": "62842d0a01459ffd8d9a83b0e5a34b8cc639eb2d06a7076c8488b7ac56864cdd",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/checkbox.jsx",
+          "original_sha256": "b0260cb7767493d8273f5def1b7d32e844d068db5f5760258d333ae6ad88f0d8",
+          "destination": "frontend/src/components/ui/checkbox.jsx",
+          "destination_sha256": "b0260cb7767493d8273f5def1b7d32e844d068db5f5760258d333ae6ad88f0d8",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/collapsible.jsx",
+          "original_sha256": "6f5be8ba164c177759bf63cc25ad4d49391f162f6784ba624d72e5d5c0c0dde2",
+          "destination": "frontend/src/components/ui/collapsible.jsx",
+          "destination_sha256": "6f5be8ba164c177759bf63cc25ad4d49391f162f6784ba624d72e5d5c0c0dde2",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/command.jsx",
+          "original_sha256": "c1cc8d4ba2b7cc890ffa45c4e5bfc8a1e647f6dd859e9057cb7fedd6621a5e1d",
+          "destination": "frontend/src/components/ui/command.jsx",
+          "destination_sha256": "c1cc8d4ba2b7cc890ffa45c4e5bfc8a1e647f6dd859e9057cb7fedd6621a5e1d",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/context-menu.jsx",
+          "original_sha256": "46884050ac738ba6f7324425fa491f9b79140d27571318cf4473ddedcdc7b8c6",
+          "destination": "frontend/src/components/ui/context-menu.jsx",
+          "destination_sha256": "46884050ac738ba6f7324425fa491f9b79140d27571318cf4473ddedcdc7b8c6",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/dialog.jsx",
+          "original_sha256": "29dc317ccbb946ec1f7ce7e60655a39302a430a5e2548559272f0689243c3095",
+          "destination": "frontend/src/components/ui/dialog.jsx",
+          "destination_sha256": "29dc317ccbb946ec1f7ce7e60655a39302a430a5e2548559272f0689243c3095",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/drawer.jsx",
+          "original_sha256": "ad946a1e3d6976f5da19f6fbdaa8a65dc96c6cbce926d1a60889ef5ec449e44c",
+          "destination": "frontend/src/components/ui/drawer.jsx",
+          "destination_sha256": "ad946a1e3d6976f5da19f6fbdaa8a65dc96c6cbce926d1a60889ef5ec449e44c",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/dropdown-menu.jsx",
+          "original_sha256": "cbc153dda26fd34a196bffd5cd2f056798c08c46174ee45862da90b248f7aa1d",
+          "destination": "frontend/src/components/ui/dropdown-menu.jsx",
+          "destination_sha256": "cbc153dda26fd34a196bffd5cd2f056798c08c46174ee45862da90b248f7aa1d",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/form.jsx",
+          "original_sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+          "destination": "frontend/src/components/ui/form.jsx",
+          "destination_sha256": "68379f589cf2c031104cc39fd944713d611e31e26213be78074eb853e19dbcdf",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/hover-card.jsx",
+          "original_sha256": "d72f4c6169a6cd06b18d279ae31e73b790f7aba6a38c61442952c01e04cc32af",
+          "destination": "frontend/src/components/ui/hover-card.jsx",
+          "destination_sha256": "d72f4c6169a6cd06b18d279ae31e73b790f7aba6a38c61442952c01e04cc32af",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/input-otp.jsx",
+          "original_sha256": "485ea4a1a4ad29e68ab3671eaccaa7b972b47d266e87f767c6137ccdd0f2d0b7",
+          "destination": "frontend/src/components/ui/input-otp.jsx",
+          "destination_sha256": "485ea4a1a4ad29e68ab3671eaccaa7b972b47d266e87f767c6137ccdd0f2d0b7",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/input.jsx",
+          "original_sha256": "7c9f0c756530ae1dbe3b1424f09e32e3f54323826b2f2d817b13c865f96309ad",
+          "destination": "frontend/src/components/ui/input.jsx",
+          "destination_sha256": "7c9f0c756530ae1dbe3b1424f09e32e3f54323826b2f2d817b13c865f96309ad",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/label.jsx",
+          "original_sha256": "37c6425d2a5c798ade4e60f89f86054d703433a8977e12d796de2b5bb4e3d0b7",
+          "destination": "frontend/src/components/ui/label.jsx",
+          "destination_sha256": "37c6425d2a5c798ade4e60f89f86054d703433a8977e12d796de2b5bb4e3d0b7",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/menubar.jsx",
+          "original_sha256": "9d170686eb1c56b5981e7108d6108498009fd55abffa1ae4b89d38b44292788b",
+          "destination": "frontend/src/components/ui/menubar.jsx",
+          "destination_sha256": "9d170686eb1c56b5981e7108d6108498009fd55abffa1ae4b89d38b44292788b",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/navigation-menu.jsx",
+          "original_sha256": "5e4efd6acb3836f19205aeca1373da81cf48c35be6fedd62326d704c2ee2a921",
+          "destination": "frontend/src/components/ui/navigation-menu.jsx",
+          "destination_sha256": "5e4efd6acb3836f19205aeca1373da81cf48c35be6fedd62326d704c2ee2a921",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/pagination.jsx",
+          "original_sha256": "1d519fc3ba1c8c6cf7f2d30c98739ecba2fa7af35cbc024d6793785e7a6d65c8",
+          "destination": "frontend/src/components/ui/pagination.jsx",
+          "destination_sha256": "1d519fc3ba1c8c6cf7f2d30c98739ecba2fa7af35cbc024d6793785e7a6d65c8",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/popover.jsx",
+          "original_sha256": "d85117f748991afb0bfa60856441ca68883720a4a0eca3b1bd82a6fd685b87b0",
+          "destination": "frontend/src/components/ui/popover.jsx",
+          "destination_sha256": "d85117f748991afb0bfa60856441ca68883720a4a0eca3b1bd82a6fd685b87b0",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/progress.jsx",
+          "original_sha256": "2d074c6026cd5ca44ef44b9027f267612c39877a7d2eb4a3faa387594c3eb37a",
+          "destination": "frontend/src/components/ui/progress.jsx",
+          "destination_sha256": "2d074c6026cd5ca44ef44b9027f267612c39877a7d2eb4a3faa387594c3eb37a",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/radio-group.jsx",
+          "original_sha256": "4e1e8860ca64733614431a9aa1694d430538478e1fa6859b1e6f65348152876b",
+          "destination": "frontend/src/components/ui/radio-group.jsx",
+          "destination_sha256": "4e1e8860ca64733614431a9aa1694d430538478e1fa6859b1e6f65348152876b",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/resizable.jsx",
+          "original_sha256": "eec5a9ea2861a3946063586f101d4b3d6615cd8e0a00f2834f80aed3bf0cb2c5",
+          "destination": "frontend/src/components/ui/resizable.jsx",
+          "destination_sha256": "eec5a9ea2861a3946063586f101d4b3d6615cd8e0a00f2834f80aed3bf0cb2c5",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/scroll-area.jsx",
+          "original_sha256": "3de4bed34be51a940243b0fbf8c6d9324ecb416a91a919d65ca18d15a7ba32a1",
+          "destination": "frontend/src/components/ui/scroll-area.jsx",
+          "destination_sha256": "3de4bed34be51a940243b0fbf8c6d9324ecb416a91a919d65ca18d15a7ba32a1",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/select.jsx",
+          "original_sha256": "ce8fc0afd10942d8c9466538035d4e4885af55320e465ede930fcdfb0672eaa2",
+          "destination": "frontend/src/components/ui/select.jsx",
+          "destination_sha256": "ce8fc0afd10942d8c9466538035d4e4885af55320e465ede930fcdfb0672eaa2",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/separator.jsx",
+          "original_sha256": "2c82247abd573d0f4a93eb259166e3b778365b58c0d18921b4739d5ba4b29e7e",
+          "destination": "frontend/src/components/ui/separator.jsx",
+          "destination_sha256": "2c82247abd573d0f4a93eb259166e3b778365b58c0d18921b4739d5ba4b29e7e",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/sheet.jsx",
+          "original_sha256": "8d2cc6801dd7a47fbacbe2bc78ed6b564dfe12adf188af111bc03a78e5efe2d8",
+          "destination": "frontend/src/components/ui/sheet.jsx",
+          "destination_sha256": "8d2cc6801dd7a47fbacbe2bc78ed6b564dfe12adf188af111bc03a78e5efe2d8",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/skeleton.jsx",
+          "original_sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+          "destination": "frontend/src/components/ui/skeleton.jsx",
+          "destination_sha256": "78dad1ec71e4fc2c0060dd244ee68b2f9e7fc42ae680dab4f310e2ad8f17b741",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/slider.jsx",
+          "original_sha256": "1761bfaa0a06480b76b31511e4a5c24903b407732e027fc11ad615dd3d93a562",
+          "destination": "frontend/src/components/ui/slider.jsx",
+          "destination_sha256": "1761bfaa0a06480b76b31511e4a5c24903b407732e027fc11ad615dd3d93a562",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/sonner.jsx",
+          "original_sha256": "20962c4968b5792da4b408680321180f1c9b8f9cf322695d5173c0ef25132b40",
+          "destination": "frontend/src/components/ui/sonner.jsx",
+          "destination_sha256": "20962c4968b5792da4b408680321180f1c9b8f9cf322695d5173c0ef25132b40",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/switch.jsx",
+          "original_sha256": "880e95637cc1d90ef4476f79114afd2fa7b5f6e5da1f49a70e0efc1f84aa0c8a",
+          "destination": "frontend/src/components/ui/switch.jsx",
+          "destination_sha256": "880e95637cc1d90ef4476f79114afd2fa7b5f6e5da1f49a70e0efc1f84aa0c8a",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/table.jsx",
+          "original_sha256": "301509bb8337184f1b299cb15b8d4f8ec8f0d3bbc17a2ffdf33ff58f7eaa444e",
+          "destination": "frontend/src/components/ui/table.jsx",
+          "destination_sha256": "301509bb8337184f1b299cb15b8d4f8ec8f0d3bbc17a2ffdf33ff58f7eaa444e",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/tabs.jsx",
+          "original_sha256": "57591bdfb3fa931b06edcf4168b6881a79785c674ad0618003d12cd656072350",
+          "destination": "frontend/src/components/ui/tabs.jsx",
+          "destination_sha256": "57591bdfb3fa931b06edcf4168b6881a79785c674ad0618003d12cd656072350",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/textarea.jsx",
+          "original_sha256": "6b2c6dd8023a32be3b52af960d7615018488c5601fb05cec97ed76d1141ae2f4",
+          "destination": "frontend/src/components/ui/textarea.jsx",
+          "destination_sha256": "6b2c6dd8023a32be3b52af960d7615018488c5601fb05cec97ed76d1141ae2f4",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/toast.jsx",
+          "original_sha256": "1865542d8648bb1207bdf3020393387f0a42ca1f5f9f5a8ffab4bb35598c1c5e",
+          "destination": "frontend/src/components/ui/toast.jsx",
+          "destination_sha256": "1865542d8648bb1207bdf3020393387f0a42ca1f5f9f5a8ffab4bb35598c1c5e",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/toaster.jsx",
+          "original_sha256": "7dd63e25d99c02b93b3868eef5b0c261ecc63b5f5542c4bf7155731ec234ef5d",
+          "destination": "frontend/src/components/ui/toaster.jsx",
+          "destination_sha256": "7dd63e25d99c02b93b3868eef5b0c261ecc63b5f5542c4bf7155731ec234ef5d",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/toggle-group.jsx",
+          "original_sha256": "f40062b4037c151c9bba1b5de1ce60c60ce5b4dc6dc24f8efab85b382a3129fb",
+          "destination": "frontend/src/components/ui/toggle-group.jsx",
+          "destination_sha256": "f40062b4037c151c9bba1b5de1ce60c60ce5b4dc6dc24f8efab85b382a3129fb",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/toggle.jsx",
+          "original_sha256": "8c563045f231bfa2ca8cde62085f00c0600fa558a60d8c14ea3a1cb5c9c644c5",
+          "destination": "frontend/src/components/ui/toggle.jsx",
+          "destination_sha256": "8c563045f231bfa2ca8cde62085f00c0600fa558a60d8c14ea3a1cb5c9c644c5",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/components/ui/tooltip.jsx",
+          "original_sha256": "6f5b14ca183b6b4b64427102af2c0773dbde38658a568aaa53ef4de4c7b8045e",
+          "destination": "frontend/src/components/ui/tooltip.jsx",
+          "destination_sha256": "6f5b14ca183b6b4b64427102af2c0773dbde38658a568aaa53ef4de4c7b8045e",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/hooks/use-toast.js",
+          "original_sha256": "767e0227c5c9406b5d00e25a57c6d01e9f6e083d36e803ccb0a5e260992a5225",
+          "destination": "frontend/src/hooks/use-toast.js",
+          "destination_sha256": "767e0227c5c9406b5d00e25a57c6d01e9f6e083d36e803ccb0a5e260992a5225",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/index.css",
+          "original_sha256": "222104b80af92d90bc00469b4cffc6245468ee14472b111edc4ac1da292392ce",
+          "destination": "frontend/src/index.css",
+          "destination_sha256": "222104b80af92d90bc00469b4cffc6245468ee14472b111edc4ac1da292392ce",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/index.js",
+          "original_sha256": "63adbf50e0f85c19191f7085ba3458791833ebc3d2edb49a88168d1c5ca0e33c",
+          "destination": "frontend/src/index.js",
+          "destination_sha256": "63adbf50e0f85c19191f7085ba3458791833ebc3d2edb49a88168d1c5ca0e33c",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/src/lib/utils.js",
+          "original_sha256": "5ba0ae526d768600bbfb4a4d345c47f6208cb941adbf456de80804a4cf938350",
+          "destination": "frontend/src/lib/utils.js",
+          "destination_sha256": "5ba0ae526d768600bbfb4a4d345c47f6208cb941adbf456de80804a4cf938350",
+          "unchanged": true
+        },
+        {
+          "source": "frontend/tailwind.config.js",
+          "original_sha256": "2dffd76e8cc6702ddca8ad8340b043bfc90e21db74bbde6237dc48387319c0eb",
+          "destination": "frontend/tailwind.config.js",
+          "destination_sha256": "2dffd76e8cc6702ddca8ad8340b043bfc90e21db74bbde6237dc48387319c0eb",
+          "unchanged": true
+        },
+        {
+          "source": "memory/.gitkeep",
+          "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "destination": "memory/.gitkeep",
+          "destination_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "unchanged": true
+        },
+        {
+          "source": "memory/PRD.md",
+          "original_sha256": "e2ff50cf51c297b7d11dcc00d49bcbb8d91523b40ef734dab73d3027383baa1f",
+          "destination": "memory/PRD.md",
+          "destination_sha256": "cb215e62b08728314a403b895e6ff7ee08ccbf1fa24ed40c6c53cc1c1a733f8a",
+          "unchanged": false
+        },
+        {
+          "source": "test_reports/.gitkeep",
+          "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "destination": "test_reports/.gitkeep",
+          "destination_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "unchanged": true
+        },
+        {
+          "source": "test_reports/pytest/.gitkeep",
+          "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "destination": "test_reports/pytest/.gitkeep",
+          "destination_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "unchanged": true
+        },
+        {
+          "source": "test_result.md",
+          "original_sha256": "53f98d35af485125f614f6e4db9d9f58d334bc2b086abb4e277ad13a950792a9",
+          "destination": "test_result.md",
+          "destination_sha256": "53f98d35af485125f614f6e4db9d9f58d334bc2b086abb4e277ad13a950792a9",
+          "unchanged": true
+        },
+        {
+          "source": "tests/__init__.py",
+          "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "destination": "tests/__init__.py",
+          "destination_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "unchanged": true
+        }
+      ]
+    },
+    {
+      "part": "android",
+      "archive": "TEA_VPN_Android_Demo.zip",
+      "archive_sha256": "597c243e91059caed289732f0e669ef3085df0b9900cdf6948b20fb910844743",
+      "files": [
+        {
+          "source": ".github/workflows/android-demo.yml",
+          "original_sha256": "9a7d95def139b7ff06e9e88d94f256129c88e485198a91b14d92cf38acd9e237",
+          "destination": "docs/imported/android-original-github/workflows/android-demo.yml",
+          "destination_sha256": "9a7d95def139b7ff06e9e88d94f256129c88e485198a91b14d92cf38acd9e237",
+          "unchanged": true
+        },
+        {
+          "source": ".gitignore",
+          "original_sha256": "ad0de4a8908a20848d875eaf3cd0a1c290031f4f4c9d17147095349234d2e423",
+          "destination": "mobile/android/.gitignore",
+          "destination_sha256": "ad0de4a8908a20848d875eaf3cd0a1c290031f4f4c9d17147095349234d2e423",
+          "unchanged": true
+        },
+        {
+          "source": "README.md",
+          "original_sha256": "d8ae7f22aaeed0278105c6a43f3feab72bc463411900f4da458a654093679508",
+          "destination": "mobile/android/README.md",
+          "destination_sha256": "d8ae7f22aaeed0278105c6a43f3feab72bc463411900f4da458a654093679508",
+          "unchanged": true
+        },
+        {
+          "source": "README_RU.md",
+          "original_sha256": "1f21d2e692959259a81180880c61bbe590f3ab585d2ce166f501c1afdcae6cdd",
+          "destination": "mobile/android/README_RU.md",
+          "destination_sha256": "b020139121a6d4397dfea275f167a25002cd43681bfefbb6cc8511727e5b31ad",
+          "unchanged": false
+        },
+        {
+          "source": "TEA_VPN_preview.html",
+          "original_sha256": "2c7e33807982bd80e8bececb2cf48fc665e0db63ec8feabb3f5495350f54648c",
+          "destination": "mobile/android/TEA_VPN_preview.html",
+          "destination_sha256": "2c7e33807982bd80e8bececb2cf48fc665e0db63ec8feabb3f5495350f54648c",
+          "unchanged": true
+        },
+        {
+          "source": "app/build.gradle.kts",
+          "original_sha256": "2c391dc0c26abb139fa362b2169a00c8d27717c3f68e00650e3aa71104b29e55",
+          "destination": "mobile/android/app/build.gradle.kts",
+          "destination_sha256": "2c391dc0c26abb139fa362b2169a00c8d27717c3f68e00650e3aa71104b29e55",
+          "unchanged": true
+        },
+        {
+          "source": "app/proguard-rules.pro",
+          "original_sha256": "0d53fb6f3711ca7cc1da3a8cb450e987d11613e8e555e3ad47230063b6c4f649",
+          "destination": "mobile/android/app/proguard-rules.pro",
+          "destination_sha256": "0d53fb6f3711ca7cc1da3a8cb450e987d11613e8e555e3ad47230063b6c4f649",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/androidTest/java/app/teavpn/android/NavigationSmokeTest.kt",
+          "original_sha256": "f6e11f8b2ca23586f40214b341344ac23d0124295705e329c828aa8b47b968eb",
+          "destination": "mobile/android/app/src/androidTest/java/app/teavpn/android/NavigationSmokeTest.kt",
+          "destination_sha256": "f6e11f8b2ca23586f40214b341344ac23d0124295705e329c828aa8b47b968eb",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/AndroidManifest.xml",
+          "original_sha256": "3acba23322e4db5619674b2c5cce22ad7f18b0d1be701232b98bf22855cce9bc",
+          "destination": "mobile/android/app/src/main/AndroidManifest.xml",
+          "destination_sha256": "3acba23322e4db5619674b2c5cce22ad7f18b0d1be701232b98bf22855cce9bc",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/back.svg",
+          "original_sha256": "9f187b2f66cd847507cb293bac07df374ef525a8da0832143c62304cf8b47f25",
+          "destination": "mobile/android/app/src/main/assets/figma/back.svg",
+          "destination_sha256": "9f187b2f66cd847507cb293bac07df374ef525a8da0832143c62304cf8b47f25",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/bell.svg",
+          "original_sha256": "aa3e86c845ee710d90f417b73fa07697602d05723332dd9212839a1fe78af70f",
+          "destination": "mobile/android/app/src/main/assets/figma/bell.svg",
+          "destination_sha256": "aa3e86c845ee710d90f417b73fa07697602d05723332dd9212839a1fe78af70f",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/brand_google.svg",
+          "original_sha256": "f04714846aba62b44b796f09b50de6b2c5d502f5482e675427310cea1b0e3a6a",
+          "destination": "mobile/android/app/src/main/assets/figma/brand_google.svg",
+          "destination_sha256": "f04714846aba62b44b796f09b50de6b2c5d502f5482e675427310cea1b0e3a6a",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/brand_telegram.svg",
+          "original_sha256": "0d58e3192399bde0d2fa35350491980f113823a996c2529829f935f551dc818b",
+          "destination": "mobile/android/app/src/main/assets/figma/brand_telegram.svg",
+          "destination_sha256": "0d58e3192399bde0d2fa35350491980f113823a996c2529829f935f551dc818b",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/card.svg",
+          "original_sha256": "45d7dfa00ee1df84111227f7b309e7895438c266a25c2e531feb887ff370190c",
+          "destination": "mobile/android/app/src/main/assets/figma/card.svg",
+          "destination_sha256": "45d7dfa00ee1df84111227f7b309e7895438c266a25c2e531feb887ff370190c",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/check.svg",
+          "original_sha256": "fb3ebf28e3dc61053451eb6efd64e17671229341756f03bcdb32e22e13ec2648",
+          "destination": "mobile/android/app/src/main/assets/figma/check.svg",
+          "destination_sha256": "fb3ebf28e3dc61053451eb6efd64e17671229341756f03bcdb32e22e13ec2648",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/chevron.svg",
+          "original_sha256": "2150473dc15b139b23f67fcd144e9ed2f1f95ab27c3ad0dcc8f4db8d7e40266b",
+          "destination": "mobile/android/app/src/main/assets/figma/chevron.svg",
+          "destination_sha256": "2150473dc15b139b23f67fcd144e9ed2f1f95ab27c3ad0dcc8f4db8d7e40266b",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/external.svg",
+          "original_sha256": "272bced0d522210d428f90874732101bd42e0c05bf1e7afeb0a63832eb4b31e2",
+          "destination": "mobile/android/app/src/main/assets/figma/external.svg",
+          "destination_sha256": "272bced0d522210d428f90874732101bd42e0c05bf1e7afeb0a63832eb4b31e2",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/eye.svg",
+          "original_sha256": "9debef3176f938159315b47b22ef46f6389a102f8ee4ed659bfbead3499d468e",
+          "destination": "mobile/android/app/src/main/assets/figma/eye.svg",
+          "destination_sha256": "9debef3176f938159315b47b22ef46f6389a102f8ee4ed659bfbead3499d468e",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/flag_de.svg",
+          "original_sha256": "0c27cb4b1be1d6c603d1e85c89547372fc186d63a095f9975b43272a74bed23b",
+          "destination": "mobile/android/app/src/main/assets/figma/flag_de.svg",
+          "destination_sha256": "0c27cb4b1be1d6c603d1e85c89547372fc186d63a095f9975b43272a74bed23b",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/flag_fi.svg",
+          "original_sha256": "de633fbf639021694e01b20267fc44d9bf687f922db44513bedad45bab04565c",
+          "destination": "mobile/android/app/src/main/assets/figma/flag_fi.svg",
+          "destination_sha256": "de633fbf639021694e01b20267fc44d9bf687f922db44513bedad45bab04565c",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/flag_fr.svg",
+          "original_sha256": "61f6841a49a8211f48a2b869bea355d39c3bbc0076132691bb4ea66c1885459e",
+          "destination": "mobile/android/app/src/main/assets/figma/flag_fr.svg",
+          "destination_sha256": "61f6841a49a8211f48a2b869bea355d39c3bbc0076132691bb4ea66c1885459e",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/flag_nl.svg",
+          "original_sha256": "2c389e45a9e26468962642c51c91d4ee1b20e4597ea8787f656510a6781dad7f",
+          "destination": "mobile/android/app/src/main/assets/figma/flag_nl.svg",
+          "destination_sha256": "2c389e45a9e26468962642c51c91d4ee1b20e4597ea8787f656510a6781dad7f",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/flag_pl.svg",
+          "original_sha256": "dfa0dbdbdc9b46de3ad5a75d2173aa52826924b051725bc98f507d2c494afc0d",
+          "destination": "mobile/android/app/src/main/assets/figma/flag_pl.svg",
+          "destination_sha256": "dfa0dbdbdc9b46de3ad5a75d2173aa52826924b051725bc98f507d2c494afc0d",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/globe.svg",
+          "original_sha256": "1cb177bb4855352f416273c31f1d7c09519fc4964a0df56e832b0119a66d4044",
+          "destination": "mobile/android/app/src/main/assets/figma/globe.svg",
+          "destination_sha256": "1cb177bb4855352f416273c31f1d7c09519fc4964a0df56e832b0119a66d4044",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/help.svg",
+          "original_sha256": "d16791343ac4fddc20ae061fc70202c4d0b38987a02c579b1a65e4d04228eaac",
+          "destination": "mobile/android/app/src/main/assets/figma/help.svg",
+          "destination_sha256": "d16791343ac4fddc20ae061fc70202c4d0b38987a02c579b1a65e4d04228eaac",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/home.svg",
+          "original_sha256": "6ce7a8900d92d26ea59b89df36be4063df39331d5af8e3772d3026eb924fc6d1",
+          "destination": "mobile/android/app/src/main/assets/figma/home.svg",
+          "destination_sha256": "6ce7a8900d92d26ea59b89df36be4063df39331d5af8e3772d3026eb924fc6d1",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/info.svg",
+          "original_sha256": "c9292fe89c9555221437165dfeb2e56b2e55203274243be8956c8746b2c7fd4d",
+          "destination": "mobile/android/app/src/main/assets/figma/info.svg",
+          "destination_sha256": "c9292fe89c9555221437165dfeb2e56b2e55203274243be8956c8746b2c7fd4d",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/monitor.svg",
+          "original_sha256": "0efed2e75a700ee17193d0f2f010f853260485744ef4bbfbc9666cbf79d76f41",
+          "destination": "mobile/android/app/src/main/assets/figma/monitor.svg",
+          "destination_sha256": "0efed2e75a700ee17193d0f2f010f853260485744ef4bbfbc9666cbf79d76f41",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/moon.svg",
+          "original_sha256": "41959e54f438f1e4acecb431023ac57c841d3e1f929cb1b25050aa9167c569b7",
+          "destination": "mobile/android/app/src/main/assets/figma/moon.svg",
+          "destination_sha256": "41959e54f438f1e4acecb431023ac57c841d3e1f929cb1b25050aa9167c569b7",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/phone.svg",
+          "original_sha256": "9b03eabeb6f79fe6fedc8e832bfee8e621168eea1957d0a85d99548c986d565a",
+          "destination": "mobile/android/app/src/main/assets/figma/phone.svg",
+          "destination_sha256": "9b03eabeb6f79fe6fedc8e832bfee8e621168eea1957d0a85d99548c986d565a",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/power.svg",
+          "original_sha256": "d2742776052c133e0beab5b52acbf6b4da328a603de1c5ccb0ee3aea925cfcca",
+          "destination": "mobile/android/app/src/main/assets/figma/power.svg",
+          "destination_sha256": "d2742776052c133e0beab5b52acbf6b4da328a603de1c5ccb0ee3aea925cfcca",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/settings.svg",
+          "original_sha256": "25eb14682f60bfded48facae78274fcaa42231627c1334544ec97d7f1852512c",
+          "destination": "mobile/android/app/src/main/assets/figma/settings.svg",
+          "destination_sha256": "25eb14682f60bfded48facae78274fcaa42231627c1334544ec97d7f1852512c",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/shield.svg",
+          "original_sha256": "81a5ec9d363f09dcbd15e32c93fc2354dc5bdde6ab891016bd49af4be01767b5",
+          "destination": "mobile/android/app/src/main/assets/figma/shield.svg",
+          "destination_sha256": "81a5ec9d363f09dcbd15e32c93fc2354dc5bdde6ab891016bd49af4be01767b5",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/spark.svg",
+          "original_sha256": "fa4ff10afb207d2f2210abb48ecb9149bf642bef79bd42c1118d6a1f4a0aa4da",
+          "destination": "mobile/android/app/src/main/assets/figma/spark.svg",
+          "destination_sha256": "fa4ff10afb207d2f2210abb48ecb9149bf642bef79bd42c1118d6a1f4a0aa4da",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/support_telegram.svg",
+          "original_sha256": "57faf4434a2931768bea5a307e3be6dd87a0d44ea5173ddd9175ed9b87bf978a",
+          "destination": "mobile/android/app/src/main/assets/figma/support_telegram.svg",
+          "destination_sha256": "57faf4434a2931768bea5a307e3be6dd87a0d44ea5173ddd9175ed9b87bf978a",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/assets/figma/user.svg",
+          "original_sha256": "28eae0d713d301defed90640a75b4c319b1db69a43e5fb19f351df1b024403ab",
+          "destination": "mobile/android/app/src/main/assets/figma/user.svg",
+          "destination_sha256": "28eae0d713d301defed90640a75b4c319b1db69a43e5fb19f351df1b024403ab",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/MainActivity.kt",
+          "original_sha256": "7c082e36f0d198405bc994e8a749c79c252fd70c388d59cfa17f9ec49b14d5eb",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/MainActivity.kt",
+          "destination_sha256": "7c082e36f0d198405bc994e8a749c79c252fd70c388d59cfa17f9ec49b14d5eb",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/TeaViewModel.kt",
+          "original_sha256": "275cf0198bb996da38238876e38834e3861466a5ef8ffd4c546c565ad72f838d",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/TeaViewModel.kt",
+          "destination_sha256": "275cf0198bb996da38238876e38834e3861466a5ef8ffd4c546c565ad72f838d",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/data/IntegrationConfig.kt",
+          "original_sha256": "59fcadfaee6cc2a7e1e64f69f8a1dc1fff14996786a2e8890da7a79ae6b54e4f",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/data/IntegrationConfig.kt",
+          "destination_sha256": "59fcadfaee6cc2a7e1e64f69f8a1dc1fff14996786a2e8890da7a79ae6b54e4f",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/data/PreferencesStore.kt",
+          "original_sha256": "d13a01370cf2957dd9a4f751b490ff202b6f70d693eaba9c99b64a28ee9b2bd3",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/data/PreferencesStore.kt",
+          "destination_sha256": "d13a01370cf2957dd9a4f751b490ff202b6f70d693eaba9c99b64a28ee9b2bd3",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/components/Assets.kt",
+          "original_sha256": "c13f4dab3bd83ecd3167d711b5db44c12cefce16fdf75105b3e89be95e2d04ec",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/components/Assets.kt",
+          "destination_sha256": "c13f4dab3bd83ecd3167d711b5db44c12cefce16fdf75105b3e89be95e2d04ec",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/components/Chrome.kt",
+          "original_sha256": "689bde9af6e44564e963780c36b795d286735eeed6e90b4590d13018485a6c89",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/components/Chrome.kt",
+          "destination_sha256": "689bde9af6e44564e963780c36b795d286735eeed6e90b4590d13018485a6c89",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/components/Common.kt",
+          "original_sha256": "8dff0989ff428128ce32b3b5d165816f90fd31d1574af67a30b44dcd4f0dcb50",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/components/Common.kt",
+          "destination_sha256": "8dff0989ff428128ce32b3b5d165816f90fd31d1574af67a30b44dcd4f0dcb50",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/i18n/Language.kt",
+          "original_sha256": "09854d0e4d7545147c2c3be51480b991d6d12d420d24eccfb7853db8adf1baba",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/i18n/Language.kt",
+          "destination_sha256": "09854d0e4d7545147c2c3be51480b991d6d12d420d24eccfb7853db8adf1baba",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/navigation/TeaApp.kt",
+          "original_sha256": "abbf2498b278cbf03cd953b442bad50961fb1f047967c73775301c322740537d",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/navigation/TeaApp.kt",
+          "destination_sha256": "abbf2498b278cbf03cd953b442bad50961fb1f047967c73775301c322740537d",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/screens/AuthScreens.kt",
+          "original_sha256": "b26ac50ac5e114ad2207ec83d3e0824d1447555fe60c5d4556a0e043d0106ce8",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/screens/AuthScreens.kt",
+          "destination_sha256": "b26ac50ac5e114ad2207ec83d3e0824d1447555fe60c5d4556a0e043d0106ce8",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/screens/HomeScreens.kt",
+          "original_sha256": "ae265ecd29b576fa5d35242984a01b6f9c601c80695cfc674494dcc6d39f8a3f",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/screens/HomeScreens.kt",
+          "destination_sha256": "ae265ecd29b576fa5d35242984a01b6f9c601c80695cfc674494dcc6d39f8a3f",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/screens/ProfileScreens.kt",
+          "original_sha256": "98c5930739b30e3e3b52f713e0ad0034d73608685eb2fd603aebd92b16d996e8",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/screens/ProfileScreens.kt",
+          "destination_sha256": "98c5930739b30e3e3b52f713e0ad0034d73608685eb2fd603aebd92b16d996e8",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/screens/SettingsScreens.kt",
+          "original_sha256": "c8b53c32349bcf273287a4ab6c63f43cb131399f3af3ba2e9f7192163ca4a05c",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/screens/SettingsScreens.kt",
+          "destination_sha256": "c8b53c32349bcf273287a4ab6c63f43cb131399f3af3ba2e9f7192163ca4a05c",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/screens/SubscriptionScreen.kt",
+          "original_sha256": "3b67387ab293106e8875feed259e80104e9317ca4ac40526ccd531068c6a227d",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/screens/SubscriptionScreen.kt",
+          "destination_sha256": "3b67387ab293106e8875feed259e80104e9317ca4ac40526ccd531068c6a227d",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/java/app/teavpn/android/ui/theme/Theme.kt",
+          "original_sha256": "3a51c6fb60d77182345af0b94c365666f170f9a2b282d8ceb3692e6b915f88e0",
+          "destination": "mobile/android/app/src/main/java/app/teavpn/android/ui/theme/Theme.kt",
+          "destination_sha256": "3a51c6fb60d77182345af0b94c365666f170f9a2b282d8ceb3692e6b915f88e0",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/res/drawable/ic_launcher.xml",
+          "original_sha256": "62c1de08edf332d11ce2884b8b4f9d38f97cde204cfdaa455ef4e62d80be9d1f",
+          "destination": "mobile/android/app/src/main/res/drawable/ic_launcher.xml",
+          "destination_sha256": "62c1de08edf332d11ce2884b8b4f9d38f97cde204cfdaa455ef4e62d80be9d1f",
+          "unchanged": true
+        },
+        {
+          "source": "app/src/main/res/values/styles.xml",
+          "original_sha256": "14be6eb4d52cf8eaafb4ea65cf88df0f20931ebf5c773bb0f939bda8e5b3e826",
+          "destination": "mobile/android/app/src/main/res/values/styles.xml",
+          "destination_sha256": "14be6eb4d52cf8eaafb4ea65cf88df0f20931ebf5c773bb0f939bda8e5b3e826",
+          "unchanged": true
+        },
+        {
+          "source": "build.gradle.kts",
+          "original_sha256": "b3159c099262e758068d1e4ae0240bc82bc9b2ad61669e8e6ccc199c04601988",
+          "destination": "mobile/android/build.gradle.kts",
+          "destination_sha256": "b3159c099262e758068d1e4ae0240bc82bc9b2ad61669e8e6ccc199c04601988",
+          "unchanged": true
+        },
+        {
+          "source": "core/build.gradle.kts",
+          "original_sha256": "fb23b242945777559ce399dde0bb12e0fd6ed079f7c0f84b46c20a898a9fbe48",
+          "destination": "mobile/android/core/build.gradle.kts",
+          "destination_sha256": "fb23b242945777559ce399dde0bb12e0fd6ed079f7c0f84b46c20a898a9fbe48",
+          "unchanged": true
+        },
+        {
+          "source": "core/src/main/kotlin/app/teavpn/core/Gateways.kt",
+          "original_sha256": "78ceab241bb54f243587d509a9e71305ed2e991145bfb820e1eea5e201226875",
+          "destination": "mobile/android/core/src/main/kotlin/app/teavpn/core/Gateways.kt",
+          "destination_sha256": "78ceab241bb54f243587d509a9e71305ed2e991145bfb820e1eea5e201226875",
+          "unchanged": true
+        },
+        {
+          "source": "core/src/main/kotlin/app/teavpn/core/Models.kt",
+          "original_sha256": "57d96c3c76b9f72e32d1e0c0a368137a95de8255c839f0a6c4dbb48fd281bad3",
+          "destination": "mobile/android/core/src/main/kotlin/app/teavpn/core/Models.kt",
+          "destination_sha256": "57d96c3c76b9f72e32d1e0c0a368137a95de8255c839f0a6c4dbb48fd281bad3",
+          "unchanged": true
+        },
+        {
+          "source": "core/src/main/kotlin/app/teavpn/core/Validation.kt",
+          "original_sha256": "2ca27afff030d511e7471cd24c312713689716e8b9a8d77cc31f647f22f63d73",
+          "destination": "mobile/android/core/src/main/kotlin/app/teavpn/core/Validation.kt",
+          "destination_sha256": "2ca27afff030d511e7471cd24c312713689716e8b9a8d77cc31f647f22f63d73",
+          "unchanged": true
+        },
+        {
+          "source": "core/src/main/kotlin/app/teavpn/core/VpnEngine.kt",
+          "original_sha256": "e9d0b8ff1ed740451c273f539184f0634a7c1786fec9923cc13587cb8b663868",
+          "destination": "mobile/android/core/src/main/kotlin/app/teavpn/core/VpnEngine.kt",
+          "destination_sha256": "e9d0b8ff1ed740451c273f539184f0634a7c1786fec9923cc13587cb8b663868",
+          "unchanged": true
+        },
+        {
+          "source": "core/src/test/kotlin/app/teavpn/core/CoreTest.kt",
+          "original_sha256": "42d3adcadd40a9f6db696e719849d5aeed8fcc2189a6237c251ee029ea2fae87",
+          "destination": "mobile/android/core/src/test/kotlin/app/teavpn/core/CoreTest.kt",
+          "destination_sha256": "42d3adcadd40a9f6db696e719849d5aeed8fcc2189a6237c251ee029ea2fae87",
+          "unchanged": true
+        },
+        {
+          "source": "docs/API_INTEGRATION.md",
+          "original_sha256": "f2e9909467d1cb84154c602d7703d8119062f1531308674ed3e244f5668226a7",
+          "destination": "mobile/android/docs/API_INTEGRATION.md",
+          "destination_sha256": "162f81ab5147fcc2249864194e958a51fdb7dd3ca7f8720b084ce17b10e981ed",
+          "unchanged": false
+        },
+        {
+          "source": "docs/BUILD_NOTES.md",
+          "original_sha256": "bf556d128fd2d726b6873a0a59554472ff6af7201b6ccb23a5db61b9734fffea",
+          "destination": "mobile/android/docs/BUILD_NOTES.md",
+          "destination_sha256": "bf556d128fd2d726b6873a0a59554472ff6af7201b6ccb23a5db61b9734fffea",
+          "unchanged": true
+        },
+        {
+          "source": "docs/DESIGN.md",
+          "original_sha256": "b3ac84a72540b9eb7ee8672cd41d5918ff3f513ed5cebfa634c210382920b68a",
+          "destination": "mobile/android/docs/DESIGN.md",
+          "destination_sha256": "b3ac84a72540b9eb7ee8672cd41d5918ff3f513ed5cebfa634c210382920b68a",
+          "unchanged": true
+        },
+        {
+          "source": "docs/FILE_MANIFEST.json",
+          "original_sha256": "8dfb4b9e232eaf58a9915b5f0baa6c2ef21f6c60415cb77c06267fc65cf412d7",
+          "destination": "docs/imported/android-original-file-manifest.json",
+          "destination_sha256": "8dfb4b9e232eaf58a9915b5f0baa6c2ef21f6c60415cb77c06267fc65cf412d7",
+          "unchanged": true
+        },
+        {
+          "source": "docs/PLACEHOLDERS.md",
+          "original_sha256": "6d66975914422a204b53edf5ac4df04f4122731aa282b5e4728bbed584a40e85",
+          "destination": "mobile/android/docs/PLACEHOLDERS.md",
+          "destination_sha256": "6d66975914422a204b53edf5ac4df04f4122731aa282b5e4728bbed584a40e85",
+          "unchanged": true
+        },
+        {
+          "source": "docs/RELEASE_CHECKLIST.md",
+          "original_sha256": "971b13bc62f8759e3cc655e40a7113f3c669518cf6b5e6498ac3bb2b73513c4c",
+          "destination": "mobile/android/docs/RELEASE_CHECKLIST.md",
+          "destination_sha256": "971b13bc62f8759e3cc655e40a7113f3c669518cf6b5e6498ac3bb2b73513c4c",
+          "unchanged": true
+        },
+        {
+          "source": "docs/VERIFICATION.md",
+          "original_sha256": "52b2fc74da04d18cc63920b37d786e21becb8571353f3b2554d627b513cc285a",
+          "destination": "mobile/android/docs/VERIFICATION.md",
+          "destination_sha256": "52b2fc74da04d18cc63920b37d786e21becb8571353f3b2554d627b513cc285a",
+          "unchanged": true
+        },
+        {
+          "source": "docs/checks/browser.json",
+          "original_sha256": "d256cac2f29bd3dbeaa82c0bfb156d88c06cff62219951d8076e8d5cb138dc77",
+          "destination": "mobile/android/docs/checks/browser.json",
+          "destination_sha256": "d256cac2f29bd3dbeaa82c0bfb156d88c06cff62219951d8076e8d5cb138dc77",
+          "unchanged": true
+        },
+        {
+          "source": "docs/checks/core.log",
+          "original_sha256": "5cb9d300faeb1c2f8d7fc381b8b4248cfb38df76c170ec59bdf9cd98698ab79c",
+          "destination": "mobile/android/docs/checks/core.log",
+          "destination_sha256": "5cb9d300faeb1c2f8d7fc381b8b4248cfb38df76c170ec59bdf9cd98698ab79c",
+          "unchanged": true
+        },
+        {
+          "source": "docs/checks/static.json",
+          "original_sha256": "b214bedf57458aea4c923bf1e85cfd6273da7fa482a4f6ba5d87a3a8bc67207b",
+          "destination": "mobile/android/docs/checks/static.json",
+          "destination_sha256": "b214bedf57458aea4c923bf1e85cfd6273da7fa482a4f6ba5d87a3a8bc67207b",
+          "unchanged": true
+        },
+        {
+          "source": "docs/figma-assets.json",
+          "original_sha256": "6da84453680553847318f00ad723ac9c54fdfa18d7f633eb6f2d19985420a8ed",
+          "destination": "mobile/android/docs/figma-assets.json",
+          "destination_sha256": "6da84453680553847318f00ad723ac9c54fdfa18d7f633eb6f2d19985420a8ed",
+          "unchanged": true
+        },
+        {
+          "source": "docs/preview-screenshots/appearance-light.png",
+          "original_sha256": "f9387e96b6cc153c6730348e1b22ddecb0832bdd19548c06aa5ef31851348ae9",
+          "destination": "mobile/android/docs/preview-screenshots/appearance-light.png",
+          "destination_sha256": "f9387e96b6cc153c6730348e1b22ddecb0832bdd19548c06aa5ef31851348ae9",
+          "unchanged": true
+        },
+        {
+          "source": "docs/preview-screenshots/home-dark.png",
+          "original_sha256": "0037a9f3243f3dc4d3cbab8f498b1c8eae703b33299d7b63b67f943b0e07efe3",
+          "destination": "mobile/android/docs/preview-screenshots/home-dark.png",
+          "destination_sha256": "0037a9f3243f3dc4d3cbab8f498b1c8eae703b33299d7b63b67f943b0e07efe3",
+          "unchanged": true
+        },
+        {
+          "source": "docs/preview-screenshots/registration-light.png",
+          "original_sha256": "250d179c8ba57f982d056bb06932c083e1cfd73f88076fcf869c43cabd481c1b",
+          "destination": "mobile/android/docs/preview-screenshots/registration-light.png",
+          "destination_sha256": "250d179c8ba57f982d056bb06932c083e1cfd73f88076fcf869c43cabd481c1b",
+          "unchanged": true
+        },
+        {
+          "source": "docs/preview-screenshots/servers-dark.png",
+          "original_sha256": "4a1531e961cb797045cf6c1f4428ac79ff97463ca677d46bf59fe89db0da68fb",
+          "destination": "mobile/android/docs/preview-screenshots/servers-dark.png",
+          "destination_sha256": "4a1531e961cb797045cf6c1f4428ac79ff97463ca677d46bf59fe89db0da68fb",
+          "unchanged": true
+        },
+        {
+          "source": "docs/preview-screenshots/settings-light.png",
+          "original_sha256": "abfead3149cebe74f4f956d51a339583acd6465fbbfc8c2b2b69e7752f982635",
+          "destination": "mobile/android/docs/preview-screenshots/settings-light.png",
+          "destination_sha256": "abfead3149cebe74f4f956d51a339583acd6465fbbfc8c2b2b69e7752f982635",
+          "unchanged": true
+        },
+        {
+          "source": "gradle/wrapper/gradle-wrapper.properties",
+          "original_sha256": "cdab1ffb439219b1db125e3c99a86cf2424f8762b9b3faa404ed061e3635ecde",
+          "destination": "mobile/android/gradle/wrapper/gradle-wrapper.properties",
+          "destination_sha256": "cdab1ffb439219b1db125e3c99a86cf2424f8762b9b3faa404ed061e3635ecde",
+          "unchanged": true
+        },
+        {
+          "source": "gradle.properties",
+          "original_sha256": "2c4001501628a6227b90dd2219083e5d6bb3b31ff59d6634fff0a7ef3d18a25e",
+          "destination": "mobile/android/gradle.properties",
+          "destination_sha256": "14f5c0080adf981e95c5ccf031d05498952c2d62f91810400ef4b09cff637f82",
+          "unchanged": false
+        },
+        {
+          "source": "gradlew",
+          "original_sha256": "ec56f62b8046447b28faad64d48d315b677a4512c98ee6542e1993113a9181c0",
+          "destination": "mobile/android/gradlew",
+          "destination_sha256": "ec56f62b8046447b28faad64d48d315b677a4512c98ee6542e1993113a9181c0",
+          "unchanged": true
+        },
+        {
+          "source": "gradlew.bat",
+          "original_sha256": "4db6f335200c3a81ce3c25e5f73ec3739137340c5f5ea302efc9dda6e241b94a",
+          "destination": "mobile/android/gradlew.bat",
+          "destination_sha256": "4db6f335200c3a81ce3c25e5f73ec3739137340c5f5ea302efc9dda6e241b94a",
+          "unchanged": true
+        },
+        {
+          "source": "keystore.properties.example",
+          "original_sha256": "697ace84073219d344b06cec17bc0f777677e4cd1896fdaf58ca570e8e4615cd",
+          "destination": "mobile/android/keystore.properties.example",
+          "destination_sha256": "697ace84073219d344b06cec17bc0f777677e4cd1896fdaf58ca570e8e4615cd",
+          "unchanged": true
+        },
+        {
+          "source": "preview/app.js",
+          "original_sha256": "8d0726cfaf2c19e23551cc47c97272b385ca02b2e2338fa293ce1f5c3c64cee8",
+          "destination": "mobile/android/preview/app.js",
+          "destination_sha256": "8d0726cfaf2c19e23551cc47c97272b385ca02b2e2338fa293ce1f5c3c64cee8",
+          "unchanged": true
+        },
+        {
+          "source": "preview/index.html",
+          "original_sha256": "7a54c0fff82ea0f892273405a21e9377287ef3b48b48432c0901951bf56b9ede",
+          "destination": "mobile/android/preview/index.html",
+          "destination_sha256": "7a54c0fff82ea0f892273405a21e9377287ef3b48b48432c0901951bf56b9ede",
+          "unchanged": true
+        },
+        {
+          "source": "preview/style.css",
+          "original_sha256": "d60afdc880bc6fcc2256fc3d5b9142041b54aeb4b75e841ff11ff9c9aab63735",
+          "destination": "mobile/android/preview/style.css",
+          "destination_sha256": "d60afdc880bc6fcc2256fc3d5b9142041b54aeb4b75e841ff11ff9c9aab63735",
+          "unchanged": true
+        },
+        {
+          "source": "scripts/build-demo.sh",
+          "original_sha256": "dbdbbecfea520177b3e628c313ed1dc59756f961970d3f73af7c9b344ed439bd",
+          "destination": "mobile/android/scripts/build-demo.sh",
+          "destination_sha256": "dbdbbecfea520177b3e628c313ed1dc59756f961970d3f73af7c9b344ed439bd",
+          "unchanged": true
+        },
+        {
+          "source": "scripts/gradle-bootstrap.ps1",
+          "original_sha256": "91fc4c2f7304d9f08fc881a7567d68cd8c1db0aaf26a42c30dd204ed4871106e",
+          "destination": "mobile/android/scripts/gradle-bootstrap.ps1",
+          "destination_sha256": "91fc4c2f7304d9f08fc881a7567d68cd8c1db0aaf26a42c30dd204ed4871106e",
+          "unchanged": true
+        },
+        {
+          "source": "scripts/test-core-offline.sh",
+          "original_sha256": "e3da3a537d299624d7f97e3c7809b7d71d4417f545c8feefc5485df3650329cb",
+          "destination": "mobile/android/scripts/test-core-offline.sh",
+          "destination_sha256": "e3da3a537d299624d7f97e3c7809b7d71d4417f545c8feefc5485df3650329cb",
+          "unchanged": true
+        },
+        {
+          "source": "settings.gradle.kts",
+          "original_sha256": "6268cc9928bb73c1ec29da494c4e1661f44b6832bbbea3eb687c71aa9c1925d3",
+          "destination": "mobile/android/settings.gradle.kts",
+          "destination_sha256": "6268cc9928bb73c1ec29da494c4e1661f44b6832bbbea3eb687c71aa9c1925d3",
+          "unchanged": true
+        },
+        {
+          "source": "verification/CoreChecks.kt",
+          "original_sha256": "c2614aa5d5b2ca25b9332f7ab4de74defa5fa72517b899fe75c6c456a9b39477",
+          "destination": "mobile/android/verification/CoreChecks.kt",
+          "destination_sha256": "c2614aa5d5b2ca25b9332f7ab4de74defa5fa72517b899fe75c6c456a9b39477",
+          "unchanged": true
+        },
+        {
+          "source": "verification/preview_checks.py",
+          "original_sha256": "cbade3262e1306f3c49486dca52d6efbc3392295c75eb112a5cce2c752686f43",
+          "destination": "mobile/android/verification/preview_checks.py",
+          "destination_sha256": "cbade3262e1306f3c49486dca52d6efbc3392295c75eb112a5cce2c752686f43",
+          "unchanged": true
+        },
+        {
+          "source": "verification/static_checks.py",
+          "original_sha256": "6ce781be6f32d35c671d879b1e63cdbb1d29e9542f7ea1acc3a0c62cc7f34039",
+          "destination": "mobile/android/verification/static_checks.py",
+          "destination_sha256": "6ce781be6f32d35c671d879b1e63cdbb1d29e9542f7ea1acc3a0c62cc7f34039",
+          "unchanged": true
+        }
+      ]
+    },
+    {
+      "part": "ios",
+      "archive": "TEA_VPN_iOS_Demo.zip",
+      "archive_sha256": "7fdc52ef96fa850889d3d6edd7c26d4aa267ed2a13bf57df43372c446bcf417b",
+      "files": [
+        {
+          "source": ".github/workflows/ios-demo.yml",
+          "original_sha256": "60267375b2773902d3b9edbdbd0c2d18f15765cd20be0265b2d44226af4e36fa",
+          "destination": "docs/imported/ios-original-github/workflows/ios-demo.yml",
+          "destination_sha256": "60267375b2773902d3b9edbdbd0c2d18f15765cd20be0265b2d44226af4e36fa",
+          "unchanged": true
+        },
+        {
+          "source": ".gitignore",
+          "original_sha256": "5d6b42759d0bb6c9e2ba8747a06bee2d323bbcb68a9111cf2759775ee8dad2d5",
+          "destination": "mobile/ios/.gitignore",
+          "destination_sha256": "5d6b42759d0bb6c9e2ba8747a06bee2d323bbcb68a9111cf2759775ee8dad2d5",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/back.svg",
+          "original_sha256": "9f187b2f66cd847507cb293bac07df374ef525a8da0832143c62304cf8b47f25",
+          "destination": "mobile/ios/Design/OriginalSVG/back.svg",
+          "destination_sha256": "9f187b2f66cd847507cb293bac07df374ef525a8da0832143c62304cf8b47f25",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/bell.svg",
+          "original_sha256": "aa3e86c845ee710d90f417b73fa07697602d05723332dd9212839a1fe78af70f",
+          "destination": "mobile/ios/Design/OriginalSVG/bell.svg",
+          "destination_sha256": "aa3e86c845ee710d90f417b73fa07697602d05723332dd9212839a1fe78af70f",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/brand_google.svg",
+          "original_sha256": "f04714846aba62b44b796f09b50de6b2c5d502f5482e675427310cea1b0e3a6a",
+          "destination": "mobile/ios/Design/OriginalSVG/brand_google.svg",
+          "destination_sha256": "f04714846aba62b44b796f09b50de6b2c5d502f5482e675427310cea1b0e3a6a",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/brand_telegram.svg",
+          "original_sha256": "0d58e3192399bde0d2fa35350491980f113823a996c2529829f935f551dc818b",
+          "destination": "mobile/ios/Design/OriginalSVG/brand_telegram.svg",
+          "destination_sha256": "0d58e3192399bde0d2fa35350491980f113823a996c2529829f935f551dc818b",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/card.svg",
+          "original_sha256": "45d7dfa00ee1df84111227f7b309e7895438c266a25c2e531feb887ff370190c",
+          "destination": "mobile/ios/Design/OriginalSVG/card.svg",
+          "destination_sha256": "45d7dfa00ee1df84111227f7b309e7895438c266a25c2e531feb887ff370190c",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/check.svg",
+          "original_sha256": "fb3ebf28e3dc61053451eb6efd64e17671229341756f03bcdb32e22e13ec2648",
+          "destination": "mobile/ios/Design/OriginalSVG/check.svg",
+          "destination_sha256": "fb3ebf28e3dc61053451eb6efd64e17671229341756f03bcdb32e22e13ec2648",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/chevron.svg",
+          "original_sha256": "2150473dc15b139b23f67fcd144e9ed2f1f95ab27c3ad0dcc8f4db8d7e40266b",
+          "destination": "mobile/ios/Design/OriginalSVG/chevron.svg",
+          "destination_sha256": "2150473dc15b139b23f67fcd144e9ed2f1f95ab27c3ad0dcc8f4db8d7e40266b",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/external.svg",
+          "original_sha256": "272bced0d522210d428f90874732101bd42e0c05bf1e7afeb0a63832eb4b31e2",
+          "destination": "mobile/ios/Design/OriginalSVG/external.svg",
+          "destination_sha256": "272bced0d522210d428f90874732101bd42e0c05bf1e7afeb0a63832eb4b31e2",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/eye.svg",
+          "original_sha256": "9debef3176f938159315b47b22ef46f6389a102f8ee4ed659bfbead3499d468e",
+          "destination": "mobile/ios/Design/OriginalSVG/eye.svg",
+          "destination_sha256": "9debef3176f938159315b47b22ef46f6389a102f8ee4ed659bfbead3499d468e",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/flag_de.svg",
+          "original_sha256": "0c27cb4b1be1d6c603d1e85c89547372fc186d63a095f9975b43272a74bed23b",
+          "destination": "mobile/ios/Design/OriginalSVG/flag_de.svg",
+          "destination_sha256": "0c27cb4b1be1d6c603d1e85c89547372fc186d63a095f9975b43272a74bed23b",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/flag_fi.svg",
+          "original_sha256": "de633fbf639021694e01b20267fc44d9bf687f922db44513bedad45bab04565c",
+          "destination": "mobile/ios/Design/OriginalSVG/flag_fi.svg",
+          "destination_sha256": "de633fbf639021694e01b20267fc44d9bf687f922db44513bedad45bab04565c",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/flag_fr.svg",
+          "original_sha256": "61f6841a49a8211f48a2b869bea355d39c3bbc0076132691bb4ea66c1885459e",
+          "destination": "mobile/ios/Design/OriginalSVG/flag_fr.svg",
+          "destination_sha256": "61f6841a49a8211f48a2b869bea355d39c3bbc0076132691bb4ea66c1885459e",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/flag_nl.svg",
+          "original_sha256": "2c389e45a9e26468962642c51c91d4ee1b20e4597ea8787f656510a6781dad7f",
+          "destination": "mobile/ios/Design/OriginalSVG/flag_nl.svg",
+          "destination_sha256": "2c389e45a9e26468962642c51c91d4ee1b20e4597ea8787f656510a6781dad7f",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/flag_pl.svg",
+          "original_sha256": "dfa0dbdbdc9b46de3ad5a75d2173aa52826924b051725bc98f507d2c494afc0d",
+          "destination": "mobile/ios/Design/OriginalSVG/flag_pl.svg",
+          "destination_sha256": "dfa0dbdbdc9b46de3ad5a75d2173aa52826924b051725bc98f507d2c494afc0d",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/globe.svg",
+          "original_sha256": "1cb177bb4855352f416273c31f1d7c09519fc4964a0df56e832b0119a66d4044",
+          "destination": "mobile/ios/Design/OriginalSVG/globe.svg",
+          "destination_sha256": "1cb177bb4855352f416273c31f1d7c09519fc4964a0df56e832b0119a66d4044",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/help.svg",
+          "original_sha256": "d16791343ac4fddc20ae061fc70202c4d0b38987a02c579b1a65e4d04228eaac",
+          "destination": "mobile/ios/Design/OriginalSVG/help.svg",
+          "destination_sha256": "d16791343ac4fddc20ae061fc70202c4d0b38987a02c579b1a65e4d04228eaac",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/home.svg",
+          "original_sha256": "6ce7a8900d92d26ea59b89df36be4063df39331d5af8e3772d3026eb924fc6d1",
+          "destination": "mobile/ios/Design/OriginalSVG/home.svg",
+          "destination_sha256": "6ce7a8900d92d26ea59b89df36be4063df39331d5af8e3772d3026eb924fc6d1",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/info.svg",
+          "original_sha256": "c9292fe89c9555221437165dfeb2e56b2e55203274243be8956c8746b2c7fd4d",
+          "destination": "mobile/ios/Design/OriginalSVG/info.svg",
+          "destination_sha256": "c9292fe89c9555221437165dfeb2e56b2e55203274243be8956c8746b2c7fd4d",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/monitor.svg",
+          "original_sha256": "0efed2e75a700ee17193d0f2f010f853260485744ef4bbfbc9666cbf79d76f41",
+          "destination": "mobile/ios/Design/OriginalSVG/monitor.svg",
+          "destination_sha256": "0efed2e75a700ee17193d0f2f010f853260485744ef4bbfbc9666cbf79d76f41",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/moon.svg",
+          "original_sha256": "41959e54f438f1e4acecb431023ac57c841d3e1f929cb1b25050aa9167c569b7",
+          "destination": "mobile/ios/Design/OriginalSVG/moon.svg",
+          "destination_sha256": "41959e54f438f1e4acecb431023ac57c841d3e1f929cb1b25050aa9167c569b7",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/phone.svg",
+          "original_sha256": "9b03eabeb6f79fe6fedc8e832bfee8e621168eea1957d0a85d99548c986d565a",
+          "destination": "mobile/ios/Design/OriginalSVG/phone.svg",
+          "destination_sha256": "9b03eabeb6f79fe6fedc8e832bfee8e621168eea1957d0a85d99548c986d565a",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/power.svg",
+          "original_sha256": "d2742776052c133e0beab5b52acbf6b4da328a603de1c5ccb0ee3aea925cfcca",
+          "destination": "mobile/ios/Design/OriginalSVG/power.svg",
+          "destination_sha256": "d2742776052c133e0beab5b52acbf6b4da328a603de1c5ccb0ee3aea925cfcca",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/settings.svg",
+          "original_sha256": "25eb14682f60bfded48facae78274fcaa42231627c1334544ec97d7f1852512c",
+          "destination": "mobile/ios/Design/OriginalSVG/settings.svg",
+          "destination_sha256": "25eb14682f60bfded48facae78274fcaa42231627c1334544ec97d7f1852512c",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/shield.svg",
+          "original_sha256": "81a5ec9d363f09dcbd15e32c93fc2354dc5bdde6ab891016bd49af4be01767b5",
+          "destination": "mobile/ios/Design/OriginalSVG/shield.svg",
+          "destination_sha256": "81a5ec9d363f09dcbd15e32c93fc2354dc5bdde6ab891016bd49af4be01767b5",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/spark.svg",
+          "original_sha256": "fa4ff10afb207d2f2210abb48ecb9149bf642bef79bd42c1118d6a1f4a0aa4da",
+          "destination": "mobile/ios/Design/OriginalSVG/spark.svg",
+          "destination_sha256": "fa4ff10afb207d2f2210abb48ecb9149bf642bef79bd42c1118d6a1f4a0aa4da",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/support_telegram.svg",
+          "original_sha256": "57faf4434a2931768bea5a307e3be6dd87a0d44ea5173ddd9175ed9b87bf978a",
+          "destination": "mobile/ios/Design/OriginalSVG/support_telegram.svg",
+          "destination_sha256": "57faf4434a2931768bea5a307e3be6dd87a0d44ea5173ddd9175ed9b87bf978a",
+          "unchanged": true
+        },
+        {
+          "source": "Design/OriginalSVG/user.svg",
+          "original_sha256": "28eae0d713d301defed90640a75b4c319b1db69a43e5fb19f351df1b024403ab",
+          "destination": "mobile/ios/Design/OriginalSVG/user.svg",
+          "destination_sha256": "28eae0d713d301defed90640a75b4c319b1db69a43e5fb19f351df1b024403ab",
+          "unchanged": true
+        },
+        {
+          "source": "Design/asset-manifest.json",
+          "original_sha256": "f2201e260f50cfe7c7c62f26f1cc7dba63d187fadffe72b9d1cc3dcc474a7553",
+          "destination": "mobile/ios/Design/asset-manifest.json",
+          "destination_sha256": "f2201e260f50cfe7c7c62f26f1cc7dba63d187fadffe72b9d1cc3dcc474a7553",
+          "unchanged": true
+        },
+        {
+          "source": "Design/figma-provenance.json",
+          "original_sha256": "6da84453680553847318f00ad723ac9c54fdfa18d7f633eb6f2d19985420a8ed",
+          "destination": "mobile/ios/Design/figma-provenance.json",
+          "destination_sha256": "6da84453680553847318f00ad723ac9c54fdfa18d7f633eb6f2d19985420a8ed",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/APP_STORE.md",
+          "original_sha256": "37fa221969c7f782c336166bca13252ffac9d30b6df578c67d766f581c4f5071",
+          "destination": "mobile/ios/Docs/APP_STORE.md",
+          "destination_sha256": "37fa221969c7f782c336166bca13252ffac9d30b6df578c67d766f581c4f5071",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/Checks/plists.log",
+          "original_sha256": "1ad7d6ebc64f39dc3ba74f9f18a42df1d6f8b0fe05a6861b770a122c98832a1d",
+          "destination": "mobile/ios/Docs/Checks/plists.log",
+          "destination_sha256": "1ad7d6ebc64f39dc3ba74f9f18a42df1d6f8b0fe05a6861b770a122c98832a1d",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/Checks/release-guard.log",
+          "original_sha256": "59df78d47cc3de6508054473e4d4de4211a523f4e40bd9f9eacaf88588f641a8",
+          "destination": "mobile/ios/Docs/Checks/release-guard.log",
+          "destination_sha256": "59df78d47cc3de6508054473e4d4de4211a523f4e40bd9f9eacaf88588f641a8",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/Checks/static-audit.json",
+          "original_sha256": "8fe567cf7dd50740aa534f896fe5c413403944591532e243b853a96b5e3cbf19",
+          "destination": "mobile/ios/Docs/Checks/static-audit.json",
+          "destination_sha256": "fbee595c874392175639779e7bca246d73f836cca330c68607f93e88774ac7df",
+          "unchanged": false
+        },
+        {
+          "source": "Docs/Checks/swift-tests.log",
+          "original_sha256": "250a522a7b26fb32d08642ce7cd6151a7830122cc4ba9b77eff4d01e02d38d1d",
+          "destination": "mobile/ios/Docs/Checks/swift-tests.log",
+          "destination_sha256": "250a522a7b26fb32d08642ce7cd6151a7830122cc4ba9b77eff4d01e02d38d1d",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/DESIGN.md",
+          "original_sha256": "d744a51451fd730a29defe13e4ba35a46d5ec8938b9a6d14d34ce8fd10e3a269",
+          "destination": "mobile/ios/Docs/DESIGN.md",
+          "destination_sha256": "d744a51451fd730a29defe13e4ba35a46d5ec8938b9a6d14d34ce8fd10e3a269",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/FILE_MANIFEST.json",
+          "original_sha256": "9e9316e8bef32aee91de38d13a6f162c0d0984561c0cb71ac3319cec18290c84",
+          "destination": "docs/imported/ios-original-file-manifest.json",
+          "destination_sha256": "9e9316e8bef32aee91de38d13a6f162c0d0984561c0cb71ac3319cec18290c84",
+          "unchanged": true
+        },
+        {
+          "source": "Docs/INTEGRATIONS.md",
+          "original_sha256": "7cbcc1a3a4397975c5faa887668def617266915db018df99240e63b03da4ba11",
+          "destination": "mobile/ios/Docs/INTEGRATIONS.md",
+          "destination_sha256": "bb7ab9dcc79e5911a837796a56d354ad0b4b39d0b8df14f97d4a569a4c57814f",
+          "unchanged": false
+        },
+        {
+          "source": "Docs/VERIFICATION.md",
+          "original_sha256": "273a68e217a6e108d91c8646a37e8f46890311c9b70f78bc8e72953bf6a999a8",
+          "destination": "mobile/ios/Docs/VERIFICATION.md",
+          "destination_sha256": "273a68e217a6e108d91c8646a37e8f46890311c9b70f78bc8e72953bf6a999a8",
+          "unchanged": true
+        },
+        {
+          "source": "IntegrationTemplates/PacketTunnelProvider.swift",
+          "original_sha256": "53e31e5e3a2844f54b4b7b2a862f7cfe2bc3cca8b17a9d9a999e9a21087f149b",
+          "destination": "mobile/ios/IntegrationTemplates/PacketTunnelProvider.swift",
+          "destination_sha256": "53e31e5e3a2844f54b4b7b2a862f7cfe2bc3cca8b17a9d9a999e9a21087f149b",
+          "unchanged": true
+        },
+        {
+          "source": "Package.swift",
+          "original_sha256": "1bf965f543d4291fc04f2b7349d7ad4a0b48069fd48267387f3865bcacc8d858",
+          "destination": "mobile/ios/Package.swift",
+          "destination_sha256": "1bf965f543d4291fc04f2b7349d7ad4a0b48069fd48267387f3865bcacc8d858",
+          "unchanged": true
+        },
+        {
+          "source": "README.md",
+          "original_sha256": "63206ef69bf1bc3eeaffb143fc294146cf658b05e072d3099e547954c1467169",
+          "destination": "mobile/ios/README.md",
+          "destination_sha256": "63206ef69bf1bc3eeaffb143fc294146cf658b05e072d3099e547954c1467169",
+          "unchanged": true
+        },
+        {
+          "source": "README_RU.md",
+          "original_sha256": "b8b863a5fce6b2eb60327d49f428a56367b87745f1190004483a9ee05ddfc915",
+          "destination": "mobile/ios/README_RU.md",
+          "destination_sha256": "8c13dee7c1838561c643fd706a9639570065b03d2a6838a9a9948d5e33a316ad",
+          "unchanged": false
+        },
+        {
+          "source": "Scripts/build-simulator.sh",
+          "original_sha256": "05e024688950b0b03211a0e438d3421f8adef5e7272e19d3a1746ed5cffe3668",
+          "destination": "mobile/ios/Scripts/build-simulator.sh",
+          "destination_sha256": "05e024688950b0b03211a0e438d3421f8adef5e7272e19d3a1746ed5cffe3668",
+          "unchanged": true
+        },
+        {
+          "source": "Scripts/generate-project.py",
+          "original_sha256": "12d961b8e3f61abffc342c5df84ef4e0f6a107d060cc3adeb8cf72487b0be088",
+          "destination": "mobile/ios/Scripts/generate-project.py",
+          "destination_sha256": "12d961b8e3f61abffc342c5df84ef4e0f6a107d060cc3adeb8cf72487b0be088",
+          "unchanged": true
+        },
+        {
+          "source": "Scripts/guard-release.sh",
+          "original_sha256": "5c165a0ce4a0b7d6840ce4dc79fe6d4a62472b1e9ac505e4e7ea06a56258f813",
+          "destination": "mobile/ios/Scripts/guard-release.sh",
+          "destination_sha256": "5c165a0ce4a0b7d6840ce4dc79fe6d4a62472b1e9ac505e4e7ea06a56258f813",
+          "unchanged": true
+        },
+        {
+          "source": "Scripts/test-ios.sh",
+          "original_sha256": "c0941b3fa1614a1f71f80750b1e40cf2c2ac5a2ef204bbece962b4b0b82dd796",
+          "destination": "mobile/ios/Scripts/test-ios.sh",
+          "destination_sha256": "c0941b3fa1614a1f71f80750b1e40cf2c2ac5a2ef204bbece962b4b0b82dd796",
+          "unchanged": true
+        },
+        {
+          "source": "Scripts/verify-project.py",
+          "original_sha256": "2fab6b76580c36a02863fbca84d57d0b60c1eff29cbc3f4032db26ed4836180b",
+          "destination": "mobile/ios/Scripts/verify-project.py",
+          "destination_sha256": "3474a91b70c8b3d94bd058407e5b58d1e1d408d7b9ce8a50f22683adbe1600ac",
+          "unchanged": false
+        },
+        {
+          "source": "TeaVPN/App/AppModel.swift",
+          "original_sha256": "b5d4bbfab3d74fc220e23a0834ce97d161255e4fb2ce0d03c9c6cb4cb19c77a3",
+          "destination": "mobile/ios/TeaVPN/App/AppModel.swift",
+          "destination_sha256": "b5d4bbfab3d74fc220e23a0834ce97d161255e4fb2ce0d03c9c6cb4cb19c77a3",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/App/TeaVPNApp.swift",
+          "original_sha256": "637550a63cf5bf966de69c3c3fea06f6077b59dbe1f7814780b0131b5f6e6daa",
+          "destination": "mobile/ios/TeaVPN/App/TeaVPNApp.swift",
+          "destination_sha256": "637550a63cf5bf966de69c3c3fea06f6077b59dbe1f7814780b0131b5f6e6daa",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Configuration/AppConfiguration.swift",
+          "original_sha256": "fed85d21e8f510f1559d893a4a1ed8f626c8423f735fab93f0fcf8b490fd0e6b",
+          "destination": "mobile/ios/TeaVPN/Configuration/AppConfiguration.swift",
+          "destination_sha256": "fed85d21e8f510f1559d893a4a1ed8f626c8423f735fab93f0fcf8b490fd0e6b",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Configuration/ExternalLinks.swift",
+          "original_sha256": "77bd24b0d5cdf69c5e51f8b7f635a5c3f35c4d3c017605659f87e42739cccdb9",
+          "destination": "mobile/ios/TeaVPN/Configuration/ExternalLinks.swift",
+          "destination_sha256": "77bd24b0d5cdf69c5e51f8b7f635a5c3f35c4d3c017605659f87e42739cccdb9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Configuration/Info.plist",
+          "original_sha256": "0e40540d1e54e41803922c8edd1e3e684ceccee64973da972c7d0398148b43b8",
+          "destination": "mobile/ios/TeaVPN/Configuration/Info.plist",
+          "destination_sha256": "4ef5f185eeb258cc2aa9050d0d51f16465818a5649ee828f3141de0f3bb50aec",
+          "unchanged": false
+        },
+        {
+          "source": "TeaVPN/Core/ConnectionMachine.swift",
+          "original_sha256": "59861c82e60d3d19ee2019ed4325f790d5e407172b4a72e3f310c764543dc803",
+          "destination": "mobile/ios/TeaVPN/Core/ConnectionMachine.swift",
+          "destination_sha256": "59861c82e60d3d19ee2019ed4325f790d5e407172b4a72e3f310c764543dc803",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Core/IntegrationContracts.swift",
+          "original_sha256": "84c5163842ea384ee3a8cc61f58af43033fca7c77ccc147485d7fc64de7715ef",
+          "destination": "mobile/ios/TeaVPN/Core/IntegrationContracts.swift",
+          "destination_sha256": "84c5163842ea384ee3a8cc61f58af43033fca7c77ccc147485d7fc64de7715ef",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Core/Models.swift",
+          "original_sha256": "0d3426e5e469cd01299e9f4508b66dc13b6840d1db8644ec78195c8fcf79f8e8",
+          "destination": "mobile/ios/TeaVPN/Core/Models.swift",
+          "destination_sha256": "0d3426e5e469cd01299e9f4508b66dc13b6840d1db8644ec78195c8fcf79f8e8",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Core/SettingsRepository.swift",
+          "original_sha256": "74ec230bb1f742ddd581a074d56f6c34acb6444fe4eb573c1c504138377dcae1",
+          "destination": "mobile/ios/TeaVPN/Core/SettingsRepository.swift",
+          "destination_sha256": "74ec230bb1f742ddd581a074d56f6c34acb6444fe4eb573c1c504138377dcae1",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Core/Validation.swift",
+          "original_sha256": "efb29dbe8a9d6bc4d0b84c34933a18e3263b628a435edb27a7079b59f76daa10",
+          "destination": "mobile/ios/TeaVPN/Core/Validation.swift",
+          "destination_sha256": "efb29dbe8a9d6bc4d0b84c34933a18e3263b628a435edb27a7079b59f76daa10",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/DesignSystem/Assets.swift",
+          "original_sha256": "22983ca3e2d6684f439c4e6d8023c44e590f4a4d76a3dfc901e8cf4933d2e999",
+          "destination": "mobile/ios/TeaVPN/DesignSystem/Assets.swift",
+          "destination_sha256": "22983ca3e2d6684f439c4e6d8023c44e590f4a4d76a3dfc901e8cf4933d2e999",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/DesignSystem/Components.swift",
+          "original_sha256": "7a6c5e5cda2c84aa139a9bde77d1648ada55ae24ca492bf50f1a555ef1837e5c",
+          "destination": "mobile/ios/TeaVPN/DesignSystem/Components.swift",
+          "destination_sha256": "7a6c5e5cda2c84aa139a9bde77d1648ada55ae24ca492bf50f1a555ef1837e5c",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/DesignSystem/Theme.swift",
+          "original_sha256": "340b322f2b5c34d30bf17973ccec17ec6fe7341cb069ec7ec45f8e469fc433ae",
+          "destination": "mobile/ios/TeaVPN/DesignSystem/Theme.swift",
+          "destination_sha256": "340b322f2b5c34d30bf17973ccec17ec6fe7341cb069ec7ec45f8e469fc433ae",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Auth/AuthScreens.swift",
+          "original_sha256": "fc42b5b6df4def8c009b723c6f1f41a3d9930e3865ed21461717c496e7fc48e8",
+          "destination": "mobile/ios/TeaVPN/Features/Auth/AuthScreens.swift",
+          "destination_sha256": "fc42b5b6df4def8c009b723c6f1f41a3d9930e3865ed21461717c496e7fc48e8",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Connection/HomeScreen.swift",
+          "original_sha256": "8e95686a17b8be8a8c3a7b4eeabb0633eb543bc9bbfd1c8d53153dd895cb069b",
+          "destination": "mobile/ios/TeaVPN/Features/Connection/HomeScreen.swift",
+          "destination_sha256": "8e95686a17b8be8a8c3a7b4eeabb0633eb543bc9bbfd1c8d53153dd895cb069b",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Debug/DemoLabScreen.swift",
+          "original_sha256": "16d0121f9483c77203883c7c7709b9ace71793888289cdf6ca7103893fbdf6a3",
+          "destination": "mobile/ios/TeaVPN/Features/Debug/DemoLabScreen.swift",
+          "destination_sha256": "16d0121f9483c77203883c7c7709b9ace71793888289cdf6ca7103893fbdf6a3",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Help/HelpScreens.swift",
+          "original_sha256": "72ee70d178e9687ddf2072ae9e10a1bfc6e427be0d3aafd16caf336c8a21fef2",
+          "destination": "mobile/ios/TeaVPN/Features/Help/HelpScreens.swift",
+          "destination_sha256": "72ee70d178e9687ddf2072ae9e10a1bfc6e427be0d3aafd16caf336c8a21fef2",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Profile/ProfileScreen.swift",
+          "original_sha256": "81d955080b2ae59ba1f4e62fbaad40b1055f0ceaace3c3b02aab2076d00578bf",
+          "destination": "mobile/ios/TeaVPN/Features/Profile/ProfileScreen.swift",
+          "destination_sha256": "81d955080b2ae59ba1f4e62fbaad40b1055f0ceaace3c3b02aab2076d00578bf",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Servers/ServersScreen.swift",
+          "original_sha256": "54e587f23c8f761944097291b4faac6f981f0e9f753868b7feb3515ace02634f",
+          "destination": "mobile/ios/TeaVPN/Features/Servers/ServersScreen.swift",
+          "destination_sha256": "54e587f23c8f761944097291b4faac6f981f0e9f753868b7feb3515ace02634f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Settings/AppearanceScreen.swift",
+          "original_sha256": "058f0cec85e85da5cb1d9706d743fcbccfb203231f148325c12c67eb05534585",
+          "destination": "mobile/ios/TeaVPN/Features/Settings/AppearanceScreen.swift",
+          "destination_sha256": "058f0cec85e85da5cb1d9706d743fcbccfb203231f148325c12c67eb05534585",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Settings/PreferencesScreens.swift",
+          "original_sha256": "39c92a4de4dacf139c3981ef39661600ff7bce45a3f3c5b53250226cb9bad633",
+          "destination": "mobile/ios/TeaVPN/Features/Settings/PreferencesScreens.swift",
+          "destination_sha256": "39c92a4de4dacf139c3981ef39661600ff7bce45a3f3c5b53250226cb9bad633",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Settings/SettingsScreen.swift",
+          "original_sha256": "7cd609f598cb2e4b1fa11380259d6fb4f5a115055b64612c365c01b0e8104f03",
+          "destination": "mobile/ios/TeaVPN/Features/Settings/SettingsScreen.swift",
+          "destination_sha256": "7cd609f598cb2e4b1fa11380259d6fb4f5a115055b64612c365c01b0e8104f03",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Features/Subscription/SubscriptionScreen.swift",
+          "original_sha256": "d1679dadd4ef1ffee86f74e816d1940553d71782a7d418981e7ef296b05d8440",
+          "destination": "mobile/ios/TeaVPN/Features/Subscription/SubscriptionScreen.swift",
+          "destination_sha256": "d1679dadd4ef1ffee86f74e816d1940553d71782a7d418981e7ef296b05d8440",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Navigation/TeaRootView.swift",
+          "original_sha256": "a8f92ec36a2f3799e1dd59647c03164b5645cb5d737f40c77cdf7f2211a9d53c",
+          "destination": "mobile/ios/TeaVPN/Navigation/TeaRootView.swift",
+          "destination_sha256": "a8f92ec36a2f3799e1dd59647c03164b5645cb5d737f40c77cdf7f2211a9d53c",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+          "original_sha256": "a65332285041af7967bd20372cfcdd571246b14a025f3c06db9b27c8c47d8142",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+          "destination_sha256": "a65332285041af7967bd20372cfcdd571246b14a025f3c06db9b27c8c47d8142",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json",
+          "original_sha256": "f6928e029e4b3424f4d9d842404b2003e0e9553b53964ff38dc5875f882650b3",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json",
+          "destination_sha256": "f6928e029e4b3424f4d9d842404b2003e0e9553b53964ff38dc5875f882650b3",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/Contents.json",
+          "original_sha256": "f5fb0e1f3a8142892ed092efb5955c1c2cc537003a89ad7bbdb9dade7fe8985f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/Contents.json",
+          "destination_sha256": "f5fb0e1f3a8142892ed092efb5955c1c2cc537003a89ad7bbdb9dade7fe8985f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/back.imageset/Contents.json",
+          "original_sha256": "fd7f0466527b70fbb08ffeac0ba1a7cc8b87900aacf155829ebc4ceb5cca26d4",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/back.imageset/Contents.json",
+          "destination_sha256": "fd7f0466527b70fbb08ffeac0ba1a7cc8b87900aacf155829ebc4ceb5cca26d4",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/back.imageset/back@1x.png",
+          "original_sha256": "0b080345edd66f1fc3a7187ad7404bc419fa42ea700294efdd96d3547dfc6958",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/back.imageset/back@1x.png",
+          "destination_sha256": "0b080345edd66f1fc3a7187ad7404bc419fa42ea700294efdd96d3547dfc6958",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/back.imageset/back@2x.png",
+          "original_sha256": "f8b15f0d70a830e7bfe691452951dd6f420604610fa0ec14775a3c9c1b9c77e6",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/back.imageset/back@2x.png",
+          "destination_sha256": "f8b15f0d70a830e7bfe691452951dd6f420604610fa0ec14775a3c9c1b9c77e6",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/back.imageset/back@3x.png",
+          "original_sha256": "ca7b8d02b95b39d4e330bc89eb6943ef1bc57f329a50a4caf2082ade7b1d0a35",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/back.imageset/back@3x.png",
+          "destination_sha256": "ca7b8d02b95b39d4e330bc89eb6943ef1bc57f329a50a4caf2082ade7b1d0a35",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/bell.imageset/Contents.json",
+          "original_sha256": "77e325c7c8a31beb2865b0742e967356ecd0bb9384aa5d1cc902c719d67e6934",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/bell.imageset/Contents.json",
+          "destination_sha256": "77e325c7c8a31beb2865b0742e967356ecd0bb9384aa5d1cc902c719d67e6934",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/bell.imageset/bell@1x.png",
+          "original_sha256": "94d138e579725d8912d1a605ccbbf841e153bb27e8bd87cc5a83d4ba04bad87e",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/bell.imageset/bell@1x.png",
+          "destination_sha256": "94d138e579725d8912d1a605ccbbf841e153bb27e8bd87cc5a83d4ba04bad87e",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/bell.imageset/bell@2x.png",
+          "original_sha256": "06f009f396c3d801289a2c131cb9724616321bb74e9ff14cb3ef7ae22e8298e9",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/bell.imageset/bell@2x.png",
+          "destination_sha256": "06f009f396c3d801289a2c131cb9724616321bb74e9ff14cb3ef7ae22e8298e9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/bell.imageset/bell@3x.png",
+          "original_sha256": "2cb34d137fc31d5d5d47996fdd12e7170e299bdb44871c25882a1c7e75069297",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/bell.imageset/bell@3x.png",
+          "destination_sha256": "2cb34d137fc31d5d5d47996fdd12e7170e299bdb44871c25882a1c7e75069297",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_google.imageset/Contents.json",
+          "original_sha256": "f9f3727f5d64ae39baaf0caeeb3d88c3ee838dad857042232150d853439e9604",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_google.imageset/Contents.json",
+          "destination_sha256": "f9f3727f5d64ae39baaf0caeeb3d88c3ee838dad857042232150d853439e9604",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_google.imageset/brand_google@1x.png",
+          "original_sha256": "c9e1d3fd27a212196b860edebe5aeff2c656e212a5b6115ad5d4dbedba00e1ba",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_google.imageset/brand_google@1x.png",
+          "destination_sha256": "c9e1d3fd27a212196b860edebe5aeff2c656e212a5b6115ad5d4dbedba00e1ba",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_google.imageset/brand_google@2x.png",
+          "original_sha256": "e4b6e1dff2d931acad73d219b3c359c34f5ed7d1a14f8b005f33b269be3b2bb9",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_google.imageset/brand_google@2x.png",
+          "destination_sha256": "e4b6e1dff2d931acad73d219b3c359c34f5ed7d1a14f8b005f33b269be3b2bb9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_google.imageset/brand_google@3x.png",
+          "original_sha256": "aaf25b373d4895df3f4e4ffc06efaf4b07584520de9e2304c265ad16ce1a3562",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_google.imageset/brand_google@3x.png",
+          "destination_sha256": "aaf25b373d4895df3f4e4ffc06efaf4b07584520de9e2304c265ad16ce1a3562",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/Contents.json",
+          "original_sha256": "f3d96f08ac9258e366615df5c4439a7c8372b2620cf6723e2efcdd0dafdd1976",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/Contents.json",
+          "destination_sha256": "f3d96f08ac9258e366615df5c4439a7c8372b2620cf6723e2efcdd0dafdd1976",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/brand_telegram@1x.png",
+          "original_sha256": "b8bc4f1d2647648d6eab1469fbcfb952d4d161c958d9b4988343236e6c1cb62f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/brand_telegram@1x.png",
+          "destination_sha256": "b8bc4f1d2647648d6eab1469fbcfb952d4d161c958d9b4988343236e6c1cb62f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/brand_telegram@2x.png",
+          "original_sha256": "c711016a8ec71165cdbb61085a347049e35b94f41a80ddfefa757ff327a0aa71",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/brand_telegram@2x.png",
+          "destination_sha256": "c711016a8ec71165cdbb61085a347049e35b94f41a80ddfefa757ff327a0aa71",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/brand_telegram@3x.png",
+          "original_sha256": "eaf9a272a89308c6831892b2362b94dd5f64fc9ff695f522776decb928cfb59c",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/brand_telegram.imageset/brand_telegram@3x.png",
+          "destination_sha256": "eaf9a272a89308c6831892b2362b94dd5f64fc9ff695f522776decb928cfb59c",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/card.imageset/Contents.json",
+          "original_sha256": "8e3f0e444fc85c5639f5120e2d5133266e712ac5cb18a3484e92be099ad2a72e",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/card.imageset/Contents.json",
+          "destination_sha256": "8e3f0e444fc85c5639f5120e2d5133266e712ac5cb18a3484e92be099ad2a72e",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/card.imageset/card@1x.png",
+          "original_sha256": "9b058e7f44a7646c43ce8941ee9cc3f46fd67dedcba5337a652f075dfef07d30",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/card.imageset/card@1x.png",
+          "destination_sha256": "9b058e7f44a7646c43ce8941ee9cc3f46fd67dedcba5337a652f075dfef07d30",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/card.imageset/card@2x.png",
+          "original_sha256": "c6d9457c0154bc6de46c86d047cd4ab48f353a760a708a35488c96a5719593d6",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/card.imageset/card@2x.png",
+          "destination_sha256": "c6d9457c0154bc6de46c86d047cd4ab48f353a760a708a35488c96a5719593d6",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/card.imageset/card@3x.png",
+          "original_sha256": "cf9b159c6caf30f7df87eb79e0ed85239d44ed63cba8d3ec7772401e95784b88",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/card.imageset/card@3x.png",
+          "destination_sha256": "cf9b159c6caf30f7df87eb79e0ed85239d44ed63cba8d3ec7772401e95784b88",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/check.imageset/Contents.json",
+          "original_sha256": "fa7dd371d6d49a671e4022ea58e3cf4b3d45d2fa03a6370ba558be0eda9ff7a4",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/check.imageset/Contents.json",
+          "destination_sha256": "fa7dd371d6d49a671e4022ea58e3cf4b3d45d2fa03a6370ba558be0eda9ff7a4",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/check.imageset/check@1x.png",
+          "original_sha256": "2a9e97a7a178ab6a0746456b0a9af63b0a792472309e43f2b9137d5a82846b17",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/check.imageset/check@1x.png",
+          "destination_sha256": "2a9e97a7a178ab6a0746456b0a9af63b0a792472309e43f2b9137d5a82846b17",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/check.imageset/check@2x.png",
+          "original_sha256": "87b48f66760115ab5e2435688f49a0c7c517c6cd891aa0cfbfd8b38bd1fa7b42",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/check.imageset/check@2x.png",
+          "destination_sha256": "87b48f66760115ab5e2435688f49a0c7c517c6cd891aa0cfbfd8b38bd1fa7b42",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/check.imageset/check@3x.png",
+          "original_sha256": "ae3e040191f71c89fcf2e6b0024875feb5f6e02f4d64ccfb54c644fcf0fcf6f7",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/check.imageset/check@3x.png",
+          "destination_sha256": "ae3e040191f71c89fcf2e6b0024875feb5f6e02f4d64ccfb54c644fcf0fcf6f7",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/chevron.imageset/Contents.json",
+          "original_sha256": "3857f453df10d331bd07676ae68aa106f147089de7b51f23f3fd5363e68dbae3",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/chevron.imageset/Contents.json",
+          "destination_sha256": "3857f453df10d331bd07676ae68aa106f147089de7b51f23f3fd5363e68dbae3",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/chevron.imageset/chevron@1x.png",
+          "original_sha256": "7bdcb24dc570c91e8cee1b54f879d35650bb12a1e5e63b12acaf466b4c5591c0",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/chevron.imageset/chevron@1x.png",
+          "destination_sha256": "7bdcb24dc570c91e8cee1b54f879d35650bb12a1e5e63b12acaf466b4c5591c0",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/chevron.imageset/chevron@2x.png",
+          "original_sha256": "cfac969535954b1a5b4139c3fe23f45265b03753573e608ba7e74b2e0c997786",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/chevron.imageset/chevron@2x.png",
+          "destination_sha256": "cfac969535954b1a5b4139c3fe23f45265b03753573e608ba7e74b2e0c997786",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/chevron.imageset/chevron@3x.png",
+          "original_sha256": "2b09d4e5d3c0a1ed51deac086beeb2004302d1f71f3b132175937c9f9581b246",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/chevron.imageset/chevron@3x.png",
+          "destination_sha256": "2b09d4e5d3c0a1ed51deac086beeb2004302d1f71f3b132175937c9f9581b246",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/external.imageset/Contents.json",
+          "original_sha256": "a2e09f7417b54d5fd257fa68df7e93a5f9524cea9066eaf6d9e92d9a9fc696a1",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/external.imageset/Contents.json",
+          "destination_sha256": "a2e09f7417b54d5fd257fa68df7e93a5f9524cea9066eaf6d9e92d9a9fc696a1",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/external.imageset/external@1x.png",
+          "original_sha256": "baa27e000aa962791abf7904e5b6b628f5ee8812c690c071e9ec43f2c8dca876",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/external.imageset/external@1x.png",
+          "destination_sha256": "baa27e000aa962791abf7904e5b6b628f5ee8812c690c071e9ec43f2c8dca876",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/external.imageset/external@2x.png",
+          "original_sha256": "a38abff0094d3515855e7c6f53b61c335b82c6d39177c98a2825bb89411c60b2",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/external.imageset/external@2x.png",
+          "destination_sha256": "a38abff0094d3515855e7c6f53b61c335b82c6d39177c98a2825bb89411c60b2",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/external.imageset/external@3x.png",
+          "original_sha256": "a83c49c3b5dfa3ddba106ab0665dcdc7cb7da95a5d89d3a7469e73de6a5cdfe1",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/external.imageset/external@3x.png",
+          "destination_sha256": "a83c49c3b5dfa3ddba106ab0665dcdc7cb7da95a5d89d3a7469e73de6a5cdfe1",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/eye.imageset/Contents.json",
+          "original_sha256": "2600f674ed80521afbb83f97056ff1762640672737770c8195a9935bc2532e2a",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/eye.imageset/Contents.json",
+          "destination_sha256": "2600f674ed80521afbb83f97056ff1762640672737770c8195a9935bc2532e2a",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/eye.imageset/eye@1x.png",
+          "original_sha256": "2db3f9645e6ecde178dda15ce88a420a3b9e2b982020bab1f823cfd6508385a2",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/eye.imageset/eye@1x.png",
+          "destination_sha256": "2db3f9645e6ecde178dda15ce88a420a3b9e2b982020bab1f823cfd6508385a2",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/eye.imageset/eye@2x.png",
+          "original_sha256": "02ae7a822dce8daa09f2858cb6e1878fc0fa9c31f992f30e5480a5ecd9f506fa",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/eye.imageset/eye@2x.png",
+          "destination_sha256": "02ae7a822dce8daa09f2858cb6e1878fc0fa9c31f992f30e5480a5ecd9f506fa",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/eye.imageset/eye@3x.png",
+          "original_sha256": "5c3283822251533a398ab8d20863d53e805750e5756e04801256a91d76ef04cc",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/eye.imageset/eye@3x.png",
+          "destination_sha256": "5c3283822251533a398ab8d20863d53e805750e5756e04801256a91d76ef04cc",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_de.imageset/Contents.json",
+          "original_sha256": "21740b88fd90cb8ffc7fdf44025f6cacd44c08bf68ec590e64c754efb80cb85c",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_de.imageset/Contents.json",
+          "destination_sha256": "21740b88fd90cb8ffc7fdf44025f6cacd44c08bf68ec590e64c754efb80cb85c",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_de.imageset/flag_de@1x.png",
+          "original_sha256": "9d0181198647e258dc0bc4829a9025683ded0a652180743960a33a45be20748f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_de.imageset/flag_de@1x.png",
+          "destination_sha256": "9d0181198647e258dc0bc4829a9025683ded0a652180743960a33a45be20748f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_de.imageset/flag_de@2x.png",
+          "original_sha256": "af25d4894f59ee5edaa5ea65c2a77af2525d3b687a5b6d8692a1c20b67b22bc3",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_de.imageset/flag_de@2x.png",
+          "destination_sha256": "af25d4894f59ee5edaa5ea65c2a77af2525d3b687a5b6d8692a1c20b67b22bc3",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_de.imageset/flag_de@3x.png",
+          "original_sha256": "54cbc94b71d11cfe501c2e4bf46f0d4f9479b2323ea99a13ff489dc8248d03f9",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_de.imageset/flag_de@3x.png",
+          "destination_sha256": "54cbc94b71d11cfe501c2e4bf46f0d4f9479b2323ea99a13ff489dc8248d03f9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/Contents.json",
+          "original_sha256": "dd3f71b0ca8e5c37ddb4c91d3d630ffeb625f78608e9729165c3d9f2a6589d72",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/Contents.json",
+          "destination_sha256": "dd3f71b0ca8e5c37ddb4c91d3d630ffeb625f78608e9729165c3d9f2a6589d72",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/flag_fi@1x.png",
+          "original_sha256": "024bd386d465f4a3f0ba70838f1ee77cfb55ea5abe728503be3874516c64cfac",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/flag_fi@1x.png",
+          "destination_sha256": "024bd386d465f4a3f0ba70838f1ee77cfb55ea5abe728503be3874516c64cfac",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/flag_fi@2x.png",
+          "original_sha256": "e19c2ba2439ef542a1b3208dfe6847c7c7eda9dbd9d50f5276ad0af4eb6cf922",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/flag_fi@2x.png",
+          "destination_sha256": "e19c2ba2439ef542a1b3208dfe6847c7c7eda9dbd9d50f5276ad0af4eb6cf922",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/flag_fi@3x.png",
+          "original_sha256": "ad32934ac3dde4215b7a4c30745d1112125ffa3c285411a7de7da647c2249cf8",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fi.imageset/flag_fi@3x.png",
+          "destination_sha256": "ad32934ac3dde4215b7a4c30745d1112125ffa3c285411a7de7da647c2249cf8",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/Contents.json",
+          "original_sha256": "edb08cc87d07cebe3723979b85decdc043cd298dbabe7f0f5e05531164762816",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/Contents.json",
+          "destination_sha256": "edb08cc87d07cebe3723979b85decdc043cd298dbabe7f0f5e05531164762816",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/flag_fr@1x.png",
+          "original_sha256": "66622986ccadbf810494d277b9e39687bcbd4c8a19ce87989b6f7da484bba520",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/flag_fr@1x.png",
+          "destination_sha256": "66622986ccadbf810494d277b9e39687bcbd4c8a19ce87989b6f7da484bba520",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/flag_fr@2x.png",
+          "original_sha256": "6f8609fa5af0e043cab88e8132fe8b0c130598b95811d50e85ba8eea8180e672",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/flag_fr@2x.png",
+          "destination_sha256": "6f8609fa5af0e043cab88e8132fe8b0c130598b95811d50e85ba8eea8180e672",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/flag_fr@3x.png",
+          "original_sha256": "4ee8e527157235cfa93366f29ea4cf96f7b11eac4d788b5f2cf3e6d1408fc2d8",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_fr.imageset/flag_fr@3x.png",
+          "destination_sha256": "4ee8e527157235cfa93366f29ea4cf96f7b11eac4d788b5f2cf3e6d1408fc2d8",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/Contents.json",
+          "original_sha256": "11fc1c3431155858cc2788c0c43809b6029f36b233243356c7cea14c45b4b901",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/Contents.json",
+          "destination_sha256": "11fc1c3431155858cc2788c0c43809b6029f36b233243356c7cea14c45b4b901",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/flag_nl@1x.png",
+          "original_sha256": "b02b34c976df111efcb61400a630405a6c03f32886e22d725e24b77633553f20",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/flag_nl@1x.png",
+          "destination_sha256": "b02b34c976df111efcb61400a630405a6c03f32886e22d725e24b77633553f20",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/flag_nl@2x.png",
+          "original_sha256": "77065b9401578939cd35056aa32d96796f85d3984408db133011c9e0fc587d18",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/flag_nl@2x.png",
+          "destination_sha256": "77065b9401578939cd35056aa32d96796f85d3984408db133011c9e0fc587d18",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/flag_nl@3x.png",
+          "original_sha256": "65b89c1b208a0462159b9bb0230c4862f76e4ccbdac57c8322d5a8897cd9b9a4",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_nl.imageset/flag_nl@3x.png",
+          "destination_sha256": "65b89c1b208a0462159b9bb0230c4862f76e4ccbdac57c8322d5a8897cd9b9a4",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/Contents.json",
+          "original_sha256": "182eb089997d7165af23d04496bda1f16ad86c51d7f532d6f3b557663650ea6f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/Contents.json",
+          "destination_sha256": "182eb089997d7165af23d04496bda1f16ad86c51d7f532d6f3b557663650ea6f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/flag_pl@1x.png",
+          "original_sha256": "76682e5a89f0d21a4ae27ee5ed8714105cc55ff0cf65a1a2034a21b5943bf911",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/flag_pl@1x.png",
+          "destination_sha256": "76682e5a89f0d21a4ae27ee5ed8714105cc55ff0cf65a1a2034a21b5943bf911",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/flag_pl@2x.png",
+          "original_sha256": "e052b08498e15307cf4ad82dfa8381550ec10f492123fa981ac5d238d8fb8357",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/flag_pl@2x.png",
+          "destination_sha256": "e052b08498e15307cf4ad82dfa8381550ec10f492123fa981ac5d238d8fb8357",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/flag_pl@3x.png",
+          "original_sha256": "308f5d49e2fbf757764573f6fb726f37ba9f4a50ac27ad7d1adadfdc18609b6f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/flag_pl.imageset/flag_pl@3x.png",
+          "destination_sha256": "308f5d49e2fbf757764573f6fb726f37ba9f4a50ac27ad7d1adadfdc18609b6f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/globe.imageset/Contents.json",
+          "original_sha256": "76bc0e7054026e8076e897c5d9541f51d33e0704f4f47c601fe6c55fb7c5a04d",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/globe.imageset/Contents.json",
+          "destination_sha256": "76bc0e7054026e8076e897c5d9541f51d33e0704f4f47c601fe6c55fb7c5a04d",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/globe.imageset/globe@1x.png",
+          "original_sha256": "97e94c4691d040262031d80c9ae3ec77f0f7053a5784d00f86e65b74c326605d",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/globe.imageset/globe@1x.png",
+          "destination_sha256": "97e94c4691d040262031d80c9ae3ec77f0f7053a5784d00f86e65b74c326605d",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/globe.imageset/globe@2x.png",
+          "original_sha256": "f2c4d53d80fd4af6345bf633ab2563512d8c8469532bdd06676c8ed9abbb7c46",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/globe.imageset/globe@2x.png",
+          "destination_sha256": "f2c4d53d80fd4af6345bf633ab2563512d8c8469532bdd06676c8ed9abbb7c46",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/globe.imageset/globe@3x.png",
+          "original_sha256": "4822fa4836b408a8e4a9d8af512e0c9048483c3ce3699fda653baebf535784d6",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/globe.imageset/globe@3x.png",
+          "destination_sha256": "4822fa4836b408a8e4a9d8af512e0c9048483c3ce3699fda653baebf535784d6",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/help.imageset/Contents.json",
+          "original_sha256": "886c458e8df738c4acce012b9a60e5cc63a13906bdc146629e339c908411fb05",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/help.imageset/Contents.json",
+          "destination_sha256": "886c458e8df738c4acce012b9a60e5cc63a13906bdc146629e339c908411fb05",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/help.imageset/help@1x.png",
+          "original_sha256": "710f41c942e5e621bf11220bed9a1764bf48587a367fb4b00715b55155bc60db",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/help.imageset/help@1x.png",
+          "destination_sha256": "710f41c942e5e621bf11220bed9a1764bf48587a367fb4b00715b55155bc60db",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/help.imageset/help@2x.png",
+          "original_sha256": "172ef2f1a9bbcc4af83abe0027252a3452bb1de1497f3075b347a2b19eb8dd60",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/help.imageset/help@2x.png",
+          "destination_sha256": "172ef2f1a9bbcc4af83abe0027252a3452bb1de1497f3075b347a2b19eb8dd60",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/help.imageset/help@3x.png",
+          "original_sha256": "4c4d97fb689b75a74ced19cd87b7a6a07950c884b1a9d16c66959b34233982aa",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/help.imageset/help@3x.png",
+          "destination_sha256": "4c4d97fb689b75a74ced19cd87b7a6a07950c884b1a9d16c66959b34233982aa",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/home.imageset/Contents.json",
+          "original_sha256": "1846a5b4e2232e4e72406517f784914e10edffe3fa6a1e311f3a70ad64cb7f68",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/home.imageset/Contents.json",
+          "destination_sha256": "1846a5b4e2232e4e72406517f784914e10edffe3fa6a1e311f3a70ad64cb7f68",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/home.imageset/home@1x.png",
+          "original_sha256": "ca7d3d4a75578906e2f878513da7b5ae5a5f091c77c8e8497f96847563b661ec",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/home.imageset/home@1x.png",
+          "destination_sha256": "ca7d3d4a75578906e2f878513da7b5ae5a5f091c77c8e8497f96847563b661ec",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/home.imageset/home@2x.png",
+          "original_sha256": "06372622874a29706a800ffe71437bae1255989f136a6b9f38e6d917dd798842",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/home.imageset/home@2x.png",
+          "destination_sha256": "06372622874a29706a800ffe71437bae1255989f136a6b9f38e6d917dd798842",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/home.imageset/home@3x.png",
+          "original_sha256": "e461a71478ec387292f95ecf67981f22398a4442cac34adb3b7bffa0d22dec6f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/home.imageset/home@3x.png",
+          "destination_sha256": "e461a71478ec387292f95ecf67981f22398a4442cac34adb3b7bffa0d22dec6f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/info.imageset/Contents.json",
+          "original_sha256": "60c8333d7d28b1b51d39472e4e0b837f90267e409e9be450d95a44f0e1b9df87",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/info.imageset/Contents.json",
+          "destination_sha256": "60c8333d7d28b1b51d39472e4e0b837f90267e409e9be450d95a44f0e1b9df87",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/info.imageset/info@1x.png",
+          "original_sha256": "3b344d360d657b34880f91e09285e40e25dc71baf1b842e611e21829a7c625e7",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/info.imageset/info@1x.png",
+          "destination_sha256": "3b344d360d657b34880f91e09285e40e25dc71baf1b842e611e21829a7c625e7",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/info.imageset/info@2x.png",
+          "original_sha256": "1ba252472d3ca41bc6ccbb9d6c0348cecc628b2bc6d61e1aa57d3925aa2f6d97",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/info.imageset/info@2x.png",
+          "destination_sha256": "1ba252472d3ca41bc6ccbb9d6c0348cecc628b2bc6d61e1aa57d3925aa2f6d97",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/info.imageset/info@3x.png",
+          "original_sha256": "6bc218f889be3338aa057652448be453515afe3710da1be20f44778d17a049f2",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/info.imageset/info@3x.png",
+          "destination_sha256": "6bc218f889be3338aa057652448be453515afe3710da1be20f44778d17a049f2",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/monitor.imageset/Contents.json",
+          "original_sha256": "1fcb200af29e81bd445048917e9ff512ca8423f83a8c7edb44c19443032c9483",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/monitor.imageset/Contents.json",
+          "destination_sha256": "1fcb200af29e81bd445048917e9ff512ca8423f83a8c7edb44c19443032c9483",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/monitor.imageset/monitor@1x.png",
+          "original_sha256": "72c8d58aaa07dcd990eb019ff400c8de02467714331214a60ba454ff39db13d6",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/monitor.imageset/monitor@1x.png",
+          "destination_sha256": "72c8d58aaa07dcd990eb019ff400c8de02467714331214a60ba454ff39db13d6",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/monitor.imageset/monitor@2x.png",
+          "original_sha256": "c39155c8a6db8c5245d78044582f07da670ac0bd39046d194208617be3b97f53",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/monitor.imageset/monitor@2x.png",
+          "destination_sha256": "c39155c8a6db8c5245d78044582f07da670ac0bd39046d194208617be3b97f53",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/monitor.imageset/monitor@3x.png",
+          "original_sha256": "fb4260ce9b1dd27bba2e381185881f232c41527d91c0c666235fce2d53ee2af9",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/monitor.imageset/monitor@3x.png",
+          "destination_sha256": "fb4260ce9b1dd27bba2e381185881f232c41527d91c0c666235fce2d53ee2af9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/moon.imageset/Contents.json",
+          "original_sha256": "84fe8df13cca1c0136ec10b67bcc07fd04901de1f65fe1247086392b8169de80",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/moon.imageset/Contents.json",
+          "destination_sha256": "84fe8df13cca1c0136ec10b67bcc07fd04901de1f65fe1247086392b8169de80",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/moon.imageset/moon@1x.png",
+          "original_sha256": "7708ddac39359dc7fab10479d71c3fee617306cf54d65941dd7d20e84cb3b0fd",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/moon.imageset/moon@1x.png",
+          "destination_sha256": "7708ddac39359dc7fab10479d71c3fee617306cf54d65941dd7d20e84cb3b0fd",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/moon.imageset/moon@2x.png",
+          "original_sha256": "006dd186e06e6563ca2cefdbec75eaca5e30fc4dd2ea1907a517bff4f468ab0b",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/moon.imageset/moon@2x.png",
+          "destination_sha256": "006dd186e06e6563ca2cefdbec75eaca5e30fc4dd2ea1907a517bff4f468ab0b",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/moon.imageset/moon@3x.png",
+          "original_sha256": "bd015f1531196908b02aec29471ffc9a761c1e6bb8968791806514a00d303c3c",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/moon.imageset/moon@3x.png",
+          "destination_sha256": "bd015f1531196908b02aec29471ffc9a761c1e6bb8968791806514a00d303c3c",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/phone.imageset/Contents.json",
+          "original_sha256": "e154320ee5a63265fa274e291b2a344c8f673086f2f1f01dcf4d30283d9b5011",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/phone.imageset/Contents.json",
+          "destination_sha256": "e154320ee5a63265fa274e291b2a344c8f673086f2f1f01dcf4d30283d9b5011",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/phone.imageset/phone@1x.png",
+          "original_sha256": "ec38eadbf93669f955e3c7e489fc6ab498329e70f50ba5c308040160145b2249",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/phone.imageset/phone@1x.png",
+          "destination_sha256": "ec38eadbf93669f955e3c7e489fc6ab498329e70f50ba5c308040160145b2249",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/phone.imageset/phone@2x.png",
+          "original_sha256": "4e48ec33c2c1e20e3a9868cf8d715d469bd740282013e7f882b69c0fe6e1b332",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/phone.imageset/phone@2x.png",
+          "destination_sha256": "4e48ec33c2c1e20e3a9868cf8d715d469bd740282013e7f882b69c0fe6e1b332",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/phone.imageset/phone@3x.png",
+          "original_sha256": "0735e086b02020af684489659a16ec6bc6d963a97674bcfbde2075720d6b57f9",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/phone.imageset/phone@3x.png",
+          "destination_sha256": "0735e086b02020af684489659a16ec6bc6d963a97674bcfbde2075720d6b57f9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/power.imageset/Contents.json",
+          "original_sha256": "5b4fb4ca404bf3297d4a2fe4f77204d95210116ff187386a2db45f67d5529364",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/power.imageset/Contents.json",
+          "destination_sha256": "5b4fb4ca404bf3297d4a2fe4f77204d95210116ff187386a2db45f67d5529364",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/power.imageset/power@1x.png",
+          "original_sha256": "97d4d3c9cd592aa1dd99a35b4dc2ba4ef463e70d3ab73e1c43015a29c2f88182",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/power.imageset/power@1x.png",
+          "destination_sha256": "97d4d3c9cd592aa1dd99a35b4dc2ba4ef463e70d3ab73e1c43015a29c2f88182",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/power.imageset/power@2x.png",
+          "original_sha256": "5f6b04de5b237862dabd1f3c46705907911181a1cd702c22e2be419c9cbf0580",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/power.imageset/power@2x.png",
+          "destination_sha256": "5f6b04de5b237862dabd1f3c46705907911181a1cd702c22e2be419c9cbf0580",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/power.imageset/power@3x.png",
+          "original_sha256": "d3d7a6f82541aed5e5ebef23b48e6479c1282fdd54fc9f82ed0208a78e37701b",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/power.imageset/power@3x.png",
+          "destination_sha256": "d3d7a6f82541aed5e5ebef23b48e6479c1282fdd54fc9f82ed0208a78e37701b",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/settings.imageset/Contents.json",
+          "original_sha256": "87e23d5bac04d74629c021d4dc04ba5e3494079aec712021b9a78d79ad7420d7",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/settings.imageset/Contents.json",
+          "destination_sha256": "87e23d5bac04d74629c021d4dc04ba5e3494079aec712021b9a78d79ad7420d7",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/settings.imageset/settings@1x.png",
+          "original_sha256": "530de0ce44fb5877d7924c348fa7cacdabce39ec086560684ae265707d85f146",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/settings.imageset/settings@1x.png",
+          "destination_sha256": "530de0ce44fb5877d7924c348fa7cacdabce39ec086560684ae265707d85f146",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/settings.imageset/settings@2x.png",
+          "original_sha256": "64a05562f6126a0601b1ba641edadbfa78503362036557b4a7886dd518c677df",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/settings.imageset/settings@2x.png",
+          "destination_sha256": "64a05562f6126a0601b1ba641edadbfa78503362036557b4a7886dd518c677df",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/settings.imageset/settings@3x.png",
+          "original_sha256": "f60892b47bf9b01c26f3137194cc34a7bd88e3c5816473cf36b5008fe4ad5906",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/settings.imageset/settings@3x.png",
+          "destination_sha256": "f60892b47bf9b01c26f3137194cc34a7bd88e3c5816473cf36b5008fe4ad5906",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/shield.imageset/Contents.json",
+          "original_sha256": "154c1661ba54ab8827d9770f3ba1459db1a405ce5c67bbee6032401c46f22cd1",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/shield.imageset/Contents.json",
+          "destination_sha256": "154c1661ba54ab8827d9770f3ba1459db1a405ce5c67bbee6032401c46f22cd1",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/shield.imageset/shield@1x.png",
+          "original_sha256": "da8c2aa9a94aff42fc8f21cce38dea650a68e22864a59ea2dc7e5173e4fb6377",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/shield.imageset/shield@1x.png",
+          "destination_sha256": "da8c2aa9a94aff42fc8f21cce38dea650a68e22864a59ea2dc7e5173e4fb6377",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/shield.imageset/shield@2x.png",
+          "original_sha256": "1b669db40518e932d90d3a74eeb58417903f65f2874b9caefb185f1dd1e06a60",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/shield.imageset/shield@2x.png",
+          "destination_sha256": "1b669db40518e932d90d3a74eeb58417903f65f2874b9caefb185f1dd1e06a60",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/shield.imageset/shield@3x.png",
+          "original_sha256": "8f53a39921df2cf497c059af70c09b882a272886b308c7d767e2c4f41db35a1c",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/shield.imageset/shield@3x.png",
+          "destination_sha256": "8f53a39921df2cf497c059af70c09b882a272886b308c7d767e2c4f41db35a1c",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/spark.imageset/Contents.json",
+          "original_sha256": "4ffa32836fbc02267102e017183ed469f2fe1e18ed384eccf4d81666982ed6fb",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/spark.imageset/Contents.json",
+          "destination_sha256": "4ffa32836fbc02267102e017183ed469f2fe1e18ed384eccf4d81666982ed6fb",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/spark.imageset/spark@1x.png",
+          "original_sha256": "163fdc861d949afc82fbe9739cfae16a7c095afb439509e5dc90e80fddf411dd",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/spark.imageset/spark@1x.png",
+          "destination_sha256": "163fdc861d949afc82fbe9739cfae16a7c095afb439509e5dc90e80fddf411dd",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/spark.imageset/spark@2x.png",
+          "original_sha256": "38444f54478b953305905c5a16055fdc90e024446a5fd115f0d17daf2d0a1f5f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/spark.imageset/spark@2x.png",
+          "destination_sha256": "38444f54478b953305905c5a16055fdc90e024446a5fd115f0d17daf2d0a1f5f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/spark.imageset/spark@3x.png",
+          "original_sha256": "92159993a067e027bf2040db3b831354ea1f2ac104c33c6ac7512845e9b7fbc9",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/spark.imageset/spark@3x.png",
+          "destination_sha256": "92159993a067e027bf2040db3b831354ea1f2ac104c33c6ac7512845e9b7fbc9",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/Contents.json",
+          "original_sha256": "657467ae65de4c472fc60c690ca171fca482ad1d629612c9a679ffd704dd1c6f",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/Contents.json",
+          "destination_sha256": "657467ae65de4c472fc60c690ca171fca482ad1d629612c9a679ffd704dd1c6f",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/support_telegram@1x.png",
+          "original_sha256": "e7b5e88cb22fc3d7812877d6fb6150e43c4464ed34496d4a73d366a25fb7e7eb",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/support_telegram@1x.png",
+          "destination_sha256": "e7b5e88cb22fc3d7812877d6fb6150e43c4464ed34496d4a73d366a25fb7e7eb",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/support_telegram@2x.png",
+          "original_sha256": "53ee436fd6aec1e31f47fcc74c6cd20039930c56be5ed36bbe7963edb3820021",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/support_telegram@2x.png",
+          "destination_sha256": "53ee436fd6aec1e31f47fcc74c6cd20039930c56be5ed36bbe7963edb3820021",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/support_telegram@3x.png",
+          "original_sha256": "92ce872fa7f7c05d6a3cb866a37a5f2727b7113d8b01eaf7b90f474472643621",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/support_telegram.imageset/support_telegram@3x.png",
+          "destination_sha256": "92ce872fa7f7c05d6a3cb866a37a5f2727b7113d8b01eaf7b90f474472643621",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/user.imageset/Contents.json",
+          "original_sha256": "8b13bf1746ac549d9654579416d0a245eb7b9b2d1197713e2b947d58274f0e06",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/user.imageset/Contents.json",
+          "destination_sha256": "8b13bf1746ac549d9654579416d0a245eb7b9b2d1197713e2b947d58274f0e06",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/user.imageset/user@1x.png",
+          "original_sha256": "0433b471db5dcf109ba3b136ca44c185163ac1603337a2daa2c51a0c3b4142ff",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/user.imageset/user@1x.png",
+          "destination_sha256": "0433b471db5dcf109ba3b136ca44c185163ac1603337a2daa2c51a0c3b4142ff",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/user.imageset/user@2x.png",
+          "original_sha256": "5a14fd9f0fb8284ce54233defc7d82899ab33ad7024f2d81a74ef83819be5107",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/user.imageset/user@2x.png",
+          "destination_sha256": "5a14fd9f0fb8284ce54233defc7d82899ab33ad7024f2d81a74ef83819be5107",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/Assets.xcassets/user.imageset/user@3x.png",
+          "original_sha256": "b9412f4e74092f0bf19af6552b8aeced3c66af149ebc41f0ab37adb1c1b79092",
+          "destination": "mobile/ios/TeaVPN/Resources/Assets.xcassets/user.imageset/user@3x.png",
+          "destination_sha256": "b9412f4e74092f0bf19af6552b8aeced3c66af149ebc41f0ab37adb1c1b79092",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN/Resources/PrivacyInfo.xcprivacy",
+          "original_sha256": "a331d51864743ebe4e00dd22360b4a538b6b3ac26a6b3eb54094e60a36959a12",
+          "destination": "mobile/ios/TeaVPN/Resources/PrivacyInfo.xcprivacy",
+          "destination_sha256": "a331d51864743ebe4e00dd22360b4a538b6b3ac26a6b3eb54094e60a36959a12",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN.xcodeproj/project.pbxproj",
+          "original_sha256": "626a017bb4cff11b017f5d155fa3e0175d79bfd020ddcc86294879a154e7368b",
+          "destination": "mobile/ios/TeaVPN.xcodeproj/project.pbxproj",
+          "destination_sha256": "626a017bb4cff11b017f5d155fa3e0175d79bfd020ddcc86294879a154e7368b",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+          "original_sha256": "14e75b34da352a734fd05df443ef597fe5c547284cfb8ecfccacfd21cb5c7f93",
+          "destination": "mobile/ios/TeaVPN.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+          "destination_sha256": "14e75b34da352a734fd05df443ef597fe5c547284cfb8ecfccacfd21cb5c7f93",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN.xcodeproj/xcshareddata/xcschemes/TeaVPN Demo.xcscheme",
+          "original_sha256": "5443334de707b595ca9ad626f03750ff05b444f5912cea44553ce5e07eaa3c20",
+          "destination": "mobile/ios/TeaVPN.xcodeproj/xcshareddata/xcschemes/TeaVPN Demo.xcscheme",
+          "destination_sha256": "5443334de707b595ca9ad626f03750ff05b444f5912cea44553ce5e07eaa3c20",
+          "unchanged": true
+        },
+        {
+          "source": "TeaVPN.xcodeproj/xcshareddata/xcschemes/TeaVPN Store Preview.xcscheme",
+          "original_sha256": "886b5b282e65725177230c2e1b0e20df2dc437846cb09951e751131d00ccf913",
+          "destination": "mobile/ios/TeaVPN.xcodeproj/xcshareddata/xcschemes/TeaVPN Store Preview.xcscheme",
+          "destination_sha256": "886b5b282e65725177230c2e1b0e20df2dc437846cb09951e751131d00ccf913",
+          "unchanged": true
+        },
+        {
+          "source": "Tests/TeaCoreTests/ConnectionTests.swift",
+          "original_sha256": "2b42ab618de412058d91246f08cfa37e99533d470374243261eecc48f784306a",
+          "destination": "mobile/ios/Tests/TeaCoreTests/ConnectionTests.swift",
+          "destination_sha256": "2b42ab618de412058d91246f08cfa37e99533d470374243261eecc48f784306a",
+          "unchanged": true
+        },
+        {
+          "source": "Tests/TeaCoreTests/SettingsAndPolicyTests.swift",
+          "original_sha256": "133dde75bef8022dcdea45229fa2c4fdcc08a87f1696f401055cc10d192eafc9",
+          "destination": "mobile/ios/Tests/TeaCoreTests/SettingsAndPolicyTests.swift",
+          "destination_sha256": "133dde75bef8022dcdea45229fa2c4fdcc08a87f1696f401055cc10d192eafc9",
+          "unchanged": true
+        },
+        {
+          "source": "Tests/TeaCoreTests/ValidationTests.swift",
+          "original_sha256": "75ba3a9205eb08f40b8174488b05d59417d5fbcc10f1cbab0d13ba8163216b4c",
+          "destination": "mobile/ios/Tests/TeaCoreTests/ValidationTests.swift",
+          "destination_sha256": "75ba3a9205eb08f40b8174488b05d59417d5fbcc10f1cbab0d13ba8163216b4c",
+          "unchanged": true
+        },
+        {
+          "source": "Tests/TeaVPNUITests/NavigationSmokeTests.swift",
+          "original_sha256": "8f71b9b443cc4e46d4194b18929bdee03808a9d7c14e523a06cc8cc8ecf3f0bd",
+          "destination": "mobile/ios/Tests/TeaVPNUITests/NavigationSmokeTests.swift",
+          "destination_sha256": "8f71b9b443cc4e46d4194b18929bdee03808a9d7c14e523a06cc8cc8ecf3f0bd",
+          "unchanged": true
+        }
+      ]
+    }
+  ],
+  "archive_cleanup": [
+    "macOS metadata removed",
+    "one malformed multiline filename excluded",
+    "historical credential line removed from memory/PRD.md"
+  ]
+}

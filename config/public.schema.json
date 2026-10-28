@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TEA VPN public build configuration (NOT secrets)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "website_url",
+    "api_base_url",
+    "checkout_url",
+    "support_username",
+    "privacy_url",
+    "terms_url",
+    "google_client_id",
+    "telegram_client_id",
+    "allow_development_website_link"
+  ],
+  "properties": {
+    "website_url": {
+      "type": "string"
+    },
+    "api_base_url": {
+      "type": "string"
+    },
+    "checkout_url": {
+      "type": "string"
+    },
+    "support_username": {
+      "type": "string"
+    },
+    "privacy_url": {
+      "type": "string"
+    },
+    "terms_url": {
+      "type": "string"
+    },
+    "google_client_id": {
+      "type": "string"
+    },
+    "telegram_client_id": {
+      "type": "string"
+    },
+    "allow_development_website_link": {
+      "type": "boolean"
+    }
+  }
+}

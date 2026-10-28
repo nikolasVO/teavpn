@@ -1,0 +1,55 @@
+name: tea-vpn-local
+# LOCAL DEVELOPMENT ONLY. No real VPN server is installed or configured.
+services:
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    volumes:
+      - tea_mongo_data:/data/db
+    # No host port and no production credentials. Keep this network local.
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [tea]
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      MONGO_URL: mongodb://mongodb:27017
+      DB_NAME: ${DB_NAME:-tea_vpn_dev}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8001}:8001"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      # Liveness only. Run scripts/probe_backend.py --write-status to check Mongo I/O.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [tea]
+
+  frontend:
+    profiles: [web]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    environment:
+      REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL:-http://localhost:8001}
+      ENABLE_HEALTH_CHECK: "false"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [tea]
+
+volumes:
+  tea_mongo_data:
+networks:
+  tea:

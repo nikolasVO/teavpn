@@ -1,0 +1,16 @@
+{
+  "id": "app.teavpn.tv.demo",
+  "version": "0.1.0",
+  "vendor": "TEA VPN",
+  "type": "web",
+  "main": "index.html",
+  "title": "TEA VPN Demo",
+  "appDescription": "Offline TV interface. No active VPN connection.",
+  "icon": "icon-80.png",
+  "largeIcon": "icon-130.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "supportTouchMode": "full",
+  "iconColor": "#0A111B",
+  "requiredACG": []
+}

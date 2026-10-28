@@ -1,0 +1,191 @@
+[
+  {
+    "asset": "back",
+    "width": 22.0,
+    "height": 22.0,
+    "sha256": "9f187b2f66cd847507cb293bac07df374ef525a8da0832143c62304cf8b47f25",
+    "template": true
+  },
+  {
+    "asset": "bell",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "aa3e86c845ee710d90f417b73fa07697602d05723332dd9212839a1fe78af70f",
+    "template": true
+  },
+  {
+    "asset": "brand_google",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "f04714846aba62b44b796f09b50de6b2c5d502f5482e675427310cea1b0e3a6a",
+    "template": false
+  },
+  {
+    "asset": "brand_telegram",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "0d58e3192399bde0d2fa35350491980f113823a996c2529829f935f551dc818b",
+    "template": false
+  },
+  {
+    "asset": "card",
+    "width": 22.0,
+    "height": 22.0,
+    "sha256": "45d7dfa00ee1df84111227f7b309e7895438c266a25c2e531feb887ff370190c",
+    "template": true
+  },
+  {
+    "asset": "check",
+    "width": 64.0,
+    "height": 64.0,
+    "sha256": "fb3ebf28e3dc61053451eb6efd64e17671229341756f03bcdb32e22e13ec2648",
+    "template": true
+  },
+  {
+    "asset": "chevron",
+    "width": 20.0,
+    "height": 20.0,
+    "sha256": "2150473dc15b139b23f67fcd144e9ed2f1f95ab27c3ad0dcc8f4db8d7e40266b",
+    "template": true
+  },
+  {
+    "asset": "external",
+    "width": 20.0,
+    "height": 20.0,
+    "sha256": "272bced0d522210d428f90874732101bd42e0c05bf1e7afeb0a63832eb4b31e2",
+    "template": true
+  },
+  {
+    "asset": "eye",
+    "width": 20.0,
+    "height": 20.0,
+    "sha256": "9debef3176f938159315b47b22ef46f6389a102f8ee4ed659bfbead3499d468e",
+    "template": true
+  },
+  {
+    "asset": "flag_de",
+    "width": 36.0,
+    "height": 24.0,
+    "sha256": "0c27cb4b1be1d6c603d1e85c89547372fc186d63a095f9975b43272a74bed23b",
+    "template": false
+  },
+  {
+    "asset": "flag_fi",
+    "width": 36.0,
+    "height": 24.0,
+    "sha256": "de633fbf639021694e01b20267fc44d9bf687f922db44513bedad45bab04565c",
+    "template": false
+  },
+  {
+    "asset": "flag_fr",
+    "width": 36.0,
+    "height": 24.0,
+    "sha256": "61f6841a49a8211f48a2b869bea355d39c3bbc0076132691bb4ea66c1885459e",
+    "template": false
+  },
+  {
+    "asset": "flag_nl",
+    "width": 36.0,
+    "height": 24.0,
+    "sha256": "2c389e45a9e26468962642c51c91d4ee1b20e4597ea8787f656510a6781dad7f",
+    "template": false
+  },
+  {
+    "asset": "flag_pl",
+    "width": 36.0,
+    "height": 24.0,
+    "sha256": "dfa0dbdbdc9b46de3ad5a75d2173aa52826924b051725bc98f507d2c494afc0d",
+    "template": false
+  },
+  {
+    "asset": "globe",
+    "width": 22.0,
+    "height": 22.0,
+    "sha256": "1cb177bb4855352f416273c31f1d7c09519fc4964a0df56e832b0119a66d4044",
+    "template": true
+  },
+  {
+    "asset": "help",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "d16791343ac4fddc20ae061fc70202c4d0b38987a02c579b1a65e4d04228eaac",
+    "template": true
+  },
+  {
+    "asset": "home",
+    "width": 22.0,
+    "height": 22.0,
+    "sha256": "6ce7a8900d92d26ea59b89df36be4063df39331d5af8e3772d3026eb924fc6d1",
+    "template": true
+  },
+  {
+    "asset": "info",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "c9292fe89c9555221437165dfeb2e56b2e55203274243be8956c8746b2c7fd4d",
+    "template": true
+  },
+  {
+    "asset": "monitor",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "0efed2e75a700ee17193d0f2f010f853260485744ef4bbfbc9666cbf79d76f41",
+    "template": true
+  },
+  {
+    "asset": "moon",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "41959e54f438f1e4acecb431023ac57c841d3e1f929cb1b25050aa9167c569b7",
+    "template": true
+  },
+  {
+    "asset": "phone",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "9b03eabeb6f79fe6fedc8e832bfee8e621168eea1957d0a85d99548c986d565a",
+    "template": true
+  },
+  {
+    "asset": "power",
+    "width": 64.0,
+    "height": 64.0,
+    "sha256": "d2742776052c133e0beab5b52acbf6b4da328a603de1c5ccb0ee3aea925cfcca",
+    "template": true
+  },
+  {
+    "asset": "settings",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "25eb14682f60bfded48facae78274fcaa42231627c1334544ec97d7f1852512c",
+    "template": true
+  },
+  {
+    "asset": "shield",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "81a5ec9d363f09dcbd15e32c93fc2354dc5bdde6ab891016bd49af4be01767b5",
+    "template": true
+  },
+  {
+    "asset": "spark",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "fa4ff10afb207d2f2210abb48ecb9149bf642bef79bd42c1118d6a1f4a0aa4da",
+    "template": true
+  },
+  {
+    "asset": "support_telegram",
+    "width": 24.0,
+    "height": 24.0,
+    "sha256": "57faf4434a2931768bea5a307e3be6dd87a0d44ea5173ddd9175ed9b87bf978a",
+    "template": false
+  },
+  {
+    "asset": "user",
+    "width": 22.0,
+    "height": 22.0,
+    "sha256": "28eae0d713d301defed90640a75b4c319b1db69a43e5fb19f351df1b024403ab",
+    "template": true
+  }
+]

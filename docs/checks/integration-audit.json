@@ -1,0 +1,16 @@
+{
+  "compose.yaml": "YAML parsed; local paths checked",
+  ".github/workflows/android-demo.yml": "YAML parsed; local paths checked",
+  ".github/workflows/ios-demo.yml": "YAML parsed; local paths checked",
+  ".github/workflows/repository-checks.yml": "YAML parsed; local paths checked",
+  "shell": "All delivered .sh scripts parse with bash -n",
+  "original_backend_and_web_files_unchanged": 65,
+  "mobile/android/docs/checks/static.json": {
+    "passed": 59
+  },
+  "mobile/ios/Docs/Checks/static-audit.json": {
+    "checks": 396,
+    "swift_app_sources": 23,
+    "native_build_performed": false
+  }
+}

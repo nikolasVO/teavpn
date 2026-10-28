@@ -1,0 +1,58 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import json, os
+ROOT=Path(__file__).resolve().parents[1]
+out=ROOT/'build/preview-checks';out.mkdir(parents=True,exist_ok=True)
+checks=[]
+def check(name,condition):
+ assert condition,name
+ checks.append(name)
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+ page=browser.new_page(viewport={'width':1200,'height':1000},device_scale_factor=1)
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.set_content((ROOT/'TEA_VPN_preview.html').read_text(), wait_until='load')
+ check('initial: no tunnel warning',page.get_by_text('VPN-туннель не создан. Трафик не защищён.').is_visible())
+ page.locator('[data-action="connect"]').click();page.wait_for_timeout(50);page.locator('[data-action="connect"]').click();page.wait_for_timeout(1200)
+ check('cancel prevents late demo activation',page.locator('.state').inner_text()=='Не подключено')
+ page.locator('[data-action="connect"]').click();page.wait_for_timeout(1200)
+ check('active state explicitly demo',page.locator('.state').inner_text()=='Демо включено')
+ check('traffic counters not fabricated',page.locator('.stats').inner_text().replace('\n',' ')=='↓ — ↑ —')
+ page.locator('#phone').screenshot(path=str(out/'home-dark.png'))
+ page.locator('nav [data-action="go:servers"]').click()
+ check('all flags loaded',page.locator('img.flag').count()==5 and page.locator('img.flag').evaluate_all('(xs)=>xs.every(x=>x.complete && x.naturalWidth>0)'))
+ page.locator('#phone').screenshot(path=str(out/'servers-dark.png'))
+ page.locator('[data-action="country:fi"]').click()
+ check('country selection reflected on home',page.locator('#screen').get_by_text('Финляндия',exact=True).is_visible())
+ check('switch country disconnects demo',page.locator('.state').inner_text()=='Не подключено')
+ page.locator('nav [data-action="go:profile"]').click()
+ page.locator('[data-action="support"]').click();check('support placeholder honest',page.locator('dialog').get_by_text('Поддержка будет в Telegram').is_visible());page.locator('#dialogClose').click()
+ page.locator('[data-action="go:settings"]').click();page.locator('[data-action="go:appearance"]').click();page.locator('[data-action="theme:light"]').click()
+ check('light theme selected',page.locator('#phone').evaluate('(n)=>n.classList.contains("light")'))
+ page.wait_for_timeout(300);page.locator('#phone').screenshot(path=str(out/'appearance-light.png'))
+ page.locator('[data-action="go:settings"]').click();page.locator('#phone').screenshot(path=str(out/'settings-light.png'))
+ check('light theme preserved during navigation',page.locator('#phone').evaluate('(n)=>n.classList.contains("light")'))
+ page.locator('#channel').select_option('googlePlay');page.locator('nav [data-action="go:subscription"]').click()
+ check('Google Play has no purchase button',page.locator('[data-action="website"]').count()==0)
+ page.locator('#channel').select_option('website');check('website variant has browser button',page.locator('[data-action="website"]').is_visible())
+ page.locator('nav [data-action="go:profile"]').click();page.locator('[data-action="go:about"]').click();page.locator('[data-action="go:demo"]').click()
+ page.locator('[data-action="access:expired"]').click();page.locator('nav [data-action="go:home"]').click();page.locator('[data-action="connect"]').click()
+ check('expired access routes to subscription',page.get_by_role('heading',name='Моя подписка').is_visible())
+ page.locator('nav [data-action="go:profile"]').click();page.locator('[data-action="go:about"]').click();page.locator('[data-action="go:demo"]').click()
+ page.locator('[data-action="access:active"]').click();page.locator('[data-action="scenario:offline"]').click();page.locator('nav [data-action="go:home"]').click();page.locator('[data-action="connect"]').click();page.wait_for_timeout(1200)
+ check('offline scenario visible',page.locator('.state').inner_text()=='Нет интернета')
+ page.locator('nav [data-action="go:profile"]').click();page.locator('[data-action="logout"]').click();page.locator('[data-action="go:register"]').click()
+ page.locator('[data-action="auth:Google"]').click();check('Google placeholder not fake login',page.locator('dialog').get_by_text('Вход пока не подключён').is_visible());page.locator('#dialogClose').click()
+ page.locator('[name="email"]').fill('demo@example.com');page.locator('[name="password"]').fill('12345678');page.locator('[name="repeat"]').fill('12345678');page.locator('form button').click()
+ check('email placeholder no account created',page.locator('#dialogText').inner_text().endswith('аккаунт не создан.'))
+ check('password cleared after submit',page.locator('[name="password"]').input_value()=='');page.locator('#dialogClose').click()
+ page.locator('#phone').screenshot(path=str(out/'registration-light.png'))
+ for width in [320,393,480]:
+  page.set_viewport_size({'width':width,'height':870})
+  check(f'no horizontal overflow at {width}px',page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+  check(f'all form buttons within phone at {width}px',page.locator('#screen button').evaluate_all('(xs)=>xs.every(x=>{const r=x.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1})'))
+ check('no JavaScript runtime errors',not errors)
+ browser.close()
+report={'passed':len(checks),'checks':checks,'scope':'Offline browser preview via set_content, not Android instrumentation. Persistent localStorage across reload was not verified because browser navigation is blocked.','errors':errors}
+(out/'browser.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+print(json.dumps(report,ensure_ascii=False,indent=2))

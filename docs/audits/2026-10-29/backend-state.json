@@ -1,0 +1,437 @@
+{
+  "configured_remote_nodes": [
+    {
+      "name": "DE",
+      "host": "185.47.174.145",
+      "has_password": true
+    },
+    {
+      "name": "NL",
+      "host": "103.118.208.46",
+      "has_password": true
+    },
+    {
+      "name": "RU",
+      "host": "201.24.50.167",
+      "has_password": true
+    },
+    {
+      "name": "RU2",
+      "host": "201.24.61.175",
+      "has_password": true
+    }
+  ],
+  "website_environment": {
+    "SERVER_IP": "31.130.128.100",
+    "WEBAPP_URL": "https://vpntea.store",
+    "CORS_ORIGINS": "https://vpntea.store,https://cdn.vpntea.store"
+  },
+  "mongodb_config_summary": {
+    "storage": {
+      "dbPath": "/var/lib/mongodb"
+    },
+    "net": {
+      "port": 27017,
+      "bindIp": "127.0.0.1"
+    },
+    "security": null,
+    "replication": null
+  },
+  "database": {
+    "name": "vpntea_production",
+    "collections": {
+      "plans": 3,
+      "certificates": 10,
+      "vpn_accounts": 0,
+      "xray_clients": 25,
+      "system_events": 1,
+      "node_health": 13,
+      "rkn_blocked_domains": 1011,
+      "provisioning_jobs": 0,
+      "rkn_import_log": 16,
+      "health_checks": 0,
+      "xray_log_meta": 1,
+      "vpn_nodes": 0,
+      "node_traffic_daily": 213,
+      "alerts": 3,
+      "xray_traffic_daily": 1229,
+      "users": 22,
+      "admins": 1,
+      "vpn_servers": 2,
+      "xray_activity": 15581,
+      "providers": 0,
+      "orders": 5,
+      "servers": 2
+    },
+    "schemas": {
+      "users": [
+        "_id",
+        "balance",
+        "created_at",
+        "first_name",
+        "id",
+        "invites_this_month",
+        "last_name",
+        "referral_code",
+        "reputation_score",
+        "status",
+        "telegram_id",
+        "trust_level",
+        "username"
+      ],
+      "admins": [
+        "_id",
+        "created_at",
+        "id",
+        "password_hash",
+        "role",
+        "username"
+      ],
+      "xray_clients": [
+        "_id",
+        "created_at",
+        "expires_at",
+        "id",
+        "name",
+        "status",
+        "sub_token",
+        "traffic_by_node",
+        "traffic_down_bytes",
+        "traffic_last_node",
+        "traffic_last_seen",
+        "traffic_up_bytes",
+        "traffic_used_bytes",
+        "uuid"
+      ],
+      "certificates": [
+        "_id",
+        "common_name",
+        "config_content",
+        "expired_at",
+        "expires_at",
+        "id",
+        "is_real_certificate",
+        "issued_at",
+        "name",
+        "notified_1d",
+        "notified_3d",
+        "order_id",
+        "server_id",
+        "status",
+        "user_id"
+      ],
+      "orders": [
+        "_id",
+        "all_real_certs",
+        "amount",
+        "created_at",
+        "currency",
+        "delivered_at",
+        "devices",
+        "discount",
+        "id",
+        "paid_at",
+        "payment_id",
+        "plan_id",
+        "promo_code",
+        "server_id",
+        "status",
+        "user_id"
+      ],
+      "plans": [
+        "_id",
+        "active",
+        "created_at",
+        "currency",
+        "devices_included",
+        "duration_days",
+        "extra_device_price",
+        "features",
+        "id",
+        "name",
+        "popular",
+        "price"
+      ],
+      "servers": [
+        "_id",
+        "country",
+        "country_code",
+        "created_at",
+        "current_clients",
+        "host",
+        "id",
+        "max_clients",
+        "name",
+        "openvpn_port",
+        "protocol",
+        "ssh_port",
+        "ssh_user",
+        "status"
+      ],
+      "node_health": [
+        "_id",
+        "checked_at",
+        "down_since",
+        "error",
+        "fail_count",
+        "key",
+        "last_up_at",
+        "latency_ms",
+        "location",
+        "name",
+        "server",
+        "status"
+      ]
+    },
+    "servers": [
+      {
+        "name": "KZ-Almaty-1",
+        "country": "Kazakhstan",
+        "host": "93.188.206.85",
+        "protocol": "UDP",
+        "status": "active"
+      },
+      {
+        "name": "Local-Main",
+        "country": "Server",
+        "host": "167.17.182.242",
+        "protocol": "UDP",
+        "status": "active"
+      }
+    ],
+    "xray_client_summary": {
+      "counts": {
+        "status:active": 25
+      },
+      "db_active_count": 25,
+      "db_active_set_hash": "1a0052864420a36dc4dd6db4d8c1d43a1fb52e6877fcaf36a38aa45db8cb234f",
+      "active_not_in_local_config": 0,
+      "config_not_active_in_database": 0
+    },
+    "orders_status_counts": [
+      {
+        "status": "delivered_demo",
+        "count": 5
+      }
+    ],
+    "certificates_status_counts": [
+      {
+        "status": "expired",
+        "count": 10
+      }
+    ],
+    "certificate_demo_counts": {
+      "explicit_is_demo": 0,
+      "explicit_is_real_false": 0,
+      "demo_config_content": 10
+    },
+    "indexes": {
+      "users": [
+        {
+          "name": "_id_",
+          "keys": [
+            [
+              "_id",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        },
+        {
+          "name": "id_1",
+          "keys": [
+            [
+              "id",
+              1
+            ]
+          ],
+          "unique": true,
+          "expireAfterSeconds": null
+        },
+        {
+          "name": "status_1",
+          "keys": [
+            [
+              "status",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        },
+        {
+          "name": "telegram_id_1",
+          "keys": [
+            [
+              "telegram_id",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        },
+        {
+          "name": "email_1",
+          "keys": [
+            [
+              "email",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        }
+      ],
+      "xray_clients": [
+        {
+          "name": "_id_",
+          "keys": [
+            [
+              "_id",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        }
+      ],
+      "orders": [
+        {
+          "name": "_id_",
+          "keys": [
+            [
+              "_id",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        }
+      ],
+      "certificates": [
+        {
+          "name": "_id_",
+          "keys": [
+            [
+              "_id",
+              1
+            ]
+          ],
+          "unique": false,
+          "expireAfterSeconds": null
+        }
+      ]
+    }
+  },
+  "xray_config_test": {
+    "exit": 0,
+    "stdout": "Xray 26.3.27 (Xray, Penetrates Everything.) d2758a0 (go1.26.1 linux/amd64)\nA unified platform for anti-censorship.\n2026/10/28 20:49:48.641038 [Info] infra/conf/serial: Reading config: &{Name:/usr/local/etc/xray/config.json Format:json}\n2026/10/28 20:49:48.645261 [Warning] infra/conf: REALITY: Listening on non-443 ports may get your IP blocked by the GFW\n2026/10/28 20:49:48.647591 [Warning] common/errors: The feature WebSocket transport (with ALPN http/1.1, etc.) is deprecated, not recommended for using and might be removed. Please migrate to XHTTP H2 & H3 as soon as possible.\nConfiguration OK.\n",
+    "stderr": ""
+  },
+  "certbot_recent_errors": "Repeated renewal failure for cdn.vpntea.store; see audit findings.",
+  "entitlement_summary": {
+    "total": 25,
+    "no_expiry": 1,
+    "missing_user_link": 25,
+    "missing_order_link": 25,
+    "traffic_limit_present": 2
+  },
+  "orders": [
+    {
+      "_id": {
+        "status": "delivered_demo",
+        "currency": "KZT"
+      },
+      "count": 5,
+      "amount_total": 14950
+    }
+  ],
+  "certificates_is_real_false": 10,
+  "public_profile_file_summary": [
+    {
+      "path": "/var/www/vpntea/frontend/VPN-Kazakhstan-498754.ovpn",
+      "bytes": 4358,
+      "wireguard_private_key_fields": 0,
+      "wireguard_private_key_valid_format": false,
+      "openvpn_private_key_block": true,
+      "endpoint_lines": [
+        "vpntea.store",
+        "-cert-tls"
+      ]
+    },
+    {
+      "path": "/var/www/vpntea/frontend/vpntea_exact.ovpn",
+      "bytes": 7758,
+      "wireguard_private_key_fields": 0,
+      "wireguard_private_key_valid_format": false,
+      "openvpn_private_key_block": true,
+      "endpoint_lines": [
+        "167.17.182.242",
+        "167.17.182.242",
+        "167.17.182.242",
+        "167.17.182.242",
+        "-cert-tls"
+      ]
+    },
+    {
+      "path": "/var/www/vpntea/frontend/vpntea_new.ovpn",
+      "bytes": 7712,
+      "wireguard_private_key_fields": 0,
+      "wireguard_private_key_valid_format": false,
+      "openvpn_private_key_block": true,
+      "endpoint_lines": [
+        "167.17.182.242",
+        "167.17.182.242",
+        "167.17.182.242",
+        "167.17.182.242",
+        "-cert-tls"
+      ]
+    },
+    {
+      "path": "/var/www/vpntea/frontend/VPN-Kazakhstan-498754-fixed.ovpn",
+      "bytes": 4358,
+      "wireguard_private_key_fields": 0,
+      "wireguard_private_key_valid_format": false,
+      "openvpn_private_key_block": true,
+      "endpoint_lines": [
+        "vpntea.store",
+        "-cert-tls"
+      ]
+    },
+    {
+      "path": "/var/www/vpntea/frontend/wireguard.conf",
+      "bytes": 262,
+      "wireguard_private_key_fields": 1,
+      "wireguard_private_key_valid_format": true,
+      "openvpn_private_key_block": false,
+      "endpoint_lines": [
+        "167.17.182.242:51820"
+      ]
+    },
+    {
+      "path": "/var/www/vpntea/frontend/vpntea_fixed.ovpn",
+      "bytes": 7716,
+      "wireguard_private_key_fields": 0,
+      "wireguard_private_key_valid_format": false,
+      "openvpn_private_key_block": true,
+      "endpoint_lines": [
+        "167.17.182.242",
+        "167.17.182.242",
+        "-cert-tls"
+      ]
+    },
+    {
+      "path": "/var/www/vpntea/frontend/VPN-Kazakhstan-345056.ovpn",
+      "bytes": 4454,
+      "wireguard_private_key_fields": 0,
+      "wireguard_private_key_valid_format": false,
+      "openvpn_private_key_block": true,
+      "endpoint_lines": [
+        "93.188.206.85",
+        "93.188.206.85",
+        "-cert-tls"
+      ]
+    }
+  ]
+}

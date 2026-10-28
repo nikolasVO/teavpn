@@ -1,0 +1,10 @@
+# Only imports needed by the PROVIDED backend/server.py.
+# Versions come from its original requirements (fixed versions or declared minima).
+# This is a consolidation profile, NOT a dependency/security upgrade.
+# The original full Emergent requirements.txt is preserved alongside this file.
+fastapi==0.110.1
+uvicorn==0.25.0
+python-dotenv==1.0.1
+pydantic==2.6.4
+motor==3.3.1
+pymongo==4.5.0

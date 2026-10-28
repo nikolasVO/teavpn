@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.teavpn.tv.TvSessionTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-10-27T23:17:08.114Z" hostname="MacBook-Pro-Nik.local" time="0.575">
+  <properties/>
+  <testcase name="sessionFlows" classname="app.teavpn.tv.TvSessionTest" time="0.575"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

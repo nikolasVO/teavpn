@@ -1,0 +1,1619 @@
+{
+  "status": "passed",
+  "checks": 402,
+  "swift_app_sources": 23,
+  "figma_assets": 27,
+  "asset_rasters": 81,
+  "native_build_performed": false,
+  "native_ui_tests_performed": false,
+  "checks_detail": [
+    {
+      "check": "Root Xcode project object exists",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 46F3D479983DB0C14096FF51",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: D75C54219C0F5D88EDD829B0",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 22D6AABB3525A66E0F6353BD",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/App/AppModel.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 522292F78A545C10F3E996A5",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/App/TeaVPNApp.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 577930599F727184909838D7",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 4335C13DEE9C1042FC881EDD",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Configuration/AppConfiguration.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: B31C18490CDA231987FFD9FE",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Configuration/ExternalLinks.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: EDB83251E7B20C1D43D4487A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Configuration/Info.plist",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: EB7DC1E666C1B6026FBB303D",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: B55E41BFED7B87DE6EBBC014",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/ConnectionMachine.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 181DD5398717446DFBE5850A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/IntegrationContracts.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 9AF786C627904F28ABE8D9F7",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/Models.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 860E9F06805FBD29A4EADB70",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/SettingsRepository.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 87E9240A0C14FE16CE224228",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/Validation.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 35407196D0FCC2C85108B2BF",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 6DC5EA2AB12008FCC3E1B9D6",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/DesignSystem/Assets.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 083A91B07A30BD1A56B18832",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/DesignSystem/Components.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 3008AE34A6D8951F6366C600",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/DesignSystem/Theme.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 910F2EC3C7B4F4C4CC1DFCC0",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 7716176FBEBEF1748ECBC64C",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 227C53BC7FA2725EB8A92919",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Auth/AuthScreens.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: C527A9094032589191AEDD4F",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 3584B8D27109F04553F888A7",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Connection/HomeScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: E80FE1D1589B44ADE9391307",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 8B8EA683F256D5E222CFA307",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Debug/DemoLabScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 610E0B0AA48463ED2339D502",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 9038BCC5205EB9878759033D",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Help/HelpScreens.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: F6F9071899212A47ADF94D84",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 32E11CB730BAC09F8F179E2B",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Profile/ProfileScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 9A185FA7FA2BA3FA7CCC830D",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: A491A9C460A7EE2A17021308",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Servers/ServersScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 2D1A2940DC3BD7C52F0F63A3",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 3857E98B7022E17009C1FB31",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Settings/AppearanceScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 1BCC90031B304E5E2A1EC4CD",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Settings/PreferencesScreens.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: E80443AA45EE861D09602FDD",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Settings/SettingsScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 3BF5B1631837854A20A96C75",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 6607A6752F70CA0D673FC0F8",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Subscription/SubscriptionScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 5931066E58C2868FE9CE3741",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: D5CB46E0524A2CFBA935CD74",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Navigation/TeaRootView.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 63E0734A76A1651816E00F8E",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: B3AEC0B4EB9162AA05EDB805",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Resources/Assets.xcassets",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 7F9B30D6C74B07F48D5F1D6A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Resources/PrivacyInfo.xcprivacy",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 156052F04525D0F710673CF0",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 9AB7CEA28F698585DA17E17F",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 7C10BB6C0C1DC65819B679B4",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaCoreTests/ConnectionTests.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: BC2FA393C8482DECEE1D46D0",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaCoreTests/OfflineDemoTests.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 768EC554FE64264D7673B447",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaCoreTests/SettingsAndPolicyTests.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 608902C8C83588F135567011",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaCoreTests/ValidationTests.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 21C41590E27845ACAA817203",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 62BADE2D56ED95B156D0DF92",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaVPNUITests/NavigationSmokeTests.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: C3BBE33D2D6E650AB8728D33",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 0614A234901EE738FD6ACDB7",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/build-simulator.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 5B30501474823BC3AC50EC3F",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/generate-project.py",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 50AD368E2B886DC7C821AE2B",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/guard-release.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: FED1A02F64E837D881A2206A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-core-offline.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: C9CE020AB682D00BC3480839",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-ios.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 7F074A17B78BE65CE664723A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-model-offline.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 0CC5C6388DD0620BE77B296E",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/verify-project.py",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: FBDC4F23F93125BBEEAE800C",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: B6CDB6E5D160E013280D3C68",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 6876384C1F14AB301558A48A",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "All and only application Swift sources are compiled",
+      "passed": true
+    },
+    {
+      "check": "Incomplete Packet Tunnel template is excluded from app target",
+      "passed": true
+    },
+    {
+      "check": "Privacy manifest is a bundle resource",
+      "passed": true
+    },
+    {
+      "check": "Asset catalog is a bundle resource",
+      "passed": true
+    },
+    {
+      "check": "Info.plist is not copied as an ordinary resource",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: website_url",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: api_base_url",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: checkout_url",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: support_username",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: privacy_url",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: terms_url",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: google_client_id",
+      "passed": true
+    },
+    {
+      "check": "Public config is synchronized: telegram_client_id",
+      "passed": true
+    },
+    {
+      "check": "Development-only website-link preference synchronized",
+      "passed": true
+    },
+    {
+      "check": "No tracking declaration for this no-network demo",
+      "passed": true
+    },
+    {
+      "check": "UserDefaults required-reason declaration is present",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: back",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: back",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: back@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: back@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: back@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: back@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: back@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: back@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: bell",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: bell",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: bell@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: bell@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: bell@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: bell@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: bell@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: bell@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: brand_google",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: brand_google",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: brand_google@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: brand_google@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: brand_google@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: brand_google@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: brand_google@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: brand_google@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: brand_telegram",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: brand_telegram",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: brand_telegram@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: brand_telegram@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: brand_telegram@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: brand_telegram@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: brand_telegram@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: brand_telegram@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: card",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: card",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: card@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: card@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: card@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: card@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: card@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: card@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: check",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: check",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: check@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: check@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: check@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: check@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: check@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: check@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: chevron",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: chevron",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: chevron@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: chevron@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: chevron@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: chevron@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: chevron@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: chevron@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: external",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: external",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: external@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: external@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: external@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: external@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: external@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: external@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: eye",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: eye",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: eye@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: eye@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: eye@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: eye@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: eye@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: eye@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: flag_de",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: flag_de",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_de@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_de@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_de@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_de@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_de@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_de@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: flag_fi",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: flag_fi",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_fi@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_fi@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_fi@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_fi@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_fi@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_fi@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: flag_fr",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: flag_fr",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_fr@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_fr@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_fr@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_fr@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_fr@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_fr@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: flag_nl",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: flag_nl",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_nl@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_nl@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_nl@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_nl@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_nl@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_nl@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: flag_pl",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: flag_pl",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_pl@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_pl@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_pl@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_pl@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: flag_pl@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: flag_pl@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: globe",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: globe",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: globe@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: globe@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: globe@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: globe@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: globe@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: globe@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: help",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: help",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: help@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: help@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: help@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: help@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: help@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: help@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: home",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: home",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: home@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: home@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: home@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: home@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: home@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: home@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: info",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: info",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: info@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: info@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: info@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: info@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: info@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: info@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: monitor",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: monitor",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: monitor@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: monitor@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: monitor@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: monitor@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: monitor@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: monitor@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: moon",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: moon",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: moon@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: moon@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: moon@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: moon@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: moon@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: moon@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: phone",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: phone",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: phone@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: phone@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: phone@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: phone@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: phone@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: phone@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: power",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: power",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: power@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: power@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: power@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: power@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: power@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: power@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: settings",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: settings",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: settings@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: settings@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: settings@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: settings@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: settings@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: settings@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: shield",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: shield",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: shield@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: shield@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: shield@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: shield@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: shield@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: shield@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: spark",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: spark",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: spark@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: spark@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: spark@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: spark@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: spark@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: spark@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: support_telegram",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: support_telegram",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: support_telegram@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: support_telegram@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: support_telegram@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: support_telegram@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: support_telegram@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: support_telegram@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Original SVG unchanged: user",
+      "passed": true
+    },
+    {
+      "check": "Original dimensions match manifest: user",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: user@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: user@1x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: user@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: user@2x.png",
+      "passed": true
+    },
+    {
+      "check": "Local PNG exists: user@3x.png",
+      "passed": true
+    },
+    {
+      "check": "Intrinsic asset geometry: user@3x.png",
+      "passed": true
+    },
+    {
+      "check": "All 27 original assets have 1x/2x/3x PNGs",
+      "passed": true
+    },
+    {
+      "check": "Literal asset callsite resolves: check",
+      "passed": true
+    },
+    {
+      "check": "Literal asset callsite resolves: back",
+      "passed": true
+    },
+    {
+      "check": "Literal asset callsite resolves: eye",
+      "passed": true
+    },
+    {
+      "check": "Literal asset callsite resolves: chevron",
+      "passed": true
+    },
+    {
+      "check": "Literal asset callsite resolves: user",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: flag_nl",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: flag_de",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: flag_fi",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: flag_pl",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: flag_fr",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: power",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: check",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: home",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: globe",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: card",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: user",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: brand_google",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: brand_telegram",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: phone",
+      "passed": true
+    },
+    {
+      "check": "Dynamic asset callsite resolves: monitor",
+      "passed": true
+    },
+    {
+      "check": "No temporary Figma asset URLs in runtime code",
+      "passed": true
+    },
+    {
+      "check": "Native SwiftUI, not a WebView wrapper",
+      "passed": true
+    },
+    {
+      "check": "No fake live VPN or undocumented API calls in demo",
+      "passed": true
+    },
+    {
+      "check": "Visible unprotected-demo disclosure exists",
+      "passed": true
+    },
+    {
+      "check": "Demo connection is not labelled as protected",
+      "passed": true
+    },
+    {
+      "check": "External purchase policy fails closed outside Development",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Demo",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Demo",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Demo",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Demo",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Demo",
+      "passed": true
+    },
+    {
+      "check": "Scheme includes native UI tests: TeaVPN Demo",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Scheme includes native UI tests: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Demo release guard is installed",
+      "passed": true
+    },
+    {
+      "check": "No private keys/certificates or bundled fonts: *.ttf",
+      "passed": true
+    },
+    {
+      "check": "No private keys/certificates or bundled fonts: *.otf",
+      "passed": true
+    },
+    {
+      "check": "No private keys/certificates or bundled fonts: *.p12",
+      "passed": true
+    },
+    {
+      "check": "No private keys/certificates or bundled fonts: *.mobileprovision",
+      "passed": true
+    },
+    {
+      "check": "No private keys/certificates or bundled fonts: *.pem",
+      "passed": true
+    }
+  ]
+}

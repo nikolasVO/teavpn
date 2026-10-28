@@ -1,0 +1,37 @@
+{
+  "figma_file": "AkuH6tXFjOJNX4JQdbuzkU",
+  "method": "Figma Plugin API SVG_STRING export; files retained locally because outbound asset downloads were unavailable",
+  "assets": {
+    "brand_telegram": "6:556",
+    "brand_google": "6:562",
+    "flag_nl": "6:2",
+    "flag_de": "6:111",
+    "flag_fi": "6:117",
+    "flag_pl": "6:122",
+    "flag_fr": "6:127",
+    "power": "6:30",
+    "check": "6:92",
+    "home": "6:11",
+    "globe": "6:15",
+    "card": "6:21",
+    "user": "6:26",
+    "chevron": "6:7",
+    "settings": "10:28",
+    "monitor": "6:153",
+    "support_telegram": "10:50",
+    "external": "10:56",
+    "help": "10:60",
+    "info": "10:70",
+    "moon": "10:91",
+    "bell": "10:110",
+    "shield": "10:121",
+    "back": "10:84",
+    "eye": "6:582",
+    "spark": "6:95"
+  },
+  "phone": {
+    "nodeId": "10:40",
+    "width": 24,
+    "height": 24
+  }
+}

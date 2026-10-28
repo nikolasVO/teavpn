@@ -1,0 +1,547 @@
+[
+  {
+    "host": "72.56.108.126",
+    "label": "Германия",
+    "ssh_host_fingerprint": "SHA256:WMxwh+ZA3/ZXg4jGLtQdtsRTOl8LbkuzaqvE25aOtYk",
+    "units": [],
+    "xray_configs": [],
+    "nginx": {
+      "validation_exit": null,
+      "directives": [],
+      "config_files": []
+    },
+    "failed_services": "UNIT LOAD ACTIVE SUB DESCRIPTION\n\n0 loaded units listed.\n"
+  },
+  {
+    "host": "31.130.128.100",
+    "label": "Амстердам",
+    "ssh_host_fingerprint": "SHA256:d5s1GFnHM6qcvK34507MObZMXM1Fih69SI/EhEatxp0",
+    "units": [
+      {
+        "name": "xray",
+        "Restart": "on-failure",
+        "MainPID": "108360",
+        "NRestarts": "0",
+        "WorkingDirectory": "",
+        "User": "root",
+        "ActiveState": "active",
+        "FragmentPath": "/etc/systemd/system/xray.service",
+        "UnitFileState": "enabled",
+        "executable": "/usr/local/bin/xray",
+        "code_or_config_paths": [
+          "/usr/local/etc/xray/config.json"
+        ]
+      },
+      {
+        "name": "vpntea-backend",
+        "Restart": "always",
+        "MainPID": "675",
+        "NRestarts": "0",
+        "EnvironmentFiles": "/var/www/vpntea/.env (ignore_errors=no)",
+        "WorkingDirectory": "/var/www/vpntea",
+        "User": "root",
+        "ActiveState": "active",
+        "FragmentPath": "/etc/systemd/system/vpntea-backend.service",
+        "UnitFileState": "enabled",
+        "executable": "/usr/bin/python3",
+        "code_or_config_paths": []
+      },
+      {
+        "name": "nginx",
+        "Restart": "no",
+        "MainPID": "232142",
+        "NRestarts": "0",
+        "WorkingDirectory": "",
+        "User": "",
+        "ActiveState": "active",
+        "FragmentPath": "/usr/lib/systemd/system/nginx.service",
+        "UnitFileState": "enabled",
+        "executable": "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;",
+        "code_or_config_paths": []
+      },
+      {
+        "name": "mongod",
+        "Restart": "no",
+        "MainPID": "661",
+        "NRestarts": "0",
+        "EnvironmentFiles": "/etc/default/mongod (ignore_errors=yes)",
+        "WorkingDirectory": "",
+        "User": "mongodb",
+        "ActiveState": "active",
+        "FragmentPath": "/usr/lib/systemd/system/mongod.service",
+        "UnitFileState": "enabled",
+        "executable": "/usr/bin/mongod",
+        "code_or_config_paths": []
+      }
+    ],
+    "xray_configs": [
+      {
+        "path": "/usr/local/etc/xray/config.json",
+        "modified_utc": "2026-10-22T09:52:38.488942+00:00",
+        "inbounds": [
+          {
+            "tag": "vless-reality",
+            "listen": null,
+            "port": 2053,
+            "protocol": "vless",
+            "client_count": 25,
+            "client_set_hash": "1a0052864420a36dc4dd6db4d8c1d43a1fb52e6877fcaf36a38aa45db8cb234f",
+            "settings_nonsecret": {
+              "decryption": "none"
+            },
+            "transport": "tcp",
+            "security": "reality",
+            "reality": {
+              "show": false,
+              "dest": "127.0.0.1:8444",
+              "xver": 0,
+              "serverNames": [
+                "tw.vpntea.store"
+              ]
+            },
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": null,
+            "grpc_service_name": null
+          },
+          {
+            "tag": "api-in",
+            "listen": "127.0.0.1",
+            "port": 10085,
+            "protocol": "dokodemo-door",
+            "client_count": 0,
+            "client_set_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "settings_nonsecret": {
+              "address": "127.0.0.1"
+            },
+            "transport": null,
+            "security": null,
+            "reality": {},
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": null,
+            "grpc_service_name": null
+          },
+          {
+            "tag": "vless-xhttp",
+            "listen": "127.0.0.1",
+            "port": 8081,
+            "protocol": "vless",
+            "client_count": 25,
+            "client_set_hash": "1a0052864420a36dc4dd6db4d8c1d43a1fb52e6877fcaf36a38aa45db8cb234f",
+            "settings_nonsecret": {
+              "decryption": "none"
+            },
+            "transport": "xhttp",
+            "security": null,
+            "reality": {},
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": null,
+            "grpc_service_name": null
+          },
+          {
+            "tag": "vless-ws-cdn",
+            "listen": "127.0.0.1",
+            "port": 2084,
+            "protocol": "vless",
+            "client_count": 25,
+            "client_set_hash": "1a0052864420a36dc4dd6db4d8c1d43a1fb52e6877fcaf36a38aa45db8cb234f",
+            "settings_nonsecret": {
+              "decryption": "none"
+            },
+            "transport": "ws",
+            "security": null,
+            "reality": {},
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": "/vpnws",
+            "grpc_service_name": null
+          }
+        ],
+        "outbounds": [
+          {
+            "tag": "direct",
+            "protocol": "freedom",
+            "targets": [],
+            "transport": null,
+            "security": null,
+            "tls": {}
+          },
+          {
+            "tag": "block",
+            "protocol": "blackhole",
+            "targets": [],
+            "transport": null,
+            "security": null,
+            "tls": {}
+          }
+        ],
+        "routing": {
+          "rules": [
+            {
+              "inboundTag": [
+                "api-in"
+              ],
+              "outboundTag": "api",
+              "type": "field"
+            }
+          ]
+        },
+        "api": {
+          "tag": "api",
+          "services": [
+            "StatsService"
+          ]
+        },
+        "policy": {
+          "levels": {
+            "0": {
+              "statsUserUplink": true,
+              "statsUserDownlink": true
+            }
+          },
+          "system": {
+            "statsInboundUplink": true,
+            "statsInboundDownlink": true,
+            "statsOutboundUplink": true,
+            "statsOutboundDownlink": true
+          }
+        },
+        "dns": null,
+        "log": {
+          "loglevel": "warning",
+          "access": "/var/log/xray/access.log",
+          "error": "/var/log/xray/error.log"
+        }
+      }
+    ],
+    "nginx": {
+      "validation_exit": 0,
+      "directives": [
+        "map $ssl_preread_server_name $backend {",
+        "upstream web_backend { server 127.0.0.1:8443; }",
+        "upstream xray_backend { server 127.0.0.1:2053; }",
+        "server { listen 443; proxy_pass $backend; ssl_preread on; }",
+        "access_log /var/log/nginx/access.log;",
+        "error_log /var/log/nginx/error.log;",
+        "server {",
+        "listen 80;",
+        "server_name tw.vpntea.store;",
+        "server {",
+        "listen 127.0.0.1:8444 ssl http2;",
+        "server_name tw.vpntea.store;",
+        "ssl_certificate /etc/letsencrypt/live/tw.vpntea.store/fullchain.pem;",
+        "ssl_certificate_key /etc/letsencrypt/live/tw.vpntea.store/privkey.pem;",
+        "root /var/www/decoy;",
+        "proxy_pass http://127.0.0.1:8081;",
+        "server {",
+        "listen 80;",
+        "server_name vpntea.store www.vpntea.store;",
+        "server {",
+        "listen 127.0.0.1:8443 ssl;",
+        "server_name vpntea.store www.vpntea.store;",
+        "ssl_certificate /etc/letsencrypt/live/vpntea.store/fullchain.pem;",
+        "ssl_certificate_key /etc/letsencrypt/live/vpntea.store/privkey.pem;",
+        "root /var/www/vpntea/frontend;",
+        "server {",
+        "listen 0.0.0.0:8443 ssl;",
+        "server_name cdn.vpntea.store;",
+        "ssl_certificate /etc/letsencrypt/live/cdn.vpntea.store/fullchain.pem;",
+        "ssl_certificate_key /etc/letsencrypt/live/cdn.vpntea.store/privkey.pem;"
+      ],
+      "config_files": [
+        "/etc/nginx/nginx.conf",
+        "/etc/nginx/modules-enabled/50-mod-stream.conf",
+        "/etc/nginx/mime.types",
+        "/etc/nginx/sites-enabled/tw-acme",
+        "/etc/nginx/sites-enabled/tw-selfsteal",
+        "/etc/nginx/sites-enabled/vpntea",
+        "/etc/nginx/sites-enabled/vpntea-cdn"
+      ]
+    },
+    "failed_services": "UNIT            LOAD   ACTIVE SUB    DESCRIPTION\ncertbot.service loaded failed failed Certbot\n\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\n        SUB    → The low-level unit activation state, values depend on unit type.\n\n1 loaded units listed.\n"
+  },
+  {
+    "host": "201.24.50.167",
+    "label": "Россия",
+    "ssh_host_fingerprint": "SHA256:nogypheHj5mtEhZpiRCDbvW2bvFNdIRdYt1+CMZJcjY",
+    "units": [
+      {
+        "name": "xray",
+        "ActiveState": "active",
+        "FragmentPath": "/etc/systemd/system/xray.service",
+        "UnitFileState": "enabled",
+        "Restart": "on-failure",
+        "MainPID": "122092",
+        "NRestarts": "0",
+        "WorkingDirectory": "",
+        "User": "root",
+        "executable": "/usr/local/bin/xray",
+        "code_or_config_paths": [
+          "/usr/local/etc/xray/config.json"
+        ]
+      },
+      {
+        "name": "nginx",
+        "ActiveState": "active",
+        "FragmentPath": "/usr/lib/systemd/system/nginx.service",
+        "UnitFileState": "enabled",
+        "Restart": "no",
+        "MainPID": "382049",
+        "NRestarts": "0",
+        "WorkingDirectory": "",
+        "User": "",
+        "executable": "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;",
+        "code_or_config_paths": []
+      }
+    ],
+    "xray_configs": [
+      {
+        "path": "/usr/local/etc/xray/config.json",
+        "modified_utc": "2026-10-22T09:52:45.795795+00:00",
+        "inbounds": [
+          {
+            "tag": "vless-reality",
+            "listen": null,
+            "port": 443,
+            "protocol": "vless",
+            "client_count": 25,
+            "client_set_hash": "1a0052864420a36dc4dd6db4d8c1d43a1fb52e6877fcaf36a38aa45db8cb234f",
+            "settings_nonsecret": {
+              "decryption": "none"
+            },
+            "transport": "tcp",
+            "security": "reality",
+            "reality": {
+              "show": false,
+              "dest": "127.0.0.1:8443",
+              "xver": 0,
+              "serverNames": [
+                "m1.broker01.site",
+                "msk.vpntea.store"
+              ]
+            },
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": null,
+            "grpc_service_name": null
+          },
+          {
+            "tag": "vless-xhttp",
+            "listen": "127.0.0.1",
+            "port": 8080,
+            "protocol": "vless",
+            "client_count": 25,
+            "client_set_hash": "1a0052864420a36dc4dd6db4d8c1d43a1fb52e6877fcaf36a38aa45db8cb234f",
+            "settings_nonsecret": {
+              "decryption": "none"
+            },
+            "transport": "xhttp",
+            "security": null,
+            "reality": {},
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": null,
+            "grpc_service_name": null
+          },
+          {
+            "tag": "api-in",
+            "listen": "127.0.0.1",
+            "port": 10085,
+            "protocol": "dokodemo-door",
+            "client_count": 0,
+            "client_set_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "settings_nonsecret": {
+              "address": "127.0.0.1"
+            },
+            "transport": null,
+            "security": null,
+            "reality": {},
+            "tls": {},
+            "tls_certificate_paths": [],
+            "ws_path": null,
+            "grpc_service_name": null
+          }
+        ],
+        "outbounds": [
+          {
+            "tag": "exit-nl",
+            "protocol": "vless",
+            "targets": [
+              {
+                "address": "dostup24online.store",
+                "port": 443
+              }
+            ],
+            "transport": "xhttp",
+            "security": "tls",
+            "tls": {
+              "serverName": "dostup24online.store"
+            }
+          },
+          {
+            "tag": "exit-de",
+            "protocol": "vless",
+            "targets": [
+              {
+                "address": "de.dostup24online.store",
+                "port": 443
+              }
+            ],
+            "transport": "xhttp",
+            "security": "tls",
+            "tls": {
+              "serverName": "de.dostup24online.store"
+            }
+          },
+          {
+            "tag": "exit-tw",
+            "protocol": "vless",
+            "targets": [
+              {
+                "address": "tw.vpntea.store",
+                "port": 443
+              }
+            ],
+            "transport": "xhttp",
+            "security": "tls",
+            "tls": {
+              "serverName": "tw.vpntea.store"
+            }
+          },
+          {
+            "tag": "direct",
+            "protocol": "freedom",
+            "targets": [],
+            "transport": null,
+            "security": null,
+            "tls": {}
+          },
+          {
+            "tag": "block",
+            "protocol": "blackhole",
+            "targets": [],
+            "transport": null,
+            "security": null,
+            "tls": {}
+          },
+          {
+            "tag": "api",
+            "protocol": "freedom",
+            "targets": [],
+            "transport": null,
+            "security": null,
+            "tls": {}
+          }
+        ],
+        "routing": {
+          "domainStrategy": "IPIfNonMatch",
+          "balancers": [
+            {
+              "tag": "exits",
+              "selector": [
+                "exit-"
+              ],
+              "fallbackTag": "exit-nl",
+              "strategy": {
+                "type": "leastPing"
+              }
+            }
+          ],
+          "rules": [
+            {
+              "type": "field",
+              "inboundTag": [
+                "api-in"
+              ],
+              "outboundTag": "api"
+            },
+            {
+              "type": "field",
+              "protocol": [
+                "bittorrent"
+              ],
+              "outboundTag": "block"
+            },
+            {
+              "type": "field",
+              "domain": [
+                "geosite:private",
+                "geosite:category-ru",
+                "domain:ru",
+                "domain:su",
+                "domain:xn--p1ai"
+              ],
+              "outboundTag": "direct"
+            },
+            {
+              "type": "field",
+              "ip": [
+                "geoip:private",
+                "geoip:ru"
+              ],
+              "outboundTag": "direct"
+            },
+            {
+              "type": "field",
+              "network": "tcp,udp",
+              "balancerTag": "exits"
+            }
+          ]
+        },
+        "api": {
+          "tag": "api",
+          "services": [
+            "StatsService"
+          ]
+        },
+        "policy": {
+          "levels": {
+            "0": {
+              "statsUserUplink": true,
+              "statsUserDownlink": true
+            }
+          }
+        },
+        "dns": null,
+        "log": {
+          "loglevel": "warning",
+          "access": "/var/log/xray/access.log",
+          "error": "/var/log/xray/error.log"
+        }
+      }
+    ],
+    "nginx": {
+      "validation_exit": 0,
+      "directives": [
+        "error_log /var/log/nginx/error.log;",
+        "access_log /var/log/nginx/access.log;",
+        "server {",
+        "listen 80 default_server;",
+        "server_name msk.vpntea.store m1.broker01.site;",
+        "server {",
+        "listen 127.0.0.1:8443 ssl http2;",
+        "server_name msk.vpntea.store;",
+        "ssl_certificate /etc/letsencrypt/live/msk.vpntea.store/fullchain.pem;",
+        "ssl_certificate_key /etc/letsencrypt/live/msk.vpntea.store/privkey.pem;",
+        "root /var/www/decoy;",
+        "proxy_pass http://127.0.0.1:8080;",
+        "server {",
+        "listen 127.0.0.1:8443 ssl http2;",
+        "server_name m1.broker01.site;",
+        "ssl_certificate /etc/letsencrypt/live/m1.broker01.site/fullchain.pem;",
+        "ssl_certificate_key /etc/letsencrypt/live/m1.broker01.site/privkey.pem;",
+        "root /var/www/decoy; index index.html;"
+      ],
+      "config_files": [
+        "/etc/nginx/nginx.conf",
+        "/etc/nginx/mime.types",
+        "/etc/nginx/sites-enabled/acme",
+        "/etc/nginx/sites-enabled/selfsteal",
+        "/etc/nginx/sites-enabled/selfsteal-m1"
+      ]
+    },
+    "failed_services": "UNIT LOAD ACTIVE SUB DESCRIPTION\n\n0 loaded units listed.\n"
+  }
+]

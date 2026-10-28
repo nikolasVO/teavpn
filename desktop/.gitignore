@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.stage/
+release/
+test-results/
+playwright-report/
+electron/public-config.json

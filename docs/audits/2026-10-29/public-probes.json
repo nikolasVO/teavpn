@@ -1,0 +1,116 @@
+[
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/",
+    "status": 200,
+    "content_type": "text/html",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 3042,
+    "html_body": true
+  },
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/api/",
+    "status": 200,
+    "content_type": "application/json",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 43,
+    "html_body": false
+  },
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/api/admin/servers",
+    "status": 401,
+    "content_type": "application/json",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 30,
+    "html_body": false
+  },
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/api/admin/xray/clients",
+    "status": 401,
+    "content_type": "application/json",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 30,
+    "html_body": false
+  },
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/api/scheduler/status",
+    "status": 200,
+    "content_type": "application/json",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 1223,
+    "html_body": false
+  },
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/exchange/",
+    "status": 200,
+    "content_type": "text/html",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 3042,
+    "html_body": true
+  },
+  {
+    "host": "tw.vpntea.store",
+    "port": 443,
+    "path": "/exchange/",
+    "status": 400,
+    "content_type": null,
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 0,
+    "html_body": false
+  },
+  {
+    "host": "cdn.vpntea.store",
+    "port": 8443,
+    "path": "/exchange/",
+    "status": 200,
+    "content_type": "application/octet-stream",
+    "server": "cloudflare",
+    "cf_ray_present": true,
+    "bytes_read": 2,
+    "html_body": false
+  },
+  {
+    "host": "cdn.vpntea.store",
+    "port": 8443,
+    "path": "/vpnws",
+    "status": 101,
+    "upgrade": "websocket",
+    "cf_ray_present": true,
+    "valid_16_byte_probe_key": true
+  },
+  {
+    "host": "vpntea.store",
+    "port": 443,
+    "path": "/wireguard.conf",
+    "status": 200,
+    "content_type": "application/octet-stream",
+    "server": "nginx",
+    "cf_ray_present": false,
+    "bytes_read": 262,
+    "html_body": false,
+    "private_key_field_present": true,
+    "private_key_in_valid_format": true
+  },
+  {
+    "origin_cdn_certificate": "verified",
+    "observation_context": "External runtime handshake. Server-side origin listener certificate was inspected separately and differs; see tunnel-checks.json."
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "version": "0.2.0",
+  "platform": "darwin",
+  "arch": "x64",
+  "isPackaged": true,
+  "result": "passed",
+  "connectionAndDisconnect": true,
+  "rendererErrors": []
+}
