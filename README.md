@@ -5,6 +5,8 @@
 
 **Рабочий сайт: https://vpntea.store.** Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Они перенесены с сервера и исправлены после аудита; первоначальные `backend/` и `frontend/` остаются отдельным scaffold.
 
+Все исходники опубликованы в `main`. Текущие тестовые сборки и исходники доступны на [странице загрузок](https://vpntea.store/downloads/); фактический общий выпуск описан в [отчёте](routers/firmware/DEPLOYMENT_2026-11-06.md).
+
 **Android 0.2.0-native использует настоящий аккаунт, подписку, устройства и VPN телефона.** Туннель Xray/VpnService проверен на эмуляторе Android API 35; debug APK готов для испытания на телефоне. Android и iOS также управляют VPN домашнего роутера. Телефонный VPN iOS и остальные новые клиенты пока остаются демонстрационными. См. [статус интеграции](docs/INTEGRATION_STATUS.md) и [проверки Android](mobile/android/docs/VERIFICATION.md).
 
 Figma: https://www.figma.com/design/AkuH6tXFjOJNX4JQdbuzkU

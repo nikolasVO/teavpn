@@ -129,13 +129,16 @@
   },
   "limits_semantics": "subscription.device_limit is the number of eligible VPN profiles, not a physical-device or simultaneous-tunnel cap. App devices are authenticated sign-in sessions.",
   "backend_deployment": {
-    "active_release": "3.1.0-mobile-account-20261106T205428Z-6744",
-    "candidate_and_live_api_checks": 34,
-    "backend_tests": 137,
-    "deployment_tests": 10,
+    "active_release": "3.1.0-workspace-20261106T211239Z-42fd",
+    "candidate_and_live_api_checks": 44,
+    "backend_tests": 301,
+    "deployment_tests": 25,
     "existing_assets_preserved": true,
     "configuration": "Native bot credential configured separately with private backup; unrelated settings preserved.",
-    "previous_release": "3.1.0-mobile-account-20261106T153806Z-a854"
+    "previous_release": "3.1.0-mobile-account-20261106T205428Z-6744",
+    "public_api_checks": 43,
+    "legacy_protection_checks": 9,
+    "workspace_source_commit": "74bb704f1275f862409bcbea6ce34f510f356b6e"
   },
   "telegram_service": {
     "bot_username": "oficialteavpnbot",
@@ -148,9 +151,19 @@
     "delivery_errors_present": false,
     "pending_updates": 0,
     "autostart_verified": true,
-    "published_commit": "97a53938d0625dd94b566d2cc0a65f460a9f66b9",
-    "published_branch": "codex/telegram-bot-20261106",
+    "published_commit": "74bb704f1275f862409bcbea6ce34f510f356b6e",
+    "published_branch": "main",
     "pull_request": "https://github.com/Tea82MD/TEA_VPN/pull/1",
     "clean_checkout_tests_passed": 160
+  },
+  "workspace_publication": {
+    "date": "2026-11-07",
+    "main_published": true,
+    "operator_hosts_updated": 5,
+    "final_authenticated_tunnel_channels_passed": 11,
+    "failover_mode": "observe",
+    "new_paid_resources": 0,
+    "download_page": "https://vpntea.store/downloads/",
+    "private_artifacts_excluded": true
   }
 }
