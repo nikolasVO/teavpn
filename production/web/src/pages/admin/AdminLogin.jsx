@@ -106,9 +106,13 @@ const AdminLogin = () => {
               </Button>
             </form>
 
-            <p className="text-center text-sm text-muted-foreground mt-6">
-              Default: admin / admin123
-            </p>
+            <a
+              href="/admin/telegram/"
+              className="mt-6 flex h-12 items-center justify-center rounded-md border border-border text-sm font-medium hover:bg-accent"
+              data-teavpn-admin-telegram
+            >
+              Войти через Telegram
+            </a>
           </CardContent>
         </Card>
       </motion.div>

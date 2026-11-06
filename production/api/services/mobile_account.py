@@ -3,6 +3,8 @@
 No registration, purchases or VPN grants are created here. Telegram identifies
 an existing user by signed numeric ID. Public browser URLs contain only a
 request identifier; polling needs both a private device code and PKCE verifier.
+An explicit administrator handoff is a separate purpose. Its authority comes
+only from an active admins record, never from a customer account or client role.
 """
 import asyncio
 import base64
@@ -81,6 +83,8 @@ class EmailLogin(DeviceInfo):
 
 
 class TelegramStart(DeviceInfo):
+    platform: Literal["android", "ios", "web"] = "android"
+    purpose: Literal["user", "admin"] = "user"
     code_challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
 
 
@@ -231,19 +235,22 @@ async def telegram_start(db, data, address):
     body = TelegramStart.model_validate(data)
     await router_devices.rate_limit(db, "native-start:" + address, 10)
     bot = await bot_metadata()
-    flow = "webapp" if bot["has_main_web_app"] else "bot"
+    # Administrator consent always happens in the authenticated private bot
+    # chat, with an explicit description of administrator access.
+    flow = "webapp" if bot["has_main_web_app"] and body.purpose == "user" else "bot"
     request_id = "mra_" + secrets.token_urlsafe(18)
     device_code = "mdd_" + secrets.token_urlsafe(32)
     code = secrets.token_hex(4).upper()
     expires = now() + timedelta(seconds=AUTH_SECONDS)
     await db.mobile_auth_requests.insert_one({"_id": request_id, "code_hash": digest(device_code),
         "challenge": body.code_challenge, "bot_username": bot["username"], "bot_id": bot["id"], "auth_flow": flow,
-        "device": {k: v for k, v in body.model_dump().items() if k != "code_challenge"},
+        "purpose": body.purpose,
+        "device": {k: v for k, v in body.model_dump().items() if k not in {"code_challenge", "purpose"}},
         "user_code": code[:4] + "-" + code[4:], "status": "pending", "created_at": now().isoformat(),
         "expires_at": expires.isoformat(), "purge_at": expires + timedelta(hours=1)})
     return {"request_id": request_id, "device_code": device_code, "user_code": code[:4] + "-" + code[4:],
         "verification_url": router_devices.site_url() + "/api/mobile/v1/auth/telegram/open/" + request_id,
-        "expires_at": expires.isoformat(), "interval": POLL_SECONDS, "auth_flow": flow}
+        "expires_at": expires.isoformat(), "interval": POLL_SECONDS, "auth_flow": flow, "purpose": body.purpose}
 
 
 async def telegram_request(db, request_id):
@@ -253,7 +260,8 @@ async def telegram_request(db, request_id):
     if not row or row["status"] in {"consumed", "denied"}:
         fail(410, "Запрос входа истёк или использован")
     return {"request_id": request_id, "user_code": row["user_code"], "device_name": row["device"]["device_name"],
-        "platform": row["device"]["platform"], "expires_at": row["expires_at"], "status": row["status"]}
+        "platform": row["device"]["platform"], "expires_at": row["expires_at"], "status": row["status"],
+        "purpose": row.get("purpose", "user")}
 
 
 async def telegram_open(db, request_id):
@@ -279,7 +287,7 @@ async def telegram_confirm(db, data, address):
         row = await db.mobile_auth_requests.find_one({"_id": body.request_id, "expires_at": {"$gt": now().isoformat()}}, session=session)
         if not row or row["status"] in {"consumed", "denied"}:
             fail(410, "Запрос входа истёк или использован")
-        if row.get("auth_flow", "webapp") != "webapp":
+        if row.get("auth_flow", "webapp") != "webapp" or row.get("purpose", "user") != "user":
             fail(403, "Подтвердите этот вход кнопкой в чате бота")
         if body.user_code != row["user_code"] or int(values["auth_date"]) < int(datetime.fromisoformat(row["created_at"]).timestamp()) - 30:
             fail(403, "Код подтверждения не совпадает")
@@ -318,6 +326,42 @@ def private_sender(message, sender=None):
     return sender["id"]
 
 
+async def telegram_admin(db, telegram_id, *, admin_id=None, role=None, session=None):
+    """Resolve a signed numeric Telegram identity in the administrator realm.
+
+    Ambiguous bindings fail closed. Names and users.role have no authority here.
+    The role is pinned between offer, approval and exchange so a changed grant
+    requires a fresh administrator consent instead of silently changing it.
+    """
+    query = {"telegram_id": str(telegram_id), "status": "active", "role": {"$in": ["superadmin", "support"]}}
+    rows = await db.admins.find(query, session=session).limit(2).to_list(2)
+    if len(rows) != 1:
+        return None
+    admin = rows[0]
+    if (admin_id is not None and admin["id"] != admin_id) or (role is not None and admin["role"] != role):
+        return None
+    return admin
+
+
+async def new_admin_session(db, admin, telegram_id, session):
+    """Issue the same bounded admin JWT used by password-based admin login.
+
+    Updating the grant document makes concurrent revocation/role changes
+    conflict with this transaction. Every later admin request rechecks it via
+    get_admin_user; no customer mobile session is created or elevated.
+    """
+    query = {"id": admin["id"], "telegram_id": str(telegram_id), "status": "active", "role": admin["role"]}
+    changed = await db.admins.update_one(query, {"$inc": {"telegram_auth_generation": 1},
+        "$set": {"last_telegram_login_at": now().isoformat()}}, session=session)
+    if not changed.matched_count:
+        fail(403, "Права администратора изменились. Начните вход заново.")
+    expires = now() + timedelta(seconds=SESSION_SECONDS)
+    token = jwt.encode({"sub": admin["id"], "role": admin["role"], "iss": "teavpn", "aud": "teavpn-clients",
+        "iat": now(), "exp": expires}, dependencies.JWT_SECRET, algorithm="HS256")
+    return {"token": token, "admin": {"id": admin["id"], "username": admin.get("username", ""), "role": admin["role"]},
+        "expires_at": expires.isoformat()}
+
+
 async def bot_offer(db, update):
     message = update.get("message", {})
     text = message.get("text", "")
@@ -334,9 +378,19 @@ async def bot_offer(db, update):
                 or message["date"] < int(datetime.fromisoformat(row["created_at"]).timestamp()) - 30
                 or message["date"] > int(now().timestamp()) + 30):
             return None
-        user = await db.users.find_one({"telegram_id": str(sender), "status": "active"}, session=session)
-        if not user:
-            return {"chat_id": sender, "text": "Этот Telegram пока не связан с действующим аккаунтом TeaVPN. Войдите по email либо воспользуйтесь существующим приглашением сервиса."}
+        purpose = row.get("purpose", "user")
+        if purpose == "admin":
+            principal = await telegram_admin(db, sender, session=session)
+            if not principal:
+                return {"chat_id": sender, "text": "Этот Telegram не связан с действующей учётной записью администратора TeaVPN. Обратитесь к владельцу сервиса."}
+            identity = {"offered_admin_id": principal["id"], "offered_admin_role": principal["role"]}
+        elif purpose == "user":
+            principal = await db.users.find_one({"telegram_id": str(sender), "status": "active"}, session=session)
+            if not principal:
+                return {"chat_id": sender, "text": "Этот Telegram пока не связан с действующим аккаунтом TeaVPN. Войдите по email либо воспользуйтесь существующим приглашением сервиса."}
+            identity = {"offered_user_id": principal["id"]}
+        else:
+            return None
         if row.get("offered_tg_id") and row["offered_tg_id"] != sender:
             return None
         if row.get("offer_state") == "sent":
@@ -346,12 +400,14 @@ async def bot_offer(db, update):
             return None
         nonce = secrets.token_urlsafe(18)
         await db.mobile_auth_requests.update_one({"_id": request_id, "status": "pending"}, {"$set": {
-            "offered_tg_id": sender, "offered_chat_id": sender, "offered_user_id": user["id"],
+            "offered_tg_id": sender, "offered_chat_id": sender, **identity,
             "offer_nonce_hash": digest(nonce), "offer_state": "sending", "offer_started_at": now().isoformat()},
             "$unset": {"offer_message_id": ""}}, session=session)
         name = row["device"]["device_name"]
-        return {"chat_id": sender, "request_id": request_id, "nonce": nonce,
-            "text": "Вход в TeaVPN на «" + name + "».\n\nКод: " + row["user_code"] + "\n\nСравните код с кодом в приложении TeaVPN. Подтверждайте только запрос, который вы начали сами. Нажатие «Подтвердить» разрешит этому приложению вход в ваш аккаунт.",
+        consent = ("Вход в панель администратора TeaVPN на «" + name + "».\n\nКод: " + row["user_code"]
+            + "\n\nСравните код с кодом в открытой вами панели администратора. Подтверждайте только запрос, который вы начали сами. Нажатие «Подтвердить» предоставит этому браузеру административный доступ к сервису согласно вашим правам (" + principal["role"] + ")."
+            if purpose == "admin" else "Вход в TeaVPN на «" + name + "».\n\nКод: " + row["user_code"] + "\n\nСравните код с кодом в приложении TeaVPN. Подтверждайте только запрос, который вы начали сами. Нажатие «Подтвердить» разрешит этому приложению вход в ваш аккаунт.")
+        return {"chat_id": sender, "request_id": request_id, "nonce": nonce, "text": consent,
             "reply_markup": {"inline_keyboard": [[
                 {"text": "Подтвердить вход", "callback_data": "ma:" + request_id + ":" + nonce},
                 {"text": "Отклонить", "callback_data": "mr:" + request_id + ":" + nonce}]]}}
@@ -397,18 +453,30 @@ async def bot_callback(db, callback):
             return {"text": "Запрос истёк или уже использован"}
         if row["status"] in {"approved", "denied"}:
             return {"text": "Вход уже подтверждён" if row["status"] == "approved" else "Вход отклонён"}
-        user = await db.users.find_one({"id": row.get("offered_user_id"), "telegram_id": str(sender), "status": "active"}, session=session)
-        if not user:
-            return {"text": "Аккаунт недоступен"}
+        purpose = row.get("purpose", "user")
+        if purpose == "admin":
+            principal = await telegram_admin(db, sender, admin_id=row.get("offered_admin_id"),
+                role=row.get("offered_admin_role"), session=session)
+            if not principal or not row.get("offered_admin_id") or not row.get("offered_admin_role"):
+                return {"text": "Права администратора изменились. Начните вход заново."}
+            identity = {"approved_admin_id": principal["id"], "approved_admin_role": principal["role"]}
+        elif purpose == "user":
+            principal = await db.users.find_one({"id": row.get("offered_user_id"), "telegram_id": str(sender), "status": "active"}, session=session)
+            if not principal:
+                return {"text": "Аккаунт недоступен"}
+            identity = {"approved_user_id": principal["id"]}
+        else:
+            return {"text": "Этот запрос входа недоступен"}
         approve = match[1] == "ma"
         updates = {"$set": {"status": "approved" if approve else "denied",
-            "approved_user_id": user["id"], "approved_at" if approve else "denied_at": now().isoformat()}}
+            **identity, "approved_at" if approve else "denied_at": now().isoformat()}}
         if not approve:
             updates["$unset"] = {"code_hash": ""}
         changed = await db.mobile_auth_requests.update_one({"_id": row["_id"], "status": "pending"}, updates, session=session)
         if not changed.modified_count:
             return {"text": "Состояние запроса изменилось"}
-        return {"text": "Вход подтверждён. Вернитесь в приложение TeaVPN." if approve else "Вход отклонён.",
+        return {"text": ("Вход администратора подтверждён. Вернитесь в панель TeaVPN." if purpose == "admin"
+                         else "Вход подтверждён. Вернитесь в приложение TeaVPN.") if approve else "Вход отклонён.",
                 "edit": True, "chat_id": sender, "message_id": message["message_id"]}
     result = await transaction(db, operation)
     await bot_call("answerCallbackQuery", {"callback_query_id": callback_id, "text": result["text"]})
@@ -483,14 +551,25 @@ async def telegram_poll(db, data, address):
             await db.mobile_auth_requests.update_one({"_id": body.request_id, "status": "pending"},
                 {"$set": {"next_poll_at": (now() + timedelta(seconds=POLL_SECONDS)).isoformat()}}, session=session)
             return {"status": "pending", "interval": POLL_SECONDS}
-        user = await db.users.find_one({"id": row["approved_user_id"], "status": "active"}, session=session)
-        if not user:
-            fail(403, "Аккаунт недоступен")
+        purpose = row.get("purpose", "user")
+        if purpose == "admin":
+            admin = await telegram_admin(db, row.get("offered_tg_id"), admin_id=row.get("approved_admin_id"),
+                role=row.get("approved_admin_role"), session=session)
+            if not admin or not row.get("approved_admin_id") or not row.get("approved_admin_role"):
+                fail(403, "Права администратора изменились. Начните вход заново.")
+        elif purpose == "user":
+            user = await db.users.find_one({"id": row["approved_user_id"], "status": "active"}, session=session)
+            if not user:
+                fail(403, "Аккаунт недоступен")
+        else:
+            fail(403, "Назначение входа недоступно")
         changed = await db.mobile_auth_requests.update_one({"_id": body.request_id, "status": "approved"},
             {"$set": {"status": "consumed", "consumed_at": now().isoformat()}, "$unset": {"code_hash": ""}}, session=session)
         if not changed.modified_count:
             fail(410, "Запрос входа уже использован")
-        return {"status": "approved", **await new_session(db, user, row["device"], session)}
+        result = (await new_admin_session(db, admin, row["offered_tg_id"], session) if purpose == "admin"
+                  else await new_session(db, user, row["device"], session))
+        return {"status": "approved", **result}
     return await transaction(db, operation)
 
 

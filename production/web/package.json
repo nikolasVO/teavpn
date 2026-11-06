@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "build:fleet": "node build-router-fleet.mjs"
+    "build:fleet": "node build-router-fleet.mjs",
+    "build:admin-telegram": "node build-admin-telegram.mjs",
+    "test:admin-telegram": "node --test admin-telegram/client.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.11",

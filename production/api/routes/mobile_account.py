@@ -1,4 +1,8 @@
-"""Native mobile APIs. Customer JWTs only; all responses are private/no-store."""
+"""Customer APIs and purpose-bound Telegram handoffs, all private/no-store.
+
+The public administrator handoff issues an existing admin grant only after
+private bot consent and PKCE exchange. Customer resources remain user-only.
+"""
 from fastapi import APIRouter, Depends, Request
 
 from core.dependencies import get_current_user, get_db

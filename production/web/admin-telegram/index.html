@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#101b22">
+  <title>Вход администратора — TeaVPN</title>
+  <link rel="stylesheet" href="/admin/telegram/assets/admin-telegram.css">
+  <script defer src="/admin/telegram/assets/admin-telegram.js"></script>
+</head>
+<body>
+  <main class="card">
+    <a class="brand" href="/">TEA<span>VPN</span></a>
+    <div class="eyebrow">Панель администратора</div>
+    <h1>Войти через Telegram</h1>
+    <p class="intro">Подтвердите вход в боте TeaVPN с аккаунта, которому выданы права администратора.</p>
+    <p id="status" role="status" aria-live="polite">Нажмите кнопку, чтобы получить код входа.</p>
+    <section id="pending" hidden aria-label="Подтверждение входа">
+      <div class="code-label">Код этого входа</div>
+      <div id="code" class="code"></div>
+      <p>Сравните код в боте. Подтверждайте только запрос, который начали сами.</p>
+      <a id="open-bot" class="button primary" target="_blank" rel="noopener noreferrer" hidden>Открыть Telegram</a>
+      <button id="cancel" class="button secondary" type="button">Отменить вход</button>
+    </section>
+    <button id="start" class="button primary" type="button">Продолжить с Telegram</button>
+    <a class="back" href="/admin/login">Войти по логину и паролю</a>
+    <noscript>Для входа включите JavaScript в браузере.</noscript>
+  </main>
+</body>
+</html>
