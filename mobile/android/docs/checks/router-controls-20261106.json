@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-06",
+  "build_variant": "websiteDebug",
+  "application_id": "app.teavpn.android.demo",
+  "min_sdk": 26,
+  "target_sdk": 36,
+  "router_unit_tests": {
+    "tests": 16,
+    "failures": 0,
+    "errors": 0
+  },
+  "core_test": "PASS (59 assertions)",
+  "static_checks": 63,
+  "android_instrumentation": {
+    "compiled": true,
+    "executed": false,
+    "reason": "No emulator or physical Android device available"
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 10,
+    "hints": 1
+  },
+  "apk": {
+    "path": "artifacts/router-controls/teavpn-router-controls-20261106-debug.apk",
+    "sha256": "6b101c83914a31a1c981a0aa4de50413512cc1c0973bbd8b02024c2f3d4c63f7",
+    "size": 11299042,
+    "signature_v2_verified": true
+  },
+  "runtime_integration": "Owner API network fixture tests only; deployment and real router verification are performed separately. Phone VPN remains an offline demo.",
+  "observed_state_guard": "Missing observed_at displays no data and keeps controls disabled; cached offline observations are labelled last known state.",
+  "rate_limit_replay_guard": "A 429 after a lost POST acknowledgement keeps the original durable idempotency key; refresh retries the same operation."
+}

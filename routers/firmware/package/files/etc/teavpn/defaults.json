@@ -1,0 +1,7 @@
+{
+  "version": "0.1.0",
+  "model": "Xiaomi Router AX3000T RD23",
+  "api_url": "https://vpntea.store/api/router/v1",
+  "website_url": "https://vpntea.store",
+  "probe_url": "https://www.gstatic.com/generate_204"
+}

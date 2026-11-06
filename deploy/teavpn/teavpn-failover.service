@@ -1,0 +1,23 @@
+[Unit]
+Description=TEA VPN infrastructure failover tick
+After=network-online.target mongod.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/usr/local/lib/teavpn
+Environment=PYTHONPATH=/opt/teavpn/current/api
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/teavpn/failover.env
+ExecStart=/opt/teavpn/venv-3.1.0/bin/python /usr/local/lib/teavpn/failover_controller.py
+UMask=0077
+TimeoutStartSec=600
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/teavpn-failover /etc/teavpn /run/lock
+NoNewPrivileges=true
+
+# A deployment hook needing more paths/privileges requires an explicit local
+# systemd override. Cloud credentials never enter vpntea-backend.service.

@@ -122,3 +122,51 @@ UI-тесты изолируют и настройки, и демоданные 
 выполняются с macOS SwiftUI без рендеринга интерфейса. Настоящая навигация
 NavigationStack, клавиатура, системный Back/swipe, scenePhase, background/foreground
 и перезапуск процесса iOS всё ещё требуют Xcode/Simulator и XCUITest.
+
+## Раздел «Роутер» — 6 ноября 2026
+
+Реальный клиент управления добавлен отдельно от демонстрационного VPN телефона.
+На этом Mac доступны Swift 6.1.2 и Command Line Tools, полного Xcode/iOS SDK нет.
+
+- `swift build --package-path mobile/ios` компилирует обновлённый TeaCore.
+- `Scripts/test-router-offline.sh`: **32 теста / 192 утверждения**, реальные Core-модели и
+  HTTP-клиент, локальные API fixtures. Скрипт компилирует те же тела тестов
+  `Tests/TeaCoreTests/RouterTests.swift` с небольшим самостоятельным assertion runner,
+  поскольку XCTest SDK в Command Line Tools отсутствует.
+- Проверены IDNA/кириллические домены, URL/IP/числовые TLD/контрольные символы,
+  точный HTTPS origin, bearer-заголовок, запрет redirect с credentials, идемпотентность
+  POST, соответствие router ID, malformed/слишком большие ответы и HTTP 401.
+- Проверены отсутствие оптимистического включения, offline, queued/leased, bounded polling,
+  провал/потеря подтверждения, повторный запуск с тем же UUID, продолжение по GET квитанции,
+  блокировка новых изменений, неизвестные статусы и явная сверка терминального unknown.
+  Проверены явные POST403/409/422/404 с разблокировкой после отказа, сохранение UUID после
+  потерянного подтверждения и HTTP429, а также монотонный лимит ожидания 180 секунд с
+  остановкой перед следующим запросом при исчерпании бюджета медленным ответом.
+- Проверены отказ записи защищённого намерения до POST, выход и запоздалые ответы входа,
+  refresh и команды. Тесты используют память вместо настоящего Keychain; реальные записи
+  клиента не читаются и серверные аккаунты не создаются.
+- `Scripts/test-router-view-macos.sh` выполняет дополнительный typecheck нового RouterScreen
+  с реальными SwiftUI-компонентами и AppModel на macOS. Только iOS keyboard modifiers
+  и существующий AuthField заменяются временными явными shims. Это **не сборка iOS target**.
+- Старые Core и AppModel проверки: **145** и **39** утверждений, без регрессий.
+- Статический аудит: **424 проверки**, все 26 application Swift-файлов включены в проект.
+  Swift syntax и оба plist проверены.
+
+Новые нативные XCUITest проверяют переход из Welcome без демо и пятую вкладку «Роутер»;
+UI-тесты используют отдельное непостоянное хранилище, не настоящую Keychain-сессию.
+Они пока не выполнялись: нужны полный Xcode и iOS Simulator. Не проверены реальная отрисовка,
+клавиатура/фон iOS, Keychain под подписью приложения и установка на физический iPhone.
+`swift test` в текущем окружении останавливается на `no such module 'XCTest'`.
+
+Логи: `Docs/Checks/offline-router.log`, `router-view-macos.log`, `offline-core.log`,
+`offline-model.log`, `static-audit.json`.
+
+`Verification/RouterLiveChecks.swift` — отдельный read-only smoke именно shipping RouterHTTPClient:
+реальные HTTPS GET списка/карточек, токен только через stdin, вывод без токена и идентификаторов
+аккаунта. Собрать: `Scripts/build-router-smoke.sh`. Read-only production smoke фактически выполнен оператором 6 ноября: shipping Foundation-клиент на Mac
+через настоящий HTTPS получил список и карточку одного роутера; `online=true`,
+`management_available=true`, `vpn_enabled=true`, `vpn_connected=true`, `bypass_count=0`.
+Краткоживущий пользовательский JWT передавался только через stdin и не сохранён в отчёте.
+Доказательство: `routers/firmware/artifacts/mobile-router-20261106/ios-native-api-proof.json`
+от корня репозитория. Это проверка сети и декодирования того же клиента, который входит в приложение,
+а не запуск SwiftUI/iOS на физическом iPhone. Live-мутации этим smoke-инструментом не выполняются.

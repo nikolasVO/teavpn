@@ -1,5 +1,5 @@
 {
-  "scope": "current monorepo platform sources",
+  "scope": "current monorepo platform sources; excludes build artifacts and this manifest",
   "files": [
     {
       "path": ".gitignore",
@@ -157,6 +157,21 @@
       "sha256": "37fa221969c7f782c336166bca13252ffac9d30b6df578c67d766f581c4f5071"
     },
     {
+      "path": "Docs/Checks/offline-core.log",
+      "bytes": 91,
+      "sha256": "9bca8a94cbf4075d3b88027aee2a5eff809378ff4ffa686ea191f793a9b1fa6d"
+    },
+    {
+      "path": "Docs/Checks/offline-model.log",
+      "bytes": 78,
+      "sha256": "c474e9c8dfaebb18def475cd314d8afcd2c2a94673fe7171a8b3e3478510fc1f"
+    },
+    {
+      "path": "Docs/Checks/offline-router.log",
+      "bytes": 83,
+      "sha256": "25798fdf8076051606ef627d598e300467d392a01ef80344d43a86dc235bae30"
+    },
+    {
       "path": "Docs/Checks/plists.log",
       "bytes": 182,
       "sha256": "1ad7d6ebc64f39dc3ba74f9f18a42df1d6f8b0fe05a6861b770a122c98832a1d"
@@ -167,9 +182,14 @@
       "sha256": "59df78d47cc3de6508054473e4d4de4211a523f4e40bd9f9eacaf88588f641a8"
     },
     {
+      "path": "Docs/Checks/router-view-macos.log",
+      "bytes": 106,
+      "sha256": "4ca066ac96bca1ed9421604ddf308aef0fcc0b320ecdf7f37306c7e0fc37d6bd"
+    },
+    {
       "path": "Docs/Checks/static-audit.json",
-      "bytes": 37270,
-      "sha256": "fbee595c874392175639779e7bca246d73f836cca330c68607f93e88774ac7df"
+      "bytes": 40170,
+      "sha256": "eeef84185b6e151ff120e4eddf5200b90971f1f5d1b00a20c1cc4aa7a32a9e79"
     },
     {
       "path": "Docs/Checks/swift-tests.log",
@@ -183,13 +203,13 @@
     },
     {
       "path": "Docs/INTEGRATIONS.md",
-      "bytes": 5785,
-      "sha256": "bb7ab9dcc79e5911a837796a56d354ad0b4b39d0b8df14f97d4a569a4c57814f"
+      "bytes": 8648,
+      "sha256": "165e9d65cc666d12f54730b2ddc7408aeb1a23edfc81b653915a3333b8b5af21"
     },
     {
       "path": "Docs/VERIFICATION.md",
-      "bytes": 4635,
-      "sha256": "273a68e217a6e108d91c8646a37e8f46890311c9b70f78bc8e72953bf6a999a8"
+      "bytes": 15922,
+      "sha256": "cc4cc223ff4b1d430761c7a9b1b9caa26beeb3238bbab40620d7ffa624a9ff62"
     },
     {
       "path": "IntegrationTemplates/PacketTunnelProvider.swift",
@@ -203,13 +223,18 @@
     },
     {
       "path": "README.md",
-      "bytes": 735,
-      "sha256": "63206ef69bf1bc3eeaffb143fc294146cf658b05e072d3099e547954c1467169"
+      "bytes": 1393,
+      "sha256": "5800e06b4ea5cee9f8d6668a4e01217dbe6d7c7caec24488c93e1f8f23c33400"
     },
     {
       "path": "README_RU.md",
-      "bytes": 14051,
-      "sha256": "8c13dee7c1838561c643fd706a9639570065b03d2a6838a9a9948d5e33a316ad"
+      "bytes": 19700,
+      "sha256": "3d1735301f1526fe7635f8fa840671503094dc293eb66397fc87527d242b5a0c"
+    },
+    {
+      "path": "Scripts/build-router-smoke.sh",
+      "bytes": 441,
+      "sha256": "37523c0c2463047ce03b5d1b74d2079eb265e782936e9adb2d3dc7019e698081"
     },
     {
       "path": "Scripts/build-simulator.sh",
@@ -227,24 +252,44 @@
       "sha256": "5c165a0ce4a0b7d6840ce4dc79fe6d4a62472b1e9ac505e4e7ea06a56258f813"
     },
     {
+      "path": "Scripts/test-core-offline.sh",
+      "bytes": 394,
+      "sha256": "3ab117eafe671c576b75e8138c09d9c1b93ad3ea2d5179b4e2b47c11e4fa2d5f"
+    },
+    {
       "path": "Scripts/test-ios.sh",
       "bytes": 1250,
       "sha256": "c0941b3fa1614a1f71f80750b1e40cf2c2ac5a2ef204bbece962b4b0b82dd796"
     },
     {
+      "path": "Scripts/test-model-offline.sh",
+      "bytes": 655,
+      "sha256": "87afcc56ff4f1040ebcf86371afef845b951f3bfc208b6c69a009647566bfeca"
+    },
+    {
+      "path": "Scripts/test-router-offline.sh",
+      "bytes": 631,
+      "sha256": "931e22a74b94004cea335605c130c82340ce5f73dbce3efe11e4620ea3122701"
+    },
+    {
+      "path": "Scripts/test-router-view-macos.sh",
+      "bytes": 1281,
+      "sha256": "3b5a257f509b6931e3eb0ce3d93fca0b4ee1eace7fc2afb3f5e3419a14f69d73"
+    },
+    {
       "path": "Scripts/verify-project.py",
-      "bytes": 7101,
-      "sha256": "3474a91b70c8b3d94bd058407e5b58d1e1d408d7b9ce8a50f22683adbe1600ac"
+      "bytes": 7869,
+      "sha256": "375b3e046a9df7ef6bc8014af1d7f1517470cf15dd788bb9665ddd2630dce634"
     },
     {
       "path": "TeaVPN/App/AppModel.swift",
-      "bytes": 7836,
-      "sha256": "b5d4bbfab3d74fc220e23a0834ce97d161255e4fb2ce0d03c9c6cb4cb19c77a3"
+      "bytes": 10328,
+      "sha256": "1164140444bf4095cdb44a6c917a5deaefda9f544dd5ea22b7082c7b08ffb5ce"
     },
     {
       "path": "TeaVPN/App/TeaVPNApp.swift",
-      "bytes": 708,
-      "sha256": "637550a63cf5bf966de69c3c3fea06f6077b59dbe1f7814780b0131b5f6e6daa"
+      "bytes": 1427,
+      "sha256": "a6bfd942365706f35e4cd6a71843f5ff990b777aa4cc7f0605b5f04aed56db74"
     },
     {
       "path": "TeaVPN/Configuration/AppConfiguration.swift",
@@ -253,13 +298,13 @@
     },
     {
       "path": "TeaVPN/Configuration/ExternalLinks.swift",
-      "bytes": 1466,
-      "sha256": "77bd24b0d5cdf69c5e51f8b7f635a5c3f35c4d3c017605659f87e42739cccdb9"
+      "bytes": 1557,
+      "sha256": "ba93f1165d5488e3ab9c0afc3ba16c88bd86980c3670f7a28a960655406b3240"
     },
     {
       "path": "TeaVPN/Configuration/Info.plist",
-      "bytes": 1974,
-      "sha256": "4ef5f185eeb258cc2aa9050d0d51f16465818a5649ee828f3141de0f3bb50aec"
+      "bytes": 1961,
+      "sha256": "a3fb09e348d006aa86aeb685b4657d1341aa6737e785caee19ca93541b61fd75"
     },
     {
       "path": "TeaVPN/Core/ConnectionMachine.swift",
@@ -268,18 +313,28 @@
     },
     {
       "path": "TeaVPN/Core/IntegrationContracts.swift",
-      "bytes": 2279,
-      "sha256": "84c5163842ea384ee3a8cc61f58af43033fca7c77ccc147485d7fc64de7715ef"
+      "bytes": 2266,
+      "sha256": "69d884b34a3bfacf2b20ea6ba5870eea44a0ba6ca0a97894087ea42c8c11fd1e"
     },
     {
       "path": "TeaVPN/Core/Models.swift",
-      "bytes": 3548,
-      "sha256": "0d3426e5e469cd01299e9f4508b66dc13b6840d1db8644ec78195c8fcf79f8e8"
+      "bytes": 3557,
+      "sha256": "e2b7dad02deb67964cdf6d53415bae83e1e71f9939216d41402f4bac9d3dcc62"
+    },
+    {
+      "path": "TeaVPN/Core/RouterAccountModel.swift",
+      "bytes": 13269,
+      "sha256": "5489d9a0fa53fd2df1dc285bb53406cfb126750af2208ae38cc48645c9b53f9d"
+    },
+    {
+      "path": "TeaVPN/Core/RouterClient.swift",
+      "bytes": 11232,
+      "sha256": "11464dcf4d0a384f2f69af3a39bf8abf205dab52ad846ae22e57505071235251"
     },
     {
       "path": "TeaVPN/Core/SettingsRepository.swift",
-      "bytes": 1028,
-      "sha256": "74ec230bb1f742ddd581a074d56f6c34acb6444fe4eb573c1c504138377dcae1"
+      "bytes": 2188,
+      "sha256": "8531a51f084bd6a6948d7d120e2cd118b26d1ac1508764d317205c82352c054c"
     },
     {
       "path": "TeaVPN/Core/Validation.swift",
@@ -303,8 +358,8 @@
     },
     {
       "path": "TeaVPN/Features/Auth/AuthScreens.swift",
-      "bytes": 11436,
-      "sha256": "fc42b5b6df4def8c009b723c6f1f41a3d9930e3865ed21461717c496e7fc48e8"
+      "bytes": 11819,
+      "sha256": "828ee750d0e437c68556b3da39d401d0f78885020a49603cdd44d98a072abd5e"
     },
     {
       "path": "TeaVPN/Features/Connection/HomeScreen.swift",
@@ -318,13 +373,18 @@
     },
     {
       "path": "TeaVPN/Features/Help/HelpScreens.swift",
-      "bytes": 7117,
-      "sha256": "72ee70d178e9687ddf2072ae9e10a1bfc6e427be0d3aafd16caf336c8a21fef2"
+      "bytes": 7604,
+      "sha256": "e9c1639f0db39450036b4e3881ebedb70b0c7628d16b4d70967f97a0df65c9ab"
     },
     {
       "path": "TeaVPN/Features/Profile/ProfileScreen.swift",
-      "bytes": 5456,
-      "sha256": "81d955080b2ae59ba1f4e62fbaad40b1055f0ceaace3c3b02aab2076d00578bf"
+      "bytes": 5857,
+      "sha256": "3fba3599c6b3917d76c82cf75b14798129c591dd851677f786ea88e6a650de07"
+    },
+    {
+      "path": "TeaVPN/Features/Router/RouterScreen.swift",
+      "bytes": 19407,
+      "sha256": "aca5eed0ee15a8151abc60c19c9f5e3560953f8cc38d74095a3d4f74b2de14b2"
     },
     {
       "path": "TeaVPN/Features/Servers/ServersScreen.swift",
@@ -348,13 +408,13 @@
     },
     {
       "path": "TeaVPN/Features/Subscription/SubscriptionScreen.swift",
-      "bytes": 4958,
-      "sha256": "d1679dadd4ef1ffee86f74e816d1940553d71782a7d418981e7ef296b05d8440"
+      "bytes": 5484,
+      "sha256": "8d40a554898326ed2d9e491c35ee71b460dfbbce4a061d26e46f2e5da94c9d13"
     },
     {
       "path": "TeaVPN/Navigation/TeaRootView.swift",
-      "bytes": 4586,
-      "sha256": "a8f92ec36a2f3799e1dd59647c03164b5645cb5d737f40c77cdf7f2211a9d53c"
+      "bytes": 4708,
+      "sha256": "b89982fafe4a282a6604bff515b558806529c9095f64d9db29575d2bb1e72e85"
     },
     {
       "path": "TeaVPN/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
@@ -913,13 +973,13 @@
     },
     {
       "path": "TeaVPN/Resources/PrivacyInfo.xcprivacy",
-      "bytes": 598,
-      "sha256": "a331d51864743ebe4e00dd22360b4a538b6b3ac26a6b3eb54094e60a36959a12"
+      "bytes": 2135,
+      "sha256": "215c6c78d87c91b6dc29a67309edee02845f78e204fe861b9ef5f871365b5083"
     },
     {
       "path": "TeaVPN.xcodeproj/project.pbxproj",
-      "bytes": 26096,
-      "sha256": "626a017bb4cff11b017f5d155fa3e0175d79bfd020ddcc86294879a154e7368b"
+      "bytes": 28792,
+      "sha256": "069681bb79c403d68bd0bc9c70c336fc228ceabb926ac64641aa32ee3b3b214b"
     },
     {
       "path": "TeaVPN.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
@@ -942,19 +1002,49 @@
       "sha256": "2b42ab618de412058d91246f08cfa37e99533d470374243261eecc48f784306a"
     },
     {
+      "path": "Tests/TeaCoreTests/OfflineDemoTests.swift",
+      "bytes": 3372,
+      "sha256": "e69c212973274552cc645b2a24eac59e9466420be924756aa68c638fd7a7bf35"
+    },
+    {
+      "path": "Tests/TeaCoreTests/RouterTests.swift",
+      "bytes": 23543,
+      "sha256": "d2d99bfb7e34043eb327b1a1e9518e3af4b89d3c3126aec30af8346c076a3a15"
+    },
+    {
       "path": "Tests/TeaCoreTests/SettingsAndPolicyTests.swift",
-      "bytes": 5590,
-      "sha256": "133dde75bef8022dcdea45229fa2c4fdcc08a87f1696f401055cc10d192eafc9"
+      "bytes": 5577,
+      "sha256": "2b027715f543ec5dc59da76d465d7e5170ee284da624cc46eb57d54361b55483"
     },
     {
       "path": "Tests/TeaCoreTests/ValidationTests.swift",
-      "bytes": 2518,
-      "sha256": "75ba3a9205eb08f40b8174488b05d59417d5fbcc10f1cbab0d13ba8163216b4c"
+      "bytes": 2505,
+      "sha256": "64904511ed9f24d3c25b540350de4c9deab8a5285d3993c9d0f70ec743c944df"
     },
     {
       "path": "Tests/TeaVPNUITests/NavigationSmokeTests.swift",
-      "bytes": 4092,
-      "sha256": "8f71b9b443cc4e46d4194b18929bdee03808a9d7c14e523a06cc8cc8ecf3f0bd"
+      "bytes": 5723,
+      "sha256": "20e1198f4c77d071602978b0f5c4f32987b019f2a17122ee0bea87429efa1664"
+    },
+    {
+      "path": "Verification/CoreChecks.swift",
+      "bytes": 7133,
+      "sha256": "c14555d855e15fd4b5b74c783bf90c7d887448bdd16a42d89d521d5cb02ef761"
+    },
+    {
+      "path": "Verification/ModelChecks.swift",
+      "bytes": 9484,
+      "sha256": "d2f36c35e4ca762ce45fae4b3fb8abe605088dc1a2a88966974f3affc2dd2a70"
+    },
+    {
+      "path": "Verification/RouterChecks.swift",
+      "bytes": 4744,
+      "sha256": "3956e76e0e9a04f4e957610a4fd51a5f38f76954e0d868c3b4b213825fdaf85c"
+    },
+    {
+      "path": "Verification/RouterLiveChecks.swift",
+      "bytes": 2403,
+      "sha256": "61a4d2a4b9b69feacd77279f5550ed388ad991dca2d25afcdaf2c1a8f54b8398"
     }
   ]
 }

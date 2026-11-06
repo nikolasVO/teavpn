@@ -67,7 +67,25 @@ async def _collect() -> list:
             service_states[name] = await loop.run_in_executor(None, _ssh_services, remotes[name])
 
     results = []
-    tls = [c for c in CHANNELS if c["kind"] == "tls"]
+    from services.subscriptions import build_config
+    # Track the same addresses that subscriptions currently publish.
+    configuration = build_config({'uuid': '00000000-0000-4000-8000-000000000000'})
+    outbounds = {o['tag']: o for o in configuration['outbounds'] if o['protocol'] == 'vless'}
+    tags = dict(zip(
+        ['ru1-xhttp', 'ru2-xhttp', 'ru1-reality', 'ru2-reality', 'nl-xhttp', 'de-xhttp',
+         'tw-xhttp', 'tw-reality', 'de-reality', 'nl-reality', 'cdn-ws'],
+        ['proxy-xhttp-ru1', 'proxy-xhttp-ru2', 'proxy-reality-ru1', 'proxy-reality-ru2',
+         'proxy-xhttp', 'proxy-xhttp-de', 'proxy-xhttp-tw', 'proxy-reality-main',
+         'proxy-reality-de', 'proxy-reality-nl', 'proxy-cdn-ws']))
+    tls = []
+    for channel in CHANNELS:
+        if channel['kind'] != 'tls':
+            continue
+        outbound = outbounds[tags[channel['key']]]
+        target = outbound['settings']['vnext'][0]
+        stream = outbound['streamSettings']
+        settings = stream.get('realitySettings', stream.get('tlsSettings', {}))
+        tls.append(dict(channel, host=target['address'], port=target['port'], sni=settings['serverName']))
     probes = await asyncio.gather(*[_probe_tls(c["host"], c["port"], c["sni"]) for c in tls])
     for c, p in zip(tls, probes):
         results.append({**{k: c[k] for k in ("key", "name", "server", "location")}, **p})

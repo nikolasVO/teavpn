@@ -1,0 +1,421 @@
+#!/usr/bin/python3
+"""Opt-in outbound fleet agent. Accepts typed jobs, never remote shell commands.
+
+Management enrollment is separate from a customer's VPN subscription. Secrets
+stay in a root-only file and are never returned by status or diagnostics.
+"""
+import argparse
+import getpass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import ssl
+import stat
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+import core
+
+BOARD = "xiaomi,mi-router-ax3000t"
+MODEL = "xiaomi-rd23"
+ACTIONS = ("diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove")
+OWNER_ACTIONS = ("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove")
+CAPABILITIES = (*ACTIONS, "owner_control_v1")
+MAX_REPLY = 131072
+
+
+class FleetError(Exception):
+    """Public fixed code, without HTTP response bodies, secrets or raw logs."""
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def endpoint():
+    parsed = urllib.parse.urlsplit(core.defaults().get("website_url", ""))
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+            or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+        raise FleetError("invalid_management_origin")
+    return urllib.parse.urlunsplit(("https", parsed.netloc, "/api/router/fleet/v1/agent", "", ""))
+
+
+def cloud(path, body, token=None):
+    if not re.fullmatch(r"/(?:enroll|heartbeat|revoke|jobs/claim|jobs/[a-zA-Z0-9_-]{1,96}/result)", path):
+        raise FleetError("invalid_management_endpoint")
+    headers = {"Content-Type": "application/json", "Accept": "application/json",
+               "User-Agent": "TeaVPN-Fleet-Agent/1"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    data = json.dumps(body, separators=(",", ":")).encode()
+    if len(data) > 32768:
+        raise FleetError("management_request_too_large")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+                                        urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    try:
+        request = urllib.request.Request(endpoint() + path, data=data, headers=headers, method="POST")
+        with opener.open(request, timeout=10) as response:
+            raw = response.read(MAX_REPLY + 1)
+            if len(raw) > MAX_REPLY:
+                raise FleetError("management_reply_too_large")
+            value = json.loads(raw)
+            if not isinstance(value, dict):
+                raise FleetError("invalid_management_reply")
+            return value
+    except urllib.error.HTTPError as exc:
+        raise FleetError("management_http_" + str(exc.code)) from None
+    except (OSError, ValueError, urllib.error.URLError):
+        raise FleetError("management_unavailable") from None
+
+
+def credentials():
+    path = core.CONFIG / "fleet.json"
+    if not path.exists():
+        return None
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid()
+            or path.parent.is_symlink() or path.parent.stat().st_mode & 0o077):
+        raise FleetError("management_credentials_not_private")
+    data = core.read_json(path, {})
+    if (not isinstance(data, dict) or data.get("version") != 1
+            or not all(isinstance(data.get(key), str) and 1 <= len(data[key]) <= 256
+                       for key in ("agent_id", "router_id", "agent_token"))):
+        raise FleetError("invalid_management_credentials")
+    return data
+
+
+def read_text(path, default=""):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return default
+
+
+def identity():
+    board = core.ubus("system", "board")
+    if board.get("board_name") != BOARD or board.get("rootfs_type") != "squashfs":
+        raise FleetError("unsupported_managed_board")
+    value = {"model": MODEL, "board_name": BOARD, "platform": "openwrt",
+             "name": "TeaVPN RD23", "firmware_version": str(core.defaults().get("version", "unknown"))[:80]}
+    mac = read_text("/sys/class/net/br-lan/address").lower()
+    if re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", mac):
+        value["mac"] = mac
+    serial = read_text("/proc/device-tree/serial-number").strip("\x00")
+    if re.fullmatch(r"[a-zA-Z0-9_./-]{1,96}", serial):
+        value["serial"] = serial
+    return value
+
+
+def boot_id():
+    value = read_text("/proc/sys/kernel/random/boot_id")
+    try:
+        return str(uuid.UUID(value))
+    except (ValueError, AttributeError):
+        raise FleetError("boot_identity_unavailable") from None
+
+
+def telemetry():
+    # Pair identity and settings must be one snapshot: a concurrent local
+    # unpair/re-pair cannot attribute the former owner's domains to a new owner.
+    with core.lock():
+        state = core.local_vpn_state()
+        device = core.read_json(core.CONFIG / "device.json", {})
+    wan = core.ubus("network.interface.wan", "status", check=False)
+    memory = dict(line.split(":", 1) for line in read_text("/proc/meminfo").splitlines() if ":" in line)
+    ownership = {"owner_device_id": device["id"]} if device.get("id") and device.get("access_token") else {}
+    return {**ownership, "bypass_domains": list(state["bypassDomains"]),
+            "vpn": {"enabled": state["enabled"], "connected": state["connected"],
+                     "country": state.get("selectedCountry")},
+            "uptime_seconds": max(0, int(float(read_text("/proc/uptime", "0").split()[0]))),
+            "internet_online": bool(wan.get("up") and wan.get("ipv4-address")),
+            "load_average_1m": max(0, float(read_text("/proc/loadavg", "0").split()[0])),
+            "mem_available_kb": max(0, int(memory.get("MemAvailable", "0 kB").split()[0]))}
+
+
+def diagnostics():
+    info, state = identity(), telemetry()
+    return {key: value for key, value in {
+        **info, "uptime_seconds": state["uptime_seconds"], "internet_online": state["internet_online"],
+        "vpn_enabled": state["vpn"]["enabled"], "vpn_connected": state["vpn"]["connected"],
+        "country": state["vpn"]["country"], "boot_id": boot_id(),
+        "bypass_domains": state["bypass_domains"], "owner_device_id": state.get("owner_device_id"),
+    }.items() if key not in ("name", "platform") and value is not None}
+
+
+def public_status():
+    value = credentials()
+    runtime = core.read_json(core.RUN / "fleet-status.json", {})
+    return {"enrolled": bool(value), "enabled": bool(value and not value.get("disabled")),
+            "agent_id": value.get("agent_id") if value else None,
+            "router_id": value.get("router_id") if value else None,
+            "last_contact_at": runtime.get("last_contact_at"), "error_code": runtime.get("error_code"),
+            "capabilities": list(CAPABILITIES)}
+
+
+def enroll(code):
+    with core.lock("fleet-enrollment"):
+        return _enroll(code)
+
+
+def _enroll(code):
+    if credentials():
+        raise FleetError("management_already_enrolled")
+    if not isinstance(code, str) or not 8 <= len(code.strip()) <= 128:
+        raise FleetError("invalid_enrollment_code")
+    response = cloud("/enroll", {"enrollment_code": code.strip(), "kind": "router", "identity": identity()})
+    if not all(isinstance(response.get(key), str) and 1 <= len(response[key]) <= 256
+               for key in ("agent_id", "router_id", "agent_token")):
+        raise FleetError("invalid_enrollment_response")
+    value = {key: response[key] for key in ("agent_id", "router_id", "agent_token")}
+    value.update(version=1, disabled=False)
+    core.write_json(core.CONFIG / "fleet.json", value)
+    return public_status()
+
+
+def disable():
+    with core.lock("fleet-enrollment"):
+        return _disable()
+
+
+def _disable():
+    value = credentials()
+    if value:
+        # Stop accepting commands even when the WAN cannot acknowledge revocation.
+        value["disabled"] = True
+        core.write_json(core.CONFIG / "fleet.json", value)
+        try:
+            cloud("/revoke", {}, value["agent_token"])
+        except FleetError as exc:
+            # An already revoked/expired credential cannot acknowledge its own
+            # revocation. It is safe to forget only these terminal auth replies.
+            if str(exc) not in ("management_http_401", "management_http_410"):
+                return {"enabled": False, "revocation_pending": True}
+        (core.CONFIG / "fleet.json").unlink(missing_ok=True)
+    return {"enabled": False, "revocation_pending": False}
+
+
+def validate_job(job, registration):
+    if (not isinstance(job, dict) or not isinstance(job.get("id"), str)
+            or not re.fullmatch(r"[a-zA-Z0-9_-]{1,96}", job["id"])
+            or job.get("router_id") != registration["router_id"]
+            or job.get("action") not in ACTIONS
+            or not isinstance(job.get("lease_token"), str) or not 16 <= len(job["lease_token"]) <= 256):
+        raise FleetError("invalid_management_job")
+    expires = core.timestamp(job.get("expires_at"))
+    if not expires or not time.time() < expires <= time.time() + 600:
+        raise FleetError("expired_management_job")
+    params = job.get("parameters", {})
+    allowed = {"country"} if job["action"] == "set_country" else {"domain"} if job["action"] in ("bypass_add", "bypass_remove") else set()
+    if not isinstance(params, dict) or set(params) - allowed:
+        raise FleetError("unsupported_management_parameters")
+    if job["action"] == "set_country" and not re.fullmatch(r"[A-Z]{2}", str(params.get("country", ""))):
+        raise FleetError("invalid_management_country")
+    if job["action"] in ("bypass_add", "bypass_remove"):
+        params = {"domain": core.domain_name(params.get("domain"))}
+    if "owner_device_id" in job:
+        if (job["action"] not in OWNER_ACTIONS or not isinstance(job["owner_device_id"], str)
+                or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", job["owner_device_id"])):
+            raise FleetError("invalid_owner_job")
+    return params
+
+
+def require_owner(job):
+    """Call under state lock, also held by local unpair/pair operations."""
+    if "owner_device_id" in job:
+        device = core.read_json(core.CONFIG / "device.json", {})
+        if not device.get("access_token") or device.get("id") != job["owner_device_id"]:
+            raise FleetError("OWNER_CHANGED")
+
+
+def link_owner(registration):
+    """Prove possession of both keys; never confuse enrollment with payment."""
+    with core.lock("fleet-enrollment"):
+        current = credentials()
+        if not current or current.get("disabled") or current.get("agent_token") != registration["agent_token"]:
+            return
+        with core.lock():
+            device = core.read_json(core.CONFIG / "device.json", {})
+        if not device.get("id") or not device.get("access_token"):
+            (core.RUN / "fleet-link.json").unlink(missing_ok=True)
+            return
+        proof = hashlib.sha256((device["access_token"] + ":" + registration["agent_token"]).encode()).hexdigest()
+        cached = core.read_json(core.RUN / "fleet-link.json", {})
+        if cached.get("proof") == proof and cached.get("refresh_at", 0) > time.time():
+            return
+        response = core.cloud("/management/link", {"management_token": registration["agent_token"]}, token=device["access_token"])
+        if (response.get("linked") is not True or response.get("device_id") != device["id"]
+                or response.get("agent_id") != registration["agent_id"]):
+            raise FleetError("invalid_owner_link_response")
+        with core.lock():
+            latest = core.read_json(core.CONFIG / "device.json", {})
+            if latest.get("id") == device["id"] and latest.get("access_token") == device["access_token"]:
+                core.write_json(core.RUN / "fleet-link.json", {"proof": proof, "refresh_at": time.time() + 300})
+
+
+def journal():
+    value = core.read_json(core.CONFIG / "fleet-jobs.json", {})
+    if not isinstance(value, dict) or len(value) > 256:
+        raise FleetError("invalid_job_journal")
+    return value
+
+
+def record(job, state, result=None):
+    values = journal()
+    values[job["id"]] = {"state": state, "action": job["action"], "at": time.time(),
+                         "boot_id": boot_id(), "result": result}
+    values = dict(sorted(values.items(), key=lambda item: item[1].get("at", 0))[-200:])
+    core.write_json(core.CONFIG / "fleet-jobs.json", values)
+
+
+def send_result(job, status, result, registration):
+    return cloud("/jobs/" + job["id"] + "/result",
+                 {"lease_token": job["lease_token"], "status": status, "result": result}, registration["agent_token"])
+
+
+def execute(job, registration):
+    # Serialize the final credential check and all writes with owner disable.
+    # Lock order is enrollment -> state; fleet API handlers hold neither lock.
+    with core.lock("fleet-enrollment"):
+        return _execute(job, registration)
+
+
+def _execute(job, registration):
+    current = credentials()
+    if (not current or current.get("disabled") or current.get("agent_id") != registration["agent_id"]
+            or current.get("agent_token") != registration["agent_token"]):
+        raise FleetError("management_disabled")
+    params = validate_job(job, registration)
+    previous = journal().get(job["id"])
+    if previous:
+        # Retrying a lost acknowledgement must never repeat a reboot or a write.
+        if previous.get("state") in ("succeeded", "failed"):
+            return send_result(job, previous["state"], previous.get("result") or {}, registration)
+        return send_result(job, "failed", {"error_code": "OUTCOME_UNKNOWN"}, registration)
+    record(job, "started")
+    mutation_attempted = False
+    mutation_returned = False
+    try:
+        action = job["action"]
+        if action == "reboot":
+            result = {"boot_id": boot_id()}
+            send_result(job, "awaiting_reconnect", result, registration)
+            record(job, "awaiting_reconnect", result)
+            core.command(["reboot"], timeout=5)
+            return
+        if action in ("vpn_enable", "vpn_disable", "set_country", "bypass_add", "bypass_remove"):
+            import api
+            with core.lock():
+                require_owner(job)
+                mutation_attempted = True
+                if action in ("bypass_add", "bypass_remove"):
+                    api.update_bypass(action, params)
+                else:
+                    changes = {"country": params["country"]} if action == "set_country" else {"enabled": action == "vpn_enable"}
+                    api.update_vpn(changes)
+                mutation_returned = True
+        elif action == "refresh":
+            with core.lock():
+                cached = core.read_json(core.RUN / "cloud.json", {})
+                cached["refresh_at"] = 0
+                mutation_attempted = True
+                core.write_json(core.RUN / "cloud.json", cached)
+                mutation_returned = True
+        result = diagnostics()
+        record(job, "succeeded", result)
+        return send_result(job, "succeeded", result, registration)
+    except (core.Error, FleetError, OSError, ValueError) as exc:
+        # No raw local or cloud error strings may enter the central audit log.
+        code = str(exc).upper()[:64] if isinstance(exc, FleetError) else "LOCAL_OPERATION_FAILED"
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", code):
+            code = "LOCAL_OPERATION_FAILED"
+        # update_vpn's 400/403 validation rejects before the first write. Any
+        # other exception after entering a mutation, including diagnostics or a
+        # receipt write after it returned, leaves its actual outcome uncertain.
+        rejected_before_write = (not mutation_returned and isinstance(exc, core.Error)
+                                 and exc.status in (400, 403))
+        if mutation_attempted and not rejected_before_write:
+            code = "OUTCOME_UNKNOWN"
+        result = {"error_code": code}
+        # A lost result acknowledgement does not turn a successful write into a
+        # failed operation. Its durable receipt is replayed without execution.
+        receipt = journal().get(job["id"], {})
+        if receipt.get("state") not in ("succeeded", "awaiting_reconnect"):
+            record(job, "failed", result)
+            return send_result(job, "failed", result, registration)
+        raise
+
+
+def cycle():
+    registration = credentials()
+    if not registration:
+        return 30
+    if registration.get("disabled"):
+        disable()
+        return 60
+    try:
+        link_owner(registration)
+    except (core.Error, FleetError):
+        # Admin fleet operation remains available independently of a paid pair.
+        # The cloud refuses owner commands until the dual proof has succeeded.
+        pass
+    info = identity()
+    response = cloud("/heartbeat", {"boot_id": boot_id(), "identity": info,
+                     "capabilities": list(CAPABILITIES), "telemetry": telemetry()}, registration["agent_token"])
+    core.write_json(core.RUN / "fleet-status.json", {"last_contact_at": time.time(), "error_code": None})
+    claimed = cloud("/jobs/claim", {}, registration["agent_token"])
+    if claimed.get("job") is not None:
+        execute(claimed["job"], registration)
+    return max(10, min(300, int(response.get("poll_after", 30))))
+
+
+def run(once=False):
+    running = [True]
+    signal.signal(signal.SIGTERM, lambda *_: running.__setitem__(0, False))
+    signal.signal(signal.SIGINT, lambda *_: running.__setitem__(0, False))
+    with core.lock("fleet-agent"):
+        while running[0]:
+            try:
+                delay = cycle()
+            except (FleetError, core.Error, OSError, ValueError):
+                core.write_json(core.RUN / "fleet-status.json", {"error_code": "MANAGEMENT_UNAVAILABLE"})
+                delay = 30
+            if once:
+                return
+            for _ in range(delay):
+                if not running[0]:
+                    break
+                time.sleep(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("enroll", "disable", "status", "run"))
+    parser.add_argument("--once", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.action == "enroll":
+            result = enroll(getpass.getpass("Одноразовый код подключения к TeaVPN: "))
+            core.command(["/etc/init.d/teavpn-fleet", "enable"])
+            core.command(["/etc/init.d/teavpn-fleet", "start"])
+        elif args.action == "disable":
+            result = disable()
+        elif args.action == "status":
+            result = public_status()
+        else:
+            run(args.once)
+            return
+        print(json.dumps(result, ensure_ascii=False))
+    except (FleetError, core.Error, OSError, ValueError):
+        print(json.dumps({"error": "FLEET_OPERATION_FAILED"}))
+        raise SystemExit(1) from None
+
+
+if __name__ == "__main__":
+    main()

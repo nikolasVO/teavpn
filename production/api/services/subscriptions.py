@@ -21,6 +21,11 @@ def eligible(client, now=None):
 
 def build_config(client):
     config = json.loads(TEMPLATE.read_text().replace('__UUID__',client['uuid']))
+    from services.node_registry import apply_registry, current_registry
+    try:
+        config = apply_registry(config, current_registry(config))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise HTTPException(503, 'VPN topology temporarily unavailable') from None
     config['remarks'] = 'VPN TEA '+client.get('name','VPN')
     return config
 

@@ -18,6 +18,8 @@
 # Native and web build products
 node_modules/
 build/
+!routers/firmware/build/
+!routers/firmware/build/**
 dist/
 artifacts/
 release/

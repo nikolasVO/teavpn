@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -21,10 +22,10 @@ android {
         applicationId = "app.teavpn.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-demo"
+        versionCode = 2
+        versionName = "0.2.0-native"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("boolean", "DEMO_MODE", "true")
+        buildConfigField("boolean", "DEMO_MODE", "false")
         for (key in listOf("WEBSITE_URL", "CHECKOUT_URL", "SUPPORT_USERNAME", "PRIVACY_URL", "TERMS_URL", "API_BASE_URL", "GOOGLE_CLIENT_ID", "TELEGRAM_CLIENT_ID")) {
             buildConfigField("String", key, "\"${publicValue("TEA_$key")}\"")
         }
@@ -70,20 +71,31 @@ android {
     lint { abortOnError = true; checkReleaseBuilds = true }
 }
 
-// Prevent accidental publication of a mocked VPN. This is an explicit demo-only override,
-// not a switch that enables production integrations.
+// Keep release publication gated until owner signing and device validation are complete.
+// The legacy override is for internal QA; the optional UI demo is isolated from live flows.
 tasks.configureEach {
     if ((name.startsWith("package") || name.startsWith("bundle")) && name.contains("Release")) {
         doFirst {
             check(providers.gradleProperty("allowDemoRelease").orNull == "true") {
-                "This project has no VPN tunnel or live authentication. Release blocked. " +
-                "Use debug builds; -PallowDemoRelease=true is for INTERNAL QA only."
+                "Release requires owner signing and device verification. " +
+                "Use debug builds; -PallowDemoRelease=true remains an INTERNAL QA override only."
             }
         }
     }
 }
 
+val verifyPhoneCore by tasks.registering {
+    doLast {
+        val core = file("libs/libXray-26.10.31.aar")
+        check(core.isFile) { "Missing verified VPN core. Run scripts/fetch-phone-core.py." }
+        val sha = MessageDigest.getInstance("SHA-256").digest(core.readBytes()).joinToString("") { "%02x".format(it) }
+        check(sha == "4c90532f61ff8363e7fcf52e064ff1aa66d065e06afbadc0ea4c6acf384c452f") { "VPN core checksum mismatch" }
+    }
+}
+tasks.named("preBuild") { dependsOn(verifyPhoneCore) }
+
 dependencies {
+    implementation(files("libs/libXray-26.10.31.aar"))
     implementation(project(":core"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
@@ -100,6 +112,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.04.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

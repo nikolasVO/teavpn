@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Authenticated data-plane probes using the pre-existing service identity; no customer accounts."""
-import concurrent.futures,hashlib,json,os,socket,subprocess,tempfile,time
+import concurrent.futures,hashlib,json,os,socket,subprocess,sys,tempfile,time
 from datetime import datetime,timezone
 from pathlib import Path
 from pymongo import MongoClient
@@ -37,7 +37,9 @@ def main():
     credentials=json.loads(Path('/etc/teavpn/mongo-operator.json').read_text());db=MongoClient(credentials['uri'])[credentials['database']]
     service=next((c for c in db.xray_clients.find({}) if hashlib.sha256(c['uuid'].encode()).hexdigest()==BRIDGE_HASH),None)
     if not service:raise RuntimeError('Existing service identity not found')
-    template=json.loads(Path('/usr/local/lib/teavpn/client_template.json').read_text().replace('__UUID__',service['uuid']))
+    sys.path.insert(0,'/opt/teavpn/current/api')
+    from services.subscriptions import build_config
+    template=build_config(service)
     candidates=[o for o in template['outbounds'] if o['protocol']=='vless']
     def one(outbound):return outbound['tag'],probe(outbound)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as workers:results=dict(workers.map(one,candidates))

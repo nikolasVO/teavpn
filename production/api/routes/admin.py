@@ -1252,25 +1252,16 @@ async def admin_resolve_alert(alert_id: str, admin: dict = Depends(get_admin_use
 @router.get("/rkn/stats")
 async def admin_get_rkn_stats(admin: dict = Depends(get_admin_user)):
     """Get RKN blocklist statistics"""
+    from services.domain_monitor import import_running
     db = get_db()
-
-    blocked_count = await db.rkn_blocked_domains.count_documents({})
-    dns_state = await db.dns_monitor_state.find_one({}, {"_id": 0})
-
-    # Get last import from rkn_import_log
-    last_import_log = await db.rkn_import_log.find_one(
-        {},
-        {"_id": 0},
-        sort=[("imported_at", -1)]
-    )
-
-    # Get cache size from dns_cache
-    cache_count = await db.dns_cache.count_documents({})
-
+    last = await db.rkn_import_logs.find_one({}, {"_id": 0}, sort=[("created_at", -1)])
+    last_ok = await db.rkn_import_logs.find_one({"status": "success"}, {"_id": 0}, sort=[("created_at", -1)])
     return {
-        "blocked_domains": blocked_count,
-        "cache_size": cache_count,
-        "last_import": last_import_log.get("imported_at") if last_import_log else None
+        "blocked_domains": await db.rkn_blocked_domains.estimated_document_count(),
+        "cache_size": await db.client_domains.estimated_document_count(),
+        "last_import": last_ok,
+        "last_attempt": last,
+        "import_running": import_running(),
     }
 
 
@@ -1288,7 +1279,8 @@ async def admin_check_domain_rkn(domain: str = None, admin: dict = Depends(get_a
     blocked = await db.rkn_blocked_domains.find_one({"domain": domain}, {"_id": 0})
 
     if blocked:
-        return {"blocked": True, "domain": domain, "reason": blocked.get("reason", "RKN blocklist")}
+        reason = blocked.get("reason", "RKN blocklist")
+        return {"blocked": True, "is_blocked": True, "domain": domain, "reason": reason, "block_reason": reason}
 
     # Check parent domains
     parts = domain.split(".")
@@ -1296,9 +1288,10 @@ async def admin_check_domain_rkn(domain: str = None, admin: dict = Depends(get_a
         parent = ".".join(parts[i:])
         blocked = await db.rkn_blocked_domains.find_one({"domain": parent}, {"_id": 0})
         if blocked:
-            return {"blocked": True, "domain": parent, "reason": "Parent domain blocked"}
+            reason = f"заблокирован родительский домен {parent}"
+            return {"blocked": True, "is_blocked": True, "domain": domain, "reason": reason, "block_reason": reason}
 
-    return {"blocked": False, "domain": domain}
+    return {"blocked": False, "is_blocked": False, "domain": domain}
 
 
 @router.post("/rkn/add-blocked")
@@ -1327,49 +1320,13 @@ async def admin_add_blocked_domain(domain: str = None, reason: str = None, admin
 
 @router.post("/rkn/import")
 async def admin_import_rkn(admin: dict = Depends(get_admin_user)):
-    """Import RKN blocklist with sample domains"""
-    db = get_db()
-
-    # Sample blocked domains
-    sample_domains = [
-        {"domain": "rutracker.org", "reason": "Пиратский контент"},
-        {"domain": "linkedin.com", "reason": "Нарушение законодательства о персональных данных"},
-        {"domain": "telegram.org", "reason": "Исторически заблокирован"},
-        {"domain": "pornhub.com", "reason": "Взрослый контент"},
-        {"domain": "4chan.org", "reason": "Экстремизм"},
-        {"domain": "kinozal.tv", "reason": "Пиратский контент"},
-        {"domain": "nnmclub.to", "reason": "Пиратский контент"},
-        {"domain": "flibusta.is", "reason": "Пиратский контент"},
-        {"domain": "sci-hub.se", "reason": "Нарушение авторских прав"},
-        {"domain": "xhamster.com", "reason": "Взрослый контент"},
-    ]
-
-    imported = 0
-    for domain_data in sample_domains:
-        domain_data["added_at"] = datetime.now(timezone.utc).isoformat()
-        try:
-            result = await db.rkn_blocked_domains.update_one(
-                {"domain": domain_data["domain"]},
-                {"$set": domain_data},
-                upsert=True
-            )
-            if result.upserted_id or result.modified_count:
-                imported += 1
-        except Exception as e:
-            logger.error(f"Failed to import domain {domain_data['domain']}: {e}")
-
-    # Log import
-    await db.rkn_import_log.insert_one({
-        "imported_at": datetime.now(timezone.utc).isoformat(),
-        "count": imported,
-        "admin_id": admin.get("id")
-    })
-
-    return {
-        "success": True,
-        "imported": imported,
-        "message": f"Импортировано {imported} доменов"
-    }
+    """Start a full RKN registry import in the background"""
+    import asyncio
+    from services.domain_monitor import import_rkn, import_running
+    if import_running():
+        return {"success": True, "started": False, "message": "Импорт уже идёт"}
+    asyncio.create_task(import_rkn(get_db()))
+    return {"success": True, "started": True, "message": "Импорт реестра запущен, это займёт несколько минут"}
 
 
 # ==================== TELEGRAM WEBHOOK ====================

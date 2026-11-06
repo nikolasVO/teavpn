@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Restricted, root-owned node helper. SSH forced command; accepts bounded JSON only."""
-import copy, fcntl, json, os, secrets, subprocess, sys, tempfile, time, uuid, urllib.request
+import copy, fcntl, json, os, re, secrets, subprocess, sys, tempfile, time, uuid, urllib.request
 import yaml
 from pathlib import Path
 from datetime import datetime, timezone
@@ -8,6 +8,10 @@ from harden_xray import harden, PRIVATE_TARGETS
 
 CONFIG = Path('/usr/local/etc/xray/config.json')
 MANIFEST = Path('/etc/teavpn/clients.json')
+ACCESS_LOG = Path('/var/log/xray/access.log')
+DOMAIN_STATE = Path('/etc/teavpn/domains-offset.json')
+ACCESS_LINE = re.compile(r'^(\d{4})/(\d\d)/(\d\d) (\d\d:\d\d:\d\d)\S* from \S+ accepted (?:tcp|udp):(\S+):(\d+) \[[^\]]*\] email: (\S+)')
+IP_HOST = re.compile(r'^[\d.]+$|^\[')
 
 
 def active(clients, now=None):
@@ -123,12 +127,41 @@ def sync(clients):
     finally: Path(filename).unlink(missing_ok=True)
 
 
+def domains():
+    # Incremental read of the access log; rotation (new inode or shrink) restarts from the beginning.
+    st = ACCESS_LOG.stat()
+    state = json.loads(DOMAIN_STATE.read_text()) if DOMAIN_STATE.exists() else {}
+    offset = state.get('offset', 0) if state.get('inode') == st.st_ino and state.get('offset', 0) <= st.st_size else 0
+    with ACCESS_LOG.open('rb') as f:
+        f.seek(offset)
+        data = f.read(60_000_000)
+    end = data.rfind(b'\n') + 1
+    agg, lines = {}, 0
+    for raw in data[:end].decode('utf-8', 'replace').splitlines():
+        m = ACCESS_LINE.match(raw)
+        if not m: continue
+        y, mo, d, t, host, port, email = m.groups()
+        host = host.lower().rstrip('.')
+        if port == '53' or IP_HOST.match(host) or '.' not in host: continue
+        lines += 1
+        key = (email.split('_', 1)[0][:8].lower(), host[:253])
+        ts = f'{y}-{mo}-{d} {t}'
+        if key in agg:
+            a = agg[key]; a[0] += 1; a[2] = ts
+        elif len(agg) < 100000:
+            agg[key] = [1, ts, ts]
+    DOMAIN_STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    atomic_json(DOMAIN_STATE, {'inode': st.st_ino, 'offset': offset + end})
+    return {'pairs': [[u, h, a[0], a[1], a[2]] for (u, h), a in agg.items()], 'lines': lines}
+
+
 def dispatch(request):
     action = request.get('action')
     if action == 'sync': return sync(request['clients'])
     if action == 'expire': return sync(json.loads(MANIFEST.read_text())) if MANIFEST.exists() else {'ready':False}
+    if action == 'domains': return domains()
     if action == 'health':
-        return {name:subprocess.run(['systemctl','is-active',name],capture_output=True,text=True,timeout=5).stdout.strip() for name in ['xray','nginx','hysteria-server']}
+        return {name:subprocess.run(['systemctl','is-active',name],capture_output=True,text=True,timeout=5).stdout.strip() for name in ['xray','nginx','hysteria-server','teavpn-expiry.timer']}
     if action == 'stats':
         r = subprocess.run(['/usr/local/bin/xray','api','statsquery','-s','127.0.0.1:10085'],capture_output=True,text=True,timeout=10,check=True)
         generation = subprocess.run(['systemctl','show','xray','-p','InvocationID','--value'],capture_output=True,text=True,timeout=5,check=True).stdout.strip()

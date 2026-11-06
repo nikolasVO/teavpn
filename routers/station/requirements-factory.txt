@@ -1,0 +1,2 @@
+# Optional local-operator factory driver only. The polling station needs no extras.
+paramiko>=3.5,<5

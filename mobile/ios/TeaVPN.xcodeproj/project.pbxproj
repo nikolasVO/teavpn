@@ -72,6 +72,18 @@
 			"path" = "Models.swift";
 			"sourceTree" = "<group>";
 		};
+		"84642548C764E15E078C2210" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "RouterAccountModel.swift";
+			"sourceTree" = "<group>";
+		};
+		"EBBA276C178FF9C9CD95F721" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "RouterClient.swift";
+			"sourceTree" = "<group>";
+		};
 		"860E9F06805FBD29A4EADB70" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -90,6 +102,8 @@
 				"B55E41BFED7B87DE6EBBC014",
 				"181DD5398717446DFBE5850A",
 				"9AF786C627904F28ABE8D9F7",
+				"84642548C764E15E078C2210",
+				"EBBA276C178FF9C9CD95F721",
 				"860E9F06805FBD29A4EADB70",
 				"87E9240A0C14FE16CE224228",
 			);
@@ -194,6 +208,20 @@
 			"path" = "Profile";
 			"sourceTree" = "<group>";
 		};
+		"4582B5C26B0313D2C6D19AFD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "RouterScreen.swift";
+			"sourceTree" = "<group>";
+		};
+		"91894FE438D5B4EBE5AF2171" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"4582B5C26B0313D2C6D19AFD",
+			);
+			"path" = "Router";
+			"sourceTree" = "<group>";
+		};
 		"A491A9C460A7EE2A17021308" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -258,6 +286,7 @@
 				"E80FE1D1589B44ADE9391307",
 				"610E0B0AA48463ED2339D502",
 				"F6F9071899212A47ADF94D84",
+				"91894FE438D5B4EBE5AF2171",
 				"9A185FA7FA2BA3FA7CCC830D",
 				"2D1A2940DC3BD7C52F0F63A3",
 				"3BF5B1631837854A20A96C75",
@@ -326,6 +355,12 @@
 			"path" = "OfflineDemoTests.swift";
 			"sourceTree" = "<group>";
 		};
+		"CE29848498CCDC2F526AA12F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "RouterTests.swift";
+			"sourceTree" = "<group>";
+		};
 		"768EC554FE64264D7673B447" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -343,6 +378,7 @@
 			"children" = (
 				"7C10BB6C0C1DC65819B679B4",
 				"BC2FA393C8482DECEE1D46D0",
+				"CE29848498CCDC2F526AA12F",
 				"768EC554FE64264D7673B447",
 				"608902C8C83588F135567011",
 			);
@@ -370,6 +406,12 @@
 				"21C41590E27845ACAA817203",
 			);
 			"path" = "Tests";
+			"sourceTree" = "<group>";
+		};
+		"74243D0CA8BB6DFB8B87732B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "build-router-smoke.sh";
 			"sourceTree" = "<group>";
 		};
 		"0614A234901EE738FD6ACDB7" = {
@@ -408,6 +450,18 @@
 			"path" = "test-model-offline.sh";
 			"sourceTree" = "<group>";
 		};
+		"5B92CF5161DE8C394FD2532F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "test-router-offline.sh";
+			"sourceTree" = "<group>";
+		};
+		"90677D3BE880AD2F7348BF8F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "test-router-view-macos.sh";
+			"sourceTree" = "<group>";
+		};
 		"0CC5C6388DD0620BE77B296E" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.python";
@@ -417,12 +471,15 @@
 		"C3BBE33D2D6E650AB8728D33" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"74243D0CA8BB6DFB8B87732B",
 				"0614A234901EE738FD6ACDB7",
 				"5B30501474823BC3AC50EC3F",
 				"50AD368E2B886DC7C821AE2B",
 				"FED1A02F64E837D881A2206A",
 				"C9CE020AB682D00BC3480839",
 				"7F074A17B78BE65CE664723A",
+				"5B92CF5161DE8C394FD2532F",
+				"90677D3BE880AD2F7348BF8F",
 				"0CC5C6388DD0620BE77B296E",
 			);
 			"path" = "Scripts";
@@ -489,6 +546,14 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "9AF786C627904F28ABE8D9F7";
 		};
+		"222B62277ECF3094D30B17CC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "84642548C764E15E078C2210";
+		};
+		"2E79344D0AA2516D3A124E35" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "EBBA276C178FF9C9CD95F721";
+		};
 		"A743C532051AB6F5D1DCF741" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "860E9F06805FBD29A4EADB70";
@@ -528,6 +593,10 @@
 		"727B4E47A623944B45BC8341" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "32E11CB730BAC09F8F179E2B";
+		};
+		"7A0E47F6A4AB1EC771DB59E0" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4582B5C26B0313D2C6D19AFD";
 		};
 		"1D2F59E5A6073A0BFF656291" = {
 			"isa" = "PBXBuildFile";
@@ -576,6 +645,8 @@
 				"2E3733F83D4C433BA9430B85",
 				"E7EC713BB8BE502E50FD7C0A",
 				"ABF2B6EB8AD54CF967CAB1D2",
+				"222B62277ECF3094D30B17CC",
+				"2E79344D0AA2516D3A124E35",
 				"A743C532051AB6F5D1DCF741",
 				"209A11C0490A7D7E5F399C0E",
 				"8F3F7A2316C6CBA6E0FBBA4D",
@@ -586,6 +657,7 @@
 				"6E743D11C5732B0D7780A9A4",
 				"4DF1199DC27ADA1ED6F9C848",
 				"727B4E47A623944B45BC8341",
+				"7A0E47F6A4AB1EC771DB59E0",
 				"1D2F59E5A6073A0BFF656291",
 				"6A29A9EF1E578393A44CB762",
 				"FF2E1B01F7A8340795444FB5",

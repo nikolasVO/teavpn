@@ -1,0 +1,38 @@
+{
+  "mode": "observe",
+  "max_new_servers_per_24h": 2,
+  "max_new_commitment_24h_kopeks": 0,
+  "max_total_commitment_kopeks": 0,
+  "max_created_servers": 2,
+  "quorum": 2,
+  "failure_samples": 3,
+  "success_samples": 3,
+  "minimum_span_seconds": 120,
+  "sample_ttl_seconds": 900,
+  "cooldown_seconds": 1800,
+  "candidate_timeout_seconds": 1800,
+  "state_path": "/var/lib/teavpn-failover/state.json",
+  "registry_path": "/etc/teavpn/public-nodes.json",
+  "template_path": "/opt/teavpn/current/api/services/client_template.json",
+  "deployment_hook": null,
+  "nodes": {
+    "RU1": {
+      "role": "ingress",
+      "protected": false,
+      "outbound_tags": ["proxy-xhttp-ru1", "proxy-reality-ru1"],
+      "standbys": [],
+      "extra_monthly_rub": null,
+      "create_template": null
+    },
+    "RU2": {
+      "role": "ingress",
+      "protected": false,
+      "outbound_tags": ["proxy-xhttp-ru2", "proxy-reality-ru2"],
+      "standbys": [],
+      "extra_monthly_rub": null,
+      "create_template": null
+    },
+    "MAIN": {"role": "control", "protected": true},
+    "BACKUP": {"role": "backup", "protected": true}
+  }
+}

@@ -12,6 +12,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
 import androidx.navigation.NavHostController
 import app.teavpn.android.TeaViewModel
+import app.teavpn.android.LiveAccountViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.teavpn.android.data.*
 import app.teavpn.android.ui.components.*
 import app.teavpn.android.ui.i18n.translator
@@ -22,9 +25,18 @@ import kotlinx.coroutines.launch
 @Composable fun TeaApp(vm:TeaViewModel, nav: NavHostController = rememberNavController()) {
     val entry by nav.currentBackStackEntryAsState()
     val route=entry?.destination?.route ?: "welcome"
-    val authRoutes=setOf("welcome","login","register","forgot")
-    val tabs=setOf("home","servers","subscription","profile")
-    val showTabs=route !in authRoutes
+    val authRoutes=setOf("welcome","login","register","forgot","telegram-login")
+    val tabs=setOf("home","servers","subscription","router","profile")
+    val live: LiveAccountViewModel = viewModel()
+    val session by live.session.collectAsStateWithLifecycle()
+    val demoMode by vm.demoMode.collectAsStateWithLifecycle()
+    val showTabs=route !in authRoutes && (demoMode || session.email != null)
+    LaunchedEffect(session.email, session.initializing, demoMode, route) {
+        if (!session.initializing && !demoMode) {
+            if (session.email != null && route in authRoutes) nav.navigate("home") { popUpTo(nav.graph.id) { inclusive=true }; launchSingleTop=true }
+            else if (session.email == null && route !in authRoutes) nav.navigate("login") { popUpTo(nav.graph.id) { inclusive=true }; launchSingleTop=true }
+        }
+    }
     var parentTab by rememberSaveable { mutableStateOf("home") }
     LaunchedEffect(route) { if (route in tabs) parentTab = route }
     val selected=if(route in tabs)route else if(route=="permission")"home" else parentTab
@@ -52,6 +64,7 @@ import kotlinx.coroutines.launch
     }
     val back:()->Unit={if(!nav.popBackStack())nav.navigate("home"){launchSingleTop=true}}
     val enterDemo:()->Unit={
+        live.disconnect()
         vm.enterDemo()
         nav.navigate("home"){popUpTo(nav.graph.id){inclusive=true};launchSingleTop=true}
         if (vm.settings.value.connectOnLaunch) {
@@ -65,6 +78,7 @@ import kotlinx.coroutines.launch
         vm.logout()
         nav.navigate("welcome"){popUpTo(nav.graph.id){inclusive=true};launchSingleTop=true}
     }
+    val realLogout:()->Unit={live.logout();nav.navigate("welcome"){popUpTo(nav.graph.id){inclusive=true};launchSingleTop=true}}
     val support:()->Unit={
         if(IntegrationConfig.support==null)supportMissing=true
         else if(!ExternalLinks.open(context,IntegrationConfig.support))notify(t("Не удалось открыть Telegram","Could not open Telegram"))
@@ -72,26 +86,28 @@ import kotlinx.coroutines.launch
     Box(Modifier.fillMaxSize().background(tea.background).windowInsetsPadding(WindowInsets.safeDrawing),contentAlignment=Alignment.TopCenter) {
         Scaffold(modifier=Modifier.widthIn(max=480.dp).fillMaxSize(),containerColor=tea.background,
             contentWindowInsets=WindowInsets(0,0,0,0),
-            topBar={BrandHeader(if(route !in tabs && route!="welcome")back else null)},
+            topBar={BrandHeader(if(route !in tabs && route!="welcome")back else null, routerMode=route=="router", demoMode=demoMode)},
             bottomBar={if(showTabs)BottomTabs(selected,goTab)},
             snackbarHost={SnackbarHost(snackbars)}) { padding ->
             NavHost(navController=nav,startDestination="welcome",modifier=Modifier.padding(padding).imePadding()) {
                 composable("welcome"){WelcomeScreen(navigate,enterDemo)}
-                composable("login"){AuthScreen(false,vm,navigate,enterDemo)}
-                composable("register"){AuthScreen(true,vm,navigate,enterDemo)}
-                composable("forgot"){ForgotScreen(vm,back)}
-                composable("home"){HomeScreen(vm,navigate)}
-                composable("servers"){ServersScreen(vm){goTab("home")}}
-                composable("subscription"){SubscriptionScreen(vm,navigate,notify)}
-                composable("profile"){ProfileScreen(vm,navigate,support,logout)}
-                composable("settings"){SettingsScreen(vm,navigate,notify)}
+                composable("login"){LiveLoginScreen(live,navigate)}
+                composable("telegram-login"){LiveLoginScreen(live,navigate,telegramFirst=true)}
+                composable("register"){LiveLoginScreen(live,navigate)}
+                composable("forgot"){LiveLoginScreen(live,navigate)}
+                composable("home"){if(demoMode)HomeScreen(vm,navigate) else LiveHomeScreen(live,navigate)}
+                composable("servers"){if(demoMode)ServersScreen(vm){goTab("home")} else LiveServersScreen(live){goTab("home")}}
+                composable("subscription"){if(demoMode)SubscriptionScreen(vm,navigate,notify) else LiveSubscriptionScreen(live,navigate)}
+                composable("profile"){if(demoMode)ProfileScreen(vm,navigate,support,logout) else LiveProfileScreen(live,navigate,realLogout)}
+                composable("router"){if(session.email!=null)RouterScreen(live.router,live::logout) else LiveLoginScreen(live,navigate)}
+                composable("settings"){if(demoMode)SettingsScreen(vm,navigate,notify) else LiveSettingsScreen(vm,live,navigate)}
                 composable("appearance"){AppearanceScreen(vm,back)}
                 composable("language"){LanguageScreen(vm)}
                 composable("vpn-settings"){VpnSettingsScreen(vm)}
                 composable("notifications"){NotificationsScreen(vm)}
-                composable("devices"){DevicesScreen(vm)}
-                composable("help"){HelpScreen(support)}
-                composable("about"){AboutScreen(navigate,notify)}
+                composable("devices"){if(demoMode)DevicesScreen(vm) else LiveDevicesScreen(live)}
+                composable("help"){if(demoMode)HelpScreen(support) else LiveHelpScreen()}
+                composable("about"){if(demoMode)AboutScreen(navigate,notify) else LiveAboutScreen(enterDemo)}
                 composable("demo-lab"){DemoLabScreen(vm,navigate)}
                 composable("permission"){PermissionScreen{vm.acceptDemoPermission();goTab("home")}}
                 composable("activated"){ActivatedScreen(goTab)}

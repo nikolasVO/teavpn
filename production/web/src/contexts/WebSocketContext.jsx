@@ -109,10 +109,12 @@ export const WebSocketProvider = ({ children, token }) => {
     if (!token) return;
 
     // Build WebSocket URL
-    const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
-    const wsProtocol = backendUrl.startsWith('https') ? 'wss:' : 'ws:';
-    const host = backendUrl.replace(/^https?:\/\//, '');
-    const wsUrl = `${wsProtocol}//${host}/api/ws/user?token=${token}`;
+    const backendUrl = new URL(process.env.REACT_APP_BACKEND_URL || window.location.origin);
+    backendUrl.protocol = backendUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+    backendUrl.pathname = '/api/ws/user';
+    backendUrl.search = new URLSearchParams({ token }).toString();
+    backendUrl.hash = '';
+    const wsUrl = backendUrl.toString();
 
     console.log('Connecting to WebSocket:', wsUrl.replace(token, 'TOKEN'));
 

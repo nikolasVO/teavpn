@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import {
   LayoutDashboard, Server, CreditCard, Users, ShoppingCart, Tag,
   LogOut, TrendingUp, Activity, DollarSign, Shield, Bot, Clock, Leaf, Eye,
-  Wifi, AlertTriangle, RefreshCw
+  Wifi, AlertTriangle, RefreshCw, Router
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -29,6 +29,7 @@ const AdminLayout = ({ children, title }) => {
     { icon: Leaf, label: "TEA CLUB", href: "/admin/club" },
     { icon: Eye, label: "Мониторинг", href: "/admin/monitoring" },
     { icon: Server, label: "Servers", href: "/admin/servers" },
+    { icon: Router, label: "Роутеры", href: "/admin/routers" },
     { icon: CreditCard, label: "Plans", href: "/admin/plans" },
     { icon: ShoppingCart, label: "Orders", href: "/admin/orders" },
     { icon: Users, label: "Users", href: "/admin/users" },

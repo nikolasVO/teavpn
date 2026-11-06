@@ -11,7 +11,8 @@ struct TeaVPNApp: App {
                 suite.removePersistentDomain(forName: "app.teavpn.ios.uitests")
             }
             _model = StateObject(wrappedValue: AppModel(preferences: DefaultsSettingsRepository(defaults: suite),
-                                                       demoRepository: OfflineDemoRepository(defaults: suite)))
+                                                       demoRepository: OfflineDemoRepository(defaults: suite),
+                                                       routerAccount: RouterAccountModel(store: UITestRouterStore())))
         } else { _model = StateObject(wrappedValue: AppModel()) }
     }
     var body: some Scene {
@@ -20,4 +21,12 @@ struct TeaVPNApp: App {
                 .preferredColorScheme(model.preferredColorScheme)
         }
     }
+}
+
+// UI tests must never load a developer/customer Keychain session or contact the account API on launch.
+private final class UITestRouterStore: RouterCredentialStore {
+    private var value: RouterCredential?
+    func load() throws -> RouterCredential? { value }
+    func save(_ credential: RouterCredential) throws { value = credential }
+    func clear() throws { value = nil }
 }

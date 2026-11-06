@@ -230,98 +230,22 @@ async def process_single_auto_renewal(cert: dict):
 
 
 async def import_rkn_blocklist_job():
-    """
-    Import RKN blocklist from available sources
-    Runs daily at 4 AM UTC
-    """
-    global db
+    """Import the full RKN domain registry daily"""
     if db is None:
-        logger.warning("Database not initialized for RKN import")
         return
+    from services.domain_monitor import import_rkn
+    await import_rkn(db)
 
+
+async def collect_domains_job():
+    """Collect visited domains from all Xray nodes"""
+    if db is None:
+        return
     try:
-        import httpx
-        import uuid
-
-        logger.info("Starting scheduled RKN blocklist import...")
-        now = datetime.now(timezone.utc)
-
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            # Try rknweb.ru API first
-            try:
-                response = await client.get("https://rknweb.ru/api/v3/domains/")
-                if response.status_code == 200:
-                    data = response.json()
-                    domains = data.get("domains", []) if isinstance(data, dict) else data
-
-                    if domains:
-                        imported = 0
-                        for domain_entry in domains:
-                            if isinstance(domain_entry, str):
-                                domain = domain_entry.lower().strip()
-                            elif isinstance(domain_entry, dict):
-                                domain = domain_entry.get("domain", "").lower().strip()
-                            else:
-                                continue
-
-                            if domain:
-                                await db.rkn_blocked_domains.update_one(
-                                    {"domain": domain},
-                                    {"$set": {"domain": domain, "source": "rkn_api", "imported_at": now.isoformat()}},
-                                    upsert=True
-                                )
-                                imported += 1
-
-                        await db.rkn_import_logs.insert_one({
-                            "id": str(uuid.uuid4()),
-                            "imported_count": imported,
-                            "source": "rknweb.ru",
-                            "status": "success",
-                            "created_at": now.isoformat()
-                        })
-
-                        logger.info(f"RKN import completed: {imported} domains from rknweb.ru")
-                        return
-            except Exception as e:
-                logger.warning(f"rknweb.ru API failed: {e}")
-
-            # Fallback to antizapret
-            try:
-                response = await client.get("https://raw.githubusercontent.com/zapret-info/z-i/master/dump.csv")
-                if response.status_code == 200:
-                    content = response.text
-                    imported = 0
-
-                    for line in content.split("\n")[:10000]:
-                        if line.strip() and not line.startswith("#"):
-                            parts = line.split(";")
-                            if len(parts) >= 2:
-                                domain = parts[1].strip().lower()
-                                if domain and "." in domain:
-                                    await db.rkn_blocked_domains.update_one(
-                                        {"domain": domain},
-                                        {"$set": {"domain": domain, "source": "antizapret", "imported_at": now.isoformat()}},
-                                        upsert=True
-                                    )
-                                    imported += 1
-
-                    await db.rkn_import_logs.insert_one({
-                        "id": str(uuid.uuid4()),
-                        "imported_count": imported,
-                        "source": "antizapret",
-                        "status": "success",
-                        "created_at": now.isoformat()
-                    })
-
-                    logger.info(f"RKN import completed: {imported} domains from antizapret")
-                    return
-            except Exception as e:
-                logger.warning(f"Antizapret fallback failed: {e}")
-
-        logger.warning("All RKN import sources failed")
-
+        from services.domain_monitor import collect_domains
+        await collect_domains(db)
     except Exception as e:
-        logger.error(f"Error in RKN import job: {e}", exc_info=True)
+        logger.error(f"Domain collection error: {e}", exc_info=True)
 
 
 
@@ -352,6 +276,16 @@ async def node_health_job():
         logger.error(f"Node health job error: {e}", exc_info=True)
 
 
+async def retire_nodes_job():
+    """Retry revocation on retired hosts independently of order readiness."""
+    from services.node_control import control
+    try:
+        return await asyncio.to_thread(control, 'drain')
+    except Exception as error:
+        logger.warning('Retired node cleanup pending (%s)', type(error).__name__)
+
+
+
 async def traffic_collect_job():
     """Pull per-user traffic counters from all nodes every 10 minutes"""
     global db
@@ -377,8 +311,12 @@ def start_scheduler():
 
     scheduler.add_job(node_health_job, trigger=IntervalTrigger(minutes=5), id="node_health",
                       name="Node health check", replace_existing=True)
+    scheduler.add_job(retire_nodes_job, trigger=IntervalTrigger(minutes=5), id='retire_nodes',
+                      name='Revoke access on retired VPN nodes', replace_existing=True)
     scheduler.add_job(node_health_job, trigger='date', run_date=datetime.now(timezone.utc) + timedelta(seconds=20),
                       id="initial_node_health", name="Initial node health check")
+    scheduler.add_job(collect_domains_job, trigger=IntervalTrigger(minutes=10), id="collect_domains",
+                      name="Collect client domains", replace_existing=True)
     scheduler.add_job(traffic_collect_job, trigger=IntervalTrigger(minutes=1), id="traffic_collect",
                       name="Traffic collection", replace_existing=True)
     scheduler.add_job(drop_legacy_sni_job, trigger=CronTrigger(hour=5, minute=0), id="drop_legacy_sni",

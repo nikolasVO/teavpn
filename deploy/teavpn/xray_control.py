@@ -6,16 +6,26 @@ from pymongo import MongoClient
 from node_control import dispatch
 
 
-def remote(node, request):
-    cmd = ['ssh','-i','/etc/teavpn/node-control','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=/etc/teavpn/known_hosts','-o','ConnectTimeout=8','root@'+node['host']]
-    result = subprocess.run(cmd,input=json.dumps(request),capture_output=True,text=True,timeout=90)
+def remote(node, request, timeout=120):
+    cmd = ['ssh','-i','/etc/teavpn/node-control','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=/etc/teavpn/known_hosts','-o','ConnectTimeout='+str(min(8,timeout)),'root@'+node['host']]
+    result = subprocess.run(cmd,input=json.dumps(request),capture_output=True,text=True,timeout=timeout)
     if result.returncode: raise RuntimeError('Remote operation failed: '+node['name'])
     return json.loads(result.stdout)
 
 
+def selected_nodes(nodes, registry, selected):
+    """Retired IPs no longer block all-node provisioning, stats or expiry sync.
+
+    Explicit operator requests can still inspect/synchronize a retired server.
+    Candidate standbys stay registered and receive fresh entitlements before use.
+    """
+    retired = set(registry.get('retired_hosts', []))
+    return [n for n in nodes if selected != 'all' or n['host'] not in retired]
+
+
 def main():
     os.umask(0o077)
-    if len(sys.argv) not in (2,3) or sys.argv[1] not in ('sync','info','stats','health'): raise SystemExit(2)
+    if len(sys.argv) not in (2,3) or sys.argv[1] not in ('sync','info','stats','health','domains','drain'): raise SystemExit(2)
     action = sys.argv[1]
     nodes = json.loads(Path('/etc/teavpn/nodes.json').read_text())
     selected = sys.argv[2] if len(sys.argv) == 3 else 'all'
@@ -23,6 +33,15 @@ def main():
     with open('/run/lock/teavpn-controller.lock','w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         req = {'action':action}
+        registry_file = Path('/etc/teavpn/public-nodes.json')
+        registry = json.loads(registry_file.read_text()) if registry_file.exists() else {}
+        if action == 'drain':
+            # Clear the old UUIDs when the host becomes reachable again. Never
+            # include the primary/local node, and never install new users here.
+            nodes = [n for n in nodes if n['host'] in set(registry.get('retired_hosts', []))]
+            req = {'action': 'sync', 'clients': []}
+        else:
+            nodes = selected_nodes(nodes, registry, selected)
         if action == 'sync':
             credentials = json.loads(Path('/etc/teavpn/mongo-operator.json').read_text())
             db = MongoClient(credentials['uri'],serverSelectionTimeoutMS=10000)[credentials['database']]
@@ -33,11 +52,12 @@ def main():
                 owner=entry.pop('user_id',None)
                 if owner and owners.get(owner)!='active':entry['status']='disabled'
         result = {}; failed = False
-        for name,node in [('TW',None)]+[(n['name'],n) for n in nodes]:
+        targets = ([] if action == 'drain' else [('TW',None)]) + [(n['name'],n) for n in nodes]
+        for name,node in targets:
             if selected not in ('all',name): continue
-            try: result[name] = json.loads(subprocess.run(['/usr/local/sbin/teavpn-node-control'],input=json.dumps(req),capture_output=True,text=True,timeout=60,check=True).stdout) if node is None else remote(node,req)
+            try: result[name] = json.loads(subprocess.run(['/usr/local/sbin/teavpn-node-control'],input=json.dumps(req),capture_output=True,text=True,timeout=60,check=True).stdout) if node is None else remote(node,req,timeout=10 if action == 'drain' else 120)
             except Exception as e: result[name] = {'ready':False,'error':type(e).__name__}; failed=True
         print(json.dumps(result))
-        if failed: raise SystemExit(1)
+        if failed and action != 'domains': raise SystemExit(1)
 
 if __name__ == '__main__': main()

@@ -1,0 +1,78 @@
+TEAVPN ANDROID PHONE VPN ENGINE
+
+Official native component: XTLS/libXray v26.10.31, API v3.
+Release: https://github.com/XTLS/libXray/releases/tag/v26.10.31
+Source and artifact pins: docs/native/*-lock.json. Reproduce the vendored AAR:
+  python3 scripts/fetch-phone-core.py
+
+The pinned official archive SHA-256 is checked before extraction. The AAR contains
+armeabi-v7a, arm64-v8a, x86 and x86_64; all PT_LOAD segments have 16 KiB alignment.
+The build must also verify the AAR digest. The wrapper's MIT license and the core's
+MPL-2.0 license are bundled under assets/licenses, with immutable source commits
+recorded in docs/native. The underlying Xray source is available from those
+commits; no modification to the native component is made here.
+
+PhoneVpnManager.permissionIntent invokes Android's VPN consent, never impersonates
+consent. The application calls start only after consent and an authenticated
+HTTPS native-config response. The config is passed through process memory only;
+Intents carry a generation number. There is no config cache, credential file,
+external executable, shell root, downloaded runtime code or credential log.
+
+The service owns an Android VpnService TUN with IPv4 and IPv6 default routes.
+Xray owns a duplicated fd. The app-owned fd is closed after stopping the native
+instance. All core socket callbacks use VpnService.protect, including native DNS
+bootstrap sockets. User DNS to 1.1.1.1 travels through the selected VLESS proxy.
+A protected plaintext DNS bootstrap is used only if the VPN node itself needs
+hostname resolution; existing production nodes normally provide an IP address.
+
+The API's single selected VLESS Reality or XHTTP/TLS transport is retained.
+Source inbounds, routing, environment, metrics and logs are discarded. No direct
+fallback is installed, no certificate-validation bypass is allowed, and no local
+SOCKS/HTTP server is exposed. IPv6 is captured even if the selected gateway cannot
+reach an IPv6 destination, preventing an IPv6 bypass around the VPN.
+
+CONNECTING becomes CONNECTED only after native running=true and a fresh, unpooled
+TLS connection bound to Android's published VPN Network successfully fetches https://vpntea.store/api/health.
+The TLS hostname is verified. A preexisting HTTPS connection cannot satisfy this
+check. Startup failure closes the core and TUN and reports a safe error code.
+The service polls actual native running state; this is not a latency or bandwidth
+measurement. Its foreground notification opens the app and has a Disconnect action.
+
+Disconnect and Android permission revocation stop the native worker. Generation
+checks stop late callbacks from reconnecting or altering a newer state. Cleanup
+never blocks Android's main thread; one process-wide lock and service identity
+serialize native core ownership across service recreation. Credentials do not
+survive process death, so START_NOT_STICKY and SUPPORTS_ALWAYS_ON=false are explicit.
+Automatic restart / Android always-on mode is not part of this version.
+
+Verification:
+- PhoneVpnConfigTest checks real generated runtime JSON and rejects insecure or
+  ambiguous credentials/transports while removing arbitrary listeners/env/routes.
+- NativeCoreLoadTest runs the packaged ABI and confirms the actual native version.
+- NativeVpnTunnelTest is opt-in owner QA, not a bundled credential. The owner can
+  serve a short-lived config ONLY in memory via adb reverse tcp:18888 tcp:18888.
+  GET /native-config must return HTTP/1.0 200 and JSON {"config":{...}}. No API token
+  is sent to the device or test process. Grant Android VPN consent first; then run
+  instrumentation with -e nativeVpnE2e true and this test class. The test checks a
+  verified native connection, both default routes, configured DNS, and actual
+  worker shutdown. The fixture is never saved to disk and is absent from the APK.
+
+Current platform/API rules reviewed from primary sources:
+https://developer.android.com/develop/connectivity/vpn
+https://github.com/XTLS/libXray/blob/v26.10.31/README.md
+https://github.com/XTLS/Xray-core/blob/v26.10.31/proxy/tun/README.md
+
+Access leases and background renewal:
+The native-config expires_at is translated once into elapsedRealtime and clamped
+to at most 15 minutes. A five-second service watchdog enforces this deadline
+independently of Activity lifetime and network requests. A memory-only lease
+provider renews from the authenticated account API at most every five minutes;
+a temporary API failure retries after 30 seconds without extending the lease.
+Revoked/changed account credentials stop the native worker. Configuration changes
+restart the TUN/core through the full verified connection path; the old node's
+lease is never extended with a different node's authorization. The provider is
+released on shutdown, and no raw credentials enter the service Intent.
+
+PhoneVpnLeaseClockTest verifies server deadlines, monotonic conversion, bounded
+fallback and invalid/expired rejection. The opt-in native smoke can also take
+-e nativeVpnLeaseSeconds 45 to test actual TUN teardown on a short lease.

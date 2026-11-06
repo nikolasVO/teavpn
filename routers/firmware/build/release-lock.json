@@ -1,0 +1,48 @@
+{
+  "release": "25.12.6",
+  "target": "mediatek/filogic",
+  "profile": "xiaomi_mi-router-ax3000t",
+  "supported_device": "xiaomi,mi-router-ax3000t",
+  "hardware": "Xiaomi AX3000T RD23, MediaTek MT7981B, original Xiaomi bootloader",
+  "architecture": "aarch64_cortex-a53",
+  "source_date_epoch": 1792273538,
+  "base_url": "https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/",
+  "profiles": {
+    "name": "profiles.json",
+    "sha256": "7777650dad424408da530c4702fd23e53fee8c24f5d95dbd2e1ba0d443b88724"
+  },
+  "imagebuilder": {
+    "name": "openwrt-imagebuilder-25.12.6-mediatek-filogic.Linux-x86_64.tar.zst",
+    "sha256": "8ce0da1e2fb3d0454ebeb1e3df5705f2145e09ffe6f00d5077c18369719daf83"
+  },
+  "initial_image": {
+    "name": "openwrt-25.12.6-mediatek-filogic-xiaomi_mi-router-ax3000t-initramfs-factory.ubi",
+    "sha256": "4ec4eb9d5d9e03cf437c0942d9389343e3b70536fbe3a84827db04fcb8482c2f"
+  },
+  "container": "debian:bookworm-slim@sha256:c67e92c8099ba22853ab4cfda7cfb494d253d6012ca82dee98ba8976772af018",
+  "packages": [
+    "-nftables",
+    "python3-light",
+    "python3-codecs",
+    "python3-ctypes",
+    "python3-urllib",
+    "python3-openssl",
+    "python3-uuid",
+    "xray-core",
+    "nftables-json",
+    "ip-full",
+    "kmod-nft-tproxy",
+    "kmod-nft-socket",
+    "kmod-inet-diag",
+    "ca-bundle",
+    "ca-certs",
+    "curl",
+    "uhttpd",
+    "rpcd",
+    "rpcd-mod-file",
+    "luci"
+  ],
+  "package_versions": {
+    "xray-core": "26.10.21-r1"
+  }
+}

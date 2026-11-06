@@ -13,6 +13,7 @@ struct TeaRootView: View {
                 TeaScaffold { destination(route) }
             }
         }
+        .environmentObject(model.routerAccount)
         .environment(\.tea, palette)
         .environment(\.locale, Locale(identifier: model.language.resolved() == .ru ? "ru_RU" : "en_US"))
         .tint(palette.accentText)
@@ -26,6 +27,7 @@ struct TeaRootView: View {
         case .servers: ServersScreen()
         case .subscription: SubscriptionScreen()
         case .profile: ProfileScreen()
+        case .router: RouterScreen()
         }
     }
     @ViewBuilder private func destination(_ route: AppRoute) -> some View {
@@ -44,6 +46,7 @@ struct TeaRootView: View {
         case .demoLab: DemoLabScreen()
         case .permission: PermissionScreen()
         case .activated: ActivatedScreen()
+        case .router: RouterScreen()
         }
     }
 }

@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "checks": 402,
-  "swift_app_sources": 23,
+  "checks": 424,
+  "swift_app_sources": 26,
   "figma_assets": 27,
   "asset_rasters": 81,
   "native_build_performed": false,
@@ -89,6 +89,22 @@
     },
     {
       "check": "Referenced path exists: TeaVPN/Core/Models.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 84642548C764E15E078C2210",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/RouterAccountModel.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: EBBA276C178FF9C9CD95F721",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/RouterClient.swift",
       "passed": true
     },
     {
@@ -200,6 +216,18 @@
       "passed": true
     },
     {
+      "check": "Group child exists: 91894FE438D5B4EBE5AF2171",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 4582B5C26B0313D2C6D19AFD",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Router/RouterScreen.swift",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 9A185FA7FA2BA3FA7CCC830D",
       "passed": true
     },
@@ -308,6 +336,14 @@
       "passed": true
     },
     {
+      "check": "Group child exists: CE29848498CCDC2F526AA12F",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaCoreTests/RouterTests.swift",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 768EC554FE64264D7673B447",
       "passed": true
     },
@@ -337,6 +373,14 @@
     },
     {
       "check": "Group child exists: C3BBE33D2D6E650AB8728D33",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 74243D0CA8BB6DFB8B87732B",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/build-router-smoke.sh",
       "passed": true
     },
     {
@@ -388,6 +432,22 @@
       "passed": true
     },
     {
+      "check": "Group child exists: 5B92CF5161DE8C394FD2532F",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-router-offline.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 90677D3BE880AD2F7348BF8F",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-router-view-macos.sh",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 0CC5C6388DD0620BE77B296E",
       "passed": true
     },
@@ -405,6 +465,18 @@
     },
     {
       "check": "Group child exists: 6876384C1F14AB301558A48A",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
       "passed": true
     },
     {
@@ -564,7 +636,7 @@
       "passed": true
     },
     {
-      "check": "No tracking declaration for this no-network demo",
+      "check": "No tracking declaration for router management and local demo",
       "passed": true
     },
     {
@@ -1528,7 +1600,23 @@
       "passed": true
     },
     {
-      "check": "No fake live VPN or undocumented API calls in demo",
+      "check": "Phone VPN remains explicitly unconfigured",
+      "passed": true
+    },
+    {
+      "check": "Router API has an explicit HTTPS origin and rejects redirects",
+      "passed": true
+    },
+    {
+      "check": "Router tokens and pending command receipts use device-only Keychain storage",
+      "passed": true
+    },
+    {
+      "check": "Command intent is stored before router mutation",
+      "passed": true
+    },
+    {
+      "check": "Privacy manifest includes account functionality",
       "passed": true
     },
     {

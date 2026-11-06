@@ -1,0 +1,16 @@
+#!/bin/sh
+# No account secrets, open Wi-Fi or changed bootloader in this image.
+uci -q batch <<'EOF'
+set uhttpd.main.home='/www'
+set uhttpd.main.cgi_prefix='/cgi-bin'
+set firewall.@defaults[0].flow_offloading='0'
+set firewall.@defaults[0].flow_offloading_hw='0'
+set firewall.teavpn=include
+set firewall.teavpn.type='script'
+set firewall.teavpn.path='/usr/lib/teavpn/firewall-hook'
+set firewall.teavpn.fw4_compatible='1'
+commit uhttpd
+commit firewall
+EOF
+/etc/init.d/teavpn enable
+exit 0

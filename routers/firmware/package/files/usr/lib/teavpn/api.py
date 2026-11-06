@@ -1,0 +1,407 @@
+"""Same-origin CGI API. Native rpcd root sessions, CSRF, private local credentials."""
+import hashlib
+import hmac
+from http import HTTPStatus
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sys
+import time
+from urllib.parse import urlsplit
+
+import core
+from core import CONFIG, RUN, Error, command, lock, read_json, settings, ubus, write_json
+
+COOKIE = "teavpn_session"
+
+
+def setup_required():
+    try:
+        return any(line.startswith("root::") for line in Path("/etc/shadow").read_text().splitlines())
+    except OSError:
+        raise Error("Не удалось проверить пароль администратора", 503) from None
+
+
+def csrf(sid):
+    with lock("auth"):
+        value = read_json(RUN / "csrf.json", {})
+        if not value.get("secret"):
+            value = {"secret": secrets.token_hex(32)}
+            write_json(RUN / "csrf.json", value)
+    return hmac.new(bytes.fromhex(value["secret"]), sid.encode(), hashlib.sha256).hexdigest()
+
+
+def origin_check(env):
+    host = env.get("HTTP_HOST", "")
+    try:
+        parsed = urlsplit("http://" + host)
+        if not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
+            raise ValueError()
+        name = parsed.hostname.lower()
+        if name not in ("teavpn.lan", "openwrt.lan", "router.lan", "miwifi.com", "router.miwifi.com"):
+            address = ipaddress.ip_address(name)
+            if not (address.is_private or address.is_loopback or address.is_link_local):
+                raise ValueError()
+        remote = ipaddress.ip_address(env.get("REMOTE_ADDR", ""))
+        if not (remote.is_private or remote.is_loopback or remote.is_link_local):
+            raise ValueError()
+    except ValueError:
+        raise Error("Панель доступна только из локальной сети", 403) from None
+    origin = env.get("HTTP_ORIGIN")
+    scheme = "https" if env.get("HTTPS") == "on" else "http"
+    if origin and origin != scheme + "://" + host:
+        raise Error("Запрос с другого сайта запрещён", 403)
+    if env.get("HTTP_SEC_FETCH_SITE") == "cross-site":
+        raise Error("Запрос с другого сайта запрещён", 403)
+
+
+def session_id(env):
+    for part in env.get("HTTP_COOKIE", "").split(";"):
+        key, _, value = part.strip().partition("=")
+        if key == COOKIE and re.fullmatch(r"[a-f0-9]{32}", value):
+            return value
+    return None
+
+
+def authenticated(sid):
+    if not sid:
+        return False
+    session = ubus("session", "list", {"ubus_rpc_session": sid}, check=False)
+    return session.get("ubus_rpc_session") == sid and session.get("data", {}).get("username") == "root"
+
+
+def rate_limit(env):
+    with lock("auth"):
+        filename = RUN / "login-limits.json"
+        now = time.time()
+        counts = {k: v for k, v in read_json(filename, {}).items() if v[0] > now - 300}
+        address = env.get("REMOTE_ADDR", "unknown")
+        value = counts.get(address, [now, 0])
+        if value[1] >= 10:
+            raise Error("Слишком много попыток. Повторите через 5 минут", 429)
+        value[1] += 1
+        counts[address] = value
+        write_json(filename, counts)
+
+
+def password_value(body, creating=False):
+    value = body.get("password")
+    minimum = 10 if creating else 1
+    if not isinstance(value, str) or not minimum <= len(value) <= 128 or any(ord(c) < 32 for c in value):
+        raise Error("Пароль администратора должен содержать 10–128 символов" if creating else "Введите пароль администратора")
+    return value
+
+
+def wireless_config():
+    values = ubus("uci", "get", {"config": "wireless"}).get("values", {})
+    devices = {key: value for key, value in values.items() if value.get(".type") == "wifi-device"}
+    result = {}
+    for key, value in values.items():
+        if value.get(".type") != "wifi-iface" or value.get("mode") != "ap" or value.get("network") not in ("lan", ["lan"]):
+            continue
+        if not re.fullmatch(r"[a-zA-Z0-9_]+", key):
+            continue
+        radio = devices.get(value.get("device"), {})
+        band = radio.get("band") or ("2g" if radio.get("hwmode") == "11g" else "5g")
+        if band in ("2g", "5g"):
+            result[band] = (key, value)
+    return result
+
+
+def router_status():
+    wan = ubus("network.interface.wan", "status", check=False)
+    addresses = wan.get("ipv4-address", [])
+    try:
+        uptime = int(float(Path("/proc/uptime").read_text().split()[0]))
+    except (OSError, ValueError, IndexError):
+        uptime = 0
+    wifi = wireless_config()
+    leases = {}
+    try:
+        for line in Path("/tmp/dhcp.leases").read_text().splitlines():
+            expiry, mac, ip, name, *_ = line.split()
+            if float(expiry) > time.time() or expiry == "0":
+                leases[ip] = name if name != "*" else "Устройство"
+    except (OSError, ValueError):
+        pass
+    neighbors = command(["ip", "-j", "neigh", "show", "dev", core.lan_device()], check=False)
+    try:
+        devices = [{"name": leases.get(n["dst"], "Устройство"), "ip": n["dst"], "mac": n["lladdr"],
+                    "connection": "LAN / Wi-Fi"} for n in json.loads(neighbors.stdout or "[]")
+                   if n.get("lladdr") and not set(n.get("state", [])).intersection({"FAILED", "INCOMPLETE"})]
+    except (ValueError, KeyError, TypeError):
+        devices = []
+    return {"router": {"model": core.defaults()["model"], "firmware": "TeaVPN " + core.defaults()["version"],
+                       "uptime": uptime, "wanIp": addresses[0].get("address") if addresses else None,
+                       "online": bool(wan.get("up") and addresses)},
+            "wifi": {"ssid2g": wifi.get("2g", (None, {}))[1].get("ssid", ""),
+                     "ssid5g": wifi.get("5g", (None, {}))[1].get("ssid", "")}, "devices": devices}
+
+
+def apply_uci(config, changes, reload_args):
+    path = Path("/etc/config") / config
+    original = path.read_bytes()
+    try:
+        for key, value in changes:
+            if not re.fullmatch(r"[a-zA-Z0-9_@.\[\]-]+", key):
+                raise Error("Неподдерживаемая настройка")
+            if value is None:
+                command(["uci", "-q", "delete", config + "." + key], check=False)
+            else:
+                command(["uci", "set", config + "." + key + "=" + value])
+        command(["uci", "commit", config])
+        command(reload_args, timeout=15)
+    except Error:
+        path.write_bytes(original)
+        command(["uci", "revert", config], check=False)
+        command(reload_args, check=False, timeout=15)
+        raise
+
+
+def update_wifi(body):
+    wifi = wireless_config()
+    password = body.get("password")
+    if password is not None and (not isinstance(password, str) or not 8 <= len(password) <= 63
+                                 or any(ord(c) < 32 or ord(c) > 126 for c in password)):
+        raise Error("Пароль Wi-Fi: 8–63 печатных символа латиницы")
+    changes = []
+    for band in ("2g", "5g"):
+        ssid = body.get("ssid" + band)
+        if not isinstance(ssid, str) or not 1 <= len(ssid.encode()) <= 32 or any(ord(c) < 32 for c in ssid):
+            raise Error("Имя Wi-Fi: от 1 до 32 байт")
+        if band not in wifi:
+            raise Error("Не найдены оба Wi-Fi диапазона", 503)
+        key, value = wifi[band]
+        key_value = password or value.get("key", "")
+        if not 8 <= len(key_value) <= 63:
+            raise Error("Задайте пароль Wi-Fi перед включением сети")
+        changes.extend([(key + ".ssid", ssid), (key + ".key", key_value),
+                        (key + ".encryption", "sae-mixed"), (key + ".disabled", "0"),
+                        (value["device"] + ".disabled", "0")])
+    apply_uci("wireless", changes, ["/sbin/wifi", "reload"])
+    return {"ok": True}
+
+
+def update_wan(body):
+    mode = body.get("mode")
+    if mode not in ("dhcp", "pppoe"):
+        raise Error("Доступны DHCP и PPPoE; другие режимы — в расширенных настройках")
+    changes = [("wan.proto", mode)]
+    for field in ("username", "password"):
+        value = body.get(field)
+        if mode == "pppoe" and (not isinstance(value, str) or not 1 <= len(value) <= 128
+                                or any(ord(c) < 32 for c in value)):
+            raise Error("Укажите логин и пароль PPPoE")
+        changes.append(("wan." + field, value if mode == "pppoe" else None))
+    apply_uci("network", changes, ["ubus", "call", "network", "reload"])
+    return {"ok": True}
+
+
+def update_vpn(body):
+    """Apply desired VPN state under core.lock(), shared by CGI and fleet agent.
+
+    Authentication/CSRF remain the CGI caller's responsibility. The root-only
+    fleet worker calls this only after validating its scoped, leased job.
+    """
+    config = settings()
+    old_config = dict(config)
+    if "enabled" in body:
+        if not isinstance(body["enabled"], bool):
+            raise Error("Некорректное состояние VPN")
+        if body["enabled"] and (not core.local_vpn_state()["pairing"]["paired"]
+                                or core.local_vpn_state()["subscription"]["status"] in ("unpaid", "unknown")):
+            raise Error("Подключите роутер к оплаченной подписке TeaVPN", 403)
+        config["enabled"] = body["enabled"]
+    if "country" in body:
+        countries = {c["id"] for c in core.local_vpn_state()["countries"]}
+        if body["country"] not in countries:
+            raise Error("Выбранная страна недоступна")
+        config["country"] = body["country"]
+    if config["enabled"] and (not old_config["enabled"] or config["country"] != old_config["country"]):
+        from engine import firewall
+        firewall(True, intercept=False)
+        write_json(RUN / "status.json", {"connected": False, "checked_at": time.time(), "error": None})
+    write_json(CONFIG / "settings.json", config)
+    if body.get("enabled") is False:
+        from engine import firewall
+        firewall(False)
+        write_json(RUN / "status.json", {"connected": False, "checked_at": time.time(), "error": None})
+    return core.local_vpn_state()
+
+
+def update_bypass(action, body):
+    """Apply one validated exception under core.lock(), shared by CGI/fleet."""
+    if action not in ("bypass_add", "bypass_remove"):
+        raise Error("Неизвестное действие с исключением")
+    config = settings()
+    name = core.domain_name(body.get("domain"))
+    values = list(config["bypass_domains"])
+    if action == "bypass_add" and name not in values:
+        if len(values) >= 100:
+            raise Error("Можно добавить до 100 исключений")
+        values.append(name)
+    if action == "bypass_remove":
+        values = [value for value in values if value != name]
+    config["bypass_domains"] = values
+    write_json(CONFIG / "settings.json", config)
+    return core.local_vpn_state()
+
+
+def start_pairing():
+    if read_json(CONFIG / "device.json", {}).get("access_token"):
+        raise Error("Роутер уже привязан. Сначала отключите аккаунт", 409)
+    data = core.cloud("/pair/start", {"name": "Домашний роутер TeaVPN", "model": core.defaults()["model"],
+                                       "firmware_version": core.defaults()["version"]})
+    if not all(isinstance(data.get(key), str) for key in ("device_code", "user_code", "verification_uri", "verification_uri_complete")):
+        raise Error("Не удалось получить код подключения", 503)
+    site = urlsplit(core.defaults()["website_url"])
+    if any(urlsplit(data[key]).scheme != "https" or urlsplit(data[key]).netloc != site.netloc
+           for key in ("verification_uri", "verification_uri_complete")):
+        raise Error("Некорректная ссылка подключения", 503)
+    data["expires_at"] = time.time() + min(int(data.get("expires_in", 600)), 600)
+    data["next_poll"] = 0
+    write_json(CONFIG / "device.json", data)
+    return core.local_vpn_state()["pairing"]
+
+
+def handle(env, body):
+    origin_check(env)
+    method = env.get("REQUEST_METHOD", "GET")
+    path = env.get("PATH_INFO", "").strip("/")
+    sid = session_id(env)
+    if method == "GET" and path == "bootstrap":
+        sid = sid or secrets.token_hex(16)
+        return {"authenticated": authenticated(sid), "setupRequired": setup_required(), "csrfToken": csrf(sid)}, sid
+    if method not in ("GET", "POST", "DELETE"):
+        raise Error("Метод не поддерживается", 405)
+    # uhttpd exports a fixed CGI header list and omits X-CSRF-Token.
+    # The same secret is therefore also accepted inside the JSON request body.
+    request_csrf = env.get("HTTP_X_CSRF_TOKEN") or body.get("_csrf")
+    if method != "GET" and (not sid or not isinstance(request_csrf, str) or not hmac.compare_digest(request_csrf, csrf(sid))):
+        raise Error("Обновите страницу перед изменением настроек", 403)
+    if path in ("login", "setup") and method == "POST":
+        rate_limit(env)
+        with lock("password"):
+            if path == "setup":
+                if not setup_required():
+                    raise Error("Пароль администратора уже установлен", 409)
+                password = password_value(body, creating=True)
+                command(["passwd", "root"], data=password + "\n" + password + "\n")
+            else:
+                password = password_value(body)
+                if setup_required():
+                    raise Error("Сначала задайте пароль администратора", 409)
+            session = ubus("session", "login", {"username": "root", "password": password, "timeout": 1800}, check=False)
+            sid = session.get("ubus_rpc_session")
+            if not sid or not re.fullmatch(r"[a-f0-9]{32}", sid):
+                raise Error("Неверный пароль администратора", 401)
+        return {"authenticated": True, "setupRequired": False, "csrfToken": csrf(sid)}, sid
+    if not authenticated(sid):
+        raise Error("Войдите в панель роутера", 401)
+    if path == "logout" and method == "POST":
+        ubus("session", "destroy", {"ubus_rpc_session": sid})
+        sid = secrets.token_hex(16)
+        return {"authenticated": False, "setupRequired": False, "csrfToken": csrf(sid)}, sid
+    if path == "luci-session" and method == "POST":
+        from luci_bridge import ensure_session
+        return ensure_session(sid), None
+    if path == "status" and method == "GET":
+        return router_status(), None
+    if path == "vpn" and method == "GET":
+        return core.local_vpn_state(), None
+    if path == "fleet" and method == "GET":
+        from fleet_agent import public_status
+        return public_status(), None
+    if path == "fleet/enroll" and method == "POST":
+        from fleet_agent import enroll
+        try:
+            value = enroll(body.get("enrollment_code"))
+        except Exception:
+            raise Error("Не удалось подключить удалённое управление TeaVPN", 400) from None
+        command(["/etc/init.d/teavpn-fleet", "enable"])
+        command(["/etc/init.d/teavpn-fleet", "start"])
+        return value, None
+    if path == "fleet/disable" and method == "POST":
+        from fleet_agent import disable
+        return disable(), None
+    with lock():
+        if path == "pair" and method == "POST":
+            return start_pairing(), None
+        if path == "unpair" and method == "POST":
+            device = read_json(CONFIG / "device.json", {})
+            if device.get("access_token"):
+                try:
+                    core.cloud("/device", token=device["access_token"], method="DELETE")
+                except Error as exc:
+                    if exc.status != 401:
+                        # Keep the credential on network failure so the paid slot
+                        # can still be released with a later retry.
+                        raise Error("Не удалось отвязать аккаунт. Проверьте интернет и повторите; VPN можно выключить отдельно.", 503) from None
+            config = settings()
+            config.update(enabled=False, country=None)
+            write_json(CONFIG / "settings.json", config)
+            write_json(CONFIG / "device.json", {})
+            for filename in ("cloud.json", "lease.json", "status.json", "pair-poll.json"):
+                (RUN / filename).unlink(missing_ok=True)
+            from engine import firewall
+            firewall(False)
+            return core.local_vpn_state(), None
+        if path == "vpn" and method == "POST":
+            return update_vpn(body), None
+        if path == "bypass" and method in ("POST", "DELETE"):
+            return update_bypass("bypass_add" if method == "POST" else "bypass_remove", body), None
+        if path == "wifi" and method == "POST":
+            return update_wifi(body), None
+        if path == "wan" and method == "POST":
+            return update_wan(body), None
+    raise Error("Страница не найдена", 404)
+
+
+def main():
+    os.umask(0o077)
+    sid = None
+    status = 200
+    try:
+        length = int(os.environ.get("CONTENT_LENGTH") or "0")
+        if not 0 <= length <= 16384:
+            raise Error("Слишком большой запрос", 413)
+        if length and os.environ.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
+            raise Error("Ожидается JSON", 415)
+        body = json.loads(sys.stdin.read(length)) if length else {}
+        if not isinstance(body, dict):
+            raise Error("Некорректный запрос")
+        result, sid = handle(os.environ, body)
+    except Error as exc:
+        status, result = exc.status, {"error": {"message": str(exc)}}
+    except (ValueError, UnicodeError):
+        status, result = 400, {"error": {"message": "Некорректный запрос"}}
+    except Exception:
+        # Never leak root paths, passwords or cloud token details in a traceback.
+        status, result = 503, {"error": {"message": "Служба TeaVPN временно недоступна"}}
+    try:
+        reason = HTTPStatus(status).phrase
+    except ValueError:
+        reason = "Error"
+    headers = [f"Status: {status} {reason}", "Content-Type: application/json; charset=utf-8", "Cache-Control: no-store",
+               "X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Referrer-Policy: same-origin"]
+    if sid is not None:
+        secure = "; Secure" if os.environ.get("HTTPS") == "on" else ""
+        headers.append(f"Set-Cookie: {COOKIE}={sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age={1800 if sid else 0}{secure}")
+    if status == 200 and os.environ.get("REQUEST_METHOD") == "POST":
+        path = os.environ.get("PATH_INFO", "").strip("/")
+        if path == "luci-session":
+            from luci_bridge import cookie_headers
+            headers.extend(name + ": " + value for name, value in cookie_headers(
+                session_id(os.environ), secure=os.environ.get("HTTPS") == "on"))
+        elif path in ("login", "setup", "logout"):
+            from luci_bridge import clear_cookie_headers
+            headers.extend(name + ": " + value for name, value in clear_cookie_headers(
+                secure=os.environ.get("HTTPS") == "on"))
+    sys.stdout.write("\r\n".join(headers) + "\r\n\r\n" + json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

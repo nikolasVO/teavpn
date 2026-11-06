@@ -22,6 +22,19 @@ final class NavigationSmokeTests: XCTestCase {
         screenshot.name = name; screenshot.lifetime = .keepAlways
         add(screenshot)
     }
+    func testRouterLoginIsReachableWithoutEnteringDemo() {
+        let entry = app.buttons["welcome.router"]
+        if !entry.isHittable { app.swipeUp() }
+        XCTAssertTrue(entry.waitForExistence(timeout: 5)); entry.tap()
+        XCTAssertTrue(app.buttons["router.login"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tab.home"].exists)
+        capture("Router-real-account-login")
+    }
+    func testRouterTabUsesRealAccountLogin() {
+        enterDemo(); app.buttons["tab.router"].tap()
+        XCTAssertTrue(app.buttons["router.login"].waitForExistence(timeout: 5))
+        capture("Router-tab-login")
+    }
     func testDemoNeverClaimsProtection() {
         enterDemo()
         XCTAssertTrue(app.staticTexts["connection.disclaimer"].exists)

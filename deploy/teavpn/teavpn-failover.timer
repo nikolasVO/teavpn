@@ -1,0 +1,11 @@
+[Unit]
+Description=Check TEA VPN failover every minute
+
+[Timer]
+OnBootSec=90
+OnUnitInactiveSec=60
+RandomizedDelaySec=5
+Unit=teavpn-failover.service
+
+[Install]
+WantedBy=timers.target

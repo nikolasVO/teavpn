@@ -1,0 +1,14 @@
+{
+  "upstream_release": "https://github.com/XTLS/libXray/releases/tag/v26.10.31",
+  "archive_url": "https://github.com/XTLS/libXray/releases/download/v26.10.31/libxray-android.zip",
+  "archive_sha256": "fb99f04acf379cc2957c1e1d0ce2b3c0005d3f49974a44c09a11242a0562c1ca",
+  "aar_sha256": "4c90532f61ff8363e7fcf52e064ff1aa66d065e06afbadc0ea4c6acf384c452f",
+  "aar_size": 52829875,
+  "native_libraries": {
+    "jni/armeabi-v7a/libgojni.so": "275c396c26208f282158e66dea4f9fae79ebafe8d8783733366a7a39c4b9be10",
+    "jni/arm64-v8a/libgojni.so": "8631d224895f7bee39389dad064e9baa8a5381855e03e60a739665dcda070f0e",
+    "jni/x86/libgojni.so": "ec22c4554f1a401344ad40da6e4a0c6bd71e12ac657924aa4ac0eae7feecd027",
+    "jni/x86_64/libgojni.so": "184ef13cf10064d334cbc5f6dddfb905918c030e5006f0174d15b0997864673a"
+  },
+  "elf_load_alignment": 16384
+}

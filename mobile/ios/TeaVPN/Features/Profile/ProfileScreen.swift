@@ -18,6 +18,8 @@ struct ProfileScreen: View {
             }.padding(16).frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
                 .background(c.surface, in: RoundedRectangle(cornerRadius: 18))
             VStack(spacing: 8) {
+                MenuRow(title: model.t("Роутер", "Router"), subtitle: model.t("Домашний VPN и сайты без VPN", "Home VPN and site exclusions"), icon: "monitor") { model.selectTab(.router) }
+                    .accessibilityIdentifier("profile.router")
                 MenuRow(title: model.t("Настройки", "Settings"), subtitle: model.t("Тема, язык и подключение", "Theme, language and connection"), icon: "settings") { model.navigate(.settings) }
                     .accessibilityIdentifier("profile.settings")
                 MenuRow(title: model.t("Мои устройства", "My devices"), subtitle: "\(model.devices.count) " + model.t("демонстрационных устройства", "sample devices"), icon: "phone") { model.navigate(.devices) }

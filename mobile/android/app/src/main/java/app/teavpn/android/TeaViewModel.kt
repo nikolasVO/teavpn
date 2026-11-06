@@ -18,6 +18,8 @@ class TeaViewModel(
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(application, PreferencesStore(application), OfflineDemoStore(application))
     val settings = preferences.state
+    private val mutableDemoMode = MutableStateFlow(false)
+    val demoMode = mutableDemoMode.asStateFlow()
     var exampleExpiryMillis = demo.exampleExpiryMillis
         private set
     private var refreshJob: Job? = null
@@ -72,9 +74,11 @@ class TeaViewModel(
     fun disconnect() = engine.disconnect()
     fun acceptDemoPermission() { demoPermissionAccepted = true; demo.explanationAccepted = true; connect() }
     fun enterDemo() {
+        mutableDemoMode.value = true
         if (settings.value.connectOnLaunch && demoPermissionAccepted) connect()
     }
     fun logout() {
+        mutableDemoMode.value = false
         engine.disconnect()
         refreshGeneration++
         refreshJob?.cancel()

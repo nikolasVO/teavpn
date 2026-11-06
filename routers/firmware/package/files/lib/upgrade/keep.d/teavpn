@@ -1,0 +1,7 @@
+/etc/teavpn/settings.json
+/etc/teavpn/device.json
+/etc/teavpn/fleet.json
+/etc/teavpn/fleet-jobs.json
+/etc/teavpn/bootstrap.json
+/etc/teavpn/bootstrap-applied
+/etc/teavpn/bootstrap-root-applied

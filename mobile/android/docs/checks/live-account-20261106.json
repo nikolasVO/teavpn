@@ -1,0 +1,156 @@
+{
+  "date": "2026-11-06",
+  "version": "0.2.0-native",
+  "application_id": "app.teavpn.android.demo",
+  "min_sdk": 26,
+  "target_sdk": 36,
+  "unit_suites": [
+    {
+      "name": "app.teavpn.android.data.NativeAccountTest",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "app.teavpn.android.data.RouterAccountTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "app.teavpn.android.vpn.PhoneVpnConfigTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "app.teavpn.android.vpn.PhoneVpnLeaseClockTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "unit_total": 50,
+  "core_assertions": 59,
+  "static_checks": 65,
+  "lint": {
+    "errors": 0,
+    "warnings": 12,
+    "hints": 2
+  },
+  "instrumentation": {
+    "apk_built": true,
+    "runtime": "PASSED on Android emulator API 35, x86_64. No physical-phone validation claimed.",
+    "platform": {
+      "type": "emulator",
+      "android_api": 35,
+      "abi": "x86_64"
+    },
+    "native_tunnel": {
+      "passed": true,
+      "tests": 1,
+      "tested_apk_sha256": "910f347ea7121b6714aeea3ec733ae6e4c1d9401f93727561e2f46158e96e276",
+      "checks": [
+        "Real Xray core with native TUN",
+        "HTTPS request through the Android VPN network",
+        "IPv4 and IPv6 routes and DNS configuration",
+        "Controlled 45-second monotonic lease expiration stops core",
+        "Core stopped and test session cleaned up"
+      ],
+      "evidence": "artifacts/live-account-20261106/native-tunnel-instrumentation.txt"
+    },
+    "compatible_core_and_keystore": {
+      "passed": true,
+      "tests": 3,
+      "scope": "Native JNI load plus encrypted session and tamper tests on the earlier compatible APK; native core and Keystore implementation unchanged in the tested final build."
+    },
+    "cold_launch": {
+      "passed": true,
+      "screenshot": "artifacts/live-account-20261106/welcome-emulator.png"
+    },
+    "physical_phone_tested": false,
+    "telegram_handoff": {
+      "passed": true,
+      "tests": 1,
+      "duration_seconds": 0.965,
+      "class": "app.teavpn.android.data.NativeTelegramHandoffTest",
+      "tested_apk_sha256": "910f347ea7121b6714aeea3ec733ae6e4c1d9401f93727561e2f46158e96e276",
+      "checks": [
+        "Real Android HTTP client against deployed API",
+        "Telegram request creation",
+        "Verification URL origin and secret exclusion",
+        "Pending confirmation poll"
+      ],
+      "test_messages_sent": false,
+      "real_human_approval_tested": false,
+      "evidence": "artifacts/live-account-20261106/telegram-handoff-proof.json"
+    }
+  },
+  "apk": {
+    "path": "artifacts/live-account/teavpn-live-account-20261106-debug.apk",
+    "size": 148530215,
+    "sha256": "910f347ea7121b6714aeea3ec733ae6e4c1d9401f93727561e2f46158e96e276"
+  },
+  "native_core": {
+    "version": "26.10.31",
+    "aar_sha256": "4c90532f61ff8363e7fcf52e064ff1aa66d065e06afbadc0ea4c6acf384c452f"
+  },
+  "features": [
+    "Unified real email/Telegram account shared with Router",
+    "Real account/subscription/access profiles/countries/app sessions",
+    "Memory-only native VPN config and Android consent",
+    "Foreground-service-owned lease renewal with read-only token digest authority",
+    "Explicit optional demo only"
+  ],
+  "limitations": [
+    "No store publication",
+    "Owner release signing not provided",
+    "Process death requires explicit reconnect; no persisted VPN keys or always-on restart"
+  ],
+  "logout_fallback": "Captured old token fetches its current device if the initial account snapshot was unavailable, then best-effort revokes; no late UI/auth mutations.",
+  "live_api": {
+    "account_snapshot_received": true,
+    "active_profile_count": 1,
+    "available_countries": [
+      "DE",
+      "NL"
+    ],
+    "router_count": 1,
+    "same_native_session_reads_routers": true,
+    "authenticated_config_received": true,
+    "native_tun_https_probe_passed": true,
+    "ipv4_ipv6_routes_verified": true,
+    "independent_lease_expiry_stops_core": true,
+    "core_stopped_after_test": true,
+    "temporary_session_revoked": true,
+    "revoked_session_blocked_on_native_and_router_api": true,
+    "verified_at": "2026-11-06T15:27:22.427929+00:00",
+    "evidence": "artifacts/live-account-20261106/live-native-proof.json"
+  },
+  "limits_semantics": "subscription.device_limit is the number of eligible VPN profiles, not a physical-device or simultaneous-tunnel cap. App devices are authenticated sign-in sessions.",
+  "backend_deployment": {
+    "active_release": "3.1.0-mobile-account-20261106T205428Z-6744",
+    "candidate_and_live_api_checks": 34,
+    "backend_tests": 137,
+    "deployment_tests": 10,
+    "existing_assets_preserved": true,
+    "configuration": "Native bot credential configured separately with private backup; unrelated settings preserved.",
+    "previous_release": "3.1.0-mobile-account-20261106T153806Z-a854"
+  },
+  "telegram_service": {
+    "bot_username": "oficialteavpnbot",
+    "auth_flow": "bot",
+    "webhook_verified": true,
+    "actual_start_pending_poll_and_redirect_verified": true,
+    "real_human_approval_tested": false,
+    "test_messages_sent": false,
+    "ordinary_start_and_help_supported": true,
+    "delivery_errors_present": false,
+    "pending_updates": 0,
+    "autostart_verified": true,
+    "published_commit": "97a53938d0625dd94b566d2cc0a65f460a9f66b9",
+    "published_branch": "codex/telegram-bot-20261106",
+    "pull_request": "https://github.com/Tea82MD/TEA_VPN/pull/1",
+    "clean_checkout_tests_passed": 160
+  }
+}

@@ -31,11 +31,13 @@ import kotlinx.coroutines.launch
         Text(tr("Интернет без границ","Internet without borders"),style=MaterialTheme.typography.headlineLarge,color=tea.text)
         Gap(10)
         Text(tr("Ваш VPN. Ваши устройства.\nНикаких сложных настроек.","Your VPN. Your devices.\nNo complicated setup."),color=tea.muted,fontSize=15.sp,lineHeight=23.sp)
-        Gap(24); DemoNote(); Gap(24)
-        TeaButton(tr("Продолжить","Continue"),onClick={navigate("register")})
+        Gap(24)
+        TeaButton(tr("Войти в аккаунт","Sign in"),onClick={navigate("login")})
         Gap(8)
-        TeaTextButton(tr("Уже есть аккаунт? Войти","Already have an account? Sign in"),onClick={navigate("login")})
+        TeaTextButton(tr("Войти через Telegram","Continue with Telegram"),onClick={navigate("telegram-login")})
         TeaTextButton(tr("Посмотреть демоверсию","Explore demo"),onClick=enterDemo)
+        Gap(12)
+        TeaButton(tr("Управлять роутером","Manage router"),outlined=true,onClick={navigate("router")})
     }
 }
 

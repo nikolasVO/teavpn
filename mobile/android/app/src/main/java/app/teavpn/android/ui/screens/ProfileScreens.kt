@@ -33,6 +33,7 @@ import app.teavpn.core.*
             }
         }
         Gap(16)
+        TeaRow(t("Мой роутер","My router"),t("Настоящий VPN на домашней сети","Live VPN on your home network"),icon="monitor",onClick={navigate("router")});Gap(8)
         TeaRow(t("Настройки","Settings"),t("Тема, язык и подключение","Appearance, language and connection"),icon="settings",onClick={navigate("settings")});Gap(8)
         TeaRow(t("Мои устройства","My devices"),t("${devices.size} демонстрационных сеанса","${devices.size} demo sessions"),icon="phone",onClick={navigate("devices")});Gap(8)
         TeaRow(t("Техническая поддержка","Technical support"),t("Открыть чат в Telegram","Open Telegram chat"),icon="support_telegram",external=true,onClick=support);Gap(8)

@@ -15,7 +15,9 @@ struct WelcomeScreen: View {
                 PageHeading(title: model.t("Интернет без границ", "Internet without borders"),
                     subtitle: model.t("TEA VPN для iPhone. Простой интерфейс без сложных настроек.", "TEA VPN for iPhone. A simple interface without complicated settings."))
                 InfoCard(title: model.t("Демонстрационная версия", "Demo version"),
-                    message: model.t("Можно посмотреть все экраны. VPN и вход пока не подключены — трафик не защищён.", "Explore all screens. VPN and sign-in are not connected yet — traffic is not protected."), warning: true)
+                    message: model.t("Можно посмотреть все экраны. VPN на iPhone и демонстрационный вход пока не подключены — трафик не защищён. Управление роутером доступно отдельно.", "Explore all screens. iPhone VPN and demo sign-in are not connected yet — traffic is not protected. Router management is available separately."), warning: true)
+                TeaButton(title: model.t("Управлять роутером", "Manage my router"), kind: .secondary) { model.navigate(.router) }
+                    .accessibilityIdentifier("welcome.router")
                 TeaButton(title: model.t("Создать аккаунт", "Create an account")) { model.navigate(.registration) }
                 TeaButton(title: model.t("Уже есть аккаунт? Войти", "Already have an account? Sign in"), kind: .secondary) { model.navigate(.login) }
                 Button { model.enterDemo() } label: {

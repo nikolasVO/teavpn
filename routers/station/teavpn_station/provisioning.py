@@ -1,0 +1,474 @@
+"""Account finalization after firmware installation. Secrets stay in memory.
+
+Cloud URLs and local CGI actions are fixed allowlists. The local panel uses its
+own CSRF session; an account credential is never sent to the router.
+"""
+from dataclasses import dataclass, field
+import http.cookiejar
+import json
+import re
+import ssl
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+import unicodedata
+
+from . import StationError
+from .client import NoRedirect
+from .network import private_ip
+
+SUBSCRIPTIONS = {
+    "max_unpaid": {"label": "MAX не оплачен", "duration_days": 0, "is_lifetime": False},
+    "max_12m": {"label": "MAX 12 мес. (365 дней)", "duration_days": 365, "is_lifetime": False},
+    "max_forever": {"label": "MAX навсегда", "duration_days": None, "is_lifetime": True},
+}
+PANEL_SUBSCRIPTION_STATUSES = frozenset({"annual", "lifetime", "active", "unpaid"})
+NEW_SUBSCRIPTION_STATUS = {"max_unpaid": "unpaid", "max_12m": "annual", "max_forever": "lifetime"}
+
+
+def profile_name(value):
+    if (not isinstance(value, str) or not 1 <= len(value) <= 96 or value != value.strip()
+            or any(unicodedata.category(c).startswith("C") or c in "\u2028\u2029" for c in value)):
+        raise StationError("MANUAL_PROFILE_NAME_INVALID")
+    return value
+
+
+@dataclass(frozen=True)
+class AccountPlan:
+    mode: str = "unbound"
+    email: str = ""
+    password: str = field(default="", repr=False)
+    name: str = ""
+    subscription: str = "max_unpaid"
+    admin_username: str = ""
+    admin_password: str = field(default="", repr=False)
+    operation_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    reason: str = "Подготовка нового роутера"
+    client_id: str = ""
+    profile_name: str = ""
+
+    def validate(self):
+        if self.mode not in ("unbound", "existing", "new", "manual"):
+            raise StationError("ACCOUNT_MODE_INVALID")
+        if self.mode == "unbound":
+            return self
+        if self.mode == "manual":
+            profile_name(self.profile_name)
+            if (self.email or self.password or not self.admin_username or not self.admin_password
+                    or not 3 <= len(self.reason) <= 256
+                    or any(ord(c) < 32 or ord(c) == 127 for c in self.reason)):
+                raise StationError("MANUAL_PROFILE_FIELDS_REQUIRED")
+            if self.client_id and not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", self.client_id):
+                raise StationError("MANUAL_PROFILE_ID_INVALID")
+            try:
+                if str(uuid.UUID(self.operation_id)) != self.operation_id:
+                    raise ValueError()
+            except (ValueError, TypeError, AttributeError):
+                raise StationError("ACCOUNT_OPERATION_ID_INVALID") from None
+            return self
+        if (not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", self.email)
+                or len(self.email.encode()) > 254 or not 1 <= len(self.password.encode()) <= 72):
+            raise StationError("ACCOUNT_CREDENTIALS_INVALID")
+        if self.mode == "new":
+            if (self.subscription not in SUBSCRIPTIONS or not 12 <= len(self.password) <= 72
+                    or not 2 <= len(self.name.strip()) <= 100 or not self.admin_username
+                    or not self.admin_password or not 3 <= len(self.reason) <= 256):
+                raise StationError("NEW_ACCOUNT_FIELDS_REQUIRED")
+            try:
+                if str(uuid.UUID(self.operation_id)) != self.operation_id:
+                    raise ValueError()
+            except (ValueError, TypeError, AttributeError):
+                raise StationError("ACCOUNT_OPERATION_ID_INVALID") from None
+        return self
+
+    def preview(self):
+        self.validate()
+        value = {"mode": self.mode, "email": self.email.strip().lower() if self.mode != "unbound" else None,
+                 "vpn_enabled": False, "creates_account": self.mode == "new"}
+        if self.mode == "manual":
+            value.pop("email")
+            value.update(profile_name=self.profile_name, profile_id=self.client_id or None,
+                         source="manual_profile", creates_payment=False)
+        if self.mode == "new":
+            value.update(subscription={"id": self.subscription, **SUBSCRIPTIONS[self.subscription]},
+                         source="operator_grant", creates_payment=False, reason=self.reason)
+        return value
+
+
+class CloudAccountClient:
+    def __init__(self, origin="https://vpntea.store", *, context=None, opener=None):
+        parsed = urllib.parse.urlsplit(origin)
+        if (any(ord(c) <= 32 or ord(c) == 127 for c in origin)
+                or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
+            raise StationError("HTTPS_ACCOUNT_ORIGIN_REQUIRED")
+        self.origin = origin.rstrip("/")
+        context = context or ssl.create_default_context()
+        if context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname:
+            raise StationError("TLS_VERIFICATION_REQUIRED")
+        self.opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+                                                           urllib.request.HTTPSHandler(context=context))
+        self.token = None
+        self.admin_token = None
+
+    def request(self, method, path, body=None, *, token=None, timeout=30):
+        allowed = {("POST", "/auth/login-email"), ("POST", "/auth/admin/login"),
+                   ("GET", "/admin/routers/provisioning/catalog"), ("POST", "/admin/routers/provisioning/accounts"),
+                   ("GET", "/admin/routers/provisioning/manual-profiles"), ("POST", "/admin/routers/provisioning/manual-approve"),
+                   ("GET", "/router/v1/account/clients"), ("GET", "/router/v1/account/devices"),
+                   ("POST", "/router/v1/pair/approve")}
+        status_path = method == "GET" and re.fullmatch(r"/admin/routers/provisioning/accounts/[0-9a-f-]{36}", path)
+        manual_devices_path = method == "GET" and re.fullmatch(r"/admin/routers/provisioning/manual-profiles/[A-Za-z0-9_-]{1,100}/devices", path)
+        if (method, path) not in allowed and not status_path and not manual_devices_path:
+            raise StationError("ACCOUNT_ENDPOINT_FORBIDDEN")
+        headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Installer/0.1"}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        request = urllib.request.Request(self.origin + "/api" + path,
+                    data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
+        return _json_request(self.opener, request, "ACCOUNT", timeout)
+
+    def login(self, email, password):
+        self.token = self.admin_token = None
+        value = self.request("POST", "/auth/login-email", {"email": email.strip().lower(), "password": password})
+        token = value.get("token")
+        if not isinstance(token, str) or not 16 <= len(token) <= 8192:
+            raise StationError("ACCOUNT_LOGIN_RESPONSE_INVALID")
+        self.token = token
+        return value.get("user", {})
+
+    def admin_login(self, username, password):
+        self.token = self.admin_token = None
+        value = self.request("POST", "/auth/admin/login", {"username": username, "password": password})
+        token = value.get("token")
+        if (value.get("admin", {}).get("role") != "superadmin" or not isinstance(token, str)
+                or not 16 <= len(token) <= 8192):
+            raise StationError("OWNER_ADMIN_REQUIRED")
+        self.admin_token = token
+        return value.get("admin", {})
+
+    def create(self, plan, *, sleep=time.sleep, attempts=45):
+        plan.validate()
+        if plan.mode != "new":
+            raise StationError("NEW_ACCOUNT_PLAN_REQUIRED")
+        self.admin_login(plan.admin_username, plan.admin_password)
+        token = self.admin_token
+        catalog = self.request("GET", "/admin/routers/provisioning/catalog", token=token)
+        choice = next((item for item in catalog.get("subscriptions", []) if item.get("id") == plan.subscription), None)
+        expected = SUBSCRIPTIONS[plan.subscription]
+        if (not choice or choice.get("duration_days") != expected["duration_days"]
+                or choice.get("is_lifetime") is not expected["is_lifetime"] or catalog.get("creates_payment") is not False):
+            raise StationError("ACCOUNT_CATALOG_CHANGED")
+        value = self.request("POST", "/admin/routers/provisioning/accounts", {
+            "idempotency_key": plan.operation_id, "email": plan.email.strip().lower(), "name": plan.name.strip(),
+            "password": plan.password, "subscription": plan.subscription, "reason": plan.reason}, token=token)
+        operation = value.get("operation_id")
+        if not isinstance(operation, str) or not re.fullmatch(r"[0-9a-f-]{36}", operation):
+            raise StationError("ACCOUNT_PROVISIONING_RESPONSE_INVALID")
+        for _ in range(attempts):
+            if value.get("status") != "provisioning":
+                break
+            sleep(10)
+            value = self.request("GET", "/admin/routers/provisioning/accounts/" + operation, token=token)
+            if value.get("error_code") == "NODE_READINESS_PENDING":
+                raise StationError("ACCOUNT_NODES_PENDING")
+        if (value.get("email") != plan.email.strip().lower() or value.get("subscription", {}).get("id") != plan.subscription
+                or value.get("source") != "operator_grant" or value.get("vpn_enabled") is not False):
+            raise StationError("ACCOUNT_PROVISIONING_RESPONSE_INVALID")
+        if value.get("status") == "provisioning":
+            raise StationError("ACCOUNT_NODES_PENDING")
+        if value.get("status") not in ("active", "unpaid") or not isinstance(value.get("xray_client_id"), str):
+            raise StationError("ACCOUNT_PROVISIONING_RESPONSE_INVALID")
+        return value
+
+    def clients(self):
+        if not self.token:
+            raise StationError("ACCOUNT_LOGIN_REQUIRED")
+        value = self.request("GET", "/router/v1/account/clients", token=self.token)
+        if not isinstance(value.get("clients"), list) or len(value["clients"]) > 100:
+            raise StationError("ACCOUNT_CLIENTS_RESPONSE_INVALID")
+        return value["clients"]
+
+    def devices(self):
+        if not self.token:
+            raise StationError("ACCOUNT_LOGIN_REQUIRED")
+        value = self.request("GET", "/router/v1/account/devices", token=self.token)
+        if not isinstance(value.get("devices"), list) or len(value["devices"]) > 100:
+            raise StationError("ACCOUNT_DEVICES_RESPONSE_INVALID")
+        return value["devices"]
+
+    def manual_profiles(self):
+        if not self.admin_token:
+            raise StationError("OWNER_ADMIN_REQUIRED")
+        value = self.request("GET", "/admin/routers/provisioning/manual-profiles", token=self.admin_token)
+        if (value.get("source") != "existing_manual_profile" or value.get("creates_account") is not False
+                or value.get("creates_payment") is not False or value.get("vpn_enabled") is not False
+                or not isinstance(value.get("profiles"), list) or len(value["profiles"]) > 1000):
+            raise StationError("MANUAL_PROFILES_RESPONSE_INVALID")
+        profiles, seen = [], set()
+        for entry in value["profiles"]:
+            if (not isinstance(entry, dict) or not isinstance(entry.get("id"), str)
+                    or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", entry["id"]) or entry["id"] in seen
+                    or not isinstance(entry.get("status"), str) or len(entry["status"]) > 32
+                    or type(entry.get("available")) is not bool):
+                raise StationError("MANUAL_PROFILES_RESPONSE_INVALID")
+            profile_name(entry.get("name"))
+            seen.add(entry["id"])
+            # Public metadata only: never retain a UUID, configuration or token
+            # even if a future server accidentally appends an extra field.
+            profiles.append({key: entry.get(key) for key in ("id", "name", "status", "available", "expires_at")})
+        return profiles
+
+    def manual_devices(self, client_id, expected_name):
+        if not self.admin_token or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", client_id or ""):
+            raise StationError("OWNER_ADMIN_REQUIRED")
+        value = self.request("GET", "/admin/routers/provisioning/manual-profiles/" + client_id + "/devices", token=self.admin_token)
+        profile = value.get("profile", {})
+        if (not isinstance(profile, dict) or profile.get("id") != client_id or profile.get("name") != expected_name
+                or value.get("source", "existing_manual_profile") != "existing_manual_profile"
+                or not isinstance(value.get("devices"), list) or len(value["devices"]) > 1000):
+            raise StationError("MANUAL_DEVICES_RESPONSE_INVALID")
+        return [{key: entry.get(key) for key in ("id", "status", "xray_client_id")}
+                for entry in value["devices"] if isinstance(entry, dict)]
+
+    def manual_approve(self, code, client_id, plan):
+        plan.validate()
+        if (plan.mode != "manual" or not self.admin_token
+                or not re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}", code or "")
+                or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", client_id or "")):
+            raise StationError("MANUAL_PAIR_REQUEST_INVALID")
+        value = self.request("POST", "/admin/routers/provisioning/manual-approve", {
+            "user_code": code, "xray_client_id": client_id, "profile_name": plan.profile_name,
+            "reason": plan.reason, "idempotency_key": plan.operation_id}, token=self.admin_token)
+        if (value.get("status") != "approved" or value.get("xray_client_id") != client_id
+                or value.get("profile_name") != plan.profile_name or value.get("source") != "existing_manual_profile"
+                or value.get("vpn_enabled") is not False
+                or not re.fullmatch(r"[0-9a-f-]{36}", str(value.get("device_id", "")))):
+            raise StationError("MANUAL_PAIR_RESPONSE_INVALID")
+        return {key: value[key] for key in ("device_id", "xray_client_id", "profile_name")}
+
+    def approve(self, code, client_id):
+        if not self.token or not re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}", code or ""):
+            raise StationError("ACCOUNT_PAIR_CODE_INVALID")
+        value = self.request("POST", "/router/v1/pair/approve", {"user_code": code, "xray_client_id": client_id}, token=self.token)
+        if value.get("status") != "approved" or not re.fullmatch(r"[0-9a-f-]{36}", str(value.get("device_id", ""))):
+            raise StationError("ACCOUNT_PAIR_RESPONSE_INVALID")
+        return value
+
+
+def _json_request(opener, request, prefix, timeout):
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            if response.status != 200 or response.geturl() != request.full_url:
+                raise StationError(prefix + "_RESPONSE_REJECTED")
+            raw = response.read(262145)
+            if len(raw) > 262144:
+                raise StationError(prefix + "_RESPONSE_TOO_LARGE")
+            value = json.loads(raw)
+            if not isinstance(value, dict):
+                raise ValueError()
+            return value
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        exc.close()
+        if status in (301, 302, 303, 307, 308):
+            raise StationError(prefix + "_REDIRECT_REJECTED", http_status=status) from None
+        raise StationError(prefix + ("_AUTH_REJECTED" if status in (401, 403) else "_HTTP_FAILED"), http_status=status) from None
+    except (urllib.error.URLError, OSError, ValueError):
+        raise StationError(prefix + "_CONNECTION_FAILED") from None
+
+
+class RouterPanelClient:
+    def __init__(self, ip="192.168.32.1", *, opener=None):
+        self.ip = str(private_ip(ip))
+        self.origin = "http://" + self.ip
+        self.cookies = http.cookiejar.CookieJar()
+        self.opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+                                                           urllib.request.HTTPCookieProcessor(self.cookies))
+        self.csrf = None
+
+    def request(self, method, path, body=None):
+        allowed = {("GET", "bootstrap"), ("POST", "login"), ("POST", "logout"), ("GET", "vpn"),
+                   ("POST", "vpn"), ("POST", "pair")}
+        if (method, path) not in allowed:
+            raise StationError("PANEL_ENDPOINT_FORBIDDEN")
+        headers = {"Accept": "application/json", "Origin": self.origin}
+        payload = dict(body or {})
+        if method == "POST":
+            if not isinstance(self.csrf, str) or len(self.csrf) < 16:
+                raise StationError("PANEL_CSRF_REQUIRED")
+            payload["_csrf"] = self.csrf
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(self.origin + "/cgi-bin/teavpn/" + path,
+                     data=json.dumps(payload).encode() if method == "POST" else None, headers=headers, method=method)
+        return _json_request(self.opener, request, "PANEL", 30)
+
+    def login(self, password):
+        boot = self.request("GET", "bootstrap")
+        self.csrf = boot.get("csrfToken")
+        value = self.request("POST", "login", {"password": password})
+        if value.get("authenticated") is not True or not isinstance(value.get("csrfToken"), str):
+            raise StationError("PANEL_LOGIN_RESPONSE_INVALID")
+        self.csrf = value["csrfToken"]
+        return value
+
+    def state(self):
+        return self.request("GET", "vpn")
+
+    def logout(self):
+        try:
+            if self.csrf:
+                self.request("POST", "logout")
+        finally:
+            self.csrf = None
+            self.cookies.clear()
+
+
+def finalize_manual(plan, cloud, panel, state, *, choose_client=None, remember_profile=None,
+                    sleep=time.sleep, attempts=30):
+    """Authorize one existing manual profile; no customer account is created."""
+    cloud.admin_login(plan.admin_username, plan.admin_password)
+    candidates = [entry for entry in cloud.manual_profiles() if entry.get("name") == plan.profile_name]
+    if plan.client_id:
+        candidates = [entry for entry in candidates if entry.get("id") == plan.client_id]
+    if not candidates:
+        raise StationError("MANUAL_PROFILE_NOT_FOUND")
+    if len(candidates) == 1:
+        selected = candidates[0]
+    elif choose_client:
+        choice = choose_client(candidates)
+        matches = [entry for entry in candidates if entry.get("id") == choice]
+        if len(matches) != 1:
+            raise StationError("MANUAL_PROFILE_SELECTION_INVALID")
+        selected = matches[0]
+    else:
+        raise StationError("MANUAL_PROFILE_SELECTION_REQUIRED")
+    if selected.get("status") != "active":
+        raise StationError("MANUAL_PROFILE_INACTIVE")
+    already_paired = state.get("pairing", {}).get("paired") is True
+    pending_code = state.get("pairing", {}).get("userCode")
+    pending = isinstance(pending_code, str) and re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}", pending_code)
+    if not already_paired and selected.get("available") is not True and not (pending and plan.client_id == selected["id"]):
+        raise StationError("MANUAL_PROFILE_IN_USE")
+    if remember_profile:
+        remember_profile({"profile_id": selected["id"], "profile_name": selected["name"]})
+    if already_paired:
+        expected_device = state.get("pairing", {}).get("deviceId")
+        matching = [entry for entry in cloud.manual_devices(selected["id"], selected["name"])
+                    if entry.get("id") == expected_device and entry.get("status") == "active"
+                    and entry.get("xray_client_id") == selected["id"]]
+        if not expected_device or len(matching) != 1:
+            raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+    else:
+        # Preserve a still-pending code: a lost HTTP acknowledgement must replay
+        # the same operator approval, never replace the router's credential flow.
+        pairing = state["pairing"] if pending else panel.request("POST", "pair")
+        approval = cloud.manual_approve(pairing.get("userCode"), selected["id"], plan)
+        expected_device = approval["device_id"]
+    for index in range(attempts):
+        state = panel.state()
+        if state.get("enabled") is not False:
+            raise StationError("VPN_OFF_NOT_CONFIRMED")
+        if state.get("pairing", {}).get("paired") is True:
+            if state.get("pairing", {}).get("deviceId") != expected_device:
+                raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+            subscription = state.get("subscription")
+            if not isinstance(subscription, dict) or not isinstance(subscription.get("status"), str):
+                raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
+            if subscription["status"] != "unknown":
+                if (subscription["status"] != "active"
+                        or subscription.get("label") != "Профиль " + selected["name"]):
+                    raise StationError("MANUAL_PROFILE_SUBSCRIPTION_MISMATCH")
+                return {"mode": "manual", "profile_id": selected["id"], "profile_name": selected["name"],
+                        "paired": True, "vpn_enabled": False, "source": "existing_manual_profile",
+                        "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")}}
+        if index + 1 < attempts:
+            sleep(5)
+    raise StationError("ACCOUNT_PAIRING_PENDING")
+
+
+def finalize_account(plan, panel_password, *, router_ip="192.168.32.1", cloud=None, panel=None,
+                     choose_client=None, remember_profile=None, sleep=time.sleep, attempts=30):
+    """Returns only public account/paired state, and always leaves VPN disabled.
+
+choose_client(list[public slot]) -> selected ID is required for existing accounts
+with multiple slots. New-account grants are created after firmware is ready.
+"""
+    plan.validate()
+    cloud = cloud or CloudAccountClient()
+    panel = panel or RouterPanelClient(router_ip)
+    created = None
+    try:
+        panel.login(panel_password)
+        state = panel.request("POST", "vpn", {"enabled": False})
+        if state.get("enabled") is not False:
+            raise StationError("VPN_OFF_NOT_CONFIRMED")
+        already_paired = state.get("pairing", {}).get("paired") is True
+        if plan.mode == "unbound":
+            if already_paired:
+                raise StationError("ROUTER_ALREADY_BOUND")
+            return {"mode": "unbound", "paired": False, "vpn_enabled": False}
+        if plan.mode == "manual":
+            return finalize_manual(plan, cloud, panel, state, choose_client=choose_client,
+                                   remember_profile=remember_profile, sleep=sleep, attempts=attempts)
+        if plan.mode == "new":
+            created = cloud.create(plan)
+        cloud.login(plan.email, plan.password)
+        clients = cloud.clients()
+        candidates = {item["id"]: item for item in clients if isinstance(item, dict) and isinstance(item.get("id"), str)}
+        selected = created["xray_client_id"] if created else plan.client_id
+        if not selected:
+            if len(candidates) == 1:
+                selected = next(iter(candidates))
+            elif choose_client and candidates:
+                selected = choose_client(list(candidates.values()))
+            else:
+                raise StationError("ACCOUNT_SLOT_SELECTION_REQUIRED" if candidates else "ACCOUNT_NO_ROUTER_SLOT")
+        if selected not in candidates:
+            raise StationError("ACCOUNT_SLOT_UNAVAILABLE")
+        expected_device = None
+        if already_paired:
+            expected_device = state.get("pairing", {}).get("deviceId")
+            matching = [item for item in cloud.devices() if isinstance(item, dict) and item.get("id") == expected_device
+                        and item.get("status") == "active" and item.get("xray_client_id") == selected]
+            if not expected_device or len(matching) != 1:
+                raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+        else:
+            pairing = panel.request("POST", "pair")
+            approval = cloud.approve(pairing.get("userCode"), selected)
+            if isinstance(approval, dict) and isinstance(approval.get("device_id"), str):
+                expected_device = approval["device_id"]
+        for index in range(attempts):
+            state = panel.state()
+            if state.get("enabled") is not False:
+                raise StationError("VPN_OFF_NOT_CONFIRMED")
+            if state.get("pairing", {}).get("paired"):
+                if expected_device and state.get("pairing", {}).get("deviceId") != expected_device:
+                    raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+                subscription = state.get("subscription", {})
+                if not isinstance(subscription, dict):
+                    raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
+                status = subscription.get("status")
+                # The cloud lease may refresh just after the credential exchange.
+                if not isinstance(status, str) or (status != "unknown" and status not in PANEL_SUBSCRIPTION_STATUSES):
+                    raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
+                if status in PANEL_SUBSCRIPTION_STATUSES:
+                    if plan.mode == "new" and status != NEW_SUBSCRIPTION_STATUS[plan.subscription]:
+                        raise StationError("ACCOUNT_SUBSCRIPTION_PLAN_MISMATCH")
+                    return {"mode": plan.mode, "email": plan.email.strip().lower(), "paired": True,
+                            "vpn_enabled": False, "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")},
+                            "account_created": bool(created), "operation_id": plan.operation_id if created else None}
+            if index + 1 < attempts:
+                sleep(5)
+        raise StationError("ACCOUNT_PAIRING_PENDING")
+    finally:
+        try:
+            panel.logout()
+        except StationError:
+            pass
+        cloud.token = None
+        cloud.admin_token = None

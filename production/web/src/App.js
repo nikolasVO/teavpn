@@ -27,6 +27,7 @@ import InvitationsPage from "./pages/InvitationsPage";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminServers from "./pages/admin/AdminServers";
+import AdminRouters from "./pages/admin/AdminRouters";
 import AdminPlans from "./pages/admin/AdminPlans";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -39,6 +40,7 @@ import UserDetailsPage from "./pages/admin/UserDetailsPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import PaymentSuccessPage from "./pages/PaymentSuccessPage";
 import PaymentFailPage from "./pages/PaymentFailPage";
+import RouterActivatePage from "./pages/RouterActivatePage";
 
 // Components
 import { Toaster } from "./components/ui/sonner";
@@ -202,6 +204,7 @@ function App() {
                   <Route path="/referral" element={<UserRoutesWrapper><ReferralPage /></UserRoutesWrapper>} />
                   <Route path="/instructions" element={<UserRoutesWrapper><InstructionsPage /></UserRoutesWrapper>} />
                   <Route path="/payments" element={<UserRoutesWrapper><PaymentHistoryPage /></UserRoutesWrapper>} />
+                  <Route path="/router/activate" element={<UserRoutesWrapper><RouterActivatePage /></UserRoutesWrapper>} />
                   <Route path="/success/:orderId" element={<UserRoutesWrapper><SuccessPage /></UserRoutesWrapper>} />
                   <Route path="/payment/callback" element={<PaymentCallbackPage />} />
                   <Route path="/payment/success" element={<PaymentSuccessPage />} />
@@ -225,6 +228,7 @@ function App() {
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
                 <Route path="/admin/servers" element={<AdminRoute><AdminServers /></AdminRoute>} />
+                <Route path="/admin/routers" element={<AdminRoute><AdminRouters /></AdminRoute>} />
                 <Route path="/admin/plans" element={<AdminRoute><AdminPlans /></AdminRoute>} />
                 <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
                 <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
