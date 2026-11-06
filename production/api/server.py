@@ -271,6 +271,8 @@ async def startup_event():
     logger.info(f"WebSocket available: {WEBSOCKET_AVAILABLE}")
 
     await db.command('ping')
+    from services.mobile_account import ensure_indexes as ensure_mobile_account_indexes
+    await ensure_mobile_account_indexes(db)
     import importlib
     for module_name in ('scheduler','traffic_collector','node_health'):
         loaded=importlib.import_module(module_name)

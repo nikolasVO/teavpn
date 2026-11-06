@@ -77,6 +77,12 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     if not user or user.get("status", "active") != "active":
         raise HTTPException(status_code=401, detail="User not found - please re-login")
 
+    # Native device sessions are revocable across every customer API, including
+    # existing router controls. Legacy signed customer JWTs retain their policy.
+    if "mobile_sid" in payload:
+        from services.mobile_account import validate_session
+        await validate_session(db, payload)
+
     return payload
 
 

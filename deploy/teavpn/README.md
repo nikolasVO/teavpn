@@ -16,3 +16,36 @@
 - `setup_backup_host.py`: первоначальная настройка закрытого SFTP-хранилища и retention.
 
 Порядок и фактическая проверка выполненного развёртывания описаны в [отчёте](../../docs/DEPLOYMENT_2026-10-29.md). Исходный небезопасный backend не является обычной целью отката. Храните рабочий защищённый релиз и проверенную резервную копию.
+
+## Telegram-бот входа Android
+
+Бот работает по webhook внутри `vpntea-backend.service`; отдельный polling-процесс
+запускать не нужно. Systemd запускает API после перезагрузки сервера. Ответы `/start`
+и `/help` объясняют вход из приложения; запрос `mobile_mra_…` предлагает сверить код
+и подтвердить или отклонить вход. Telegram ID связывается только с уже существующим
+аккаунтом. Автоматической регистрации и выдачи VPN-доступа нет.
+
+Секреты хранятся в приватном `/var/www/vpntea/.env`:
+`TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN`, `TEAVPN_MOBILE_TELEGRAM_BOT_USERNAME` и
+`TELEGRAM_WEBHOOK_SECRET`. Scoped native-ключ не включает прежние массовые
+уведомления. Локальный `config/.env.telegram.private` исключён из Git.
+
+Webhook: `https://vpntea.store/api/mobile/v1/auth/telegram/webhook`. При его настройке
+передаётся `secret_token` из приватного environment, разрешены `message` и
+`callback_query`, `drop_pending_updates=false`. Не запускайте `getUpdates` параллельно
+с webhook и не меняйте существующий webhook чужого бота.
+
+Проверка сервиса выполняется на сервере: `systemctl is-active vpntea-backend` и
+`systemctl is-enabled vpntea-backend`. `getMe` должен возвращать нужное имя бота,
+`getWebhookInfo` — указанный URL без ошибки доставки. Токен при этих проверках
+не выводится. Проверка человеком: открыть бота и нажать «Запустить», затем начать
+вход через Telegram в Android-приложении и сверить код перед подтверждением.
+
+`deploy_mobile_account_release.py` публикует native account API поверх действующего
+router-control релиза. Рядом нужны `deploy_router_release.py`, `deploy_fleet_release.py`
+и `deploy_router_control_release.py`. Payload содержит ровно `api/routes/mobile_account.py`,
+`api/services/mobile_account.py`, `api/core/dependencies.py` и bridge
+`web/mobile-auth/bridge-<первые 16 символов SHA256>.js` из
+`production/web/mobile-auth-bridge.js`. `prepare --payload ... --expected-current ...`
+проверяет отдельного кандидата, `activate TAG` переключает релиз с откатом при ошибке.
+Рабочие SPA assets, биллинг, nginx, systemd и environment сохраняются.
