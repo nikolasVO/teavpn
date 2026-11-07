@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:transparent}
+  #og{width:1200px;height:630px;position:relative;overflow:hidden;background:#060912;font-family:Manrope,sans-serif;color:#eef2fb;display:flex;align-items:center;padding:0 96px;box-sizing:border-box}
+  #og .glow1{position:absolute;width:620px;height:620px;border-radius:50%;right:-120px;top:-180px;background:radial-gradient(circle,rgba(34,211,238,.28),transparent 65%)}
+  #og .glow2{position:absolute;width:560px;height:560px;border-radius:50%;left:-200px;bottom:-260px;background:radial-gradient(circle,rgba(167,139,250,.25),transparent 65%)}
+  #og h1{font-family:Unbounded,sans-serif;font-size:104px;margin:0;letter-spacing:-2px;line-height:1}
+  #og h1 span{background:linear-gradient(100deg,#22d3ee,#2dd4bf 50%,#a78bfa);-webkit-background-clip:text;color:transparent}
+  #og p{font-size:34px;color:#a6b0c6;margin:28px 0 0;font-weight:500}
+  #og .tag{display:inline-block;margin-top:40px;font-size:22px;font-weight:600;padding:12px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.12);color:#d7deee}
+  #og .mark{position:absolute;right:110px;top:50%;transform:translateY(-50%);width:330px;height:330px}
+  .tile{width:var(--s,180px);height:var(--s,180px);display:block}
+</style></head><body>
+<div id="og">
+  <div class="glow1"></div><div class="glow2"></div>
+  <div style="position:relative;z-index:1">
+    <h1>VPN <span>TEA</span></h1>
+    <p>VPN для ваших устройств</p>
+    <div class="tag">Standard · VIP · Telegram</div>
+  </div>
+  <svg class="mark" viewBox="0 0 32 32"><use href="#m"/></svg>
+</div>
+<svg id="tile" class="tile" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0a1020"/><g transform="translate(2.6 2.2) scale(0.84)"><use href="#m"/></g></svg>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="26" y2="29"><stop offset="0" stop-color="#22d3ee"/><stop offset="0.5" stop-color="#2dd4bf"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+    <g id="m" transform="translate(0 -1)">
+      <g fill="none" stroke="url(#g)" stroke-width="2.5" stroke-linecap="round"><path d="M10.8 13.3a4.5 4.5 0 0 1 6.4 0"/><path d="M7.6 10.1a9 9 0 0 1 12.8 0"/></g>
+      <path d="M5 17.5h18v2.5a8.5 8.5 0 0 1-8.5 8.5h-1A8.5 8.5 0 0 1 5 20z" fill="url(#g)"/>
+      <path d="M23 19.3h1.4a2.9 2.9 0 0 1 0 5.8H22.4" fill="none" stroke="url(#g)" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+</body></html>

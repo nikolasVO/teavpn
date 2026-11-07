@@ -1,0 +1,15 @@
+{
+  "source_repository": "https://github.com/Tea82MD/VPN_NEW",
+  "source_commit": "5c0e3c1c6d4560d5c7e2ea85547f68ab3dfab74f",
+  "source_directory": "frontend",
+  "imported_on": "2026-11-07",
+  "source_file_count": 261,
+  "local_directory": "frontend",
+  "runtime_mode": "mock; production API integration is not implemented in the source",
+  "local_adaptations": [
+    "Pinned Yarn dependency lock and reproducible local Docker build",
+    "Local environment example and repository run instructions",
+    "Removed Emergent editor integrations and injected analytics",
+    "Website canonical URL uses vpntea.store"
+  ]
+}

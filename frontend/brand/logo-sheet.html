@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Manrope:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Manrope,sans-serif}
+#sheet{display:grid;grid-template-columns:1fr 1fr;width:1200px}
+.p{padding:48px;display:flex;flex-direction:column;gap:28px}
+.dark{background:#060912;color:#eef2fb;--a:#22d3ee;--b:#2dd4bf;--c:#a78bfa}
+.light{background:#f4f6fb;color:#121a30;--a:#0891b2;--b:#0d9488;--c:#7c3aed}
+.row{display:flex;align-items:center;gap:18px}
+.wm{font-family:Unbounded,sans-serif;font-weight:700;font-size:44px;letter-spacing:-1px}
+.wm span{background:linear-gradient(100deg,var(--a),var(--b) 50%,var(--c));-webkit-background-clip:text;color:transparent}
+.sizes{display:flex;align-items:flex-end;gap:22px}
+.cap{font-size:13px;opacity:.6}
+</style></head><body>
+<div id="sheet">
+ <div class="p dark"><div class="cap">Тёмная тема</div><div class="row"><svg width="72" height="72" viewBox="0 0 32 32"><use href="#md"/></svg><div class="wm">VPN <span>TEA</span></div></div>
+  <div class="sizes"><svg width="16" height="16" viewBox="0 0 32 32"><use href="#md"/></svg><svg width="24" height="24" viewBox="0 0 32 32"><use href="#md"/></svg><svg width="32" height="32" viewBox="0 0 32 32"><use href="#md"/></svg><svg width="48" height="48" viewBox="0 0 32 32"><use href="#md"/></svg><img src="/favicon.svg" width="48" height="48"><span class="cap">16 / 24 / 32 / 48 px · favicon</span></div></div>
+ <div class="p light"><div class="cap">Светлая тема</div><div class="row"><svg width="72" height="72" viewBox="0 0 32 32"><use href="#ml"/></svg><div class="wm">VPN <span>TEA</span></div></div>
+  <div class="sizes"><svg width="16" height="16" viewBox="0 0 32 32"><use href="#ml"/></svg><svg width="24" height="24" viewBox="0 0 32 32"><use href="#ml"/></svg><svg width="32" height="32" viewBox="0 0 32 32"><use href="#ml"/></svg><svg width="48" height="48" viewBox="0 0 32 32"><use href="#ml"/></svg><span class="cap">16 / 24 / 32 / 48 px</span></div></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="gd" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="26" y2="29"><stop offset="0" stop-color="#22d3ee"/><stop offset="0.5" stop-color="#2dd4bf"/><stop offset="1" stop-color="#a78bfa"/></linearGradient><linearGradient id="gl" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="26" y2="29"><stop offset="0" stop-color="#0891b2"/><stop offset="0.5" stop-color="#0d9488"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+<g id="md" transform="translate(0 -1)"><g fill="none" stroke="url(#gd)" stroke-width="2.5" stroke-linecap="round"><path d="M10.8 13.3a4.5 4.5 0 0 1 6.4 0"/><path d="M7.6 10.1a9 9 0 0 1 12.8 0"/></g><path d="M5 17.5h18v2.5a8.5 8.5 0 0 1-8.5 8.5h-1A8.5 8.5 0 0 1 5 20z" fill="url(#gd)"/><path d="M23 19.3h1.4a2.9 2.9 0 0 1 0 5.8H22.4" fill="none" stroke="url(#gd)" stroke-width="2.2" stroke-linecap="round"/></g>
+<g id="ml" transform="translate(0 -1)"><g fill="none" stroke="url(#gl)" stroke-width="2.5" stroke-linecap="round"><path d="M10.8 13.3a4.5 4.5 0 0 1 6.4 0"/><path d="M7.6 10.1a9 9 0 0 1 12.8 0"/></g><path d="M5 17.5h18v2.5a8.5 8.5 0 0 1-8.5 8.5h-1A8.5 8.5 0 0 1 5 20z" fill="url(#gl)"/><path d="M23 19.3h1.4a2.9 2.9 0 0 1 0 5.8H22.4" fill="none" stroke="url(#gl)" stroke-width="2.2" stroke-linecap="round"/></g>
+</defs></svg>
+</body></html>

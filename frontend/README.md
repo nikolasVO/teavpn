@@ -1,70 +1,53 @@
-# Getting Started with Create React App
+# Новый сайт VPN TEA
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 19 / TypeScript: публичный сайт, тарифы, личный кабинет, оформление покупки,
+поддержка и Telegram Mini App (`/tg`). Импортирован из
+[Tea82MD/VPN_NEW](https://github.com/Tea82MD/VPN_NEW/tree/5c0e3c1c6d4560d5c7e2ea85547f68ab3dfab74f/frontend)
+7 ноября 2026 года. Точный источник и адаптации записаны в `IMPORT_SOURCE.json`.
 
-## Available Scripts
+## Запуск
 
-In the project directory, you can run:
+Нужны Node.js 22+ и Yarn 1.22.22. Из этой папки:
 
-### `npm start`
+```sh
+npx --yes yarn@1.22.22 install --frozen-lockfile
+cp -n .env.example .env
+npx --yes yarn@1.22.22 start
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Откройте http://localhost:3000. Альтернатива из корня проекта:
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```sh
+docker compose --profile web up --build -d frontend
+```
 
-### `npm test`
+Для сайта не нужны MongoDB и корневой `backend/`. Проверка типов и сборка:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```sh
+npx --yes yarn@1.22.22 tsc --noEmit
+npx --yes yarn@1.22.22 build
+```
 
-### `npm run build`
+Результат сборки — `build/`. Для вложенных адресов `/dashboard/*` и `/tg/*`
+веб-сервер должен возвращать `index.html`, если статический файл не найден.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Данные и интеграция
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+По умолчанию `REACT_APP_DATA_PROVIDER=mock`: аккаунт, покупки, подписки и
+поддержка демонстрационные, состояние хранится в браузере. `ApiProvider` и
+`ApiAuthProvider` пока возвращают `NotConnectedError`. Переменная
+`REACT_APP_VPN_API_URL` зарезервирована для будущей интеграции; смена URL не
+подключает рабочий сервис.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+`REACT_APP_SITE_URL` задаёт адрес для SEO; `prestart` и `prebuild` обновляют
+`public/robots.txt` и `public/sitemap.xml`. По умолчанию используется `vpntea.store`.
 
-### `npm run eject`
+Контракты исходного макета: [INTEGRATION.md](INTEGRATION.md),
+[SUPPORT_BOT.md](SUPPORT_BOT.md), [BOT_WELCOME.md](BOT_WELCOME.md).
+Это документация исходного проекта: упомянутые там абсолютные `/app/...` пути
+относятся к среде Emergent. Целевой API нового интерфейса требует согласования
+с существующим `../production/api/`. Действующий web-интерфейс остаётся
+в `../production/web/`.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+В локальной версии удалены инструменты редактора Emergent и внедрённая им
+аналитика. Дизайн, страницы, ресурсы и демонстрационные сценарии сохранены.

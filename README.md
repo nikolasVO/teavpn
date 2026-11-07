@@ -1,9 +1,10 @@
 # TEA VPN — единый проект
 
-Один репозиторий: ваш FastAPI backend и React-сайт из `TEA_VPN-main(1).zip`,
-нативное Android-приложение и нативное iOS-приложение по согласованному дизайну.
+Один репозиторий: действующий сервис в `production/`, новый React/TypeScript-сайт
+из [VPN_NEW](https://github.com/Tea82MD/VPN_NEW), нативные Android- и iOS-приложения,
+клиенты для других платформ и инструменты роутеров.
 
-**Рабочий сайт: https://vpntea.store.** Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Они перенесены с сервера и исправлены после аудита; первоначальные `backend/` и `frontend/` остаются отдельным scaffold.
+**Рабочий сайт: https://vpntea.store.** Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Новый сайт в `frontend/` содержит страницы покупки, личный кабинет и Telegram Mini App; пока он работает с демонстрационными данными. Первоначальный `backend/` остаётся отдельным стартовым каркасом.
 
 Все исходники опубликованы в `main`. Текущие тестовые сборки и исходники доступны на [странице загрузок](https://vpntea.store/downloads/); фактический общий выпуск описан в [отчёте](routers/firmware/DEPLOYMENT_2026-11-06.md).
 
@@ -20,8 +21,9 @@ Figma: https://www.figma.com/design/AkuH6tXFjOJNX4JQdbuzkU
 
 ```text
 TEA_VPN/
-├── backend/                   ваш FastAPI backend + локальная Docker-сборка
-├── frontend/                  ваш React-проект из архива, без редизайна
+├── backend/                   первоначальный FastAPI-каркас + локальная Docker-сборка
+├── frontend/                  новый React 19/TypeScript-сайт из VPN_NEW (mock)
+├── production/                API и web-интерфейс действующего сервиса
 ├── mobile/
 │   ├── android/               Kotlin + Jetpack Compose, три канала сборки
 │   └── ios/                   Swift + SwiftUI, готовый TeaVPN.xcodeproj
@@ -32,7 +34,7 @@ TEA_VPN/
 ├── tests/                     тесты API и конфигурации монорепозитория
 ├── docs/                      запуск, статус интеграций, изменения и отчёт
 ├── memory/                    историческая документация вашего проекта
-├── compose.yaml               ЛОКАЛЬНЫЕ backend + MongoDB + опциональный web
+├── compose.yaml               локальные backend + MongoDB и отдельный новый web
 └── Makefile                   команды из корня репозитория
 ```
 
@@ -164,19 +166,32 @@ docker compose --profile web down
 При изменении портов в `.env` также поправьте browser URL и CORS origins.
 Дополнительные сценарии: [локальная разработка](docs/LOCAL_DEVELOPMENT.md).
 
-## 4. React-сайт из вашего архива
+## 4. Новый React-сайт
 
 ```bash
-docker compose --profile web up --build -d
+docker compose --profile web up --build -d frontend
 ```
 
-После успешного старта он откроется на `http://localhost:3000`.
-В приложенном исходнике это стартовая страница React, а **не выгрузка содержимого
-действующего сайта Emergent**. Адрес внешнего сайта и его сервер не изменялись.
+После успешного старта сайт откроется на `http://localhost:3000`.
+Контейнер `frontend` запускается самостоятельно; для него не нужны локальные
+backend и MongoDB. Для запуска без Docker:
 
-Оригинальный frontend не содержит lockfile. Dockerfile.dev использует существующие
-диапазоны версий и `--legacy-peer-deps`; это не воспроизводимая production-сборка.
-Проверьте зависимости и зафиксируйте lockfile перед выпуском.
+```bash
+cd frontend
+cp -n .env.example .env
+npx --yes yarn@1.22.22 install --frozen-lockfile
+npx --yes yarn@1.22.22 start
+```
+
+Зависимости зафиксированы в `frontend/yarn.lock`; используйте Yarn 1.22.22.
+Сборка: `npx --yes yarn@1.22.22 build` из `frontend/`.
+
+По умолчанию `REACT_APP_DATA_PROVIDER=mock`: вход, покупки и данные кабинета
+демонстрационные и сохраняются в браузере. `ApiProvider` и `ApiAuthProvider`
+пока возвращают `NotConnectedError`; указание `REACT_APP_VPN_API_URL` само по себе
+не подключает действующий API. Серверный код и рабочий интерфейс в
+`production/api/` и `production/web/` развиваются отдельно. Импорт нового сайта
+не меняет `vpntea.store` и не выполняет развёртывание.
 
 ## 5. Проверки и сборки
 
@@ -218,9 +233,10 @@ bash mobile/ios/Scripts/test-core-offline.sh
 
 ## Что ещё не подключено
 
-Google / Telegram / Apple / email auth, общий серверный аккаунт, проверка оплаты,
-действующая подписка, реальный каталог серверов, управление сессиями и VPN-движки
-остались заглушками. Фальшивое состояние защиты трафика не добавлялось.
+В новом `frontend/` Google / Telegram / Apple / email auth, серверный аккаунт,
+оплата, подписка, каталог серверов и управление сессиями пока используют mock.
+Интеграция с API из `production/` потребует реализации провайдеров и согласования
+контрактов. Статус нативных клиентов указан отдельно в документах ниже.
 
 См. [фактический статус интеграций](docs/INTEGRATION_STATUS.md),
 [что изменено при объединении](docs/MERGE_NOTES.md) и

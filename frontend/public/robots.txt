@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /tg
+Disallow: /login
+Disallow: /checkout
+Disallow: /demo
+Disallow: /help/stats
+Disallow: /brand
+Disallow: /docs
+
+Sitemap: https://vpntea.store/sitemap.xml

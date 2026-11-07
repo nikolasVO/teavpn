@@ -40,13 +40,12 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.dev
     environment:
-      REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL:-http://localhost:8001}
+      REACT_APP_DATA_PROVIDER: ${REACT_APP_DATA_PROVIDER:-mock}
+      REACT_APP_VPN_API_URL: ${REACT_APP_VPN_API_URL:-}
+      REACT_APP_SITE_URL: ${REACT_APP_SITE_URL:-http://localhost:3000}
       ENABLE_HEALTH_CHECK: "false"
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
-    depends_on:
-      backend:
-        condition: service_healthy
     networks: [tea]
 
 volumes:

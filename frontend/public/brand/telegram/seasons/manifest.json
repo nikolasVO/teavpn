@@ -1,0 +1,38 @@
+{
+ "default": {
+  "main_frame_timestamp": 1.87,
+  "dir": ""
+ },
+ "newyear": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/newyear"
+ },
+ "valentine": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/valentine"
+ },
+ "march8": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/march8"
+ },
+ "spring": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/spring"
+ },
+ "summer": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/summer"
+ },
+ "autumn": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/autumn"
+ },
+ "lime": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/lime"
+ },
+ "halloween": {
+  "main_frame_timestamp": 1.87,
+  "dir": "seasons/halloween"
+ }
+}
