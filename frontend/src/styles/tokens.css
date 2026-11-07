@@ -1,6 +1,6 @@
 :root, .dark {
-  --background: 160.00 23.08% 2.55%;
-  --foreground: 120.00 9.52% 91.76%;
+  --background: 140 23% 2.55%;
+  --foreground: 108 9% 89.2%;
   --card: 144.00 18.52% 5.29%;
   --card-foreground: 120.00 9.52% 91.76%;
   --popover: 140.00 20.93% 8.43%;
@@ -27,12 +27,12 @@
   --phone-frame: #35453B;
   --phone-screen: #050807;
   --surface-shadow: none;
-  --terminal-bg: #050807;
+  --terminal-bg: #050806;
   --terminal-panel: #0B100D;
-  --terminal-line: #35453B;
-  --terminal-ink: #E8ECE8;
-  --terminal-dim: #919B94;
-  --terminal-green: #B0C99D;
+  --terminal-line: #29372E;
+  --terminal-ink: #E2E6E1;
+  --terminal-dim: #88938B;
+  --terminal-green: #ADC49B;
   --terminal-secondary: #9FB98B;
 }
 :root:not(.dark) {

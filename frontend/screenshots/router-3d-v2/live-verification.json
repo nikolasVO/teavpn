@@ -1,0 +1,23 @@
+{
+  "route": "external owned SSH jump; normal TLS verification",
+  "results": [
+    {
+      "label": "desktop",
+      "status": 200,
+      "runtime": "teavpn-runtime:api:same-origin:v1",
+      "renderer": "webgl-ascii",
+      "geometry": "ultra",
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "label": "mobile",
+      "status": 200,
+      "runtime": "teavpn-runtime:api:same-origin:v1",
+      "renderer": "webgl-ascii",
+      "geometry": "ultra",
+      "overflow": false,
+      "errors": []
+    }
+  ]
+}

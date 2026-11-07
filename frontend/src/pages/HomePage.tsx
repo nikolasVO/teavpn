@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Seo } from '@/components/common/Seo';
 import { RouterViewer } from '@/components/routers/RouterViewer';
@@ -16,13 +16,27 @@ const faqs=[
 
 export default function HomePage() {
   const [model,setModel]=useState<'max'|'ultra'>('ultra');
+  useEffect(() => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const sections = document.querySelectorAll<HTMLElement>('.home-section');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          (entry.target as HTMLElement).dataset.reveal = 'visible';
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .04 });
+    sections.forEach(section => { section.dataset.reveal = 'pending'; observer.observe(section); });
+    return () => { observer.disconnect(); sections.forEach(section => delete section.dataset.reveal); };
+  }, []);
   return <>
     <Seo path="/" title="Ваша сеть. Ваши правила." description="VPN-подписки MAX и ULTRA и готовые TeaVPN-роутеры для дома. Выберите свой способ подключения и управляйте доступом в одном кабинете." />
     <section className="terminal-hero terminal-container" aria-labelledby="hero-heading">
       <div className="terminal-hero-top"><span><span className="terminal-live-dot" /> PRIVATE NETWORK / PERSONAL FREEDOM</span><span>ASCII TERMINAL EDITION <span className="terminal-muted">[ 01 ]</span></span></div>
       <div className="terminal-hero-grid">
-        <div className="terminal-hero-copy"><p className="terminal-kicker">YOUR NETWORK. YOUR RULES.</p><h1 id="hero-heading">Интернет<br />под вашим<br /><span>контролем.</span></h1><p className="terminal-hero-description">VPN для ваших устройств.<br />Готовые роутеры для всего дома.</p><div className="terminal-hero-actions"><Link to="/tariffs" className="terminal-button" data-testid="hero-vpn-cta">ПОДКЛЮЧИТЬ VPN <span>↗</span></Link><Link to="/routers" className="terminal-text-link" data-testid="hero-router-cta">ВЫБРАТЬ РОУТЕР <span>↗</span></Link></div><p className="terminal-hero-footnote"><span>[ + ]</span> Меньше настроек. Больше возможностей.</p></div>
-        <div className="terminal-hero-model"><div className="terminal-model-top"><span>DEVICE_PREVIEW / <b>ROUTER {model.toUpperCase()}</b></span><span>[ INTERACTIVE 3D ]</span></div><RouterViewer variant={model} className="terminal-hero-viewer" /><div className="terminal-model-switch" role="group" aria-label="Модель роутера"><button type="button" aria-pressed={model==='max'} data-testid="hero-model-max" onClick={()=>setModel('max')}>[ ROUTER MAX ]</button><button type="button" aria-pressed={model==='ultra'} data-testid="hero-model-ultra" onClick={()=>setModel('ultra')}>[ ROUTER ULTRA ]</button></div><div className="terminal-model-bottom"><span>TEAVPN ROUTER {model.toUpperCase()}</span><Link to={`/routers/${model}`}>ИНФОРМАЦИЯ ОБ УСТРОЙСТВЕ ↗</Link></div></div>
+        <div className="terminal-hero-copy"><p className="terminal-kicker terminal-hero-eyebrow">YOUR NETWORK. YOUR RULES.</p><h1 id="hero-heading">Интернет <br />под вашим<br /><span>контролем.</span></h1><p className="terminal-hero-description">VPN для ваших устройств.<br />Готовые роутеры для всего дома.</p><div className="terminal-hero-actions"><Link to="/tariffs" className="terminal-button" data-testid="hero-vpn-cta">ПОДКЛЮЧИТЬ VPN <span>↗</span></Link><Link to="/routers" className="terminal-button terminal-button--secondary" data-testid="hero-router-cta">ВЫБРАТЬ РОУТЕР <span>↗</span></Link></div><p className="terminal-hero-footnote"><span>[ + ]</span> Меньше настроек. Больше возможностей.</p></div>
+        <div className="terminal-hero-model"><div className="terminal-model-top"><span>[ 01 ] / <b>ROUTER {model.toUpperCase()}</b></span><span>360° / INTERACTIVE</span></div><RouterViewer variant={model} className="terminal-hero-viewer" /><div className="terminal-model-switch" role="group" aria-label="Модель роутера"><button type="button" aria-pressed={model==='max'} data-testid="hero-model-max" onClick={()=>setModel('max')}>[ ROUTER MAX ]</button><button type="button" aria-pressed={model==='ultra'} data-testid="hero-model-ultra" onClick={()=>setModel('ultra')}>[ ROUTER ULTRA ]</button></div><div className="terminal-model-bottom"><span>TEAVPN ROUTER {model.toUpperCase()}</span><Link to={`/routers/${model}`}>ИНФОРМАЦИЯ ОБ УСТРОЙСТВЕ ↗</Link></div></div>
       </div>
       <div className="terminal-hero-console"><span><span className="terminal-green">&gt;</span> SELECT_YOUR_CONNECTION<span className="terminal-cursor">_</span></span><span>SOFTWARE + HARDWARE <span className="terminal-green">[ READY ]</span></span><span aria-hidden="true">↓ SCROLL TO EXPLORE</span></div>
     </section>
