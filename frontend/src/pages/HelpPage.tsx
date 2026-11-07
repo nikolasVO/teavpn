@@ -1,50 +1,8 @@
-import { useState } from "react";
-import { BookOpen, SearchX } from "lucide-react";
-import { Seo } from "@/components/common/Seo";
-import { SectionHeading } from "@/components/common/SectionHeading";
-import { EmptyState } from "@/components/common/EmptyState";
-import { HelpArticleList, HelpSearchField, HelpSupportCta } from "@/components/help/HelpParts";
-import { HELP_CATEGORIES, articlesByCategory, searchHelp } from "@/content/help";
-
-const href = (slug: string) => `/help/${slug}`;
-
-export default function HelpPage() {
-  const [query, setQuery] = useState("");
-  const results = query.trim() ? searchHelp(query) : null;
-  return (
-    <>
-      <Seo title="База знаний" path="/help" description="Ответы на частые вопросы: VPN не подключается, низкая скорость, оплата и продление, настройка Happ, Hiddify и v2rayNG." />
-      <section className="pb-16 pt-28 sm:pt-36">
-        <div className="container-x max-w-4xl">
-          <SectionHeading as="h1" testId="help-page-title" eyebrow="База знаний" title="Чем помочь?" description="Короткие практичные инструкции. Если ответа нет — напишите в поддержку в Telegram." />
-          <div className="mt-10"><HelpSearchField value={query} onChange={setQuery} /></div>
-          {results ? (
-            <div data-testid="help-search-results" className="mt-8">
-              {results.length ? (
-                <HelpArticleList articles={results} hrefFor={href} />
-              ) : (
-                <EmptyState testId="help-search-empty" icon={SearchX} title="Ничего не нашлось" description="Попробуйте другие слова или напишите в поддержку." />
-              )}
-            </div>
-          ) : (
-            <div className="mt-10 space-y-10">
-              {HELP_CATEGORIES.map((c) => (
-                <section key={c.id} data-testid={`help-category-${c.id}`}>
-                  <div className="mb-4 flex items-center gap-3">
-                    <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-4" /></span>
-                    <div>
-                      <h2 className="font-display text-base font-semibold">{c.title}</h2>
-                      <p className="text-xs text-muted-foreground">{c.description}</p>
-                    </div>
-                  </div>
-                  <HelpArticleList articles={articlesByCategory(c.id)} hrefFor={href} />
-                </section>
-              ))}
-            </div>
-          )}
-          <HelpSupportCta className="mt-12" />
-        </div>
-      </section>
-    </>
-  );
-}
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Seo } from '@/components/common/Seo';
+import { HELP_CATEGORIES,articlesByCategory,searchHelp,type HelpArticle } from '@/content/help';
+import { SUPPORT_TELEGRAM_URL } from '@/config/brand';
+import '@/styles/guides.css';
+function Articles({articles}:{articles:HelpArticle[]}){return <ul className="help-article-list">{articles.map(a=><li key={a.slug}><Link to={`/help/${a.slug}`} data-testid={`help-article-${a.slug}`}><span>{a.title}<small>{a.summary}</small></span><span aria-hidden="true">↗</span></Link></li>)}</ul>;}
+export default function HelpPage(){const [query,setQuery]=useState('');const results=query.trim()?searchHelp(query):null;return <div className="terminal-page"><Seo path="/help" title="Поддержка и инструкции" description="Помощь с VPN, роутерами, оплатой и аккаунтом TeaVPN. Поиск по статьям и Telegram-поддержка."/><span className="terminal-kicker">SUPPORT_TERMINAL_</span><h1 className="terminal-title">Есть вопрос?<br /><span className="terminal-green">Разберёмся.</span></h1><p className="terminal-muted">Короткие инструкции и ответы. А если нужно — поможем лично.</p><label className="help-search"><span aria-hidden="true">&gt;_</span><input type="search" aria-label="Поиск по базе знаний" placeholder="Поиск: VPN, Wi-Fi, оплата, вход…" value={query} data-testid="help-search" onChange={e=>setQuery(e.target.value)}/><span aria-hidden="true">[ / ]</span></label>{results?<section data-testid="help-search-results"><span className="terminal-kicker">НАЙДЕНО: {results.length}</span>{results.length?<Articles articles={results}/>:<div className="terminal-notice" data-testid="help-search-empty">Ничего не нашлось. Попробуйте другие слова или напишите в поддержку.</div>}</section>:<div className="help-category-grid">{HELP_CATEGORIES.map((category,i)=><section data-testid={`help-category-${category.id}`} key={category.id}><div className="help-category-title"><span>[ 0{i+1} ]</span><h2>{category.title}</h2></div><Articles articles={articlesByCategory(category.id)}/></section>)}</div>}<section className="terminal-panel guide-help guide-overline"><div><span className="terminal-kicker">HUMAN_SUPPORT / TELEGRAM</span><h2>На другом конце — человек.</h2><p className="terminal-muted">Опишите вопрос и укажите номер заказа, если он есть.</p></div><a className="terminal-button" href={SUPPORT_TELEGRAM_URL} target="_blank" rel="noreferrer">НАПИСАТЬ В ПОДДЕРЖКУ ↗</a></section></div>;}

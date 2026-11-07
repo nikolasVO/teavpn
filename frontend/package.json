@@ -58,6 +58,7 @@
     "sonner": "^2.0.3",
     "tailwind-merge": "^3.2.0",
     "tailwindcss-animate": "^1.0.7",
+    "three": "^0.187.0",
     "typescript": "5.4.5",
     "vaul": "^1.1.2",
     "zod": "^3.24.4"
@@ -67,7 +68,9 @@
     "start": "craco start",
     "prebuild": "node scripts/gen-seo.js",
     "build": "craco build",
-    "test": "craco test"
+    "test": "craco test",
+    "test:contracts": "node --test tests/*.test.cjs",
+    "test:terminal-ui": "node tests/terminal-visual.cjs"
   },
   "browserslist": {
     "production": [
@@ -85,6 +88,7 @@
     "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
     "@craco/craco": "^7.1.0",
     "@eslint/js": "9.23.0",
+    "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.20",
     "eslint": "9.23.0",
     "eslint-plugin-import": "2.31.0",

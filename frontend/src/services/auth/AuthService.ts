@@ -3,6 +3,7 @@ import type { AuthSession, BotAuthRequest, EmailOtpRequest, TelegramWidgetPayloa
 // Реальная реализация обязана проверять всё на backend: hash виджета Telegram, одноразовый state бота, TTL и лимиты OTP
 export interface AuthService {
   readonly kind: "mock" | "api";
+  loginWithEmailPassword(email: string, password: string): Promise<AuthSession>;
   loginWithTelegramWidget(payload?: TelegramWidgetPayload): Promise<AuthSession>;
   /** Google OAuth: редирект и обмен code → сессия выполняет backend */
   loginWithGoogle(): Promise<AuthSession>;

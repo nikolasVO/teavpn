@@ -5,11 +5,13 @@
   "imported_on": "2026-11-07",
   "source_file_count": 261,
   "local_directory": "frontend",
-  "runtime_mode": "mock; production API integration is not implemented in the source",
   "local_adaptations": [
     "Pinned Yarn dependency lock and reproducible local Docker build",
     "Local environment example and repository run instructions",
     "Removed Emergent editor integrations and injected analytics",
-    "Website canonical URL uses vpntea.store"
-  ]
+    "Website canonical URL uses vpn-free.org"
+  ],
+  "source_runtime_mode": "mock; production API integration is not implemented in the source",
+  "current_runtime_mode": "API by default; explicit isolated preview",
+  "redesign": "ASCII Terminal Edition, vpn-free.org, 2026-11-07"
 }

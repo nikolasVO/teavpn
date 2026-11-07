@@ -8,6 +8,10 @@ export interface Tariff {
   name: string;
   periodMonths: number;
   price: number;
+  currency?: string;
+  available?: boolean;
+  backendPlanId?: string;
+  durationDays?: number;
   priceIsFrom?: boolean;
   recommended?: boolean;
   bestValue?: boolean;

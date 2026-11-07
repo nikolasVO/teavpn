@@ -15,6 +15,8 @@ import { useDemoMode } from "@/contexts/DemoModeContext";
 import { isNotConnected } from "@/services";
 import { telegram, useTelegramBackButton, useTelegramInit } from "@/telegram";
 import { cn } from "@/lib/utils";
+import { TelegramHandoff } from "@/components/auth/TelegramLogins";
+import { handoffRequestId } from "@/services/auth/telegramHandoff";
 
 const SheetRootContext = createContext<HTMLElement | null>(null);
 const TgHistoryContext = createContext<() => boolean>(() => false);
@@ -48,12 +50,13 @@ type AuthState = "loading" | "ok" | "unavailable" | "error";
 
 export function TelegramMiniAppLayout() {
   const { ready, inTelegram } = useTelegramInit();
-  const { auth } = useDemoMode();
+  const { auth, demoMode } = useDemoMode();
   const { session, signIn } = useAuth();
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [sheetRoot, setSheetRoot] = useState<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const handoffId = ready ? handoffRequestId(telegram.initData, search) : null;
   const canGoBack = useTgHistory();
 
   useEffect(() => {
@@ -62,13 +65,16 @@ export function TelegramMiniAppLayout() {
 
   useEffect(() => {
     if (!ready) return;
+    if (handoffId) return;
     if (session) return setAuthState("ok");
     setAuthState("loading");
     auth
-      .telegramAuth(telegram.initData || "demo")
+      .telegramAuth(telegram.initData || (demoMode ? "demo" : ""))
       .then((s) => signIn(s))
       .catch((e: unknown) => setAuthState(isNotConnected(e) ? "unavailable" : "error"));
-  }, [ready, auth, session, signIn]);
+  }, [ready, auth, session, signIn, demoMode, handoffId]);
+
+  if (handoffId) return <main className="terminal-page container-x" style={{ maxWidth: 620 }}><TelegramHandoff requestId={handoffId} initData={telegram.initData} /></main>;
 
   const framed = !inTelegram;
 
@@ -78,7 +84,7 @@ export function TelegramMiniAppLayout() {
       {framed && (
         <div className="absolute left-6 top-6 z-10 hidden max-w-[260px] lg:block">
           <Link to="/" className="flex items-center gap-2"><LogoMark animated className="size-7" /> <Wordmark className="text-sm" /></Link>
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Демо Telegram Mini App в браузере. В Telegram приложение откроется на весь экран и возьмёт цвета темы Telegram.</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{demoMode ? "PREVIEW / Демо Telegram Mini App в браузере." : "Откройте приложение из Telegram или войдите на сайте."}</p>
         </div>
       )}
       <div
@@ -169,7 +175,7 @@ export function TgScreen({ title, back, testId, children }: TgScreenProps) {
         <DemoBadge />
       </header>
       {!back && <h1 data-testid="tg-screen-title" className="px-[22px] pt-2 text-[28px] font-bold leading-tight tracking-tight">{title}</h1>}
-      <div className="space-y-3 px-[22px] pb-28 pt-4">{children}</div>
+      <div className="space-y-3 px-[22px] pb-8 pt-4">{children}</div>
     </div>
   );
 }

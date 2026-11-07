@@ -106,6 +106,9 @@ let webpackConfig = {
 };
 
 webpackConfig.devServer = (devServerConfig) => {
+  if (process.env.TEAVPN_DEV_API_PROXY) {
+    devServerConfig.proxy = [{ context: ["/api"], target: process.env.TEAVPN_DEV_API_PROXY, secure: true, changeOrigin: true }];
+  }
   // Add health check endpoints if enabled
   if (config.enableHealthCheck && setupHealthEndpoints && healthPluginInstance) {
     const originalSetupMiddlewares = devServerConfig.setupMiddlewares;

@@ -1,3 +1,4 @@
+import { useDemoMode } from "@/contexts/DemoModeContext";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +13,9 @@ interface QRCodeModalProps {
   isDemo?: boolean;
 }
 
-export function QRCodeModal({ open, onOpenChange, value, title = "QR-код подписки", isDemo = true }: QRCodeModalProps) {
+export function QRCodeModal({ open, onOpenChange, value, title = "QR-код подписки", isDemo: explicitDemo }: QRCodeModalProps) {
+  const {demoMode}=useDemoMode();
+  const isDemo=explicitDemo??demoMode;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="qr-modal" closeTestId="qr-modal-close-button">

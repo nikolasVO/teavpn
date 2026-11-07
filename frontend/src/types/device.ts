@@ -6,10 +6,12 @@ export interface Device {
   id: string;
   name: string;
   type: DeviceType;
-  platform: Platform;
+  platform: Platform | "web";
   appName?: string;
   addedAt: string;
   lastActiveAt: string;
+  current?: boolean;
+  canRevoke?: boolean;
 }
 
 export interface DeviceInput {

@@ -1,0 +1,13 @@
+.tg-app { font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace; }
+.tg-app[data-framed='true'] { border: 1px solid var(--terminal-line); border-radius: 24px; box-shadow: none; }
+.tg-app h1,.tg-app h2,.tg-app .font-display { font-family: inherit; letter-spacing: -.025em; }
+.tg-app header { border-bottom: 1px solid var(--terminal-line); }
+.tg-app nav[data-testid='tg-bottom-nav'] { position: relative; inset: auto !important; flex-shrink: 0; margin: 0 20px; min-height: 76px; height: auto; border: 0; border-top: 1px solid var(--terminal-line); border-radius: 0; background: var(--terminal-bg); padding: 8px 0 max(8px,var(--tg-safe-bottom,env(safe-area-inset-bottom))); box-shadow: none; }
+.tg-app nav a { min-height: 56px; }
+.tg-app .row-item { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 14px; border: 1px dashed var(--terminal-line); border-radius: 12px; background: var(--terminal-panel); }
+.tg-app .icon-tile { display: grid; place-items: center; width: 28px; flex-shrink: 0; color: var(--terminal-green); }
+.tg-app .glass { border-style: dashed; border-radius: 12px; }
+.tg-app [role='dialog'] { border: 1px solid var(--terminal-line); border-radius: 16px 16px 0 0; box-shadow: none; background: var(--terminal-panel); }
+.terminal-subscription-art { display: block; width: min(100%,360px); color: var(--terminal-green); }
+.terminal-subscription-art svg { display: block; width: 100%; height: auto; }
+.terminal-subscription-art--small { max-width: 180px; }

@@ -1,225 +1,162 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Clock3, Info, Loader2, Lock, RefreshCw, RotateCw, ShieldCheck } from "lucide-react";
 import { Seo } from "@/components/common/Seo";
-import { SectionHeading } from "@/components/common/SectionHeading";
-import { PaymentMethodCard } from "@/components/common/PaymentMethodCard";
-import { PeriodSwitch } from "@/components/common/PeriodSwitch";
-import { ServiceUnavailable } from "@/components/common/EmptyState";
-import { ErrorState } from "@/components/common/ErrorState";
-import { Button } from "@/components/ui/button";
-import { PAYMENT_METHODS } from "@/config/payments";
-import { LEGACY_TARIFF_IDS, VIP_LOCATIONS, VIP_OPTIONS, applyResumeDiscount, formatPrice, getTariffById, orderAmount, standardByPeriod } from "@/config/pricing";
-import { ResumeBadge } from "@/components/common/ResumeOffer";
-import { useServiceQuery } from "@/hooks/useServiceQuery";
 import { useDemoMode } from "@/contexts/DemoModeContext";
-import { isNotConnected } from "@/services";
-import type { PaymentMethod, PaymentStatus, StandardPeriod } from "@/types";
-import { cn } from "@/lib/utils";
-
-type Phase = "review" | "processing" | "failed" | "pending" | "unavailable" | "error";
-
-const OUTCOMES: { id: PaymentStatus; label: string }[] = [
-  { id: "success", label: "Успешно" },
-  { id: "failed", label: "Ошибка" },
-  { id: "pending", label: "Ожидание" },
-];
-
-const toPeriod = (n: number): StandardPeriod => (n === 3 || n === 12 ? n : 1);
-
-function OutcomeSwitch({ value, onChange }: { value: PaymentStatus; onChange: (v: PaymentStatus) => void }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-warning/40 bg-warning/[0.06] p-4">
-      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-warning">Демо-результат оплаты</p>
-      <div role="radiogroup" className="grid grid-cols-3 gap-1.5">
-        {OUTCOMES.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            role="radio"
-            aria-checked={value === o.id}
-            data-testid={`checkout-outcome-${o.id}`}
-            onClick={() => onChange(o.id)}
-            className={cn("h-9 rounded-lg text-xs font-semibold transition-colors", value === o.id ? "bg-warning text-black" : "bg-background/50 text-muted-foreground hover:text-foreground")}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ResultCard({ tone, icon: Icon, title, text, children, testId }: { tone: "danger" | "info"; icon: typeof Clock3; title: string; text: string; children: React.ReactNode; testId: string }) {
-  return (
-    <div data-testid={testId} className="glass rounded-3xl p-6 text-center sm:p-8">
-      <span className={cn("mx-auto grid size-14 place-items-center rounded-2xl", tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-secondary/15 text-secondary")}>
-        <Icon className="size-6" />
-      </span>
-      <h2 className="mt-5 text-xl font-bold">{title}</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{text}</p>
-      <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">{children}</div>
-    </div>
-  );
-}
+import { useServiceQuery } from "@/hooks/useServiceQuery";
+import { formatCatalogMoney, SUBSCRIPTION_DURATIONS, subscriptionName } from "@/config/subscriptionPresentation";
+import { getAvailablePaymentMethods, getCheckoutServers, getOrderQuote, validateQuote } from "@/services/checkout";
+import { verifiedPaymentUrl } from "@/services/api/http";
+import type { Order, PaymentMethod, PaymentQuote, PaymentStatus } from "@/types";
 
 export default function CheckoutPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { demoMode, service } = useDemoMode();
-  const rawTariff = params.get("tariff");
-  const legacyTariff = rawTariff ? LEGACY_TARIFF_IDS[rawTariff] : undefined;
-  const initial = getTariffById(legacyTariff ?? rawTariff);
-  const renewId = params.get("renew") ?? undefined;
-  const [period, setPeriod] = useState<StandardPeriod>(toPeriod(Number(params.get("period")) || initial?.periodMonths || 1));
-  const [method, setMethod] = useState<PaymentMethod>("card_mir");
+  const { service, demoMode } = useDemoMode();
+  const catalog = useServiceQuery((s) => s.getTariffs());
+  const options = useServiceQuery(async () => demoMode
+    ? { servers: [], methods: [{ id: "card_mir" as PaymentMethod, name: "Демо-оплата", currency: "RUB", available: true }] }
+    : { servers: await getCheckoutServers(), methods: await getAvailablePaymentMethods() }, [demoMode]);
+  const [selectedId, setSelectedId] = useState(params.get("tariff") || "");
+  const [serverId, setServerId] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>(demoMode ? "card_mir" : "sbp");
   const [outcome, setOutcome] = useState<PaymentStatus>("success");
-  const [phase, setPhase] = useState<Phase>("review");
-  const [orderId, setOrderId] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [quote, setQuote] = useState<PaymentQuote | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [paymentUrl,setPaymentUrl] = useState("");
+  const inFlight = useRef(false);
+  const renewId = params.get("renew") || undefined;
+  const tariffs = catalog.status === "success" ? catalog.data : [];
+  const tariff = tariffs.find((candidate) => candidate.id === selectedId);
+  const servers = options.status === "success" ? options.data.servers.filter((server) => server.status === "active" && (server.available_slots || 0) > 0) : [];
+  const methods = options.status === "success" ? options.data.methods : [];
+  const available = !!tariff && tariff.available !== false && methods.some((candidate) => candidate.id === method) && (demoMode || servers.some((server) => server.id === serverId)) && (!renewId || demoMode);
 
-  const isVip = initial?.category === "vip";
-  const tariff = initial && !isVip ? standardByPeriod(period) : initial;
-  const location = isVip ? VIP_LOCATIONS.find((l) => l.id === params.get("location")) ?? VIP_LOCATIONS[0] : undefined;
-  const optionIds = (params.get("options") ?? "").split(",").filter((id) => VIP_OPTIONS.some((o) => o.id === id));
-  const vip = location ? { locationId: location.id, optionIds } : undefined;
-  const offerQuery = useServiceQuery((s) => (renewId ? s.getResumeOffer(renewId) : Promise.resolve(null)), [renewId]);
-  const offer = offerQuery.status === "success" ? offerQuery.data : null;
-  const fullTotal = tariff ? orderAmount(tariff, period, vip) : 0;
-  const total = offer ? applyResumeDiscount(fullTotal, offer.percent) : fullTotal;
+  useEffect(() => {
+    setOrder(null); setQuote(null); setPending(false); setError(""); setPaymentUrl("");
+    setMethod(demoMode ? "card_mir" : "sbp");
+  }, [demoMode]);
+
+  const complete = (id: string) => navigate(`/success/${encodeURIComponent(id)}`);
+  const prepare = async () => {
+    if (!tariff || !available || inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError("");
+    try {
+      // Preserve a created order after an interrupted quote fetch; never create it twice on retry.
+      const next = order || (renewId
+        ? await service.renewSubscription(renewId, tariff.periodMonths)
+        : await service.createOrder({ tariffId: tariff.id, periodMonths: tariff.periodMonths, paymentMethod: method, serverId: demoMode ? undefined : serverId }));
+      setOrder(next);
+      if (!demoMode) setQuote(validateQuote(await getOrderQuote(next.id)));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось создать заказ"); }
+    finally { inFlight.current = false; setBusy(false); }
+  };
 
   const pay = async () => {
-    if (!tariff) return;
-    setPhase("processing");
+    if (!order || (!demoMode && !quote) || inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError("");
     try {
-      const order = renewId && offer
-        ? await service.createOrder({ tariffId: tariff.id, periodMonths: period, paymentMethod: method, vip, renewSubscriptionId: renewId, offerId: offer.id })
-        : renewId
-        ? await service.renewSubscription(renewId, period)
-        : await service.createOrder({ tariffId: tariff.id, periodMonths: period, paymentMethod: method, vip });
-      setOrderId(order.id);
-      const res = await service.payOrder({ orderId: order.id, method, demoOutcome: outcome });
-      if (res.status === "success") navigate(`/checkout/success?order=${order.id}`);
-      else setPhase(res.status === "failed" ? "failed" : "pending");
-    } catch (e) {
-      setPhase(isNotConnected(e) ? "unavailable" : "error");
-    }
+      const result = await service.payOrder({ orderId: order.id, method, ...(demoMode ? { demoOutcome: outcome } : {}) });
+      if (result.status === "success") { complete(order.id); return; }
+      if (result.status === "failed") { setError("Оплата отклонена. Заказ сохранён; статус доступен в кабинете."); return; }
+      if (!demoMode && result.paymentUrl) {
+        setPaymentUrl(verifiedPaymentUrl(result.paymentUrl));
+        setPending(true);
+        return;
+      }
+      setPending(true);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось открыть оплату. Проверьте статус заказа в кабинете."); }
+    finally { inFlight.current = false; setBusy(false); }
   };
 
   const recheck = async () => {
-    if (!orderId) return;
-    setChecking(true);
-    const res = await service.getPaymentStatus(orderId).catch(() => null);
-    setChecking(false);
-    if (res?.status === "success") navigate(`/checkout/success?order=${orderId}`);
-    else if (res?.status === "failed") setPhase("failed");
-    else toast.info("Платёж всё ещё обрабатывается. Проверьте ещё раз через несколько секунд.");
+    if (!order || inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError("");
+    try {
+      const result = await service.getPaymentStatus(order.id);
+      if (result.status === "success") complete(order.id);
+      else if (result.status === "failed") setError("Оплата не подтверждена: заказ отклонён или отменён.");
+      else setPending(true);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Статус временно недоступен"); }
+    finally { inFlight.current = false; setBusy(false); }
   };
 
-  return (
-    <>
-      <Seo title="Оформление" path="/checkout" description="Оформление подписки." noindex />
-      <section className="pb-16 pt-28 sm:pt-36">
-        <div className="container-x max-w-5xl">
-          <Link to={renewId ? "/dashboard/subscriptions" : "/tariffs"} data-testid="checkout-back-link" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary">
-            <ArrowLeft className="size-4" /> {renewId ? "К подпискам" : "К тарифам"}
-          </Link>
-          <SectionHeading as="h1" testId="checkout-title" eyebrow={renewId ? "Продление" : "Оформление"} title={renewId ? "Продление подписки" : "Ваш заказ"} />
-          {legacyTariff && tariff && (
-            <div data-testid="checkout-legacy-notice" className="mt-6 flex gap-3 rounded-2xl border border-secondary/30 bg-secondary/[0.08] p-4 text-sm text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0 text-secondary" />
-              <span>Тариф VIP Family больше не доступен. Мы подобрали <b className="text-foreground">{tariff.name}</b> — личный сервер с собственным IP. <Link to="/tariffs" className="text-primary hover:underline">Посмотреть все тарифы</Link></span>
-            </div>
-          )}
-          {!tariff ? (
-            <ErrorState className="mt-10" title="Тариф не выбран" description="Выберите тариф на странице тарифов, чтобы перейти к оформлению." />
-          ) : (
-            <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
-              <div data-testid="checkout-summary" className="glass ring-highlight h-fit rounded-3xl p-6 sm:p-8">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">{isVip ? "VIP" : "TEA PLUS"}</p>
-                  {renewId && <span data-testid="checkout-renewal-badge" className="rounded-full bg-secondary/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-secondary">Продление</span>}
-                </div>
-                <h2 data-testid="checkout-tariff-name" className="mt-2 text-lg font-semibold sm:text-xl">
-                  {isVip ? tariff.name : `TEA PLUS · ${period} мес`}
-                </h2>
-                <div className="mt-5">
-                  <p className="mb-2 text-xs font-semibold text-muted-foreground">Срок</p>
-                  <PeriodSwitch value={period} onChange={setPeriod} idPrefix="checkout" showBestValue={!isVip} />
-                </div>
-                <dl className="mt-6 space-y-3 border-t border-border/70 pt-5 text-sm">
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Период</dt><dd data-testid="checkout-period" className="font-semibold">{period} мес</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Устройства</dt><dd className="font-semibold">до {tariff.devicesLimit + (optionIds.includes("extra-devices") ? 3 : 0)}</dd></div>
-                  {location && <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Локация</dt><dd data-testid="checkout-location" className="font-semibold">{location.country}, {location.city}</dd></div>}
-                  {isVip && (
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">Опции</dt>
-                      <dd data-testid="checkout-options" className="text-right font-semibold">{optionIds.length ? VIP_OPTIONS.filter((o) => optionIds.includes(o.id)).map((o) => o.title).join(", ") : "без опций"}</dd>
-                    </div>
-                  )}
-                </dl>
-                {offer && <div className="mt-5"><ResumeBadge offer={offer} testId="checkout-resume-badge" /></div>}
-                <div className="mt-6 flex items-baseline justify-between border-t border-border/70 pt-5">
-                  <span className="text-sm text-muted-foreground">Итого</span>
-                  <span className="text-right">
-                    {offer && <s data-testid="checkout-total-original" className="mr-2 text-base text-muted-foreground">{formatPrice(fullTotal)}</s>}
-                    <span data-testid="checkout-total" className="font-display text-3xl font-bold">{formatPrice(total)}</span>
-                  </span>
-                </div>
-              </div>
+  useEffect(()=>{
+    if(!pending||!order||demoMode)return;
+    let attempts=0;
+    let cancelled=false;
+    const timer=window.setInterval(()=>{
+      if(++attempts>10){window.clearInterval(timer);return;}
+      service.getPaymentStatus(order.id).then(result=>{
+        if(cancelled)return;
+        if(result.status==="success"){window.clearInterval(timer);navigate(`/success/${encodeURIComponent(order.id)}`);}
+        else if(result.status==="failed"){window.clearInterval(timer);setError("Оплата не подтверждена. Заказ отклонён или отменён.");}
+      }).catch(()=>{});
+    },3000);
+    return()=>{cancelled=true;window.clearInterval(timer);};
+  },[pending,order,service,demoMode,navigate]);
 
-              <div className="space-y-4">
-                {phase === "review" && (
-                  <>
-                    <h2 className="font-display text-base font-semibold">Способ оплаты</h2>
-                    {PAYMENT_METHODS.filter((m) => m.channel === "web").map((m) => (
-                      <PaymentMethodCard key={m.id} method={m} selected={method === m.id} onSelect={setMethod} />
-                    ))}
-                    <div data-testid="checkout-demo-notice" className="flex gap-3 rounded-2xl bg-primary/[0.07] p-4 text-xs leading-relaxed text-muted-foreground">
-                      <ShieldCheck className="size-4 shrink-0 text-primary" />
-                      <span><b className="text-foreground">Демо-оплата.</b> Деньги не списываются, данные карты не запрашиваются и не сохраняются.</span>
-                    </div>
-                    {demoMode && <OutcomeSwitch value={outcome} onChange={setOutcome} />}
-                    <Button size="lg" className="w-full" data-testid="checkout-pay-button" onClick={pay}>
-                      <Lock /> Оплатить {formatPrice(total)}
-                    </Button>
-                  </>
-                )}
-                {phase === "processing" && (
-                  <div data-testid="checkout-processing" className="glass grid place-items-center rounded-3xl p-10 text-center">
-                    <Loader2 className="size-10 animate-spin text-primary" />
-                    <p className="mt-5 font-display font-semibold">Обрабатываем платёж…</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Демо: это займёт пару секунд</p>
-                  </div>
-                )}
-                {phase === "failed" && (
-                  <ResultCard testId="checkout-result-failed" tone="danger" icon={AlertTriangle} title="Оплата не прошла" text="Платёж отклонён (демо). Попробуйте снова или выберите другой способ оплаты.">
-                    <Button data-testid="checkout-retry-button" onClick={() => setPhase("review")}><RotateCw /> Попробовать снова</Button>
-                  </ResultCard>
-                )}
-                {phase === "pending" && (
-                  <ResultCard testId="checkout-result-pending" tone="info" icon={Clock3} title="Платёж обрабатывается" text="Банк ещё не подтвердил оплату (демо). Проверьте статус через несколько секунд.">
-                    <Button data-testid="checkout-recheck-button" disabled={checking} onClick={recheck}>
-                      {checking ? <Loader2 className="animate-spin" /> : <RefreshCw />} Проверить статус
-                    </Button>
-                  </ResultCard>
-                )}
-                {phase === "unavailable" && (
-                  <div className="space-y-3">
-                    <ServiceUnavailable />
-                    <Button variant="ghost" className="w-full" data-testid="checkout-back-to-review" onClick={() => setPhase("review")}>Назад</Button>
-                  </div>
-                )}
-                {phase === "error" && <ErrorState onRetry={() => setPhase("review")} />}
-                <p className="flex gap-2 text-xs text-muted-foreground">
-                  <Info className="mt-0.5 size-3.5 shrink-0" /> Оформляя заказ, вы принимаете <Link to="/legal/terms" className="text-primary hover:underline">условия соглашения</Link>.
-                </p>
-              </div>
-            </div>
-          )}
+  return <><Seo title="Оформление подписки" path="/checkout" description="Проверьте тариф и подтверждённую сервером стоимость заказа TeaVPN." noindex />
+    <section className="terminal-page container-x" style={{ maxWidth: 1000 }}>
+      <Link className="terminal-text-link" to="/tariffs" data-testid="checkout-back-link">&lt; К подпискам</Link>
+      <p className="terminal-kicker">&gt; CHECKOUT_ / {demoMode ? "PREVIEW" : "VERIFIED PAYMENT"}</p>
+      <h1 data-testid="checkout-title">Ваш заказ<span className="terminal-cursor">_</span></h1>
+      {demoMode && <p className="terminal-error" data-testid="checkout-demo-notice">PREVIEW / Все данные и результаты демонстрационные. Деньги не списываются.</p>}
+      {catalog.status === "loading" && <p role="status">&gt; Загружаем действующий каталог…</p>}
+      {catalog.status === "error" && <div className="terminal-panel"><p role="alert">Не удалось загрузить тарифы с сервера.</p><button className="terminal-button" onClick={catalog.retry}>[ ПОВТОРИТЬ ]</button></div>}
+      {catalog.status === "success" && !tariff && <div className="terminal-panel"><h2>Тариф не выбран или недоступен</h2><p className="terminal-muted">Выберите предложение из действующего каталога.</p><Link className="terminal-button" to="/tariffs">[ ВЫБРАТЬ ПОДПИСКУ &gt; ]</Link></div>}
+      {tariff && <div className="terminal-split" style={{ marginTop: 32 }}>
+        <div className="terminal-panel" data-testid="checkout-summary">
+          <p className="terminal-kicker">&gt; SUBSCRIPTION_{renewId ? " / RENEWAL" : ""}</p>
+          <h2 data-testid="checkout-tariff-name">{subscriptionName(tariff.category)}</h2>
+          <p className="terminal-muted">Срок подписки</p>
+          <div className="terminal-duration" role="group" aria-label="Срок подписки">
+            {SUBSCRIPTION_DURATIONS.map((months) => {
+              const candidate = tariffs.find((item) => item.category === tariff.category && item.periodMonths === months && item.available !== false);
+              return <button key={months} className={tariff.periodMonths === months ? "is-active" : ""} disabled={!!order || !candidate || busy} aria-pressed={tariff.periodMonths === months} onClick={() => candidate && setSelectedId(candidate.id)} data-testid={`checkout-period-${months}`}>[ {months}M ]</button>;
+            })}
+          </div>
+          <dl className="terminal-specs" style={{ marginTop: 24 }}>
+            <div><dt>ПЕРИОД</dt><dd data-testid="checkout-period">{tariff.periodMonths} мес.</dd></div>
+            <div><dt>УСТРОЙСТВА</dt><dd>до {tariff.devicesLimit}</dd></div>
+            <div><dt>КАТАЛОГ</dt><dd data-testid="checkout-total">{formatCatalogMoney(tariff.price, tariff.currency || "RUB")}</dd></div>
+          </dl>
+          {!demoMode && <label className="terminal-form" style={{ marginTop: 24 }}>ЛОКАЦИЯ
+            <select className="terminal-input" value={serverId} disabled={!!order || busy} onChange={(event) => setServerId(event.target.value)} data-testid="checkout-server-select">
+              <option value="">Выберите сервер</option>
+              {servers.map((server) => <option key={server.id} value={server.id}>{server.country || server.name}{server.country && server.name ? ` · ${server.name}` : ""}</option>)}
+            </select>
+          </label>}
+          {order && <p className="terminal-muted" data-testid="checkout-order-id">Заказ: {order.id}</p>}
+          {quote && <div className="terminal-panel" style={{ marginTop: 24 }} data-testid="checkout-server-quote">
+            <p className="terminal-kicker">&gt; SERVER QUOTE_</p>
+            <p>Стоимость: {formatCatalogMoney(quote.amount_minor / 100, quote.currency)}</p>
+            <strong>К оплате через СБП: {formatCatalogMoney(quote.provider_minor / 100, quote.provider_currency)}</strong>
+            {quote.currency !== quote.provider_currency && <p className="terminal-muted">Пересчёт сервера, надбавка {quote.conversion_markup_percent}%. Итог зафиксирован в заказе.</p>}
+            <p className="terminal-muted">Ссылка на оплату доступна в течение 15 минут после создания заказа.</p>
+          </div>}
         </div>
-      </section>
-    </>
-  );
+        <div className="terminal-panel">
+          <p className="terminal-kicker">&gt; PAYMENT_</p>
+          {options.status === "loading" && <p role="status">Загружаем способы оплаты…</p>}
+          {options.status === "error" && <><p role="alert">Не удалось получить способы оплаты и доступные серверы.</p><button className="terminal-button" onClick={options.retry}>[ ПОВТОРИТЬ ]</button></>}
+          {methods.map((candidate) => <label key={candidate.id} className="terminal-muted" style={{ display: "block", marginBottom: 16 }}><input type="radio" name="payment-method" value={candidate.id} checked={method === candidate.id} disabled={busy || pending} onChange={() => setMethod(candidate.id)} /> {candidate.name} / {candidate.currency}</label>)}
+          {options.status === "success" && !methods.length && <p role="status">Приём платежей временно недоступен. Заказ не будет создан.</p>}
+          {!demoMode && options.status === "success" && !servers.length && <p role="status">Нет доступных серверов для нового заказа.</p>}
+          {renewId && !demoMode && <p role="status">Продление конкретного профиля через сайт пока не поддерживается сервером. <Link to="/support">Обратитесь в поддержку &gt;</Link></p>}
+          {demoMode && <label className="terminal-form">РЕЗУЛЬТАТ / PREVIEW<select className="terminal-input" value={outcome} onChange={(event) => setOutcome(event.target.value as PaymentStatus)}><option value="success">Успешно</option><option value="failed">Отказ</option><option value="pending">Ожидание</option></select></label>}
+          {error && <p className="terminal-error" role="alert" data-testid="checkout-error">{error}</p>}
+          {busy && <p role="status" data-testid="checkout-processing">&gt; Ожидаем ответ сервера…</p>}
+          {paymentUrl&&<div className="terminal-notice" style={{marginTop:24}}><a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="terminal-button" data-testid="checkout-provider-link">ОТКРЫТЬ ПЛАТЁЖНУЮ СТРАНИЦУ ↗</a><p style={{marginTop:14}}>Оплата откроется в отдельной вкладке. После оплаты вернитесь сюда и проверьте статус. Результат подтверждается только сервером.</p></div>}
+          {pending && <p role="status" data-testid="checkout-result-pending">Подтверждение оплаты ещё не получено. Проверьте статус заказа.</p>}
+          {!pending && (!order || (!demoMode && !quote)) && <button className="terminal-button" style={{ marginTop: 24 }} disabled={!available || busy} onClick={prepare} data-testid="checkout-create-button">[ {order ? "ПОЛУЧИТЬ РАСЧЁТ" : "СОЗДАТЬ ЗАКАЗ"} &gt; ]</button>}
+          {!pending && order && (demoMode || quote) && <button className="terminal-button" style={{ marginTop: 24 }} disabled={busy} onClick={pay} data-testid="checkout-pay-button">[ {demoMode ? "ДЕМО-ОПЛАТА" : `ОПЛАТИТЬ ${formatCatalogMoney(quote!.provider_minor / 100, quote!.provider_currency)}`} &gt; ]</button>}
+          {order && <button className="terminal-button secondary" style={{ marginTop: 12 }} disabled={busy} onClick={recheck} data-testid="checkout-recheck-button">[ ПРОВЕРИТЬ СТАТУС ]</button>}
+          <p className="terminal-muted" style={{ marginTop: 24 }}>Оформляя заказ, вы принимаете <Link to="/legal/terms">условия соглашения</Link>. Статус оплаты подтверждает сервер.</p>
+        </div>
+      </div>}
+    </section>
+  </>;
 }

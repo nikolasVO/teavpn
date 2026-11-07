@@ -10,8 +10,9 @@ export interface Payment {
   id: string;
   orderId: string;
   amount: number;
-  currency: "RUB" | "XTR";
+  currency: "RUB" | "XTR" | "USD" | "KZT";
   method: PaymentMethod;
+  methodConfirmed?: boolean;
   status: PaymentStatus;
   description: string;
   createdAt: string;
@@ -29,7 +30,7 @@ export interface Order {
   tariffName: string;
   periodMonths: number;
   amount: number;
-  currency: "RUB" | "XTR";
+  currency: "RUB" | "XTR" | "USD" | "KZT";
   status: OrderStatus;
   paymentMethod?: PaymentMethod;
   vip?: VipOrderConfig;
@@ -40,6 +41,8 @@ export interface Order {
   discountPercent?: number;
   originalAmount?: number;
   createdAt: string;
+  quote?: PaymentQuote;
+  serverId?: string;
 }
 
 export interface CreateOrderInput {
@@ -52,6 +55,7 @@ export interface CreateOrderInput {
   renewSubscriptionId?: string;
   /** id из getResumeOffer; цену пересчитывает и проверяет бэкенд */
   offerId?: string;
+  serverId?: string;
 }
 
 export interface ResumeOffer {
@@ -81,4 +85,23 @@ export interface PaymentStatusResult {
   orderId: string;
   status: PaymentStatus;
   updatedAt: string;
+  paymentUrl?: string;
+}
+
+export interface PaymentQuote {
+  amount_minor: number;
+  currency: string;
+  provider_minor: number;
+  provider_currency: string;
+  wallet_minor: number;
+  wallet_currency: string;
+  conversion_markup_percent: number;
+  created_at: string;
+}
+
+export interface AvailablePaymentMethod {
+  id: PaymentMethod;
+  name: string;
+  currency: string;
+  available: boolean;
 }

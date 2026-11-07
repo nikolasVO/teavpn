@@ -2,7 +2,7 @@ import siteConfig from "./site.config.json";
 
 export const VPN_BRAND = "VPN TEA";
 
-export const BRAND_TAGLINE = "VPN для ваших устройств";
+export const BRAND_TAGLINE = "Ваша сеть. Ваши правила.";
 
 export const CONTACTS = {
   botUsername: "vpn_TEA_bot",
@@ -19,6 +19,6 @@ export const MINI_APP_SHORT_NAME: string = "";
 export const TELEGRAM_MINI_APP_URL = MINI_APP_SHORT_NAME ? `${TELEGRAM_BOT_URL}/${MINI_APP_SHORT_NAME}` : TELEGRAM_BOT_URL;
 export const SUPPORT_TELEGRAM_URL = `https://t.me/${CONTACTS.supportTelegram}`;
 
-// Единый источник домена: REACT_APP_SITE_URL, иначе текущий preview (site.config.json). Смена — scripts/switch_domain.py
+// Canonical domain can be overridden per deployment with REACT_APP_SITE_URL.
 export const SITE_URL: string = (process.env.REACT_APP_SITE_URL || siteConfig.fallbackSiteUrl).replace(/\/+$/, "");
 export const MINI_APP_WEB_URL = `${SITE_URL}/tg`;

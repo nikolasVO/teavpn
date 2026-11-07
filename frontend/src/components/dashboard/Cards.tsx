@@ -26,7 +26,7 @@ export function DeviceCard({ device, onRemove }: { device: Device; onRemove: (d:
         </p>
         <p className="mt-0.5 text-[11px] text-muted-foreground">Активность: {formatDate(device.lastActiveAt)}</p>
       </div>
-      <Button size="icon" variant="ghost" aria-label={`Удалить ${device.name}`} data-testid={`device-remove-${device.id}`} onClick={() => onRemove(device)} className="text-muted-foreground hover:text-destructive">
+      <Button size="icon" variant="ghost" aria-label={`Удалить ${device.name}`} data-testid={`device-remove-${device.id}`} disabled={device.canRevoke === false} onClick={() => onRemove(device)} className="text-muted-foreground hover:text-destructive">
         <Trash2 />
       </Button>
     </article>

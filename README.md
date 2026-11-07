@@ -4,7 +4,7 @@
 из [VPN_NEW](https://github.com/Tea82MD/VPN_NEW), нативные Android- и iOS-приложения,
 клиенты для других платформ и инструменты роутеров.
 
-**Рабочий сайт: https://vpntea.store.** Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Новый сайт в `frontend/` содержит страницы покупки, личный кабинет и Telegram Mini App; пока он работает с демонстрационными данными. Первоначальный `backend/` остаётся отдельным стартовым каркасом.
+**Новый сайт: https://vpn-free.org. API действующего сервиса: https://vpntea.store.** Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Сайт в `frontend/` переработан в ASCII Terminal Edition: интерактивные 3D-роутеры, подписки MAX/ULTRA, инструкции и кабинет, подключённый к действующему API. [Описание реализации и выпуска](docs/WEBSITE_TERMINAL.md). Первоначальный `backend/` остаётся отдельным стартовым каркасом.
 
 Все исходники опубликованы в `main`. Текущие тестовые сборки и исходники доступны на [странице загрузок](https://vpntea.store/downloads/); фактический общий выпуск описан в [отчёте](routers/firmware/DEPLOYMENT_2026-11-06.md).
 
@@ -22,7 +22,7 @@ Figma: https://www.figma.com/design/AkuH6tXFjOJNX4JQdbuzkU
 ```text
 TEA_VPN/
 ├── backend/                   первоначальный FastAPI-каркас + локальная Docker-сборка
-├── frontend/                  новый React 19/TypeScript-сайт из VPN_NEW (mock)
+├── frontend/                  ASCII Terminal Edition: React 19/TypeScript/Three.js + API
 ├── production/                API и web-интерфейс действующего сервиса
 ├── mobile/
 │   ├── android/               Kotlin + Jetpack Compose, три канала сборки
@@ -186,12 +186,10 @@ npx --yes yarn@1.22.22 start
 Зависимости зафиксированы в `frontend/yarn.lock`; используйте Yarn 1.22.22.
 Сборка: `npx --yes yarn@1.22.22 build` из `frontend/`.
 
-По умолчанию `REACT_APP_DATA_PROVIDER=mock`: вход, покупки и данные кабинета
-демонстрационные и сохраняются в браузере. `ApiProvider` и `ApiAuthProvider`
-пока возвращают `NotConnectedError`; указание `REACT_APP_VPN_API_URL` само по себе
-не подключает действующий API. Серверный код и рабочий интерфейс в
-`production/api/` и `production/web/` развиваются отдельно. Импорт нового сайта
-не меняет `vpntea.store` и не выполняет развёртывание.
+По умолчанию используется реальный API через same-origin `/api`. Локально
+`TEAVPN_DEV_API_PROXY` направляет запросы на действующий сервис. Для отдельного
+дизайн-превью откройте `/?preview=1`: демонстрационные и реальные сессии разделены.
+Серверный код и прежний интерфейс находятся в `production/`.
 
 ## 5. Проверки и сборки
 
@@ -233,10 +231,10 @@ bash mobile/ios/Scripts/test-core-offline.sh
 
 ## Что ещё не подключено
 
-В новом `frontend/` Google / Telegram / Apple / email auth, серверный аккаунт,
-оплата, подписка, каталог серверов и управление сессиями пока используют mock.
-Интеграция с API из `production/` потребует реализации провайдеров и согласования
-контрактов. Статус нативных клиентов указан отдельно в документах ниже.
+Для нового сайта ещё не настроены коммерческие цены/наличие роутеров, периоды
+VPN на 6 месяцев и тариф ULTRA в серверном каталоге. Эти позиции обозначены
+явно и не создают фиктивных покупок. Google/Apple и email OTP не поддерживаются
+действующим API; доступны email/пароль и подтверждение через Telegram.
 
 См. [фактический статус интеграций](docs/INTEGRATION_STATUS.md),
 [что изменено при объединении](docs/MERGE_NOTES.md) и

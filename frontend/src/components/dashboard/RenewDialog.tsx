@@ -1,5 +1,7 @@
+import { SUPPORT_TELEGRAM_URL } from "@/config/brand";
+import { useDemoMode } from "@/contexts/DemoModeContext";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,7 @@ interface RenewDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function RenewDialog({ subscription, onOpenChange }: RenewDialogProps) {
+function PreviewRenewDialog({ subscription, onOpenChange }: RenewDialogProps) {
   const navigate = useNavigate();
   const [period, setPeriod] = useState<StandardPeriod>(3);
   const offer = useResumeOffer(subscription);
@@ -51,4 +53,12 @@ export function RenewDialog({ subscription, onOpenChange }: RenewDialogProps) {
       </DialogContent>
     </Dialog>
   );
+}
+
+export function RenewDialog(props:RenewDialogProps){
+ const {demoMode}=useDemoMode();
+ if(!props.subscription)return null;
+ if(demoMode)return <PreviewRenewDialog {...props}/>;
+ const sub=props.subscription;
+ return <Dialog open onOpenChange={props.onOpenChange}><DialogContent data-testid="renew-dialog" closeTestId="renew-dialog-close"><DialogTitle>Продление VPN-доступа</DialogTitle><DialogDescription>{sub.tariffName}</DialogDescription><p className="terminal-notice">Продление конкретного профиля вручную через сайт пока не поддерживается сервером. Обратитесь в поддержку, чтобы сохранить текущий профиль и получить точную стоимость.</p>{sub.canAutoRenew&&<p className="terminal-muted">Для этого профиля доступно автопродление с баланса USD в настройках подписки. Списание с банковской карты не включается.</p>}<a className="terminal-button" href={SUPPORT_TELEGRAM_URL} target="_blank" rel="noreferrer">ПОДДЕРЖКА ↗</a><Link className="terminal-link" onClick={()=>props.onOpenChange(false)} to="/tariffs">Каталог новых подписок ↗</Link></DialogContent></Dialog>;
 }

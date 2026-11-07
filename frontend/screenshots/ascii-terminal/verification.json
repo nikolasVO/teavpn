@@ -1,0 +1,78 @@
+{
+  "mode": "explicit local preview, no live API",
+  "findings": [
+    {
+      "route": "/",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/dashboard",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/tg",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/dashboard",
+      "width": 390,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/tg",
+      "width": 390,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/",
+      "width": 1440,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/dashboard",
+      "width": 1440,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/tg",
+      "width": 1440,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/dashboard",
+      "width": 390,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/tg",
+      "width": 390,
+      "theme": "light",
+      "overflow": false
+    }
+  ],
+  "runtimeErrors": []
+}

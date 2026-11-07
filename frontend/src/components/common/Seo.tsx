@@ -9,7 +9,7 @@ interface SeoProps {
 }
 
 export function Seo({ title, description, path, noindex = false }: SeoProps) {
-  const fullTitle = title ? `${title} — ${VPN_BRAND}` : `${VPN_BRAND} — VPN для ваших устройств`;
+  const fullTitle = title ? `${title} — ${VPN_BRAND}` : `${VPN_BRAND} — Ваша сеть. Ваши правила.`;
   const url = `${SITE_URL}${path}`;
   return (
     <Helmet>

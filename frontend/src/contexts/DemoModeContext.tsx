@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DEMO_MODE_DEFAULT, STORAGE_KEYS } from "@/config/app";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { DEMO_MODE_DEFAULT } from "@/config/app";
 import { getAuthService, getVpnService, type AuthService, type VpnService } from "@/services";
 
 interface DemoModeContextValue {
@@ -12,17 +12,9 @@ interface DemoModeContextValue {
 
 const DemoModeContext = createContext<DemoModeContextValue | null>(null);
 
-const readDemo = (): boolean => {
-  const saved = localStorage.getItem(STORAGE_KEYS.demoMode);
-  return saved === null ? DEMO_MODE_DEFAULT : saved === "true";
-};
-
 export function DemoModeProvider({ children }: { children: ReactNode }) {
-  const [demoMode, setDemoMode] = useState<boolean>(readDemo);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.demoMode, String(demoMode));
-  }, [demoMode]);
+  // Old demo preferences must never put production visitors into mock mode.
+  const [demoMode, setDemoMode] = useState<boolean>(DEMO_MODE_DEFAULT);
 
   const toggleDemoMode = useCallback(() => setDemoMode((v) => !v), []);
   const value = useMemo(

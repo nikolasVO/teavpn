@@ -1,12 +1,13 @@
 export type DataProviderKind = "mock" | "api";
 
-// mock — по умолчанию демо-данные; api — демо-режим выключен по умолчанию и используется ApiProvider
+// A real account is always the default. Preview must be explicitly requested.
 export const DATA_PROVIDER: DataProviderKind =
-  process.env.REACT_APP_DATA_PROVIDER === "api" ? "api" : "mock";
+  process.env.REACT_APP_DATA_PROVIDER === "mock" ? "mock" : "api";
 
 export const API_BASE_URL: string = process.env.REACT_APP_VPN_API_URL || "";
 
-export const DEMO_MODE_DEFAULT = DATA_PROVIDER === "mock";
+export const DEMO_MODE_DEFAULT = DATA_PROVIDER === "mock" ||
+  (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1");
 
 export const STORAGE_KEYS = {
   theme: "vpnbrand:theme",
@@ -22,3 +23,7 @@ export const renewalReminderDays = 7;
 
 // Демо-подписка в макете телефона на главной
 export const HERO_DEMO = { tariffId: "standard-3m", daysLeft: 62 } as const;
+
+export const BUILD_RUNTIME_MODE = DATA_PROVIDER === "api" && !API_BASE_URL
+  ? "teavpn-runtime:api:same-origin:v1"
+  : "teavpn-runtime:explicit-preview-or-external:v1";

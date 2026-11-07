@@ -1,101 +1,77 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, ExternalLink, LayoutDashboard } from "lucide-react";
 import { Seo } from "@/components/common/Seo";
-import { DataBoundary } from "@/components/common/DataBoundary";
-import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { CopyLinkField } from "@/components/common/CopyLinkField";
-import { AppsList } from "@/components/common/AppsList";
-import { DemoLabel } from "@/components/common/DemoLabel";
-import { ErrorState } from "@/components/common/ErrorState";
-import { Button } from "@/components/ui/button";
-import { buildHappLink } from "@/config/apps";
 import { useServiceQuery } from "@/hooks/useServiceQuery";
-import { daysLeft, formatDate } from "@/lib/utils";
-
-const STEPS = ["Установите Happ, Hiddify или другое совместимое приложение", "Нажмите «Открыть в приложении» или отсканируйте QR-код", "Выберите сервер и включите подключение"];
+import { useDemoMode } from "@/contexts/DemoModeContext";
+import { formatCatalogMoney } from "@/config/subscriptionPresentation";
+import { buildHappLink } from "@/config/apps";
 
 export default function CheckoutSuccessPage() {
   const [params] = useSearchParams();
-  const orderId = params.get("order") ?? "";
-  const query = useServiceQuery(
-    async (s) => {
-      const order = await s.getOrder(orderId);
-      if (!order.subscriptionId) throw new Error("Подписка ещё не активирована");
-      const [subscription, link] = await Promise.all([s.getSubscription(order.subscriptionId), s.getSubscriptionLink(order.subscriptionId)]);
-      return { order, subscription, link };
-    },
-    [orderId],
-  );
+  const route = useParams<{ orderId: string }>();
+  const location = useLocation();
+  const { demoMode } = useDemoMode();
+  const orderId = route.orderId || params.get("order") || "";
+  const failedReturn = location.pathname === "/payment/fail";
+  const query = useServiceQuery(async (service) => {
+    if (!orderId) return null;
+    const order = await service.getOrder(orderId);
+    // A return URL or query parameter is never proof of payment.
+    // Only this authenticated server response can unlock the paid state.
+    if (order.status !== "paid") return { order, subscription: null, link: null };
+    if (!order.subscriptionId) return { order, subscription: null, link: null };
+    const [subscription, link] = await Promise.all([service.getSubscription(order.subscriptionId), service.getSubscriptionLink(order.subscriptionId)]);
+    return { order, subscription, link };
+  }, [orderId]);
+  const pending = query.status === "success" && query.data?.order.status === "awaiting_payment";
 
-  return (
-    <>
-      <Seo title="Подписка готова" path="/checkout/success" description="Подписка оформлена." noindex />
-      <section className="pb-16 pt-28 sm:pt-36">
-        <div className="container-x max-w-5xl">
-          {!orderId ? (
-            <ErrorState title="Заказ не найден" description="Вернитесь к тарифам и оформите подписку." />
-          ) : (
-            <DataBoundary query={query} skeleton={<LoadingSkeleton count={2} />}>
-              {({ order, subscription, link }) => (
-                <div data-testid="subscription-ready" className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr] [&>*]:min-w-0">
-                  <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="glass ring-highlight rounded-[2rem] p-6 sm:p-9">
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-12 place-items-center rounded-2xl bg-success/15 text-success"><CheckCircle2 className="size-6" /></span>
-                      <DemoLabel testId="ready-demo-label" />
-                    </div>
-                    <h1 data-testid="ready-title" className="mt-6 text-[1.7rem] font-bold leading-tight tracking-tight sm:text-4xl">Ваша подписка готова!</h1>
-                    <dl className="mt-6 grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-2xl bg-muted/40 p-4"><dt className="text-xs text-muted-foreground">Тариф</dt><dd data-testid="ready-tariff" className="mt-1 font-semibold">{subscription.tariffName}</dd></div>
-                      <div className="rounded-2xl bg-muted/40 p-4"><dt className="text-xs text-muted-foreground">Действует до</dt><dd data-testid="ready-validity" className="mt-1 font-semibold">{formatDate(subscription.expiresAt)} · {daysLeft(subscription.expiresAt)} дн.</dd></div>
-                    </dl>
-                    <div className="mt-6" data-testid="ready-subscription-link" data-url={link.url}>
-                      <div className="mb-2 flex items-center gap-2 text-sm font-semibold">Персональная ссылка <DemoLabel /></div>
-                      <CopyLinkField value={link.url} testId="ready-link" />
-                      <p className="mt-2 text-xs text-muted-foreground">Демонстрационная ссылка (demo.invalid) — не даёт доступа к VPN.</p>
-                    </div>
-                    <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-                      <Button asChild size="lg" data-testid="ready-open-in-app">
-                        <a href={buildHappLink(link.url)}><ExternalLink /> Открыть в приложении</a>
-                      </Button>
-                      <Button asChild size="lg" variant="secondary" data-testid="ready-go-dashboard">
-                        <Link to="/dashboard"><LayoutDashboard /> Перейти в кабинет</Link>
-                      </Button>
-                    </div>
-                    {order.offerId && <p data-testid="ready-discount" className="mt-4 text-sm font-semibold text-success">Применена скидка на возвращение −{order.discountPercent}%: {order.amount.toLocaleString("ru-RU")} ₽ вместо {(order.originalAmount ?? order.amount).toLocaleString("ru-RU")} ₽</p>}
-                    <p className="mt-4 text-xs text-muted-foreground">Заказ {order.id} · оплачено {order.amount.toLocaleString("ru-RU")} ₽ (демо)</p>
-                  </motion.div>
+  useEffect(() => {
+    if (!pending) return;
+    // Poll a bounded number of times. A late webhook remains visible through manual refresh.
+    let count = 0;
+    const timer = window.setInterval(() => { if (++count <= 10) void query.refresh(); else window.clearInterval(timer); }, 3000);
+    return () => window.clearInterval(timer);
+    // query.refresh intentionally omitted: the query fetcher follows orderId via useServiceQuery.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, orderId]);
 
-                  <div className="space-y-6">
-                    <div className="glass flex flex-col items-center rounded-[2rem] p-6 text-center sm:p-8">
-                      <div className="relative rounded-3xl bg-white p-4 shadow-[0_20px_60px_-20px_var(--glow-lime)]">
-                        <QRCodeSVG data-testid="ready-qr" value={link.qrValue} size={180} fgColor="#0a0f1e" />
-                        <DemoLabel className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-warning text-black" />
-                      </div>
-                      <p className="mt-4 text-xs text-muted-foreground">Отсканируйте QR-код в приложении на другом устройстве</p>
-                    </div>
-                    <div className="glass rounded-[2rem] p-6 sm:p-7">
-                      <h2 className="font-display text-sm font-semibold">Как подключиться</h2>
-                      <ol data-testid="ready-instructions" className="mt-4 space-y-3">
-                        {STEPS.map((s, i) => (
-                          <li key={s} className="flex gap-3 text-sm"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>{s}</li>
-                        ))}
-                      </ol>
-                      <Link to="/connect" data-testid="ready-guides-link" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">Подробные инструкции <ArrowRight className="size-3.5" /></Link>
-                    </div>
-                  </div>
-
-                  <div className="glass rounded-[2rem] p-6 sm:p-7 lg:col-span-2">
-                    <h2 className="mb-4 font-display text-sm font-semibold">Совместимые приложения</h2>
-                    <AppsList link={link} />
-                  </div>
-                </div>
-              )}
-            </DataBoundary>
-          )}
+  const data = query.status === "success" ? query.data : null;
+  const paid = data?.order.status === "paid";
+  const declined = data?.order.status === "failed" || data?.order.status === "cancelled";
+  return <><Seo title={paid ? "Оплата подтверждена" : "Статус оплаты"} path="/checkout/success" description="Подтверждённый сервером статус заказа TeaVPN." noindex />
+    <section className="terminal-page container-x" style={{ maxWidth: 850 }}>
+      <p className="terminal-kicker">&gt; PAYMENT_STATUS_ / {demoMode ? "PREVIEW" : "SERVER VERIFIED"}</p>
+      <div className="terminal-panel" data-testid={paid ? "subscription-ready" : "payment-status"}>
+        <h1 data-testid="ready-title">{paid ? "Оплата подтверждена" : declined ? "Оплата не подтверждена" : "Проверяем ваш заказ"}<span className="terminal-cursor">_</span></h1>
+        {demoMode && <p className="terminal-error">PREVIEW / Результат демонстрационный. Доступ к VPN не предоставляется.</p>}
+        {!orderId && <p className="terminal-muted">{failedReturn ? "Платёжная система вернула вас без подтверждения. Проверьте заказ в кабинете перед повторной оплатой." : "Номер заказа не передан. Посмотрите историю заказов в кабинете."}</p>}
+        {orderId && query.status === "loading" && <p role="status">&gt; Запрашиваем статус у сервера…</p>}
+        {(query.status === "error" || query.status === "unavailable") && <p className="terminal-error" role="alert">Не удалось подтвердить статус заказа. Проверьте вход в аккаунт и повторите запрос.</p>}
+        {data && <>
+          <p className="terminal-muted" data-testid="ready-order">Заказ {data.order.id}</p>
+          <dl className="terminal-specs" style={{ marginTop: 24 }}>
+            <div><dt>ТАРИФ</dt><dd data-testid="ready-tariff">{data.order.tariffName}</dd></div>
+            <div><dt>СУММА</dt><dd>{formatCatalogMoney(data.order.amount, data.order.currency)}</dd></div>
+            <div><dt>СТАТУС</dt><dd>{paid ? "ОПЛАЧЕН" : declined ? "ОТКЛОНЁН / ОТМЕНЁН" : "ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ"}</dd></div>
+          </dl>
+          {pending && <p role="status" style={{ marginTop: 24 }}>Банк ещё не подтвердил платёж. Мы проверяем статус; при задержке обновите его вручную. Повторная оплата не требуется.</p>}
+          {paid && !data.link && <p style={{ marginTop: 24 }}>Платёж получен. Статус выдачи VPN-доступа и ваши профили доступны в разделе «Мои подписки».</p>}
+          {paid && data.link && <div style={{ marginTop: 28 }} data-testid="ready-subscription-link">
+            <p className="terminal-kicker">&gt; {demoMode ? "DEMO LINK_" : "PRIVATE SUBSCRIPTION_"}</p>
+            <CopyLinkField value={data.link.url} testId="ready-link" />
+            <div style={{ display: "inline-block", padding: 16, marginTop: 24, background: "white" }}><QRCodeSVG data-testid="ready-qr" value={data.link.qrValue} size={176} fgColor="#050807" /></div>
+            <p className="terminal-muted">{demoMode ? "Демонстрационная ссылка не даёт доступа к VPN." : "Не передавайте персональную ссылку другим людям."}</p>
+            <a className="terminal-button" href={buildHappLink(data.link.url)} data-testid="ready-open-in-app">[ ОТКРЫТЬ В ПРИЛОЖЕНИИ &gt; ]</a>
+          </div>}
+        </>}
+        <div className="terminal-actions" style={{ marginTop: 28 }}>
+          {orderId && <button className="terminal-button secondary" onClick={query.retry} data-testid="payment-status-refresh">[ ПРОВЕРИТЬ СТАТУС ]</button>}
+          <Link className="terminal-button" to={paid ? "/dashboard/subscriptions" : "/dashboard/payments"} data-testid="ready-go-dashboard">[ {paid ? "МОИ ПОДПИСКИ" : "ЗАКАЗЫ И ОПЛАТЫ"} &gt; ]</Link>
+          <Link className="terminal-text-link" to="/support">Поддержка &gt;</Link>
         </div>
-      </section>
-    </>
-  );
+      </div>
+    </section>
+  </>;
 }

@@ -1,48 +1,40 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Seo } from "@/components/common/Seo";
-import { SectionHeading } from "@/components/common/SectionHeading";
-import { ComparisonTable } from "@/components/common/ComparisonTable";
-import { PaymentMethodCard } from "@/components/common/PaymentMethodCard";
-import { TariffsGrid } from "@/components/tariffs/TariffsGrid";
-import { PAYMENT_METHODS } from "@/config/payments";
+import { DurationSelector } from "@/components/subscriptions/DurationSelector";
+import { PlanCard } from "@/components/subscriptions/PlanCard";
+import { useDemoMode } from "@/contexts/DemoModeContext";
+import { useServiceQuery } from "@/hooks/useServiceQuery";
+import { isCatalogTariff, type SubscriptionDuration } from "@/config/subscriptionPresentation";
+import "@/styles/catalog.css";
 
 export default function TariffsPage() {
+  const [period, setPeriod] = useState<SubscriptionDuration>(1);
+  const { demoMode } = useDemoMode();
+  const query = useServiceQuery((service) => service.getTariffs());
+  const tariffs = query.status === "success" ? query.data.filter(isCatalogTariff) : [];
+  const available = tariffs.filter((tariff) => tariff.available !== false).map((tariff) => tariff.periodMonths);
   return (
-    <>
-      <Seo
-        title="Тарифы"
-        path="/tariffs"
-        description="Тарифы TEA PLUS на 1, 3 и 12 месяцев и персональный VIP-сервер с собственным IP. Выберите срок и узнайте стоимость в месяц."
-      />
-      <section className="pb-12 pt-28 sm:pt-36">
-        <div className="container-x">
-          <SectionHeading
-            as="h1"
-            testId="tariffs-page-title"
-            eyebrow="Тарифы"
-            title="Выберите свой формат"
-            description="TEA PLUS — подписка на общие серверы. VIP — личный сервер с собственным IP. Цены указаны за весь срок; ниже — эквивалент в месяц."
-          />
-          <div id="standard" className="mt-12">
-            <TariffsGrid idPrefix="tariffs" />
-          </div>
-        </div>
+    <div className="catalog-page">
+      <Seo title="VPN-подписки MAX и ULTRA" path="/tariffs" description="Выберите VPN-подписку TeaVPN MAX со скоростью до 350 Мбит/с или ULTRA до 1000 Мбит/с. Актуальная стоимость и доступные сроки из каталога." />
+      <section className="catalog-section catalog-intro">
+        <div className="catalog-kicker"><span>&gt; SELECT_YOUR_CONNECTION</span><span>01 / SUBSCRIPTIONS</span></div>
+        <h1>Ваш ритм.<br /><em>Ваша скорость.</em></h1>
+        <p>Два режима доступа. Выберите свой — и оставайтесь на связи.</p>
+        {demoMode && <div className="catalog-notice" role="status"><b>[ ДЕМО-РЕЖИМ ]</b> Цены и оформление демонстрационные. Реальные деньги не списываются.</div>}
       </section>
-      <section className="py-12 lg:py-20">
-        <div className="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-          <SectionHeading eyebrow="Сравнение" title="TEA PLUS и VIP" description="Ключевые различия форматов в одной таблице." />
-          <ComparisonTable />
-        </div>
+      <section className="catalog-section catalog-plans-section" aria-label="Каталог VPN-подписок">
+        {query.status === "loading" ? <div className="catalog-status" role="status">&gt; ЗАГРУЖАЕМ КАТАЛОГ<span className="catalog-cursor">_</span></div> : query.status !== "success" ? (
+          <div className="catalog-status" role="alert"><h2>[ ! ] Каталог временно недоступен</h2><p>Не удалось получить действующие тарифы. Попробуйте загрузить их ещё раз.</p><button className="catalog-button" type="button" onClick={query.retry}>ПОВТОРИТЬ ЗАПРОС ↗</button></div>
+        ) : tariffs.length === 0 ? <div className="catalog-status"><h2>[ — ] Нет доступных тарифов</h2><p>Каталог обновляется. Условия подключения можно уточнить в поддержке.</p><Link className="catalog-button" to="/help">ПОДДЕРЖКА ↗</Link></div> : (
+          <>
+            <DurationSelector value={period} onChange={setPeriod} available={available} />
+            <div className="catalog-plans"><PlanCard category="standard" period={period} tariffs={tariffs} demoMode={demoMode} /><PlanCard category="vip" period={period} tariffs={tariffs} demoMode={demoMode} /></div>
+            <p className="catalog-footnote">&gt; Показываем только сроки и цены, доступные в каталоге. Окончательные условия и сумма подтверждаются при оформлении.</p>
+          </>
+        )}
       </section>
-      <section className="py-12 lg:py-20">
-        <div className="container-x">
-          <SectionHeading eyebrow="Оплата" title="Способы оплаты" description="Оплата будет подключена на следующем этапе — сейчас способы показаны для ознакомления." />
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {PAYMENT_METHODS.map((m) => (
-              <PaymentMethodCard key={m.id} method={m} disabled badge={m.channel === "telegram" ? "Telegram" : "Сайт"} />
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
+      <section className="catalog-section catalog-bottom-strip"><div><span className="catalog-kicker">&gt; WHOLE_HOME_MODE</span><h2>VPN для всей домашней сети.</h2><p>Познакомьтесь с роутерами TeaVPN и их конфигурацией.</p></div><Link to="/routers" className="catalog-button">ВЫБРАТЬ РОУТЕР <span>↗</span></Link></section>
+    </div>
   );
 }

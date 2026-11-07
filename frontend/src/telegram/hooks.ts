@@ -1,41 +1,11 @@
 import { useEffect, useState } from "react";
 import { telegram, loadTelegramSdk } from "./sdk";
-import type { TgThemeParams } from "./types";
 
-const hexToHsl = (hex: string): string | null => {
-  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex);
-  if (!m) return null;
-  const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16) / 255);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  let h = 0;
-  let s = 0;
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    h *= 60;
-  }
-  return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
-};
-
-const THEME_MAP: [keyof TgThemeParams, string[]][] = [
-  ["bg_color", ["--background"]],
-  ["text_color", ["--foreground", "--card-foreground"]],
-  ["hint_color", ["--muted-foreground"]],
-  ["button_color", ["--primary", "--ring"]],
-  ["button_text_color", ["--primary-foreground"]],
-  ["secondary_bg_color", ["--card", "--muted"]],
-];
-
+// Telegram selects the theme variant; TeaVPN keeps its accessible brand tokens.
 const applyTelegramTheme = (root: HTMLElement) => {
-  root.classList.toggle("dark", telegram.colorScheme === "dark");
-  const params = telegram.themeParams;
-  THEME_MAP.forEach(([key, vars]) => {
-    const hsl = params[key] ? hexToHsl(params[key] as string) : null;
-    if (hsl) vars.forEach((v) => root.style.setProperty(v, hsl));
-  });
+  const dark = telegram.colorScheme === "dark";
+  root.classList.toggle("dark", dark);
+  root.style.colorScheme = dark ? "dark" : "light";
 };
 
 const applySafeArea = (root: HTMLElement) => {
@@ -68,7 +38,8 @@ export function useTelegramInit(): { ready: boolean; inTelegram: boolean } {
     });
     return () => {
       cleanups.forEach((c) => c());
-      THEME_MAP.forEach(([, vars]) => vars.forEach((v) => root.style.removeProperty(v)));
+      root.style.removeProperty("--tg-safe-top");
+      root.style.removeProperty("--tg-safe-bottom");
     };
   }, []);
 

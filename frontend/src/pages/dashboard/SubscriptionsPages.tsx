@@ -25,7 +25,7 @@ export function SubscriptionsPage() {
   const query = useServiceQuery((s) => s.getSubscriptions());
   return (
     <>
-      <PageHeader path="/dashboard/subscriptions" title="Мои подписки" description="Все ваши подписки и их статусы. Данные демонстрационные." actions={<Button asChild size="sm" data-testid="subscriptions-new-button"><Link to="/tariffs">Новая подписка</Link></Button>} />
+      <PageHeader path="/dashboard/subscriptions" title="Мои подписки" description="Ваши VPN-профили и подтверждённое сервером состояние доступа." actions={<Button asChild size="sm" data-testid="subscriptions-new-button"><Link to="/tariffs">Новая подписка</Link></Button>} />
       <DataBoundary query={query} skeleton={<LoadingSkeleton count={3} />}>
         {(subs) => (
           <div data-testid="subscriptions-list" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -68,7 +68,7 @@ export function SubscriptionDetailPage() {
                 </div>
                 <h2 data-testid="detail-tariff" className="mt-4 text-xl font-semibold sm:text-2xl">{sub.tariffName}</h2>
                 <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                  <StatTile testId="detail-period" label="Период" value={sub.startedAt ? formatDate(sub.startedAt) : "—"} hint={sub.expiresAt ? `до ${formatDate(sub.expiresAt)}` : "после активации"} />
+                  <StatTile testId="detail-period" label="Период" value={sub.startedAt ? formatDate(sub.startedAt) : "—"} hint={sub.lifetime ? "Бессрочный доступ" : sub.expiresAt ? `до ${formatDate(sub.expiresAt)}` : "Срок не указан"} />
                   <StatTile testId="detail-left" label={getEffectiveStatus(sub) === "expired" ? "Закончилась" : "Осталось"} value={!sub.expiresAt ? "—" : getEffectiveStatus(sub) === "expired" ? new Date(sub.expiresAt).toLocaleDateString("ru-RU") : `${daysLeft(sub.expiresAt)} дн.`} />
                   <StatTile testId="detail-devices" label="Устройства" value={`${sub.devicesUsed} из ${sub.devicesLimit}`} />
                   <StatTile testId="detail-servers" label="Серверы" value={sub.serversAvailable} />
@@ -90,7 +90,7 @@ export function SubscriptionDetailPage() {
                     <QRCodeSVG data-testid="detail-qr" value={link.qrValue} size={168} fgColor="#0a0f1e" />
                   </div>
                   <Button variant="outline" size="sm" className="mt-4" disabled={!enabled} data-testid="detail-qr-button" onClick={() => setQrOpen(true)}>Открыть QR-код</Button>
-                  <p className="mt-3 text-xs text-muted-foreground">Демо-QR не даёт доступа к VPN</p>
+                  <p className="mt-3 text-xs text-muted-foreground">Персональный QR-код предназначен только для вашего подключения.</p>
                 </div>
               </div>
             </div>

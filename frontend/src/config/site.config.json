@@ -1,5 +1,5 @@
 {
-  "fallbackSiteUrl": "https://vpntea.store",
+  "fallbackSiteUrl": "https://vpn-free.org",
   "robotsDisallow": [
     "/dashboard",
     "/tg",
@@ -8,7 +8,9 @@
     "/demo",
     "/help/stats",
     "/brand",
-    "/docs"
+    "/docs",
+    "/routers/max/order",
+    "/routers/ultra/order"
   ],
   "sitemap": [
     [
@@ -18,11 +20,6 @@
     ],
     [
       "/tariffs",
-      "weekly",
-      "0.9"
-    ],
-    [
-      "/vip",
       "weekly",
       "0.9"
     ],
@@ -130,6 +127,26 @@
       "/legal/refund",
       "yearly",
       "0.3"
+    ],
+    [
+      "/routers",
+      "monthly",
+      "0.9"
+    ],
+    [
+      "/routers/max",
+      "monthly",
+      "0.8"
+    ],
+    [
+      "/routers/ultra",
+      "monthly",
+      "0.8"
+    ],
+    [
+      "/connect/router",
+      "monthly",
+      "0.7"
     ]
   ]
 }

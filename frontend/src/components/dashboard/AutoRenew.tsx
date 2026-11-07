@@ -19,17 +19,18 @@ export function AutoRenewChip({ sub, className }: { sub: Subscription; className
 }
 
 export function AutoRenewControl({ sub, showTitle = true }: { sub: Subscription; showTitle?: boolean }) {
-  const { service } = useDemoMode();
+  const { service, demoMode } = useDemoMode();
   const [current, setCurrent] = useState(sub);
   const [busy, setBusy] = useState(false);
-  const allowed = canAutoRenew(current);
+  const supported = demoMode || current.canAutoRenew === true;
+  const allowed = supported && canAutoRenew(current);
   const on = !!current.autoRenew && allowed;
 
   const toggle = async (enabled: boolean) => {
     setBusy(true);
     try {
       setCurrent(await service.setAutoRenew(current.id, enabled));
-      toast.success(enabled ? "Автопродление включено (демо)" : "Автопродление выключено (демо)");
+      toast.success(`${enabled ? "Автопродление включено" : "Автопродление выключено"}${demoMode ? " (демо)" : " — только с баланса USD"}`);
     } catch {
       toast.error("Функция будет доступна после подключения сервиса");
     } finally {
@@ -43,15 +44,15 @@ export function AutoRenewControl({ sub, showTitle = true }: { sub: Subscription;
         <span className="min-w-0">
           <span className="block text-sm font-semibold">{showTitle ? "Автопродление" : current.tariffName}</span>
           <span data-testid={`autorenew-hint-${current.id}`} className="block text-xs text-muted-foreground">
-            {!allowed
+            {!supported ? "Для этого профиля автопродление не поддерживается сервером" : !allowed
               ? isExpiredSub(current) ? "Недоступно: подписка истекла — сначала продлите её" : "Станет доступно после активации подписки"
-              : on ? `Следующее списание — ${formatDate(current.expiresAt)}` : "Продлевать подписку автоматически в конце срока"}
+              : on ? `Продление с баланса USD — ${formatDate(current.expiresAt)}` : "Продлевать с баланса USD в конце срока"}
           </span>
         </span>
         <Switch data-testid={`autorenew-switch-${current.id}`} checked={on} disabled={!allowed || busy} onCheckedChange={toggle} aria-label={`Автопродление: ${current.tariffName}`} />
       </label>
       {on && <AutoRenewChip sub={current} className="mt-3" />}
-      <p className="mt-2 text-[11px] text-muted-foreground">Списание будет выполняться после подключения платёжного сервиса.</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">{demoMode ? "Демонстрация: деньги не списываются." : "Используется только баланс кошелька USD. Оплата банковской картой автоматически не списывается."}</p>
     </div>
   );
 }

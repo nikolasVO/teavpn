@@ -21,7 +21,7 @@ import type { Device, DeviceType, Platform } from "@/types";
 const TYPES: DeviceType[] = ["phone", "computer", "tablet"];
 
 function AddDeviceDialog({ open, onOpenChange, onAdded }: { open: boolean; onOpenChange: (o: boolean) => void; onAdded: () => void }) {
-  const { service } = useDemoMode();
+  const { service, demoMode } = useDemoMode();
   const [type, setType] = useState<DeviceType>("tablet");
   const [platform, setPlatform] = useState<Platform>("ios");
   const [name, setName] = useState("");
@@ -81,7 +81,7 @@ function AddDeviceDialog({ open, onOpenChange, onAdded }: { open: boolean; onOpe
 }
 
 export function DevicesPage() {
-  const { service } = useDemoMode();
+  const { service, demoMode } = useDemoMode();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Device | null>(null);
   const query = useServiceQuery(async (s) => {
@@ -92,7 +92,7 @@ export function DevicesPage() {
   const remove = async () => {
     if (!removing) return;
     await service.removeDevice(removing.id);
-    toast.success(`«${removing.name}» удалено (демо)`);
+    toast.success(`«${removing.name}» удалено${demoMode?" (демо)":""}`);
     setRemoving(null);
     query.refresh();
   };
@@ -115,7 +115,8 @@ export function DevicesPage() {
                   <p className="mt-2 text-xs text-muted-foreground">Лимит складывается из активных подписок</p>
                 </div>
                 <div className="flex flex-col items-stretch gap-2 sm:items-end">
-                  <Button disabled={full} data-testid="devices-add-button" onClick={() => setAdding(true)}><Plus /> Добавить устройство</Button>
+                  <Button disabled={full || !demoMode} data-testid="devices-add-button" onClick={() => setAdding(true)}><Plus /> Добавить устройство</Button>
+                  {!demoMode && <p className="text-xs text-muted-foreground">Устройства добавляются при входе в приложение TeaVPN.</p>}
                   {full && <p data-testid="devices-limit-reached" className="text-xs font-semibold text-warning">Достигнут лимит устройств</p>}
                 </div>
               </div>
@@ -131,7 +132,7 @@ export function DevicesPage() {
         }}
       </DataBoundary>
       <AddDeviceDialog open={adding} onOpenChange={setAdding} onAdded={() => query.refresh()} />
-      <ConfirmDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title="Удалить устройство?" description={`«${removing?.name ?? ""}» будет удалено из списка (демо).`} confirmLabel="Удалить" onConfirm={remove} testId="remove-device-dialog" />
+      <ConfirmDialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title="Удалить устройство?" description={`Доступ устройства «${removing?.name ?? ""}» будет отозван${demoMode?" (демо)":""}.`} confirmLabel="Удалить" onConfirm={remove} testId="remove-device-dialog" />
     </>
   );
 }

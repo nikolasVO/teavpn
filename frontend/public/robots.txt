@@ -8,5 +8,7 @@ Disallow: /demo
 Disallow: /help/stats
 Disallow: /brand
 Disallow: /docs
+Disallow: /routers/max/order
+Disallow: /routers/ultra/order
 
-Sitemap: https://vpntea.store/sitemap.xml
+Sitemap: https://vpn-free.org/sitemap.xml

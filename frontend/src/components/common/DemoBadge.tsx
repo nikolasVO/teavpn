@@ -35,7 +35,7 @@ export function DemoBadge() {
         </div>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
           Подписки, ссылки и QR-коды на сайте — демонстрационные и не дают доступа к VPN. Выключите демо, чтобы увидеть,
-          как сайт выглядит до подключения сервиса.
+          реальный аккаунт и действующие данные сервера.
         </p>
         <DemoModeSwitch testId="demo-mode-popover-switch" />
       </PopoverContent>

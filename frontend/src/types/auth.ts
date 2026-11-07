@@ -1,6 +1,6 @@
 import type { User } from "./user";
 
-export type AuthMethod = "telegram_widget" | "telegram_bot" | "email_otp" | "telegram_miniapp" | "google_oauth";
+export type AuthMethod = "telegram_widget" | "telegram_bot" | "email_otp" | "email_password" | "telegram_miniapp" | "google_oauth";
 
 export interface AuthSession {
   user: User;
@@ -9,12 +9,16 @@ export interface AuthSession {
   isDemo: boolean;
   label: "Демо-сессия" | "Сессия";
   createdAt: string;
+  expiresAt?: string;
+  deviceId?: string;
 }
 
 export interface BotAuthRequest {
   requestId: string;
   deepLink: string;
   expiresAt: string;
+  userCode?: string;
+  intervalSec?: number;
 }
 
 export interface EmailOtpRequest {

@@ -40,7 +40,7 @@ python -m uvicorn server:app --app-dir backend --host 127.0.0.1 --port 8001
 
 В `frontend/` находится новый React 19/TypeScript-сайт из
 [VPN_NEW](https://github.com/Tea82MD/VPN_NEW): публичные страницы, покупка,
-личный кабинет и Telegram Mini App. По умолчанию используется mock-провайдер.
+личный кабинет и Telegram Mini App. По умолчанию используется реальный API; для дизайн-превью откройте `/?preview=1`.
 
 Контейнер сайта запускается без backend и MongoDB:
 
@@ -67,12 +67,13 @@ npx --yes yarn@1.22.22 build
 
 Настройки `frontend/.env` для ручного запуска или корневого `.env` для Compose:
 
-- `REACT_APP_DATA_PROVIDER=mock` — демонстрационные данные и действия в браузере.
-- `REACT_APP_VPN_API_URL` — будущий адрес API, доступный браузеру; пока пустой.
+- `REACT_APP_DATA_PROVIDER=api` — действующие данные через same-origin `/api`; `mock` включает отдельное превью.
+- `REACT_APP_VPN_API_URL` — адрес API; пустое значение использует same-origin прокси.
+- `TEAVPN_DEV_API_PROXY=https://vpntea.store` — адрес прокси локального dev-сервера.
 - `REACT_APP_SITE_URL=http://localhost:3000` — публичный адрес сайта для SEO-ссылок.
 
-`ApiProvider` и `ApiAuthProvider` пока возвращают `NotConnectedError`, поэтому
-переключение провайдера или указание адреса не подключает действующий сервис.
+`ApiProvider` и `ApiAuthProvider` подключены к поддерживаемым контрактам сервера.
+Для локального запуска укажите `TEAVPN_DEV_API_PROXY` из примера окружения.
 Его API и интерфейс находятся отдельно в `production/api/` и `production/web/`.
 Корневой `backend/` — первоначальный каркас, он не обслуживает новый кабинет.
 

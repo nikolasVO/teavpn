@@ -130,7 +130,7 @@ function SettingsForm({ initial }: { initial: UserSettings }) {
   );
 }
 
-export function SettingsPage() {
+function PreviewSettingsPage() {
   const query = useServiceQuery((s) => s.getSettings());
   return (
     <>
@@ -139,3 +139,9 @@ export function SettingsPage() {
     </>
   );
 }
+
+function AccountSettingsPage() {
+  const query=useServiceQuery(s=>s.getProfile());
+  return <><PageHeader path="/dashboard/settings" title="Настройки" description="Оформление и данные вашего аккаунта."/><div className="space-y-6"><Section testId="settings-theme" title="Оформление" description="Тема хранится только в этом браузере."><ThemePicker testId="settings-theme-picker"/></Section><Section testId="settings-profile" title="Аккаунт" description="Данные, полученные с сервера."><DataBoundary query={query} skeleton={<LoadingSkeleton count={1}/>}>{profile=><dl className="grid gap-4"><div><dt className="terminal-muted">Имя</dt><dd>{profile.name}</dd></div><div><dt className="terminal-muted">Email</dt><dd>{profile.email||'Не указан'}</dd></div><div><dt className="terminal-muted">Telegram</dt><dd>{profile.telegramUsername||'Не указан'}</dd></div></dl>}</DataBoundary><p className="terminal-notice">Для изменения данных аккаунта обратитесь в поддержку. Сервер пока не предоставляет редактирование профиля на сайте.</p><Link to="/dashboard/support" className="terminal-link">Поддержка ↗</Link></Section><AutoRenewSection/></div></>;
+}
+export function SettingsPage(){const{demoMode}=useDemoMode();return demoMode?<PreviewSettingsPage/>:<AccountSettingsPage/>;}

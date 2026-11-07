@@ -19,7 +19,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const readPref = (): ThemePref => {
   const v = localStorage.getItem(STORAGE_KEYS.theme);
-  return v === "light" || v === "dark" ? v : "system";
+  return v === "light" || v === "dark" ? v : "dark";
 };
 
 // В Telegram «как в системе» = colorScheme Telegram, иначе prefers-color-scheme

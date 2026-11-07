@@ -17,6 +17,9 @@ export interface Subscription {
   // Автопродление: при true напоминание об окончании не показывается
   autoRenew?: boolean;
   isDemo: boolean;
+  lifetime?: boolean;
+  canAutoRenew?: boolean;
+  renewalSource?: "wallet_only";
 }
 
 export interface SubscriptionLink {

@@ -1,6 +1,9 @@
+import { useDemoMode } from "@/contexts/DemoModeContext";
 import { cn } from "@/lib/utils";
 
 export function DemoLabel({ className, testId }: { className?: string; testId?: string }) {
+  const {demoMode}=useDemoMode();
+  if(!demoMode)return null;
   return (
     <span
       data-testid={testId}
@@ -17,7 +20,7 @@ export function UserAvatar({ name, className }: { name: string; className?: stri
     <span
       data-testid="user-avatar"
       aria-hidden="true"
-      className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-secondary font-display text-xs font-bold text-primary-foreground", className)}
+      className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-primary font-display text-xs font-bold text-primary-foreground", className)}
     >
       {initials}
     </span>

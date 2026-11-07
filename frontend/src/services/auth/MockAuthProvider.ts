@@ -32,6 +32,11 @@ export class MockAuthProvider implements AuthService {
     return this.session("telegram_widget");
   }
 
+  async loginWithEmailPassword(email: string, _password: string) {
+    await wait(400);
+    return this.session("email_password", email);
+  }
+
   async loginWithGoogle() {
     await wait(400);
     return this.session("google_oauth");

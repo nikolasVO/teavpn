@@ -23,3 +23,10 @@ export class DomainError extends Error {
 }
 
 export const isNotConnected = (e: unknown): e is NotConnectedError => e instanceof NotConnectedError;
+
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
