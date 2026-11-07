@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium, webkit } = require('../../desktop/node_modules/playwright');
 const origin = process.env.TEAVPN_VISUAL_URL || 'http://127.0.0.1:3182';
-const output = path.resolve(__dirname, '../screenshots/router-3d-v2');
+const output = process.env.TEAVPN_VISUAL_OUTPUT ? path.resolve(process.env.TEAVPN_VISUAL_OUTPUT) : path.resolve(__dirname, '../screenshots/router-3d-v2');
 const report = { checks: [], errors: [], browsers: {}, screenshots: [] };
 const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
 const plans = [30, 90, 365].map((days, i) => ({ id: `fixture-max-${days}`, name:'MAX', category:'standard', duration_days:days, price:[2990,7490,24990][i], currency:'KZT', devices_included:i+1, active:true, features:[] }));
@@ -36,7 +36,7 @@ async function bounds(page) {
     return {minX,minY,maxX,maxY,w,h,count};
   });
 }
-async function noOverflow(page, name) { check(name,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)); }
+async function noOverflow(page, name) { check(name,await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)); }
 async function go(page, route='/') { await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:30000}); }
 async function pause(page) { await page.getByRole('button',{name:'Остановить вращение'}).first().click(); }
 async function browserChecks(name,type) {
@@ -89,10 +89,10 @@ async function browserChecks(name,type) {
     check(`${name}: reduced motion retains keyboard reset`,Math.abs(Number((await state(p)).yaw)+.57)<.001);
     await p.emulateMedia({reducedMotion:'no-preference'});
     await p.getByRole('button',{name:'Включить вращение'}).first().click();
-    await p.evaluate(()=>scrollTo(0,document.body.scrollHeight)); await p.waitForTimeout(200);
+    await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight)); await p.waitForTimeout(200);
     const hidden=await state(p); await p.waitForTimeout(200);
     check(`${name}: offscreen renderer sleeps`,(await state(p)).frame===hidden.frame);
-    await p.evaluate(()=>scrollTo(0,0)); await p.waitForTimeout(350);
+    await p.evaluate(()=>window.scrollTo(0,0)); await p.waitForTimeout(350);
     check(`${name}: onscreen renderer resumes`,(await state(p)).frame!==hidden.frame);
     await go(p,'/tariffs'); await p.getByTestId('subscription-max-buy').waitFor();
     check(`${name}: original MAX price/currency retained`,(await p.locator('body').innerText()).includes('KZT'));
@@ -107,7 +107,7 @@ async function browserChecks(name,type) {
     const m=await mobile.newPage(); m.on('pageerror',e=>report.errors.push(`${name} mobile: ${e.message}`));
     await go(m); await ready(m); await pause(m);
     await m.getByRole('button',{name:'Сбросить положение роутера'}).first().click(); await m.waitForTimeout(100);
-    await m.evaluate(()=>scrollTo(0,0));
+    await m.evaluate(()=>window.scrollTo(0,0));
     await noOverflow(m,`${name}: mobile has no horizontal overflow`);
     check(`${name}: mobile model follows heading and precedes actions`,await m.evaluate(()=>{const h=document.querySelector('h1').getBoundingClientRect(),v=document.querySelector('canvas').getBoundingClientRect(),a=document.querySelector('[data-testid=hero-vpn-cta]').getBoundingClientRect();return v.top>=h.bottom&&v.bottom<a.top;}));
     check(`${name}: mobile heading keeps word spacing`,(await m.locator('h1').innerText()).includes('Интернет '));
@@ -121,7 +121,7 @@ async function browserChecks(name,type) {
       await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await m.waitForTimeout(100);
       check('chrome: native mobile horizontal swipe rotates model',Number((await state(m)).yaw)>Number(touchBefore.yaw)+.8);
     }
-    await m.getByTestId('hero-model-max').tap(); await m.waitForTimeout(650); await m.getByRole('button',{name:'Сбросить положение роутера'}).first().click(); await m.waitForTimeout(100);await m.evaluate(()=>scrollTo(0,0));
+    await m.getByTestId('hero-model-max').tap(); await m.waitForTimeout(650); await m.getByRole('button',{name:'Сбросить положение роутера'}).first().click(); await m.waitForTimeout(100);await m.evaluate(()=>window.scrollTo(0,0));
     await shot(m,`${name}-mobile-max`);
     await m.getByTestId('mobile-menu-button').tap();await m.getByTestId('mobile-nav-help').tap();
     check(`${name}: mobile navigation retained`,new URL(m.url()).pathname==='/help');

@@ -17,8 +17,9 @@
 .ascii-router__hint { color:var(--terminal-dim); font-size:8px; line-height:1.5; letter-spacing:.025em; }
 .ascii-router__motion-status { color:var(--terminal-green); }
 .ascii-router__actions { display:flex; gap:4px; }
-.ascii-router__actions button { display:flex; align-items:center; justify-content:center; width:36px; height:36px; padding:0; border:1px solid var(--terminal-line); background:transparent; color:var(--terminal-dim); font:inherit; font-size:12px; cursor:pointer; transition:border-color .2s,color .2s; }
-.ascii-router__actions button:hover:not(:disabled) { border-color:var(--terminal-green); color:var(--terminal-green); }
+.ascii-router__actions button { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--terminal-line); background:transparent; color:var(--terminal-dim); font:inherit; font-size:12px; cursor:pointer; transition:border-color .2s,color .2s; }
+@media(hover:hover) and (pointer:fine) { .ascii-router__actions button:hover:not(:disabled) { border-color:var(--terminal-green); color:var(--terminal-green); } }
+.ascii-router__actions button:active:not(:disabled) { border-color:var(--terminal-green); color:var(--terminal-green); }
 .ascii-router__actions button:focus-visible { outline:2px solid var(--terminal-green); outline-offset:2px; }
 .ascii-router__actions button:disabled { opacity:.35; cursor:default; }
 .ascii-router__actions button[aria-pressed='true'] { color:var(--terminal-green); border-color:var(--terminal-green); }

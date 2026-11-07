@@ -1,0 +1,769 @@
+{
+  "checks": [
+    "chrome: 320px no horizontal overflow",
+    "chrome: 320px hero CTA visible above fold",
+    "chrome: 320px primary touch targets >=44px",
+    "chrome: 375px no horizontal overflow",
+    "chrome: 375px hero CTA visible above fold",
+    "chrome: 375px primary touch targets >=44px",
+    "chrome: 390px no horizontal overflow",
+    "chrome: 390px hero CTA visible above fold",
+    "chrome: 390px primary touch targets >=44px",
+    "chrome: Retina uses native DPR3 glyph canvas",
+    "chrome: current-route menu closes",
+    "chrome: Escape restores menu trigger focus",
+    "chrome: MAX exact catalog total/currency/devices",
+    "chrome: confirmed device count updates",
+    "chrome: exact checkout identifier/period",
+    "chrome: missing six-month and ULTRA offers aren't fabricated",
+    "chrome: connecting state blocks repeated activation",
+    "chrome: connected demo status",
+    "chrome: disconnecting state",
+    "chrome: demo settings/countries retained",
+    "chrome: reduced-motion ring is static",
+    "chrome: FAQ 1 opens",
+    "chrome: FAQ 2 opens",
+    "chrome: FAQ 3 opens",
+    "chrome: FAQ 4 opens",
+    "chrome: FAQ 5 opens",
+    "chrome: FAQ 6 opens",
+    "chrome: legal and contact links retained",
+    "chrome: landscape has no overflow",
+    "chrome: orientation reuses WebGL context",
+    "chrome: orientation still draws model",
+    "chrome: short viewport preserves scene size",
+    "chrome: Safari viewport-fit and safe-area rule",
+    "chrome: vertical gesture over model scrolls page",
+    "chrome: context loss during switch clears busy state",
+    "chrome: subscription CTA route",
+    "chrome: GPU released on navigation",
+    "chrome: router CTA route",
+    "chrome: original router purchase path",
+    "chrome: 430px no horizontal overflow",
+    "chrome: 430px hero CTA visible above fold",
+    "chrome: 430px primary touch targets >=44px",
+    "chrome: 768px no horizontal overflow",
+    "chrome: 1024px no horizontal overflow",
+    "chrome: 1440px no horizontal overflow",
+    "chrome: 1920px no horizontal overflow",
+    "chrome: empty catalog never sells a fabricated offer",
+    "chrome: catalog request retry restores offers",
+    "chrome: 320px delayed catalog preserves following section position",
+    "chrome: 390px delayed catalog preserves following section position",
+    "chrome: 1440px delayed catalog preserves following section position",
+    "webkit: 320px no horizontal overflow",
+    "webkit: 320px hero CTA visible above fold",
+    "webkit: 320px primary touch targets >=44px",
+    "webkit: 375px no horizontal overflow",
+    "webkit: 375px hero CTA visible above fold",
+    "webkit: 375px primary touch targets >=44px",
+    "webkit: 390px no horizontal overflow",
+    "webkit: 390px hero CTA visible above fold",
+    "webkit: 390px primary touch targets >=44px",
+    "webkit: Retina uses native DPR3 glyph canvas",
+    "webkit: current-route menu closes",
+    "webkit: Escape restores menu trigger focus",
+    "webkit: MAX exact catalog total/currency/devices",
+    "webkit: confirmed device count updates",
+    "webkit: exact checkout identifier/period",
+    "webkit: missing six-month and ULTRA offers aren't fabricated",
+    "webkit: connecting state blocks repeated activation",
+    "webkit: connected demo status",
+    "webkit: disconnecting state",
+    "webkit: demo settings/countries retained",
+    "webkit: reduced-motion ring is static",
+    "webkit: FAQ 1 opens",
+    "webkit: FAQ 2 opens",
+    "webkit: FAQ 3 opens",
+    "webkit: FAQ 4 opens",
+    "webkit: FAQ 5 opens",
+    "webkit: FAQ 6 opens",
+    "webkit: legal and contact links retained",
+    "webkit: landscape has no overflow",
+    "webkit: orientation reuses WebGL context",
+    "webkit: orientation still draws model",
+    "webkit: short viewport preserves scene size",
+    "webkit: Safari viewport-fit and safe-area rule",
+    "webkit: context loss during switch clears busy state",
+    "webkit: subscription CTA route",
+    "webkit: GPU released on navigation",
+    "webkit: router CTA route",
+    "webkit: original router purchase path",
+    "webkit: 430px no horizontal overflow",
+    "webkit: 430px hero CTA visible above fold",
+    "webkit: 430px primary touch targets >=44px",
+    "webkit: 768px no horizontal overflow",
+    "webkit: 1024px no horizontal overflow",
+    "webkit: 1440px no horizontal overflow",
+    "webkit: 1920px no horizontal overflow",
+    "webkit: empty catalog never sells a fabricated offer",
+    "webkit: catalog request retry restores offers",
+    "webkit: 320px delayed catalog preserves following section position",
+    "webkit: 390px delayed catalog preserves following section position",
+    "webkit: 1440px delayed catalog preserves following section position",
+    "No runtime errors/API writes"
+  ],
+  "errors": [],
+  "measurements": [
+    {
+      "browser": "chrome",
+      "width": 320,
+      "height": 844,
+      "ctaY": 629,
+      "pageHeight": 5547,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 631
+        },
+        {
+          "id": "directions-heading",
+          "height": 862
+        },
+        {
+          "id": "speed-heading",
+          "height": 1022
+        },
+        {
+          "id": "app-heading",
+          "height": 992
+        },
+        {
+          "id": "steps-heading",
+          "height": 542
+        },
+        {
+          "id": "faq-heading",
+          "height": 640
+        },
+        {
+          "id": "footer",
+          "height": 212
+        },
+        {
+          "id": "footer",
+          "height": 546
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 375,
+      "height": 844,
+      "ctaY": 643,
+      "pageHeight": 5373,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 645
+        },
+        {
+          "id": "directions-heading",
+          "height": 813
+        },
+        {
+          "id": "speed-heading",
+          "height": 1010
+        },
+        {
+          "id": "app-heading",
+          "height": 972
+        },
+        {
+          "id": "steps-heading",
+          "height": 500
+        },
+        {
+          "id": "faq-heading",
+          "height": 610
+        },
+        {
+          "id": "footer",
+          "height": 216
+        },
+        {
+          "id": "footer",
+          "height": 507
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 390,
+      "height": 844,
+      "ctaY": 658,
+      "pageHeight": 5402,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 660
+        },
+        {
+          "id": "directions-heading",
+          "height": 816
+        },
+        {
+          "id": "speed-heading",
+          "height": 1012
+        },
+        {
+          "id": "app-heading",
+          "height": 975
+        },
+        {
+          "id": "steps-heading",
+          "height": 503
+        },
+        {
+          "id": "faq-heading",
+          "height": 611
+        },
+        {
+          "id": "footer",
+          "height": 219
+        },
+        {
+          "id": "footer",
+          "height": 507
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 430,
+      "height": 844,
+      "ctaY": 696,
+      "pageHeight": 5416,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 698
+        },
+        {
+          "id": "directions-heading",
+          "height": 822
+        },
+        {
+          "id": "speed-heading",
+          "height": 1019
+        },
+        {
+          "id": "app-heading",
+          "height": 982
+        },
+        {
+          "id": "steps-heading",
+          "height": 509
+        },
+        {
+          "id": "faq-heading",
+          "height": 552
+        },
+        {
+          "id": "footer",
+          "height": 227
+        },
+        {
+          "id": "footer",
+          "height": 507
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 768,
+      "height": 1000,
+      "ctaY": 439,
+      "pageHeight": 4416,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 675
+        },
+        {
+          "id": "directions-heading",
+          "height": 558
+        },
+        {
+          "id": "speed-heading",
+          "height": 710
+        },
+        {
+          "id": "app-heading",
+          "height": 684
+        },
+        {
+          "id": "steps-heading",
+          "height": 387
+        },
+        {
+          "id": "faq-heading",
+          "height": 609
+        },
+        {
+          "id": "footer",
+          "height": 292
+        },
+        {
+          "id": "footer",
+          "height": 395
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 1024,
+      "height": 1000,
+      "ctaY": 477,
+      "pageHeight": 4470,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 675
+        },
+        {
+          "id": "directions-heading",
+          "height": 569
+        },
+        {
+          "id": "speed-heading",
+          "height": 721
+        },
+        {
+          "id": "app-heading",
+          "height": 684
+        },
+        {
+          "id": "steps-heading",
+          "height": 372
+        },
+        {
+          "id": "faq-heading",
+          "height": 614
+        },
+        {
+          "id": "footer",
+          "height": 324
+        },
+        {
+          "id": "footer",
+          "height": 391
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 1440,
+      "height": 1000,
+      "ctaY": 602,
+      "pageHeight": 4875,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 810
+        },
+        {
+          "id": "directions-heading",
+          "height": 626
+        },
+        {
+          "id": "speed-heading",
+          "height": 778
+        },
+        {
+          "id": "app-heading",
+          "height": 716
+        },
+        {
+          "id": "steps-heading",
+          "height": 416
+        },
+        {
+          "id": "faq-heading",
+          "height": 659
+        },
+        {
+          "id": "footer",
+          "height": 359
+        },
+        {
+          "id": "footer",
+          "height": 391
+        }
+      ]
+    },
+    {
+      "browser": "chrome",
+      "width": 1920,
+      "height": 1000,
+      "ctaY": 625,
+      "pageHeight": 4920,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 855
+        },
+        {
+          "id": "directions-heading",
+          "height": 626
+        },
+        {
+          "id": "speed-heading",
+          "height": 778
+        },
+        {
+          "id": "app-heading",
+          "height": 716
+        },
+        {
+          "id": "steps-heading",
+          "height": 416
+        },
+        {
+          "id": "faq-heading",
+          "height": 659
+        },
+        {
+          "id": "footer",
+          "height": 359
+        },
+        {
+          "id": "footer",
+          "height": 391
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 320,
+      "height": 844,
+      "ctaY": 629,
+      "pageHeight": 5548,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 631
+        },
+        {
+          "id": "directions-heading",
+          "height": 862
+        },
+        {
+          "id": "speed-heading",
+          "height": 1022
+        },
+        {
+          "id": "app-heading",
+          "height": 992
+        },
+        {
+          "id": "steps-heading",
+          "height": 542
+        },
+        {
+          "id": "faq-heading",
+          "height": 640
+        },
+        {
+          "id": "footer",
+          "height": 212
+        },
+        {
+          "id": "footer",
+          "height": 546
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 375,
+      "height": 844,
+      "ctaY": 643,
+      "pageHeight": 5374,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 645
+        },
+        {
+          "id": "directions-heading",
+          "height": 813
+        },
+        {
+          "id": "speed-heading",
+          "height": 1010
+        },
+        {
+          "id": "app-heading",
+          "height": 972
+        },
+        {
+          "id": "steps-heading",
+          "height": 500
+        },
+        {
+          "id": "faq-heading",
+          "height": 610
+        },
+        {
+          "id": "footer",
+          "height": 216
+        },
+        {
+          "id": "footer",
+          "height": 508
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 390,
+      "height": 844,
+      "ctaY": 658,
+      "pageHeight": 5402,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 660
+        },
+        {
+          "id": "directions-heading",
+          "height": 816
+        },
+        {
+          "id": "speed-heading",
+          "height": 1012
+        },
+        {
+          "id": "app-heading",
+          "height": 975
+        },
+        {
+          "id": "steps-heading",
+          "height": 503
+        },
+        {
+          "id": "faq-heading",
+          "height": 611
+        },
+        {
+          "id": "footer",
+          "height": 219
+        },
+        {
+          "id": "footer",
+          "height": 508
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 430,
+      "height": 844,
+      "ctaY": 696,
+      "pageHeight": 5417,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 698
+        },
+        {
+          "id": "directions-heading",
+          "height": 822
+        },
+        {
+          "id": "speed-heading",
+          "height": 1019
+        },
+        {
+          "id": "app-heading",
+          "height": 982
+        },
+        {
+          "id": "steps-heading",
+          "height": 509
+        },
+        {
+          "id": "faq-heading",
+          "height": 552
+        },
+        {
+          "id": "footer",
+          "height": 227
+        },
+        {
+          "id": "footer",
+          "height": 508
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 768,
+      "height": 1000,
+      "ctaY": 439,
+      "pageHeight": 4416,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 675
+        },
+        {
+          "id": "directions-heading",
+          "height": 558
+        },
+        {
+          "id": "speed-heading",
+          "height": 710
+        },
+        {
+          "id": "app-heading",
+          "height": 684
+        },
+        {
+          "id": "steps-heading",
+          "height": 387
+        },
+        {
+          "id": "faq-heading",
+          "height": 609
+        },
+        {
+          "id": "footer",
+          "height": 292
+        },
+        {
+          "id": "footer",
+          "height": 395
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 1024,
+      "height": 1000,
+      "ctaY": 477,
+      "pageHeight": 4470,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 675
+        },
+        {
+          "id": "directions-heading",
+          "height": 569
+        },
+        {
+          "id": "speed-heading",
+          "height": 721
+        },
+        {
+          "id": "app-heading",
+          "height": 684
+        },
+        {
+          "id": "steps-heading",
+          "height": 372
+        },
+        {
+          "id": "faq-heading",
+          "height": 614
+        },
+        {
+          "id": "footer",
+          "height": 324
+        },
+        {
+          "id": "footer",
+          "height": 391
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 1440,
+      "height": 1000,
+      "ctaY": 602,
+      "pageHeight": 4874,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 810
+        },
+        {
+          "id": "directions-heading",
+          "height": 626
+        },
+        {
+          "id": "speed-heading",
+          "height": 778
+        },
+        {
+          "id": "app-heading",
+          "height": 716
+        },
+        {
+          "id": "steps-heading",
+          "height": 416
+        },
+        {
+          "id": "faq-heading",
+          "height": 659
+        },
+        {
+          "id": "footer",
+          "height": 359
+        },
+        {
+          "id": "footer",
+          "height": 391
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "width": 1920,
+      "height": 1000,
+      "ctaY": 625,
+      "pageHeight": 4920,
+      "sections": [
+        {
+          "id": "hero-heading",
+          "height": 855
+        },
+        {
+          "id": "directions-heading",
+          "height": 626
+        },
+        {
+          "id": "speed-heading",
+          "height": 778
+        },
+        {
+          "id": "app-heading",
+          "height": 716
+        },
+        {
+          "id": "steps-heading",
+          "height": 416
+        },
+        {
+          "id": "faq-heading",
+          "height": 659
+        },
+        {
+          "id": "footer",
+          "height": 359
+        },
+        {
+          "id": "footer",
+          "height": 391
+        }
+      ]
+    }
+  ],
+  "browsers": {
+    "chrome": "156.0.8078.80",
+    "webkit": "27.2"
+  }
+}

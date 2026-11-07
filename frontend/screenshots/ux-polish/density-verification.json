@@ -1,0 +1,62 @@
+{
+  "checks": [
+    "chrome: initial reduced-motion model is painted",
+    "chrome: every requested frame retains visible glyphs",
+    "chrome: sustained slow frames reduce glyph density",
+    "chrome: final reduced-motion frame stays painted without a redraw",
+    "chrome: density change reuses the WebGL context",
+    "chrome: density adjustment retains live ASCII rendering",
+    "webkit: initial reduced-motion model is painted",
+    "webkit: every requested frame retains visible glyphs",
+    "webkit: sustained slow frames reduce glyph density",
+    "webkit: final reduced-motion frame stays painted without a redraw",
+    "webkit: density change reuses the WebGL context",
+    "webkit: density adjustment retains live ASCII rendering",
+    "No runtime errors or live API writes"
+  ],
+  "errors": [],
+  "browsers": {
+    "chrome": {
+      "version": "156.0.8078.80",
+      "framesChecked": 110,
+      "readbackDelayMs": 26,
+      "initial": {
+        "frame": 3,
+        "quality": 1,
+        "renderMs": 0,
+        "width": 1062,
+        "height": 912,
+        "painted": true
+      },
+      "final": {
+        "frame": 113,
+        "quality": 0.86,
+        "renderMs": 29.4,
+        "width": 1062,
+        "height": 912,
+        "painted": true
+      }
+    },
+    "webkit": {
+      "version": "27.2",
+      "framesChecked": 110,
+      "readbackDelayMs": 26,
+      "initial": {
+        "frame": 2,
+        "quality": 1,
+        "renderMs": 0,
+        "width": 1062,
+        "height": 912,
+        "painted": true
+      },
+      "final": {
+        "frame": 112,
+        "quality": 0.86,
+        "renderMs": 30,
+        "width": 1062,
+        "height": 912,
+        "painted": true
+      }
+    }
+  }
+}

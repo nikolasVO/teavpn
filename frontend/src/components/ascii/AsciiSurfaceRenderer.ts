@@ -4,6 +4,7 @@ import { createRouterModel, disposeRouterModel, type RouterVariant } from '../ro
 const RAMP = ' .:-=+*#%@';
 const LEVELS = 40;
 const ELEVATION = .25;
+const MAX_CANVAS_PIXELS = 2_000_000;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Every visible mark is a glyph. The real mesh is rendered off-DOM at 2× the
@@ -27,6 +28,8 @@ export class AsciiSurfaceRenderer {
   private cellHeight = 1;
   private tileWidth = 1;
   private tileHeight = 1;
+  private columnPositions: number[] = [];
+  private rowPositions: number[] = [];
   private pixels = new Uint8Array(4);
   private quality = 1;
   private averageCost = 0;
@@ -104,30 +107,33 @@ export class AsciiSurfaceRenderer {
     const cell = (mobile ? 2.9 : 3.9) / this.quality;
     this.columns = Math.max(24, Math.min(250, Math.floor(width / cell)));
     this.rows = Math.max(18, Math.min(132, Math.floor(height / (cell * 1.7))));
-    this.cellWidth = width / this.columns;
-    this.cellHeight = height / this.rows;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(width * dpr);
-    this.canvas.height = Math.round(height * dpr);
-    this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.context.imageSmoothingEnabled = true;
+    // Keep Retina text sharp without allocating a huge canvas on large displays.
+    // Geometry resolution remains tied to the adaptive character grid, not DPR.
+    const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(MAX_CANVAS_PIXELS / (this.width * this.height)));
+    this.canvas.width = Math.max(1, Math.floor(this.width * dpr));
+    this.canvas.height = Math.max(1, Math.floor(this.height * dpr));
+    this.cellWidth = this.canvas.width / this.columns;
+    this.cellHeight = this.canvas.height / this.rows;
+    this.context.setTransform(1, 0, 0, 1, 0, 0);
+    this.context.imageSmoothingEnabled = false;
     this.target.setSize(this.columns * 2, this.rows * 2);
     this.renderer.setSize(this.columns * 2, this.rows * 2, false);
     this.pixels = new Uint8Array(this.columns * this.rows * 16);
-    this.camera.aspect = width / height;
+    this.camera.aspect = this.width / this.height;
     this.lastPitch = Infinity;
-    this.buildAtlas(dpr);
+    this.buildAtlas();
     this.canvas.dataset.columns = String(this.columns);
     this.canvas.dataset.rows = String(this.rows);
     this.canvas.dataset.quality = this.quality.toFixed(2);
+    this.canvas.dataset.pixelRatio = dpr.toFixed(2);
   }
-  private buildAtlas(dpr: number) {
-    this.tileWidth = Math.ceil(this.cellWidth * dpr);
-    this.tileHeight = Math.ceil(this.cellHeight * dpr);
+  private buildAtlas() {
+    this.tileWidth = Math.ceil(this.cellWidth);
+    this.tileHeight = Math.ceil(this.cellHeight);
     this.atlas.width = this.tileWidth * LEVELS;
     this.atlas.height = this.tileHeight;
     const ctx = this.atlas.getContext('2d')!;
-    const font = Math.min(this.cellWidth / .60, this.cellHeight / 1.05) * dpr;
+    const font = Math.min(this.cellWidth / .60, this.cellHeight / 1.05);
     ctx.font = `600 ${font}px "JetBrains Mono", "SFMono-Regular", Consolas, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -140,6 +146,10 @@ export class AsciiSurfaceRenderer {
       ctx.fillStyle = `rgb(${color.join(',')})`;
       ctx.fillText(glyph, level * this.tileWidth + this.tileWidth / 2, this.tileHeight / 2);
     }
+    // Draw every atlas tile at its native pixel size. Fractional destination
+    // scaling would blur glyphs even when the canvas itself has a high DPR.
+    this.columnPositions = Array.from({ length: this.columns }, (_, column) => Math.round((column + .5) * this.cellWidth - this.tileWidth / 2));
+    this.rowPositions = Array.from({ length: this.rows }, (_, row) => Math.round((row + .5) * this.cellHeight - this.tileHeight / 2));
   }
   setVariant(variant: RouterVariant) {
     this.scene.remove(this.model);
@@ -149,6 +159,15 @@ export class AsciiSurfaceRenderer {
     this.measure();
   }
   draw(yaw: number, pitch: number, opacity = 1) {
+    // Apply a quality change before painting, since resizing clears the canvas.
+    // A paused/reduced-motion frame may be the last draw until the next input.
+    // Hysteresis and a cooldown prevent visible density oscillation.
+    if (this.sampleCount >= 100 && this.averageCost > 23 && this.quality > .64) {
+      this.quality *= .86;
+      this.sampleCount = 0;
+      this.averageCost = 0;
+      this.resize(this.width, this.height, this.dark);
+    }
     const start = performance.now();
     if (Math.abs(pitch - this.lastPitch) > .001) this.frameCamera(pitch);
     this.model.rotation.set(pitch, yaw, 0, 'YXZ');
@@ -156,7 +175,7 @@ export class AsciiSurfaceRenderer {
     this.renderer.render(this.scene, this.camera);
     this.renderer.readRenderTargetPixels(this.target, 0, 0, this.columns * 2, this.rows * 2, this.pixels);
     this.renderer.setRenderTarget(null);
-    this.context.clearRect(0, 0, this.width, this.height);
+    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.context.globalAlpha = opacity;
     const stride = this.columns * 2 * 4;
     for (let row = 0; row < this.rows; row++) {
@@ -176,7 +195,7 @@ export class AsciiSurfaceRenderer {
         // midtones without flattening the directional face-to-face contrast.
         light = Math.pow(1 - Math.exp(-light / (coverage * 255) * 3.2), .72) * (.55 + coverage * .1125);
         const level = clamp(Math.round(light * (LEVELS - 1)), 1, LEVELS - 1);
-        this.context.drawImage(this.atlas, level * this.tileWidth, 0, this.tileWidth, this.tileHeight, column * this.cellWidth, row * this.cellHeight, this.cellWidth, this.cellHeight);
+        this.context.drawImage(this.atlas, level * this.tileWidth, 0, this.tileWidth, this.tileHeight, this.columnPositions[column], this.rowPositions[row], this.tileWidth, this.tileHeight);
       }
     }
     this.context.globalAlpha = 1;
@@ -184,22 +203,17 @@ export class AsciiSurfaceRenderer {
     // Initial shader compilation is a one-off cost, not a device FPS sample.
     if (this.sampleCount >= 3) this.averageCost = this.averageCost ? this.averageCost * .96 + cost * .04 : cost;
     // Measure actual frame cost instead of assuming a phone must be slow.
-    // Hysteresis and a cooldown prevent visible density oscillation.
-    if (++this.sampleCount >= 100 && this.averageCost > 23 && this.quality > .64) {
-      this.quality *= .86;
-      this.sampleCount = 0;
-      this.averageCost = 0;
-      this.resize(this.width, this.height, this.dark);
-    }
+    this.sampleCount++;
     this.canvas.dataset.renderMs = this.averageCost.toFixed(1);
   }
   dispose() {
+    if (this.dead) return;
     this.dead = true;
     disposeRouterModel(this.model);
     this.target.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.atlas.width = this.atlas.height = 1;
-    this.context.clearRect(0, 0, this.width, this.height);
+    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
 }

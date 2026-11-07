@@ -1,0 +1,20 @@
+{
+  "release": "terminal-20261107-ux-polish-02",
+  "checks": [
+    "HTTPS 200, real 3D, live KZT catalog, release verified at 1440px",
+    "HTTPS 200, real 3D, live KZT catalog, release verified at 390px",
+    "Live three-month offer updates price/devices/checkout",
+    "Live mobile menu navigation"
+  ],
+  "errors": [],
+  "screenshots": [
+    "live-hero-1440.png",
+    "live-hero-390.png",
+    "mobile-footer.png"
+  ],
+  "catalog": {
+    "price": "7 490,00 KZT\nза 3 мес.",
+    "devices": "до 2",
+    "checkoutPath": "/checkout?tariff=a62f5599-b16f-4996-b8f5-1e9e226f4926&period=3"
+  }
+}

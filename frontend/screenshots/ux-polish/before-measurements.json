@@ -1,0 +1,275 @@
+[
+  {
+    "width": 320,
+    "ctaY": 770.234375,
+    "height": 6320,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 815
+      },
+      {
+        "id": "directions-heading",
+        "height": 1044
+      },
+      {
+        "id": "speed-heading",
+        "height": 710
+      },
+      {
+        "id": "app-heading",
+        "height": 1259
+      },
+      {
+        "id": "steps-heading",
+        "height": 697
+      },
+      {
+        "id": "faq-heading",
+        "height": 702
+      },
+      {
+        "id": "footer",
+        "height": 417
+      },
+      {
+        "id": "footer",
+        "height": 577
+      }
+    ]
+  },
+  {
+    "width": 375,
+    "ctaY": 764.40625,
+    "height": 6079,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 809
+      },
+      {
+        "id": "directions-heading",
+        "height": 957
+      },
+      {
+        "id": "speed-heading",
+        "height": 635
+      },
+      {
+        "id": "app-heading",
+        "height": 1259
+      },
+      {
+        "id": "steps-heading",
+        "height": 697
+      },
+      {
+        "id": "faq-heading",
+        "height": 662
+      },
+      {
+        "id": "footer",
+        "height": 417
+      },
+      {
+        "id": "footer",
+        "height": 542
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "ctaY": 780.046875,
+    "height": 5977,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 825
+      },
+      {
+        "id": "directions-heading",
+        "height": 957
+      },
+      {
+        "id": "speed-heading",
+        "height": 635
+      },
+      {
+        "id": "app-heading",
+        "height": 1192
+      },
+      {
+        "id": "steps-heading",
+        "height": 697
+      },
+      {
+        "id": "faq-heading",
+        "height": 662
+      },
+      {
+        "id": "footer",
+        "height": 367
+      },
+      {
+        "id": "footer",
+        "height": 542
+      }
+    ]
+  },
+  {
+    "width": 430,
+    "ctaY": 821.796875,
+    "height": 5868,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 866
+      },
+      {
+        "id": "directions-heading",
+        "height": 957
+      },
+      {
+        "id": "speed-heading",
+        "height": 635
+      },
+      {
+        "id": "app-heading",
+        "height": 1192
+      },
+      {
+        "id": "steps-heading",
+        "height": 644
+      },
+      {
+        "id": "faq-heading",
+        "height": 583
+      },
+      {
+        "id": "footer",
+        "height": 367
+      },
+      {
+        "id": "footer",
+        "height": 524
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "ctaY": 514.640625,
+    "height": 4613,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 808
+      },
+      {
+        "id": "directions-heading",
+        "height": 636
+      },
+      {
+        "id": "speed-heading",
+        "height": 513
+      },
+      {
+        "id": "app-heading",
+        "height": 767
+      },
+      {
+        "id": "steps-heading",
+        "height": 426
+      },
+      {
+        "id": "faq-heading",
+        "height": 643
+      },
+      {
+        "id": "footer",
+        "height": 376
+      },
+      {
+        "id": "footer",
+        "height": 338
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "ctaY": 528.640625,
+    "height": 4859,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 808
+      },
+      {
+        "id": "directions-heading",
+        "height": 684
+      },
+      {
+        "id": "speed-heading",
+        "height": 561
+      },
+      {
+        "id": "app-heading",
+        "height": 805
+      },
+      {
+        "id": "steps-heading",
+        "height": 465
+      },
+      {
+        "id": "faq-heading",
+        "height": 686
+      },
+      {
+        "id": "footer",
+        "height": 409
+      },
+      {
+        "id": "footer",
+        "height": 320
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "ctaY": 637.96875,
+    "height": 5096,
+    "sections": [
+      {
+        "id": "hero-heading",
+        "height": 915
+      },
+      {
+        "id": "directions-heading",
+        "height": 709
+      },
+      {
+        "id": "speed-heading",
+        "height": 607
+      },
+      {
+        "id": "app-heading",
+        "height": 805
+      },
+      {
+        "id": "steps-heading",
+        "height": 478
+      },
+      {
+        "id": "faq-heading",
+        "height": 699
+      },
+      {
+        "id": "footer",
+        "height": 443
+      },
+      {
+        "id": "footer",
+        "height": 320
+      }
+    ]
+  }
+]

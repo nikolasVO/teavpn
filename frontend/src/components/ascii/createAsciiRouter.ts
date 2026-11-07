@@ -34,13 +34,16 @@ export function createAsciiRouter(options: Options): AsciiRouterControls {
   let currentVariant = options.variant, pendingVariant = options.variant;
   let transitionStart: number | null = null;
   let swapped = false;
+  let resizePending = true;
 
   function schedule() {
     if (!animationId && !disposed && !lost && visible && !document.hidden) animationId = requestAnimationFrame(animate);
   }
   function resize() {
-    const rect = host.getBoundingClientRect();
-    surface.resize(rect.width, rect.height, document.documentElement.classList.contains('dark'));
+    if (disposed || lost) return;
+    // Orientation, theme and font events can coincide. Rebuild the grid once
+    // before the next visible frame, never while the model is off screen.
+    resizePending = true;
     dirty = true;
     schedule();
   }
@@ -56,15 +59,23 @@ export function createAsciiRouter(options: Options): AsciiRouterControls {
     const delta = lastFrame ? Math.min((time - lastFrame) / 1000, .05) : 1 / 60;
     const switching = transitionStart !== null;
     if (dirty || switching || motion.moving) {
-      motion.step(delta, time / 1000);
-      let opacity = 1;
-      if (transitionStart !== null) {
-        const progress = Math.min((time - transitionStart) / 500, 1);
-        if (progress >= .5 && !swapped) swap();
-        opacity = Math.abs(progress * 2 - 1);
-        if (progress === 1) { transitionStart = null; options.onTransition?.(false); }
+      try {
+        if (resizePending) {
+          const rect = host.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          surface.resize(rect.width, rect.height, document.documentElement.classList.contains('dark'));
+          resizePending = false;
+        }
+        motion.step(delta, time / 1000);
+        let opacity = 1;
+        if (transitionStart !== null) {
+          const progress = Math.min((time - transitionStart) / 500, 1);
+          if (progress >= .5 && !swapped) swap();
+          opacity = Math.abs(progress * 2 - 1);
+          if (progress === 1) { transitionStart = null; options.onTransition?.(false); }
+        }
+        surface.draw(motion.yaw, motion.pitch, opacity);
       }
-      try { surface.draw(motion.yaw, motion.pitch, opacity); }
       catch { unavailable(); return; }
       frame++;
       for (const element of [canvas, host, host.parentElement]) {
@@ -133,8 +144,12 @@ export function createAsciiRouter(options: Options): AsciiRouterControls {
   }
   function unavailable(event?: Event) {
     event?.preventDefault();
+    if (disposed || lost) return;
     lost = true;
+    transitionStart = null;
     cancelAnimationFrame(animationId); animationId = 0;
+    surface.dispose();
+    options.onTransition?.(false);
     options.onUnavailable();
   }
   const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
@@ -150,6 +165,8 @@ export function createAsciiRouter(options: Options): AsciiRouterControls {
   const theme = new MutationObserver(resize);
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   media.addEventListener('change', motionChanged);
+  // A late webfont must refresh a paused/reduced-motion model too.
+  void document.fonts?.ready.then(resize);
   document.addEventListener('visibilitychange', visibilityChanged);
   surface.webglCanvas.addEventListener('webglcontextlost', unavailable);
   canvas.addEventListener('pointerdown', down);
@@ -161,7 +178,7 @@ export function createAsciiRouter(options: Options): AsciiRouterControls {
   resize();
   return {
     setVariant(next) {
-      if (disposed || pendingVariant === next) return;
+      if (disposed || lost || pendingVariant === next) return;
       pendingVariant = next;
       if (media.matches) { swap(); dirty = true; }
       else { transitionStart = performance.now(); swapped = false; options.onTransition?.(true); }

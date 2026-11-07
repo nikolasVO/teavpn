@@ -1,0 +1,56 @@
+.home-subscriptions { min-width: 0; }
+.home-subscriptions-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 76px; margin-bottom: 18px; }
+.home-subscription-periods { min-width: 0; border: 0; padding: 0; margin: 0; }
+.home-subscription-periods legend { margin: 0 0 8px; padding: 0; color: var(--terminal-dim); font-size: 12px; }
+.home-subscription-periods > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.home-subscription-periods button { min-height: 44px; min-width: 65px; padding: 9px 13px; border: 1px solid var(--terminal-line); background: transparent; color: var(--terminal-dim); font-size: 12px; transition: border-color .15s, color .15s; }
+.home-subscription-periods button[aria-pressed='true'] { border-color: var(--terminal-green); color: var(--terminal-green); }
+.home-subscription-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.home-offer { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--terminal-line); padding: 24px; }
+.home-offer-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.home-offer h3 { font-size: 20px; font-weight: 500; line-height: 1.3; color: var(--terminal-green); margin: 0; letter-spacing: -.04em; }
+.home-offer h3 span { font-size: 12px; }
+.home-offer-speed { font-size: 12px; color: var(--terminal-dim); white-space: nowrap; }
+.home-offer-speed strong { color: var(--terminal-ink); font-size: 18px; font-weight: 500; }
+.home-offer-description { min-height: 48px; margin: 14px 0 18px; font-size: 12px; line-height: 1.8; color: var(--terminal-dim); max-width: 430px; }
+.home-offer-terms { min-height: 108px; padding-top: 16px; border-top: 1px solid var(--terminal-line); }
+.home-offer-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 12px; min-height: 40px; margin: 0 0 10px; }
+.home-offer-price strong { font-size: clamp(23px, 2.4vw, 31px); line-height: 1.3; font-weight: 500; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.home-offer-price > span { color: var(--terminal-dim); font-size: 12px; }
+.home-offer-price .home-offer-unavailable { color: var(--terminal-dim); font-size: 15px; letter-spacing: -.03em; }
+.home-offer-facts { display: grid; gap: 5px; font-size: 12px; }
+.home-offer-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.home-offer-facts dt { color: var(--terminal-dim); }
+.home-offer-facts dd { text-align: right; max-width: 65%; overflow-wrap: anywhere; }
+.home-offer-availability { font-size: 12px; color: var(--terminal-dim); line-height: 1.65; }
+.home-offer-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; margin-top: auto; padding: 18px 0 0; border-bottom: 1px solid var(--terminal-line); color: var(--terminal-ink); font-size: 12px; }
+.home-offer-action span { color: var(--terminal-green); font-size: 18px; }
+.home-offer-action--primary { color: var(--terminal-green); border-color: var(--terminal-green); }
+.home-subscriptions-note,.home-subscriptions-notice,.home-subscriptions-status { font-size: 12px; color: var(--terminal-dim); line-height: 1.75; }
+.home-subscriptions-note { margin-top: 14px; max-width: 720px; }
+.home-subscriptions-notice { padding: 12px; border: 1px dashed var(--terminal-line); margin-bottom: 16px; }
+.home-subscriptions-retry { min-height: 44px; padding: 8px 12px; border: 1px solid var(--terminal-line); color: var(--terminal-green); font-size: 12px; }
+.home-subscription-periods button:active,.home-subscriptions-retry:active,.home-offer-action:active { color: var(--terminal-green); border-color: var(--terminal-green); }
+.home-subscription-periods button:disabled,.home-subscriptions-retry:disabled { opacity: .5; }
+@media (hover: hover) and (pointer: fine) {
+  .home-subscription-periods button:hover,.home-subscriptions-retry:hover,.home-offer-action:hover { color: var(--terminal-green); border-color: var(--terminal-green); }
+}
+@media (max-width: 760px) {
+  .home-subscriptions-toolbar { min-height: 76px; margin-bottom: 14px; }
+  .home-subscription-periods { display: block; width: 100%; }
+  .home-subscription-periods > div { flex-wrap: nowrap; }
+  .home-subscription-periods button { flex: 1; min-width: 0; max-width: 110px; padding-inline: 8px; }
+  .home-subscription-grid { grid-template-columns: 1fr; gap: 12px; }
+  .home-offer { padding: 18px; }
+  .home-offer-description { min-height: 0; margin: 10px 0 13px; }
+  .home-offer-terms { padding-top: 12px; }
+  .home-offer-price { min-height: 32px; margin-bottom: 9px; }
+  .home-offer-price strong { font-size: 26px; }
+  .home-offer-action { padding-top: 12px; min-height: 56px; }
+}
+@media (max-width: 360px) {
+  .home-offer { padding: 16px; }
+  .home-offer h3 { font-size: 19px; }
+  .home-offer h3 span { font-size: 11px; }
+  .home-offer-speed { font-size: 11px; }
+}

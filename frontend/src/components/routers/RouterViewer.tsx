@@ -75,6 +75,10 @@ export function RouterViewer({ variant, className = '', interactive = true, auto
     let started = false;
     setReady(false);
     setUnavailable(false);
+    setSwitching(false);
+    const showFallback = () => {
+      if (!cancelled) { setReady(false); setSwitching(false); setUnavailable(true); }
+    };
     const start = () => {
       if (started || cancelled) return;
       started = true;
@@ -89,12 +93,12 @@ export function RouterViewer({ variant, className = '', interactive = true, auto
             interactive,
             onReady: () => { if (!cancelled) setReady(true); },
             onTransition: (active) => { if (!cancelled) setSwitching(active); },
-            onUnavailable: () => { if (!cancelled) { setReady(false); setUnavailable(true); } },
+            onUnavailable: showFallback,
           });
         } catch {
-          if (!cancelled) setUnavailable(true);
+          showFallback();
         }
-      }).catch(() => { if (!cancelled) setUnavailable(true); });
+      }).catch(showFallback);
     };
     const observer = typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { start(); observer?.disconnect(); } }, { rootMargin: '180px' })
@@ -137,16 +141,16 @@ export function RouterViewer({ variant, className = '', interactive = true, auto
           }}
         />
         {!ready && <pre className="ascii-router__fallback" role="img" aria-label={`ASCII-модель TeaVPN Router ${variant.toUpperCase()}`}>{variant === 'ultra' ? FALLBACK_ULTRA : FALLBACK_MAX}</pre>}
-        <div className="ascii-router__telemetry" aria-hidden="true"><span>OBJECT / {variant.toUpperCase()}</span><span>{switching ? 'LOADING GEOMETRY_' : ready ? 'ASCII / LIVE' : unavailable ? 'ASCII / STATIC' : 'INITIALIZING_'}</span></div>
+        <div className="ascii-router__telemetry" aria-hidden="true"><span>ROUTER {variant.toUpperCase()}</span><span>{switching ? 'СМЕНА МОДЕЛИ_' : ready ? 'ASCII / LIVE' : unavailable ? 'ASCII / STATIC' : 'ЗАГРУЗКА_'}</span></div>
         <span className="sr-only" role="status">{switching ? `Смена модели на ${variant.toUpperCase()}` : unavailable ? 'Статичная модель: WebGL недоступен.' : ''}</span>
       </div>
       {interactive && <div className="ascii-router__toolbar">
-        <span id={instructionsId} className="ascii-router__hint"><span>DRAG TO ROTATE</span><span className="ascii-router__motion-status">{!ready ? ' / STATIC' : paused || reducedMotion || !autoRotate ? ' / MANUAL' : ' / AUTO ROTATION'}</span><span className="sr-only">. Вращайте мышью, пальцем или клавишами со стрелками. Home — сброс.</span></span>
+        <span id={instructionsId} className="ascii-router__hint"><span>DRAG TO ROTATE</span><span className="ascii-router__motion-status">{!ready ? ' / СТАТИКА' : paused || reducedMotion || !autoRotate ? ' / ВРУЧНУЮ' : ' / АВТО'}</span><span className="sr-only">. Вращайте мышью, пальцем или клавишами со стрелками. Home — сброс.</span></span>
         <div className="ascii-router__actions">
           <button type="button" aria-label="Повернуть роутер влево" disabled={!ready} onClick={() => controlsRef.current?.rotate(-0.3)}>←</button>
           <button type="button" aria-label="Повернуть роутер вправо" disabled={!ready} onClick={() => controlsRef.current?.rotate(0.3)}>→</button>
           <button type="button" aria-label="Сбросить положение роутера" disabled={!ready} onClick={() => controlsRef.current?.reset()}>R</button>
-          {autoRotate && <button type="button" aria-label={paused ? 'Включить вращение' : 'Остановить вращение'} aria-pressed={paused} disabled={!ready} onClick={() => setPaused((value) => !value)}>{paused ? '▶' : 'Ⅱ'}</button>}
+          {autoRotate && <button type="button" aria-label={reducedMotion ? 'Автовращение отключено: уменьшение движения' : paused ? 'Включить вращение' : 'Остановить вращение'} aria-pressed={paused || reducedMotion} disabled={!ready || reducedMotion} onClick={() => setPaused((value) => !value)}>{paused || reducedMotion ? '▶' : 'Ⅱ'}</button>}
         </div>
       </div>}
     </div>
