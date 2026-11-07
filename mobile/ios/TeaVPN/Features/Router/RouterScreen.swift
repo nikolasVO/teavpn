@@ -103,6 +103,18 @@ struct RouterScreen: View {
         } else {
             InfoCard(title: model.t("Ещё нет данных от роутера", "No router state received yet"), message: model.t("Статус VPN и настройки появятся после подключения роутера к сервису.", "VPN status and settings will appear after the router connects to the service."))
         }
+        VStack(alignment: .leading, spacing: 12) {
+            TeaText(model.t("Страна VPN роутера", "Router VPN country"), size: 18, weight: .semibold).foregroundStyle(c.text)
+            Picker(model.t("Страна VPN роутера", "Router VPN country"), selection: Binding(get: { router.country ?? "" }, set: { value in account.submit(.setCountry, country: value) })) {
+                if router.country == nil || !account.availableCountries.contains(where: { $0.id == router.country }) {
+                    Text(model.t("Выберите страну", "Choose a country")).tag(router.country ?? "")
+                }
+                ForEach(account.availableCountries, id: \.id) { country in Text(country.name).tag(country.id) }
+            }.pickerStyle(.menu).disabled(!account.canSelectCountry).accessibilityIdentifier("router.country")
+            TeaText(router.canSetCountry == true
+                    ? model.t("Выбор применяется к роутеру после подтверждения команды. VPN останется включённым или выключенным как сейчас.", "The router country changes after command confirmation. Its VPN stays on or off as it is now.")
+                    : model.t("Удалённая смена страны недоступна для этой версии роутера. Обновите состояние или обратитесь в поддержку.", "Remote country selection is unavailable for this router version. Refresh its status or contact support."), size: 12).foregroundStyle(c.muted)
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(c.surface, in: RoundedRectangle(cornerRadius: 18))
         if let command = account.lastCommand { commandCard(command) }
         if account.hasPendingCommand && !account.busy {
             TeaButton(title: model.t("Проверить отправленную команду", "Check pending command"), kind: .secondary) { account.resumePending() }
@@ -173,6 +185,7 @@ struct RouterScreen: View {
         let message: String
         switch issue {
         case .invalidDomain: message = model.t("Введите домен, например example.com. Ссылки, IP-адреса и пути не подходят.", "Enter a domain such as example.com. URLs, IP addresses and paths are not supported.")
+        case .invalidCountry: message = model.t("Выберите доступную страну из списка роутера. Обновите состояние, если список изменился.", "Choose an available country from the router list. Refresh its status if the list changed.")
         case .invalidCredentials: message = model.t("Не удалось войти. Проверьте email и пароль.", "Sign-in failed. Check your email and password.")
         case .unauthenticated: message = model.t("Сеанс завершён. Войдите снова.", "Your session expired. Sign in again.")
         case .forbidden: message = model.t("У аккаунта нет доступа к этому действию. Проверьте подписку или обратитесь в поддержку.", "This account cannot perform the action. Check your subscription or contact support.")

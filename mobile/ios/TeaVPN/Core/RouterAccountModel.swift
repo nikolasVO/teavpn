@@ -70,6 +70,11 @@ public final class RouterAccountModel: ObservableObject {
     public var selected: AccountRouter? { routers.first { $0.id == selectedID } }
     public var hasPendingCommand: Bool { credential?.pending != nil }
     public var canMutate: Bool { !busy && !refreshing && !hasPendingCommand && selected?.canControl == true }
+    public var availableCountries: [RouterCountry] {
+        var seen: Set<String> = []
+        return selected?.countries.filter { (try? RouterCountryCode.validate($0.id)) != nil && seen.insert($0.id).inserted } ?? []
+    }
+    public var canSelectCountry: Bool { canMutate && selected?.canSetCountry == true && !availableCountries.isEmpty }
     public func select(_ id: String) {
         guard !busy, !hasPendingCommand, routers.contains(where: { $0.id == id }) else { return }
         selectedID = id; lastCommand = nil; commandUnconfirmed = false; issue = nil
@@ -125,12 +130,26 @@ public final class RouterAccountModel: ObservableObject {
         } catch is CancellationError { return }
         catch { if sessionID == revision { handle(error) } }
     }
-    public func submit(_ action: RouterAction, domain: String? = nil) {
+    public func submit(_ action: RouterAction, domain: String? = nil, country: String? = nil) {
         guard canMutate, let selected, var credential else { return }
         let normalized: String?
-        do { normalized = try domain.map(RouterDomain.normalize) }
+        let canonicalCountry: String?
+        do {
+            if action == .setCountry {
+                guard canSelectCountry, domain == nil, let country,
+                      availableCountries.contains(where: { $0.id == country }) else { throw RouterIssue.invalidCountry }
+                canonicalCountry = try RouterCountryCode.validate(country)
+                guard canonicalCountry != selected.country else { return }
+                normalized = nil
+            } else {
+                guard country == nil else { throw RouterIssue.invalidCountry }
+                canonicalCountry = nil
+                normalized = try domain.map(RouterDomain.normalize)
+            }
+        }
+        catch let problem as RouterIssue { issue = problem; return }
         catch { issue = .invalidDomain; return }
-        credential.pending = RouterPendingCommand(routerID: selected.id, action: action, domain: normalized, key: UUID(), commandID: nil)
+        credential.pending = RouterPendingCommand(routerID: selected.id, action: action, domain: normalized, country: canonicalCountry, key: UUID(), commandID: nil)
         // The idempotency key is durable before the first POST. A process/network failure can never create a replacement key.
         do { try store.save(credential); self.credential = credential }
         catch { issue = .storage; return }
@@ -152,7 +171,7 @@ public final class RouterAccountModel: ObservableObject {
                 if let id = pending.commandID {
                     command = try await self.api.command(routerID: pending.routerID, id: id, token: credential.token)
                 } else {
-                    command = try await self.api.command(routerID: pending.routerID, action: pending.action, domain: pending.domain, key: pending.key, token: credential.token)
+                    command = try await self.api.command(routerID: pending.routerID, action: pending.action, domain: pending.domain, country: pending.country, key: pending.key, token: credential.token)
                 }
                 guard self.sessionID == revision, !Task.isCancelled else { return }
                 receivedReceipt = true
@@ -176,6 +195,9 @@ public final class RouterAccountModel: ObservableObject {
                 let actual = try await self.api.router(id: pending.routerID, token: credential.token)
                 guard self.sessionID == revision, !Task.isCancelled else { return }
                 if let index = self.routers.firstIndex(where: { $0.id == actual.id }) { self.routers[index] = actual }
+                if command.state == .succeeded && pending.action == .setCountry && (actual.country != pending.country || actual.observedAt == nil) {
+                    self.commandUnconfirmed = true; self.issue = .uncertain; return
+                }
                 if command.state == .succeeded || command.state == .failed {
                     updated.pending = nil; try self.store.save(updated); self.credential = updated
                     self.commandUnconfirmed = false; self.issue = nil
@@ -187,7 +209,7 @@ public final class RouterAccountModel: ObservableObject {
             catch {
                 guard self.sessionID == revision, !Task.isCancelled else { return }
                 let problem = error as? RouterIssue ?? .network
-                if !receivedReceipt && [.forbidden, .conflict, .invalidDomain, .notFound].contains(problem) {
+                if !receivedReceipt && [.forbidden, .conflict, .invalidDomain, .invalidCountry, .notFound].contains(problem) {
                     // These explicit rejections cannot have created a command. Network/5xx/429 remain ambiguous.
                     var rejected = credential; rejected.pending = nil
                     do { try self.store.save(rejected); self.credential = rejected; self.commandUnconfirmed = false; self.issue = problem }
@@ -211,6 +233,9 @@ public final class RouterAccountModel: ObservableObject {
             guard sessionID == revision, !Task.isCancelled else { return }
             lastCommand = command
             if let index = routers.firstIndex(where: { $0.id == actual.id }) { routers[index] = actual }
+            if command.state == .succeeded && pending.action == .setCountry && (actual.country != pending.country || actual.observedAt == nil) {
+                commandUnconfirmed = true; issue = .uncertain; return
+            }
             guard command.state == .succeeded || command.state == .failed || command.status == "unknown" else { commandUnconfirmed = true; issue = .uncertain; return }
             var updated = credential; updated.pending = nil
             try store.save(updated); self.credential = updated

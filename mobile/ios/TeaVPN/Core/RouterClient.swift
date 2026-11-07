@@ -12,9 +12,11 @@ public struct AccountRouter: Codable, Identifiable, Equatable, Sendable {
     public let bypassDomains: [String]
     public let observedAt: String?
     public let countries: [RouterCountry]
+    public let canSetCountry: Bool?
     enum CodingKeys: String, CodingKey {
         case id, name, model, online, enabled, connected, country, countries
         case managementAvailable = "management_available", bypassDomains = "bypass_domains", observedAt = "observed_at"
+        case canSetCountry = "can_set_country"
     }
     public var canControl: Bool { online && managementAvailable && observedAt != nil }
 }
@@ -43,7 +45,7 @@ public enum RouterCommandState: Equatable, Sendable {
         }
     }
 }
-public enum RouterAction: String, Codable, Sendable { case vpnEnable = "vpn_enable", vpnDisable = "vpn_disable", bypassAdd = "bypass_add", bypassRemove = "bypass_remove" }
+public enum RouterAction: String, Codable, Sendable { case vpnEnable = "vpn_enable", vpnDisable = "vpn_disable", bypassAdd = "bypass_add", bypassRemove = "bypass_remove", setCountry = "set_country" }
 public struct RouterLogin: Codable, Sendable {
     public let token: String
     public let user: User
@@ -53,6 +55,7 @@ public struct RouterPendingCommand: Codable, Equatable, Sendable {
     public let routerID: String
     public let action: RouterAction
     public let domain: String?
+    public let country: String?
     public let key: UUID
     public var commandID: String?
 }
@@ -62,7 +65,15 @@ public struct RouterCredential: Codable, Equatable, Sendable {
     public var pending: RouterPendingCommand? = nil
 }
 public enum RouterIssue: Error, Equatable, Sendable {
-    case invalidDomain, invalidCredentials, unauthenticated, forbidden, offline, conflict, notFound, rateLimited, unavailable, invalidResponse, network, storage, uncertain
+    case invalidDomain, invalidCountry, invalidCredentials, unauthenticated, forbidden, offline, conflict, notFound, rateLimited, unavailable, invalidResponse, network, storage, uncertain
+}
+
+public enum RouterCountryCode {
+    /// Keep the exact server identifier; phone/demo country selections are unrelated.
+    public static func validate(_ value: String) throws -> String {
+        guard value.utf8.count == 2, value.unicodeScalars.allSatisfy({ (65...90).contains($0.value) }) else { throw RouterIssue.invalidCountry }
+        return value
+    }
 }
 
 /// A domain exclusion applies to the host and its subdomains, never to a URL path.
@@ -93,7 +104,7 @@ public protocol RouterAPI: Sendable {
     func login(email: String, password: String) async throws -> RouterLogin
     func list(token: String) async throws -> [AccountRouter]
     func router(id: String, token: String) async throws -> AccountRouter
-    func command(routerID: String, action: RouterAction, domain: String?, key: UUID, token: String) async throws -> RouterCommand
+    func command(routerID: String, action: RouterAction, domain: String?, country: String?, key: UUID, token: String) async throws -> RouterCommand
     func command(routerID: String, id: String, token: String) async throws -> RouterCommand
 }
 
@@ -175,12 +186,22 @@ public final class RouterHTTPClient: RouterAPI, @unchecked Sendable {
         guard result.router.id == id else { throw RouterIssue.invalidResponse }
         return result.router
     }
-    public func command(routerID: String, action: RouterAction, domain: String?, key: UUID, token: String) async throws -> RouterCommand {
+    public func command(routerID: String, action: RouterAction, domain: String?, country: String? = nil, key: UUID, token: String) async throws -> RouterCommand {
         struct Body: Encodable { let action: String; let parameters: [String: String]; let idempotency_key: String }
         struct Envelope: Decodable { let command: RouterCommand }
-        let parameters = try domain.map { ["domain": try RouterDomain.normalize($0)] } ?? [:]
-        let result: Envelope = try await request("/api/router/v1/account/routers/" + Self.safeID(routerID) + "/commands", token: token,
-            body: JSONEncoder().encode(Body(action: action.rawValue, parameters: parameters, idempotency_key: key.uuidString)))
+        let parameters: [String: String]
+        if action == .setCountry {
+            guard domain == nil, let country else { throw RouterIssue.invalidCountry }
+            parameters = ["country": try RouterCountryCode.validate(country)]
+        } else {
+            guard country == nil else { throw RouterIssue.invalidCountry }
+            parameters = try domain.map { ["domain": try RouterDomain.normalize($0)] } ?? [:]
+        }
+        let result: Envelope
+        do {
+            result = try await request("/api/router/v1/account/routers/" + Self.safeID(routerID) + "/commands", token: token,
+                body: JSONEncoder().encode(Body(action: action.rawValue, parameters: parameters, idempotency_key: key.uuidString)))
+        } catch RouterIssue.invalidDomain where action == .setCountry { throw RouterIssue.invalidCountry }
         guard result.command.action == action.rawValue else { throw RouterIssue.invalidResponse }
         return result.command
     }
