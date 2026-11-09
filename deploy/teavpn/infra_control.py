@@ -86,8 +86,10 @@ async def prepare(db, args):
                 'peer_public_key': peer['public_key'], 'peer_preshared_key': peer['preshared_key'],
                 'allowed_ips': [str(ipaddress.ip_interface(value).ip) + ('/128' if ':' in value else '/32') for value in peer['addresses']],
                 'expires_at': expires_at, 'owner_uuid': profile['uuid'], 'required_runtime': '3.1',
+                'profile_id': profile['id'], 'config_digest': digest,
+                'header_key_digest': hashlib.sha256(__import__('base64').b64decode(parameters['HeaderProtectionKey'])).hexdigest(),
                 'requirements': ['dedicated interface', 'peer expiry timer', 'kill switch', 'DNS/IPv6 firewall', 'kernel ABI attestation']}
-        private_json(args.output_dir / 'awg-peer.json', plan)
+        private_json(args.output_dir / 'awg-peer.json', {'action':'install','peer':plan})
         files = ['awg-peer.json']
     else:
         credential = {'uuid': str(uuid4()), 'transit_uuid': str(uuid4())}

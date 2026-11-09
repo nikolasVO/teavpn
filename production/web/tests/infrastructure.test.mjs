@@ -55,6 +55,7 @@ test('audit details recursively redact credentials and configs',()=>{
 test('server PUT drops read-only metadata and keeps blank secret references omitted',()=>{
   const payload=serverPayload({...servers[2],name:' DE1 ',country_code:'de',priority:10,maintenance:true,fallback_server_ids:[],revision:99,health:{status:'healthy'},endpoints:[{protocol:'vless_xhttp_tls',host:'vpn.example.test',port:443,secret_configured:true,secret_ref:'',canonical_template_digest:'value'}]});
   assert.equal(payload.country_code,'DE');assert.equal(payload.name,'DE1');assert.equal(payload.revision,undefined);assert.equal(payload.health,undefined);
+  assert.throws(()=>serverPayload({...payload,endpoints:[{...payload.endpoints[0],secret_ref:'raw-private-key'}]}));
   assert.equal(payload.endpoints[0].secret_ref,undefined);assert.equal(payload.endpoints[0].secret_configured,undefined);assert.equal(payload.endpoints[0].canonical_template_digest,undefined);
 });
 test('API conflict details preserve migration and readiness prerequisites',()=>{

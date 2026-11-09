@@ -113,6 +113,9 @@ def sync(clients):
     # The manifest is retried by a local timer if a central sync is interrupted.
     atomic_json(MANIFEST, clients)
     sync_hysteria(clients)
+    if Path('/etc/teavpn/infra-awg-peers.json').exists():
+        from infra_awg_control import sync_entitlements
+        sync_entitlements(clients)
     if current == updated: return {'ready':True,'changed':False,'clients':len(active(clients))}
     fd, filename = tempfile.mkstemp(dir=CONFIG.parent, prefix='.candidate-',suffix='.json')
     old = CONFIG.read_bytes()
