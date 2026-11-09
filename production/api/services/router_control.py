@@ -17,8 +17,9 @@ from services import router_devices as devices
 from services import router_fleet as fleet
 from services.billing import transaction
 
-OWNER_ACTIONS = {"vpn_enable", "vpn_disable", "bypass_add", "bypass_remove"}
+OWNER_ACTIONS = {"vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country"}
 OWNER_CAPABILITY = "owner_control_v1"
+OWNER_COUNTRY_CAPABILITY = "owner_country_v1"
 
 
 def domain_name(value):
@@ -46,7 +47,7 @@ class LinkInput(fleet.StrictModel):
 
 
 class CommandInput(fleet.StrictModel):
-    action: Literal["vpn_enable", "vpn_disable", "bypass_add", "bypass_remove"]
+    action: Literal["vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country"]
     parameters: dict[str, Any] = Field(default_factory=dict)
     idempotency_key: str = Field(min_length=36, max_length=36)
 
@@ -58,7 +59,7 @@ class CommandInput(fleet.StrictModel):
     @field_validator("parameters")
     @classmethod
     def parameters_bounded(cls, value):
-        if set(value) - {"domain"}:
+        if set(value) - {"domain", "country"}:
             raise ValueError("Unsupported command parameters")
         return value
 
@@ -138,6 +139,23 @@ async def linked_agent(db, device, session=None):
         "owner_device_id": device["id"], "owner_user_id": device["user_id"]}, session=session)
 
 
+async def owner_country_catalog(db, device, session=None):
+    """Current entitlement and router exits, independent of demo/admin catalogs."""
+    client = await db.xray_clients.find_one({"id": device["xray_client_id"]}, session=session)
+    access = await devices.router_access(db, client, device["user_id"], fleet.utcnow(), session)
+    if not access or access.get("kind") == "operator_unpaid":
+        return None
+    return await devices.country_outbounds(db, devices.build_config(client))
+
+
+def owner_country_ready(agent, device):
+    observed_at = devices.timestamp((agent or {}).get("telemetry_at"))
+    return bool(agent and OWNER_COUNTRY_CAPABILITY in agent.get("capabilities", [])
+                and "set_country" in agent.get("capabilities", []) and fleet.online(agent)
+                and agent.get("telemetry", {}).get("owner_device_id") == device["id"]
+                and observed_at and fleet.utcnow() - timedelta(seconds=fleet.ONLINE_SECONDS) <= observed_at <= fleet.utcnow())
+
+
 async def owner_job_current(db, job, agent, session, gate=False):
     if not job.get("owner_device_id"):
         return True
@@ -148,6 +166,12 @@ async def owner_job_current(db, job, agent, session, gate=False):
     if (not device or not current_agent or OWNER_CAPABILITY not in current_agent.get("capabilities", [])
             or not await db.users.find_one({"id": job.get("owner_user_id"), "status": "active"}, session=session)):
         return False
+    if job.get("action") == "set_country":
+        if not owner_country_ready(current_agent, device):
+            return False
+        countries = await owner_country_catalog(db, device, session)
+        if not countries or job.get("parameters", {}).get("country") not in countries:
+            return False
     if gate:
         result = await db.router_devices.update_one({**active_device_query(device["id"], device["user_id"]),
             "fleet_agent_id": agent["id"]}, {"$inc": {"control_generation": 1}}, session=session)
@@ -164,6 +188,9 @@ async def public_router(db, device):
     return {"id": device["id"], "name": device.get("name", "TeaVPN Router"), "model": device.get("model", ""),
         "online": bool(observed and fleet.online(agent)),
         "management_available": bool(agent and OWNER_CAPABILITY in agent.get("capabilities", [])),
+        "can_set_country": bool(agent and OWNER_CAPABILITY in agent.get("capabilities", [])
+                                and OWNER_COUNTRY_CAPABILITY in agent.get("capabilities", [])
+                                and "set_country" in agent.get("capabilities", []) and countries),
         "enabled": bool(state.get("enabled")), "connected": bool(state.get("connected") and fleet.online(agent)),
         "country": state.get("country"), "bypass_domains": telemetry.get("bypass_domains", []) if observed else [],
         "observed_at": agent.get("telemetry_at") if observed else None,
@@ -187,7 +214,13 @@ def public_command(job):
 
 async def create_command(db, user_id, device_id, body):
     data = CommandInput.model_validate(body)
-    parameters = fleet.validate_job_parameters(data.action, data.parameters)
+    if data.action == "set_country":
+        if (set(data.parameters) != {"country"} or not isinstance(data.parameters.get("country"), str)
+                or not re.fullmatch(r"[A-Z]{2}", data.parameters["country"])):
+            fleet.fail(400, "Выберите доступную страну роутера")
+        parameters = {"country": data.parameters["country"]}
+    else:
+        parameters = fleet.validate_job_parameters(data.action, data.parameters)
     await devices.rate_limit(db, "owner-control:" + user_id, 30)
     key = fleet.digest("owner:" + user_id + ":" + data.idempotency_key)
     request_digest = fleet.digest(fleet.canonical({"device_id": device_id, "action": data.action, "parameters": parameters}))
@@ -203,6 +236,14 @@ async def create_command(db, user_id, device_id, body):
         agent = await linked_agent(db, device, session)
         if not agent or OWNER_CAPABILITY not in agent.get("capabilities", []) or data.action not in agent.get("capabilities", []):
             fleet.fail(409, "Удалённое управление этим роутером пока недоступно")
+        if data.action == "set_country":
+            if not owner_country_ready(agent, device):
+                fleet.fail(409, "Для выбора страны нужен обновлённый агент и актуальное состояние роутера")
+            countries = await owner_country_catalog(db, device, session)
+            if countries is None:
+                fleet.fail(403, "Нужна активная подписка TeaVPN")
+            if parameters["country"] not in countries:
+                fleet.fail(400, "Выбранная страна недоступна этому роутеру")
         if data.action == "vpn_enable":
             client = await db.xray_clients.find_one({"id": device["xray_client_id"]}, session=session)
             access = await devices.router_access(db, client, user_id, now, session)

@@ -154,6 +154,20 @@ class RouterController(
             finally { finish(epoch) }
         }
     }
+    fun changeCountry(country: String) {
+        val current = account ?: return
+        val router = state.value.selected ?: return
+        if (!state.value.canChange || !router.canSetCountry || country == router.country ||
+            !country.matches(Regex("[A-Z]{2}")) || router.countries.none { it.id == country }) return
+        val pending = PendingRouterCommand(router.id, "set_country", null, UUID.randomUUID().toString(), country = country)
+        val epoch = generation
+        mutable.value = state.value.copy(busy = true, pending = pending, message = null, commandStatus = "queued")
+        operation = scope.launch {
+            try { executeAndPoll(epoch, current, pending) }
+            catch (error: Exception) { handle(error, epoch) }
+            finally { finish(epoch) }
+        }
+    }
     fun acknowledgeUnknown() {
         if (state.value.busy || state.value.commandStatus !in setOf("unknown", "expired", "cancelled")) return
         val current = account ?: return
@@ -189,7 +203,8 @@ class RouterController(
             if (pending.id == null) {
                 // Also fence resumed POSTs: an earlier storage failure must never send an unjournaled write.
                 save(epoch, current, pending)
-                api.command(current.token, pending.routerId, pending.action, pending.domain, pending.key)
+                if (pending.action == "set_country") api.setCountry(current.token, pending.routerId, requireNotNull(pending.country), pending.key)
+                else api.command(current.token, pending.routerId, pending.action, pending.domain, pending.key)
             }
             else api.commandStatus(current.token, pending.routerId, pending.id!!)
         } catch (error: RouterApiException) {
@@ -221,6 +236,19 @@ class RouterController(
             return
         }
         loadRouters(epoch, current.token)
+        val actual = state.value.routers.firstOrNull { it.id == pending.routerId }
+        val observedChange = actual != null && actual.observedAt != null && when (pending.action) {
+            "vpn_enable" -> actual.enabled
+            "vpn_disable" -> !actual.enabled
+            "set_country" -> actual.country == pending.country
+            "bypass_add" -> pending.domain in actual.bypassDomains
+            "bypass_remove" -> pending.domain !in actual.bypassDomains
+            else -> false
+        }
+        if (command.status == "succeeded" && !observedChange) {
+            mutable.value = state.value.copy(commandStatus = "unknown", message = "OUTCOME_UNKNOWN")
+            return
+        }
         if (command.status in setOf("succeeded", "failed")) {
             save(epoch, current)
             mutable.value = state.value.copy(pending = null,

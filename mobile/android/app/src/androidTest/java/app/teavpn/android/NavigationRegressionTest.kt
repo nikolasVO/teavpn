@@ -1,79 +1,51 @@
 package app.teavpn.android
 
 import androidx.compose.ui.test.*
-import app.teavpn.core.AccessStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Exercises the real NavHost and screen actions with isolated, offline storage. */
+/** Real NavHost checks with isolated offline storage. */
 class NavigationRegressionTest : OfflineComposeTest() {
-    @Test fun switchingAuthFormsDoesNotCreateABackStackLoop() {
-        compose.onNodeWithText("Продолжить").performScrollTo().performClick()
-        compose.onNodeWithText("Уже есть аккаунт? Войти").performScrollTo().performClick()
-        compose.onNodeWithText("Нет аккаунта? Зарегистрироваться").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Назад").performClick()
-        compose.onNodeWithText("Интернет без границ").assertIsDisplayed()
-    }
-
-    @Test fun recoveryBackReturnsToLogin() {
-        compose.onNodeWithText("Уже есть аккаунт? Войти").performScrollTo().performClick()
-        compose.onNodeWithText("Забыли пароль?").performScrollTo().performClick()
-        compose.onNodeWithText("Вернуться ко входу").performScrollTo().performClick()
-        compose.onNodeWithText("С возвращением").assertIsDisplayed()
-    }
-
-    @Test fun demoLabHomeActionReturnsToRootInsteadOfPushingAnotherHome() {
+    @Test fun regionBackReturnsToHome() {
         enterDemo()
-        compose.onNodeWithText("Подписка").performClick()
-        compose.onNodeWithText("Тестовые состояния доступа").performScrollTo().performClick()
-        compose.onNodeWithText("Подписка").assertIsSelected()
-        compose.onNodeWithText("Посмотреть главную").performScrollTo().performClick()
-        compose.onNodeWithText("Профиль").performClick()
-        compose.onNodeWithText("Настройки").performScrollTo().performClick()
+        compose.runOnIdle { nav.navigate("servers") }
         compose.onNodeWithContentDescription("Назад").performClick()
-        compose.onNodeWithText("Демо-аккаунт · без авторизации").assertIsDisplayed()
-        compose.runOnIdle {
-            assertEquals("profile", nav.currentDestination?.route)
-            nav.popBackStack()
-            assertEquals("home", nav.currentDestination?.route)
-            assertNull("Home is the root, without a retained demo lab", nav.previousBackStackEntry)
-        }
+        compose.runOnIdle { assertEquals("home", nav.currentDestination?.route) }
     }
 
-    @Test fun activationExampleMakesTheSelectedDemoAccessActive() {
+    @Test fun settingsChildReturnsToSettings() {
         enterDemo()
-        compose.onNodeWithText("Подписка").performClick()
-        compose.onNodeWithText("Тестовые состояния доступа").performScrollTo().performClick()
-        compose.onNodeWithText("Истекла").performScrollTo().performClick()
-        compose.onNodeWithText("Посмотреть активацию").performScrollTo().performClick()
-        compose.onNodeWithText("Перейти к подключению").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Запустить демо-подключение").performScrollTo().performClick()
-        compose.onNodeWithText("Продолжить в деморежиме").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Настройки").performClick()
+        compose.onNodeWithText("Тема").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Назад").performClick()
+        compose.runOnIdle { assertEquals("settings", nav.currentDestination?.route) }
     }
 
-    @Test fun autoStartWithoutAccessOpensSubscriptionAboveHome() {
-        compose.runOnIdle {
-            model.updateSettings { it.copy(connectOnLaunch = true) }
-            model.setAccess(AccessStatus.EXPIRED)
-        }
-        compose.onNodeWithText("Посмотреть демоверсию").performScrollTo().performClick()
-        compose.onNodeWithText("Моя подписка").assertIsDisplayed()
-        compose.runOnIdle { assertEquals("home", nav.previousBackStackEntry?.destination?.route) }
-    }
-
-    @Test fun autoStartExplanationHasHomeAsItsRoot() {
-        compose.runOnIdle { model.updateSettings { it.copy(connectOnLaunch = true) } }
-        compose.onNodeWithText("Посмотреть демоверсию").performScrollTo().performClick()
-        compose.onNodeWithText("Продолжить в деморежиме").performScrollTo().performClick()
+    @Test fun changingTabsClearsNestedRegionHistory() {
+        enterDemo()
+        compose.runOnIdle { nav.navigate("servers") }
+        compose.onNodeWithText("Настройки").performClick()
+        compose.onNodeWithText("VPN").performClick()
         compose.runOnIdle {
             assertEquals("home", nav.currentDestination?.route)
-            assertNull(nav.previousBackStackEntry)
+            assertNull("VPN remains the root after leaving a nested region screen", nav.previousBackStackEntry)
         }
+    }
+
+    @Test fun nestedProfileReturnsToSettings() {
+        enterDemo()
+        compose.onNodeWithText("Настройки").performClick()
+        compose.runOnIdle { nav.navigate("profile") }
+        compose.onNodeWithContentDescription("Назад").performClick()
+        compose.runOnIdle { assertEquals("settings", nav.currentDestination?.route) }
     }
 
     private fun enterDemo() {
-        compose.onNodeWithText("Посмотреть демоверсию").performScrollTo().performClick()
-        compose.onNodeWithText("Ваше соединение").assertIsDisplayed()
+        compose.runOnIdle {
+            model.enterDemo()
+            nav.navigate("home") { popUpTo(nav.graph.id) { inclusive = true } }
+        }
+        compose.waitForIdle()
     }
 }

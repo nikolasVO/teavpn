@@ -9,7 +9,8 @@ import java.time.Instant
 data class NativeUiState(
     val snapshot: NativeSnapshot? = null, val loading: Boolean = false, val issue: String? = null,
     val selectedCountry: String? = null, val selectedProfile: String? = null,
-    val signingIn: Boolean = false, val telegramPending: Boolean = false, val browserUrl: String? = null, val userCode: String? = null
+    val signingIn: Boolean = false, val telegramPending: Boolean = false, val browserUrl: String? = null, val userCode: String? = null,
+    val loginProvider: NativeLoginProvider = NativeLoginProvider.TELEGRAM, val googleAvailable: Boolean = false, val providersLoaded: Boolean = false
 )
 class NativeAccountController(
     val session: RouterController,
@@ -17,6 +18,7 @@ class NativeAccountController(
     private val pendingStore: NativeLoginPersistence,
     private val scope: CoroutineScope,
     private val storageDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val selectionStore: NativeSelectionPersistence? = null,
     private val pollDelayMillis: (Int) -> Long = { it * 1000L }
 ) {
     private val mutable = MutableStateFlow(NativeUiState())
@@ -28,11 +30,16 @@ class NativeAccountController(
     private var pending: NativePendingTelegram? = null
     private val storageLock = Mutex()
     init {
+        refreshProviders()
         scope.launch {
             session.state.map { it.sessionRevision to it.email }.distinctUntilChanged().collect { (_, email) ->
                 loadJob?.cancel()
                 mutable.value = state.value.copy(snapshot = null, loading = false, selectedCountry = null, selectedProfile = null)
-                if (email != null) { cancelTelegram(); refresh() }
+                if (email != null) {
+                    val saved = selectionStore?.read(email)
+                    mutable.value = state.value.copy(selectedCountry = saved?.first, selectedProfile = saved?.second)
+                    cancelTelegram(); refresh()
+                }
             }
         }
         authJob = scope.launch {
@@ -42,10 +49,19 @@ class NativeAccountController(
                 val saved = withContext(storageDispatcher) { storageLock.withLock { pendingStore.load() } }
                 checkAuth(epoch)
                 if (saved != null && session.state.value.email == null) {
-                    pending = saved; mutable.value = state.value.copy(telegramPending = true, userCode = saved.userCode)
+                    pending = saved; mutable.value = state.value.copy(telegramPending = true, userCode = saved.userCode, loginProvider = saved.provider)
                     pollTelegram(epoch, saved)
                 }
             } catch (error: Exception) { authError(error, epoch) }
+        }
+    }
+    fun refreshProviders() {
+        scope.launch {
+            val available = try { api.providers().google } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                false
+            }
+            mutable.value = state.value.copy(googleAvailable = available, providersLoaded = true)
         }
     }
     fun refresh() {
@@ -77,21 +93,25 @@ class NativeAccountController(
             finally { if (epoch == authGeneration) mutable.value = state.value.copy(signingIn = false) }
         }
     }
-    fun startTelegram() {
+    fun startTelegram() = startProvider(NativeLoginProvider.TELEGRAM)
+    fun startGoogle() { if (state.value.googleAvailable) startProvider(NativeLoginProvider.GOOGLE) }
+    private fun startProvider(provider: NativeLoginProvider) {
         if (state.value.signingIn || session.state.value.initializing || session.state.value.email != null) return
         cancelTelegram()
         val clearing = pendingClear
         val epoch = ++authGeneration
-        mutable.value = state.value.copy(signingIn = true, issue = null)
+        mutable.value = state.value.copy(signingIn = true, issue = null, loginProvider = provider)
         authJob = scope.launch {
             try {
                 clearing?.await(); checkAuth(epoch)
-                val next = api.startTelegram(NativePkce.verifier())
+                val verifier = NativePkce.verifier()
+                val next = if (provider == NativeLoginProvider.GOOGLE) api.startGoogle(verifier) else api.startTelegram(verifier)
+                require(next.provider == provider)
                 checkAuth(epoch)
                 withContext(storageDispatcher) { storageLock.withLock { checkAuth(epoch); pendingStore.save(next) } }
                 checkAuth(epoch)
                 pending = next
-                mutable.value = state.value.copy(telegramPending = true, browserUrl = next.verificationUrl, userCode = next.userCode, signingIn = false)
+                mutable.value = state.value.copy(telegramPending = true, browserUrl = if (provider == NativeLoginProvider.TELEGRAM) next.verificationUrl else null, userCode = next.userCode, signingIn = false)
                 pollTelegram(epoch, next)
             } catch (error: Exception) { authError(error, epoch) }
             finally { if (epoch == authGeneration) mutable.value = state.value.copy(signingIn = false) }
@@ -113,7 +133,7 @@ class NativeAccountController(
     }
     fun logout(revokeRemote: Boolean = true) {
         val device = state.value.snapshot?.devices?.firstOrNull { it.current && it.canRevoke }
-        cancelTelegram(); loadJob?.cancel(); mutable.value = NativeUiState()
+        cancelTelegram(); loadJob?.cancel(); mutable.value = NativeUiState(googleAvailable = state.value.googleAvailable, providersLoaded = state.value.providersLoaded)
         if (revokeRemote) session.logout(revoke = { token ->
             // A fast logout or failed initial account load must still revoke the captured old app session.
             val current = device ?: api.snapshot(token).devices.firstOrNull { it.current && it.canRevoke }
@@ -121,10 +141,19 @@ class NativeAccountController(
         }) else session.logout()
     }
     fun selectCountry(code: String) {
-        if (state.value.snapshot?.servers?.any { it.countryCode == code && it.available } == true) mutable.value = state.value.copy(selectedCountry = code)
+        if (state.value.snapshot?.servers?.any { it.countryCode == code && it.available } == true) {
+            mutable.value = state.value.copy(selectedCountry = code)
+            persistSelection()
+        }
     }
     fun selectProfile(id: String) {
-        if (state.value.snapshot?.profiles?.any { it.id == id && it.status == "active" } == true) mutable.value = state.value.copy(selectedProfile = id)
+        if (state.value.snapshot?.profiles?.any { it.id == id && it.status == "active" } == true) {
+            mutable.value = state.value.copy(selectedProfile = id)
+            persistSelection()
+        }
+    }
+    private fun persistSelection() {
+        session.state.value.email?.let { selectionStore?.write(it, state.value.selectedCountry, state.value.selectedProfile) }
     }
     fun revoke(id: String) {
         val device = state.value.snapshot?.devices?.firstOrNull { it.id == id && it.canRevoke } ?: return
@@ -155,7 +184,7 @@ class NativeAccountController(
             while (Instant.now().isBefore(expiry)) {
                 delay(pollDelayMillis(interval)); checkAuth(epoch)
                 try {
-                    when (val result = api.pollTelegram(value)) {
+                    when (val result = if (value.provider == NativeLoginProvider.GOOGLE) api.pollGoogle(value) else api.pollTelegram(value)) {
                         is NativeTelegramPoll.Pending -> interval = result.intervalSeconds
                         is NativeTelegramPoll.Approved -> {
                             checkAuth(epoch)

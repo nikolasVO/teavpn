@@ -408,3 +408,170 @@ async def revoke_manual_device(db, admin, client_id, device_id):
         # A repeated explicit revoke has already recorded the same device event.
         pass
     return {**result, "xray_client_id": client_id, "source": "existing_manual_profile"}
+
+
+class ExistingAccountLookup(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    telegram_id: str = Field(min_length=1, max_length=16, pattern=r"^[1-9][0-9]*$")
+
+    @field_validator("telegram_id")
+    @classmethod
+    def numeric_identity(cls, value):
+        if int(value) >= 2**52:
+            raise ValueError("Canonical Telegram ID required")
+        return value
+
+
+class ExistingAccountApprove(ManualApproveInput):
+    telegram_id: str = Field(min_length=1, max_length=16, pattern=r"^[1-9][0-9]*$")
+    user_id: str = Field(min_length=36, max_length=36)
+
+    @field_validator("telegram_id")
+    @classmethod
+    def numeric_identity(cls, value):
+        return ExistingAccountLookup.numeric_identity(value)
+
+    @field_validator("user_id")
+    @classmethod
+    def customer_uuid(cls, value):
+        if str(uuid.UUID(value)) != value:
+            raise ValueError("Canonical customer UUID required")
+        return value
+
+
+async def resolve_existing_customer(db, telegram_id, expected_user_id=None, session=None):
+    """Telegram ID selects a record; only the authenticated owner authorizes it.
+
+    A stored numeric/string alias is accepted only when it resolves to exactly
+    one existing active customer. Ambiguous or inconsistent records fail closed.
+    No user field, credential, subscription or administrative role is changed.
+    """
+    telegram_id = ExistingAccountLookup(telegram_id=telegram_id).telegram_id
+    rows = await db.users.find({"$or": [{"telegram_id": telegram_id}, {"telegram_id": int(telegram_id)},
+                          {"identity_key": "telegram:" + telegram_id}]}, session=session).limit(3).to_list(3)
+    if not rows:
+        fail(404, "Existing customer Telegram account not found")
+    if len(rows) != 1:
+        fail(409, "Telegram identity is ambiguous; operator review is required")
+    user = rows[0]
+    stored = user.get("telegram_id")
+    try:
+        valid_id = isinstance(user.get("id"), str) and str(uuid.UUID(user["id"])) == user["id"]
+    except (ValueError, KeyError, AttributeError):
+        valid_id = False
+    identity = user.get("identity_key")
+    if (type(stored) not in (str, int) or str(stored) != telegram_id or not valid_id
+            or user.get("status") != "active"
+            or (isinstance(identity, str) and identity.startswith("telegram:") and identity != "telegram:" + telegram_id)):
+        fail(409, "Exact active customer identity changed or requires review")
+    from services.customer_identity import canonical_customer
+    user = await canonical_customer(db, user, session=session)
+    try:
+        valid_id = isinstance(user.get("id"), str) and str(uuid.UUID(user["id"])) == user["id"]
+    except (ValueError, KeyError, AttributeError):
+        valid_id = False
+    if not valid_id or (expected_user_id is not None and user["id"] != expected_user_id):
+        fail(409, "Exact active customer identity changed or requires review")
+    return user
+
+
+def public_existing_customer(user, telegram_id):
+    name = user.get("full_name") or user.get("name") or " ".join(str(user.get(key) or "") for key in ("first_name", "last_name")).strip()
+    name = str(name or user.get("username") or "TeaVPN")[:160]
+    username = str(user.get("username") or user.get("telegram_username") or "")[:96]
+    return {"id": user["id"], "telegram_id": telegram_id, "name": name, "username": username, "status": "active"}
+
+
+async def lookup_existing_account(db, admin, data):
+    from services import router_devices as devices
+    body = ExistingAccountLookup.model_validate(data)
+    await require_active_operator(db, admin)
+    await devices.rate_limit(db, "operator-customer-lookup:" + admin["sub"], 60, 60)
+    user = await resolve_existing_customer(db, body.telegram_id)
+    clients = (await devices.account_clients(db, user["id"]))["clients"]
+    now = devices.utcnow()
+    profiles = []
+    for client in clients:
+        binding = await db.router_devices.find_one({"active_client_key": client["id"]})
+        profiles.append({**client, "available": not manual_binding_occupied(binding, now)})
+    linked = (await devices.list_devices(db, user["id"]))["devices"]
+    return {"customer": public_existing_customer(user, body.telegram_id), "profiles": profiles, "devices": linked,
+            "source": "operator_existing_account", "creates_account": False, "creates_payment": False, "vpn_enabled": False}
+
+
+async def approve_existing_account(db, admin, data):
+    """Owner-admin provisioning, retaining the customer's ordinary ownership.
+
+    This does not sign in as the customer. The operator's authorization and the
+    physical router's one-time code are audited separately; the issued router
+    bearer remains scoped to the existing customer and existing eligible slot.
+    """
+    from services import router_devices as devices
+    body = ExistingAccountApprove.model_validate(data).model_dump()
+    await require_active_operator(db, admin)
+    await devices.rate_limit(db, "operator-customer-approve:" + admin["sub"], 60, 3600)
+    normalized = body["user_code"].replace("-", "").strip().upper()
+    if not re.fullmatch(r"[0-9A-F]{8}", normalized):
+        fail(400, "Invalid router authorization code")
+    now = devices.utcnow()
+    operation_key = "operator-customer-pair:" + devices.digest(admin["sub"] + ":" + body["idempotency_key"])
+    request_hash = devices.digest(json.dumps({"code_hash": devices.digest(normalized),
+                    **{key: body[key] for key in ("telegram_id", "user_id", "xray_client_id", "profile_name", "reason")}}, sort_keys=True))
+    # Only expired reservations are released; an occupied live profile is never
+    # replaced or reassigned on an operator's behalf.
+    await db.router_devices.update_many({"status": "active", "token_expires_at": {"$lte": now.isoformat()}},
+                    {"$set": {"status": "expired"}, "$unset": {"active_client_key": "", "token_hash": ""}})
+    await db.router_devices.update_many({"status": "pending", "pair_expires_at": {"$lte": now.isoformat()}},
+                    {"$set": {"status": "expired"}, "$unset": {"active_client_key": ""}})
+
+    def result(device):
+        return {"status": "approved", "device_id": device["id"], "user_id": body["user_id"],
+                "telegram_id": body["telegram_id"], "xray_client_id": device["xray_client_id"],
+                "profile_name": body["profile_name"], "source": "operator_existing_account", "vpn_enabled": False}
+
+    async def approve(session):
+        await require_active_operator(db, admin, session)
+        user = await resolve_existing_customer(db, body["telegram_id"], body["user_id"], session)
+        client = await db.xray_clients.find_one({"id": body["xray_client_id"], "user_id": user["id"]}, session=session)
+        if (not client or client.get("name", "VPN") != body["profile_name"]
+                or not await devices.router_access(db, client, user["id"], now, session)):
+            fail(409, "Exact eligible customer VPN profile is required")
+        prior = await db.router_fleet_requests.find_one({"_id": operation_key}, session=session)
+        if prior:
+            device = await db.router_devices.find_one({"id": prior.get("device_id"), "user_id": user["id"]}, session=session)
+            if (prior.get("kind") != "operator_existing_account_pair" or prior.get("request_hash") != request_hash
+                    or not device or device.get("owner_type") != "user" or device.get("xray_client_id") != client["id"]
+                    or device.get("provisioned_by_admin_id") != admin["sub"] or device.get("status") not in ("pending", "active")):
+                fail(409, "Customer provisioning operation differs or is no longer active")
+            return result(device)
+        pairing = await db.router_pairings.find_one({"user_code_hash": devices.digest(normalized)}, session=session)
+        if (not pairing or pairing.get("status") != "pending"
+                or (devices.timestamp(pairing.get("expires_at")) or now) <= now):
+            fail(409, "Router authorization is expired or already used")
+        if await db.router_devices.find_one({"active_client_key": client["id"]}, session=session):
+            fail(409, "VPN device slot is already linked to another router")
+        device_id = str(uuid.uuid4())
+        device = {"id": device_id, "user_id": user["id"], "owner_type": "user", "xray_client_id": client["id"],
+                  "active_client_key": client["id"], "status": "pending", "name": pairing["name"], "model": pairing["model"],
+                  "firmware_version": pairing.get("firmware_version", ""), "created_at": now.isoformat(),
+                  "pair_expires_at": pairing["expires_at"], "provisioned_by_admin_id": admin["sub"],
+                  "provisioning_operation_key": operation_key, "provisioning_reason": body["reason"]}
+        await db.router_devices.insert_one(device, session=session)
+        # The collection's built-in unique _id serializes simultaneous retries,
+        # including the same operation submitted for different customer slots.
+        await db.router_fleet_requests.insert_one({"_id": operation_key, "kind": "operator_existing_account_pair",
+                    "admin_id": admin["sub"], "user_id": user["id"], "request_hash": request_hash,
+                    "device_id": device_id, "created_at": now.isoformat()}, session=session)
+        changed = await db.router_pairings.update_one({"_id": pairing["_id"], "status": "pending"},
+                    {"$set": {"status": "approved", "device_id": device_id, "user_id": user["id"]}}, session=session)
+        if changed.modified_count != 1:
+            fail(409, "Router authorization is already used")
+        from services.router_fleet import audit
+        await audit(db, admin, "existing_account.router_approved", details={"device_id": device_id,
+                    "customer_user_id": user["id"], "customer_telegram_id": body["telegram_id"],
+                    "xray_client_id": client["id"], "profile_name": body["profile_name"], "reason": body["reason"]}, session=session)
+        return result(device)
+    try:
+        return await transaction(db, approve)
+    except DuplicateKeyError:
+        fail(409, "Customer VPN slot or provisioning operation is already reserved; retry the same operation")

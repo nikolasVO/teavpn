@@ -2,71 +2,62 @@ import SwiftUI
 
 struct SubscriptionScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: NativeAccountModel
     @Environment(\.tea) private var c
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var waitingForWebsite = false
-    private var status: String {
-        switch model.access {
-        case .active: return model.t("Активна · Демо", "Active · Demo")
-        case .none: return model.t("Нет подписки", "No subscription")
-        case .expired: return model.t("Срок доступа истёк", "Access expired")
-        }
-    }
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Моя подписка", "My subscription"), subtitle: model.t("Информация о вашем доступе", "Your access information"))
-            VStack(alignment: .leading, spacing: 18) {
-                TeaText("TEA PLUS", weight: .bold).foregroundStyle(c.accentText)
-                TeaText(status, size: 28, weight: .bold).foregroundStyle(c.text)
-                    .accessibilityIdentifier("access.status")
-                if model.access == .active {
-                    HStack(spacing: 4) {
-                        TeaText(model.t("Пример срока до", "Example end date"), size: 13)
-                        Text(model.exampleExpiry, style: .date).font(.system(size: 13))
-                    }.foregroundStyle(c.muted)
-                    Divider().overlay(c.border)
-                    TeaText(model.t("Устройств: ", "Devices: ") + "\(model.devices.count) / 5", size: 13).foregroundStyle(c.text)
-                } else {
-                    TeaText(model.t("В рабочей версии доступ проверяется по вашему аккаунту.", "In production, access is verified using your account."), size: 14).foregroundStyle(c.muted)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
-                .background(c.surface, in: RoundedRectangle(cornerRadius: 22))
-            InfoCard(title: model.t("Это не реальная подписка", "Not a real subscription"),
-                message: model.t("Статус показан для проверки интерфейса. Оплату и срок доступа должен подтвердить backend.", "This state is for UI testing. Payment and access expiry must be verified by the backend."), warning: true)
-            MenuRow(title: model.t("Мои устройства", "My devices"), subtitle: model.t("Просмотр демонстрационных сеансов", "View sample device sessions"), icon: "phone") { model.navigate(.devices) }
+            PageHeading(title: model.t("Подписка", "Subscription"), subtitle: model.t("Ваш доступ TeaVPN", "Your TeaVPN access"))
+            if let subscription = account.snapshot?.subscription {
+                VStack(alignment: .leading, spacing: 14) {
+                    TeaText(subscription.planName, size: 21, weight: .semibold).foregroundStyle(c.accentText)
+                    TeaText(subscriptionStatus(subscription.status), size: 17).foregroundStyle(c.text).accessibilityIdentifier("access.status")
+                    TeaText(subscription.lifetime ? model.t("Бессрочный доступ", "Lifetime access") : subscription.expiresAt.map { model.t("До ", "Until ") + accountDate($0) } ?? model.t("Срок не указан сервером", "No expiry reported"), size: 13).foregroundStyle(c.muted)
+                    TeaText(model.t("Лимит VPN-профилей: ", "VPN profile limit: ") + String(subscription.deviceLimit), size: 12).foregroundStyle(c.muted)
+                }.padding(18).frame(maxWidth: .infinity, alignment: .leading).terminalBorder(dashed: false)
+            } else if !account.authenticated {
+                InfoCard(title: model.t("Войдите в аккаунт", "Sign in"), message: model.t("Тариф и срок доступа поступают из TeaVPN.", "Your plan and access period come from TeaVPN."))
+                TeaButton(title: model.t("ВОЙТИ", "SIGN IN")) { model.navigate(.authentication) }
+            } else if account.loading {
+                ProgressView().tint(c.accentText).frame(maxWidth: .infinity)
+            }
+            if let issue = account.issue { InfoCard(title: model.t("Не удалось обновить подписку", "Subscription refresh failed"), message: issue, warning: true) }
+            if account.authenticated {
+                TeaButton(title: model.t("ОБНОВИТЬ СТАТУС", "REFRESH STATUS"), kind: .secondary, busy: account.loading) { Task { await account.refresh() } }
+                    .accessibilityIdentifier("access.refresh")
+            }
             if let url = model.configuration.purchaseURL {
-                TeaButton(title: model.t("Открыть сайт TEA VPN ↗", "Open TEA VPN website ↗")) {
+                TeaButton(title: model.t("САЙТ TEAVPN ↗", "TEAVPN WEBSITE ↗"), kind: .secondary) {
                     waitingForWebsite = true
                     model.open(url, using: openURL, feature: model.t("Сайт", "Website"))
                 }.accessibilityIdentifier("access.website")
-                TeaText(model.t("Точная страница оплаты пока не указана — откроется главная сайта.", "A checkout URL is not configured yet — this opens the website home page."), size: 12).foregroundStyle(c.muted)
             }
-            TeaButton(title: model.t("Тестовые состояния подписки", "Try access scenarios"), kind: .secondary) {
-                model.navigate(.demoLab)
-            }.accessibilityIdentifier("access.scenarios")
-            TeaText(model.t("Выбранный тестовый статус сохраняется на устройстве до выхода из демоверсии.", "Your sample access status is saved on this device until you leave the demo."), size: 12).foregroundStyle(c.muted)
-            TeaButton(title: model.t("Проверить статус доступа", "Check access status"), kind: .secondary, busy: model.refreshing) {
-                Task { await model.refresh(true) }
-            }.accessibilityIdentifier("access.refresh")
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active && waitingForWebsite {
-                waitingForWebsite = false
-                Task { await model.refresh(true) }
+        }.refreshable { await account.refresh() }
+            .task { if account.authenticated && account.snapshot == nil { await account.refresh() } }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active && waitingForWebsite { waitingForWebsite = false; Task { await account.refresh() } }
             }
+    }
+    private func subscriptionStatus(_ status: String) -> String {
+        switch status {
+        case "active": return model.t("Подписка активна", "Subscription active")
+        case "expired": return model.t("Срок доступа истёк", "Access expired")
+        case "none": return model.t("Нет подписки", "No subscription")
+        default: return status
         }
     }
 }
+
+/// Retained for isolated legacy demo-model verification; unreachable from the main account UI.
 struct ActivatedScreen: View {
     @EnvironmentObject private var model: AppModel
-    @Environment(\.tea) private var c
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Пример активации", "Activation example"), subtitle: model.t("Тестовое состояние интерфейса", "A test UI state"))
-            AssetIcon(name: "check", tint: c.onAccent).frame(width: 112, height: 112).background(c.accent, in: Circle()).frame(maxWidth: .infinity).padding(.vertical, 28)
-            InfoCard(title: model.t("Всё готово для демо", "Ready for the demo"), message: model.t("Реальная покупка не выполнялась. Здесь показано, как будет выглядеть подтверждение доступа.", "No real purchase was made. This demonstrates the access confirmation screen."), warning: true)
-            TeaButton(title: model.t("Перейти к подключению", "Go to connection")) { model.selectTab(.home) }
+            PageHeading(title: model.t("Пример активации", "Activation example"), subtitle: model.t("Тестовое состояние", "Test state"))
+            InfoCard(title: model.t("Демонстрация", "Demo"), message: model.t("Реальная покупка не выполнялась.", "No real purchase was made."))
+            TeaButton(title: model.t("ГОТОВО", "DONE")) { model.selectTab(.home) }
         }
     }
 }

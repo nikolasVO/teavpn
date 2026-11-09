@@ -10,7 +10,7 @@ import app.teavpn.core.VpnEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class TvPage { WELCOME, PAIRING, HOME, LOCATIONS, ACCESS, SETTINGS, PROFILE }
+enum class TvPage { WELCOME, PAIRING, HOME, ROUTER, LOCATIONS, ACCESS, SETTINGS, PROFILE }
 enum class TvDialog { NONE, CONNECTION_EXPLANATION, LOGOUT, EXIT }
 
 data class TvPreferences(
@@ -38,7 +38,7 @@ object TvRules {
 
     fun pageAfterBack(state: TvUiState): TvPage = when (state.page) {
         TvPage.PAIRING -> if (state.inDemo) TvPage.PROFILE else TvPage.WELCOME
-        TvPage.LOCATIONS, TvPage.ACCESS, TvPage.SETTINGS, TvPage.PROFILE -> TvPage.HOME
+        TvPage.ROUTER, TvPage.LOCATIONS, TvPage.ACCESS, TvPage.SETTINGS, TvPage.PROFILE -> TvPage.HOME
         else -> state.page
     }
 }

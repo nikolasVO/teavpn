@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import java.security.MessageDigest
 
-enum class PhoneVpnStatus { DISCONNECTED, CONNECTING, CONNECTED, ERROR }
+enum class PhoneVpnStatus { DISCONNECTED, CONNECTING, CONNECTED, DISCONNECTING, ERROR }
 
 data class PhoneVpnState(
     val status: PhoneVpnStatus = PhoneVpnStatus.DISCONNECTED,
@@ -75,8 +75,9 @@ object PhoneVpnManager {
         generation.incrementAndGet()
         pending.set(null)
         lease.set(null)
-        context.stopService(Intent(context, TeaVpnService::class.java))
-        mutableState.value = PhoneVpnState()
+        val hadService = mutableState.value.status in setOf(PhoneVpnStatus.CONNECTED, PhoneVpnStatus.CONNECTING, PhoneVpnStatus.DISCONNECTING)
+        mutableState.value = PhoneVpnState(if(hadService) PhoneVpnStatus.DISCONNECTING else PhoneVpnStatus.DISCONNECTED)
+        if (!context.stopService(Intent(context, TeaVpnService::class.java))) mutableState.value = PhoneVpnState()
     }
 
     /** A renewed lease can extend only the same native transport and service generation. */
@@ -134,7 +135,8 @@ object PhoneVpnManager {
 
     @Synchronized
     internal fun serviceStopped(id: Long) {
-        if (isCurrent(id) && mutableState.value.status != PhoneVpnStatus.ERROR) {
+        if ((isCurrent(id) && mutableState.value.status != PhoneVpnStatus.ERROR) ||
+            (mutableState.value.status == PhoneVpnStatus.DISCONNECTING && lease.get() == null && pending.get() == null)) {
             mutableState.value = PhoneVpnState()
         }
     }

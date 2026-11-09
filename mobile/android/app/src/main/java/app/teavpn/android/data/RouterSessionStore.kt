@@ -51,7 +51,8 @@ class RouterSessionStore internal constructor(context: Context,
             val pending = json.optJSONObject("pending")?.let {
                 PendingRouterCommand(it.getString("routerId"), it.getString("action"),
                     if (it.isNull("domain")) null else it.getString("domain"), it.getString("key"),
-                    if (it.isNull("id")) null else it.getString("id"))
+                    if (it.isNull("id")) null else it.getString("id"),
+                    if (it.isNull("country")) null else it.getString("country"))
             }
             SavedRouterSession(RouterAccount(json.getString("token"), json.getString("email")), pending)
         } catch (_: Exception) { if (eraseOnFailure) clear(); null }
@@ -62,7 +63,7 @@ class RouterSessionStore internal constructor(context: Context,
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val json = JSONObject().put("token", account.token).put("email", account.email)
         pending?.let { json.put("pending", JSONObject().put("routerId", it.routerId).put("action", it.action)
-            .put("domain", it.domain ?: JSONObject.NULL).put("key", it.key).put("id", it.id ?: JSONObject.NULL)) }
+            .put("country", it.country ?: JSONObject.NULL).put("domain", it.domain ?: JSONObject.NULL).put("key", it.key).put("id", it.id ?: JSONObject.NULL)) }
         val plain = json.toString().toByteArray(Charsets.UTF_8)
         val encrypted = cipher.doFinal(plain)
         plain.fill(0)

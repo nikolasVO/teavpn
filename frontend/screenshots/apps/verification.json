@@ -1,0 +1,10 @@
+{
+  "checks": 495,
+  "screenshots": [
+    "catalog-390-dark.png",
+    "catalog-390-light.png",
+    "catalog-1440-dark.png",
+    "catalog-1440-light.png"
+  ],
+  "errors": []
+}

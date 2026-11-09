@@ -6,8 +6,8 @@ export type Language = 'ru' | 'en' | 'system';
 export type Access = 'active' | 'expired' | 'none';
 export type Scenario = 'normal' | 'error' | 'offline';
 export type Phase = 'disconnected' | 'connecting' | 'demoActive' | 'error' | 'offline';
-export type Tab = 'home' | 'servers' | 'subscription' | 'profile' | 'settings' | 'help';
-export type Route = Tab | 'welcome' | 'login' | 'register' | 'forgot' | 'devices' |
+export type Tab = 'home' | 'router' | 'settings';
+export type Route = Tab | 'servers' | 'subscription' | 'profile' | 'help' | 'welcome' | 'login' | 'register' | 'forgot' | 'devices' |
   'appearance' | 'language' | 'vpn' | 'notifications' | 'about' | 'demo' | 'permission' | 'activated';
 export interface Server {
   readonly id: string;
@@ -71,9 +71,11 @@ export interface StoreOptions {
 }
 export const STORAGE_KEY = 'tea.desktop.offline.v1';
 const DAY = 24 * 60 * 60 * 1000;
-const TABS: readonly Route[] = ['home', 'servers', 'subscription', 'profile', 'settings', 'help'];
+const TABS: readonly Tab[] = ['home', 'router', 'settings'];
+const isTab = (route: Route): route is Tab => (TABS as readonly Route[]).includes(route);
+const parentTab = (route: Route): Tab => ['home', 'servers', 'permission', 'activated'].includes(route) ? 'home' : route === 'router' ? 'router' : 'settings';
 const AUTH: readonly Route[] = ['welcome', 'login', 'register', 'forgot'];
-const ROUTES: readonly Route[] = [...TABS, ...AUTH, 'devices', 'appearance', 'language', 'vpn', 'notifications', 'about', 'demo', 'permission', 'activated'];
+const ROUTES: readonly Route[] = [...TABS, ...AUTH, 'servers', 'subscription', 'profile', 'help', 'devices', 'appearance', 'language', 'vpn', 'notifications', 'about', 'demo', 'permission', 'activated'];
 const disconnected = (): Connection => ({ phase: 'disconnected', serverId: null, startedAt: null });
 const object = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const member = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
@@ -172,8 +174,8 @@ export function createAppStore(storage: StorageLike, options: StoreOptions = {})
     if (disposed || !ROUTES.includes(route) || route === state.route) return;
     if (!state.inDemo && !AUTH.includes(route)) return;
     if (state.inDemo && AUTH.includes(route)) return;
-    if (TABS.includes(route)) {
-      update({ route, activeTab: route as Tab, history: [] });
+    if (isTab(route)) {
+      update({ route, activeTab: route, history: [] });
       return;
     }
     if (route === 'welcome') { update({ route, history: [] }); return; }
@@ -181,7 +183,8 @@ export function createAppStore(storage: StorageLike, options: StoreOptions = {})
       update({ route, history: ['welcome'] });
       return;
     }
-    update({ route, history: [...state.history, state.route] });
+    const activeTab = state.inDemo ? parentTab(route) : state.activeTab;
+    update({ route, activeTab, history: activeTab !== state.activeTab ? [activeTab] : [...state.history, state.route] });
   }
   function begin(): void {
     if (disposed || !state.inDemo || state.access !== 'active' || !state.consentAccepted) return;
@@ -231,7 +234,7 @@ export function createAppStore(storage: StorageLike, options: StoreOptions = {})
     back(): void {
       if (disposed || state.history.length === 0) return;
       const route = state.history[state.history.length - 1]!;
-      update({ route, history: state.history.slice(0, -1), ...(TABS.includes(route) ? { activeTab: route as Tab } : {}) });
+      update({ route, history: state.history.slice(0, -1), ...(isTab(route) ? { activeTab: route } : {}) });
     },
     selectServer(id: string | null): void {
       if (disposed || (id !== null && !SERVERS.some(server => server.id === id))) return;

@@ -1,0 +1,189 @@
+{
+  "date": "2026-11-07",
+  "application_id": "app.teavpn.android.demo",
+  "apk": "mobile/android/app/build/outputs/apk/website/debug/app-website-debug.apk",
+  "apk_sha256": "7b24335c8ee18b7630cdc687eb43b173f042ee09606c11ba50cf781f86b3ae0e",
+  "apk_bytes": 148591848,
+  "jvm_tests": 56,
+  "jvm_failures": 0,
+  "instrumented_unique_tests": 14,
+  "instrumented_passed": 14,
+  "instrumented_tests": {
+    "app.teavpn.android.AsciiNavigationTest.threeTabsAndNestedRegions": {
+      "passed": true,
+      "source_log": "teavpn-mobile-window-final.txt"
+    },
+    "app.teavpn.android.AsciiNavigationTest.lightThemeKeepsNavigationAvailable": {
+      "passed": true,
+      "source_log": "teavpn-mobile-compact-final.txt"
+    },
+    "app.teavpn.android.RouterDesignTest.vpnSwitchWaitsForRouterReceipt": {
+      "passed": true,
+      "source_log": "teavpn-mobile-window-final.txt"
+    },
+    "app.teavpn.android.RouterDesignTest.routerRegionUsesIndependentAcknowledgedCommand": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests-final.txt"
+    },
+    "app.teavpn.android.NavigationRegressionTest.nestedProfileReturnsToSettings": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests-final.txt"
+    },
+    "app.teavpn.android.NavigationRegressionTest.changingTabsClearsNestedRegionHistory": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests-final.txt"
+    },
+    "app.teavpn.android.NavigationRegressionTest.regionBackReturnsToHome": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests-final.txt"
+    },
+    "app.teavpn.android.NavigationRegressionTest.settingsChildReturnsToSettings": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests-final.txt"
+    },
+    "app.teavpn.android.NavigationSmokeTest.explicitDemoShowsUnprotectedTrafficWarning": {
+      "passed": true,
+      "source_log": "teavpn-ascii-mobile-final.txt"
+    },
+    "app.teavpn.android.NavigationSmokeTest.regionSelectionUpdatesTheSavedChoice": {
+      "passed": true,
+      "source_log": "teavpn-ascii-mobile-final.txt"
+    },
+    "app.teavpn.android.NavigationSmokeTest.appearanceCanBeChangedFromSettings": {
+      "passed": true,
+      "source_log": "teavpn-ascii-mobile-final.txt"
+    },
+    "app.teavpn.android.data.RouterSessionPersistenceTest.accountAndPendingReceiptAreEncryptedAndClearDeletesKey": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests.txt"
+    },
+    "app.teavpn.android.data.RouterSessionPersistenceTest.alteredCiphertextCannotRestoreSession": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests.txt"
+    },
+    "app.teavpn.android.vpn.NativeCoreLoadTest.packagedCoreLoadsAndReportsVersionWithoutOpeningATunnel": {
+      "passed": true,
+      "source_log": "teavpn-ascii-native-tests.txt"
+    }
+  },
+  "unit_suites": [
+    {
+      "suite": "app.teavpn.android.vpn.PhoneVpnLeaseClockTest",
+      "tests": 4,
+      "failures": 0
+    },
+    {
+      "suite": "app.teavpn.android.vpn.PhoneVpnConfigTest",
+      "tests": 10,
+      "failures": 0
+    },
+    {
+      "suite": "app.teavpn.android.data.RouterAccountTest",
+      "tests": 20,
+      "failures": 0
+    },
+    {
+      "suite": "app.teavpn.android.data.NativeAccountTest",
+      "tests": 21,
+      "failures": 0
+    },
+    {
+      "suite": "app.teavpn.core.CoreTest",
+      "tests": 1,
+      "failures": 0
+    }
+  ],
+  "live_phone_vpn_verified": false,
+  "live_router_mutations_verified": false,
+  "build_and_lint": "PASS: assembleWebsiteDebug, assembleWebsiteDebugAndroidTest, lintWebsiteDebug (final country badge/button/navigation polish)",
+  "build_log": "teavpn-ascii-country-label-build.log",
+  "additional_capture_runs": [
+    {
+      "unique_scenarios_repeated": 2,
+      "screen_px": [
+        1080,
+        2400
+      ],
+      "font_scale": 1,
+      "passed": true,
+      "log": "teavpn-mobile-window-final.txt"
+    },
+    {
+      "unique_scenarios_repeated": 1,
+      "screen_dp": [
+        320,
+        640
+      ],
+      "screen_px": [
+        840,
+        1680
+      ],
+      "font_scale": 1.5,
+      "primary_action_scrolled_into_view": true,
+      "passed": true,
+      "log": "teavpn-mobile-compact-final.txt"
+    }
+  ],
+  "screenshots": {
+    "normal": [
+      {
+        "file": "mobile/android/docs/ascii-screenshots/normal/regions-dark.png",
+        "size_px": [
+          1080,
+          2400
+        ]
+      },
+      {
+        "file": "mobile/android/docs/ascii-screenshots/normal/router-dark.png",
+        "size_px": [
+          1080,
+          2400
+        ]
+      },
+      {
+        "file": "mobile/android/docs/ascii-screenshots/normal/router-online-dark.png",
+        "size_px": [
+          1080,
+          2400
+        ]
+      },
+      {
+        "file": "mobile/android/docs/ascii-screenshots/normal/settings-dark.png",
+        "size_px": [
+          1080,
+          2400
+        ]
+      },
+      {
+        "file": "mobile/android/docs/ascii-screenshots/normal/vpn-dark.png",
+        "size_px": [
+          1080,
+          2400
+        ]
+      }
+    ],
+    "compact": [
+      {
+        "file": "mobile/android/docs/ascii-screenshots/compact/settings-light.png",
+        "size_px": [
+          840,
+          1680
+        ]
+      },
+      {
+        "file": "mobile/android/docs/ascii-screenshots/compact/vpn-light-action.png",
+        "size_px": [
+          840,
+          1680
+        ]
+      },
+      {
+        "file": "mobile/android/docs/ascii-screenshots/compact/vpn-light.png",
+        "size_px": [
+          840,
+          1680
+        ]
+      }
+    ]
+  }
+}

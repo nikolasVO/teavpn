@@ -1,35 +1,44 @@
 package app.teavpn.android
 
 import androidx.compose.ui.test.*
+import app.teavpn.core.ThemeMode
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Emulator tests are provided, but were not run in the source-generation environment. */
 class NavigationSmokeTest : OfflineComposeTest() {
-
-    @Test fun canEnterDemoAndSeeTrafficWarning() {
+    @Test fun explicitDemoShowsUnprotectedTrafficWarning() {
         compose.onNodeWithText("Посмотреть демоверсию").performScrollTo().performClick()
-        compose.onNodeWithText("VPN-туннель не создан. Трафик не защищён.").assertExists()
-        compose.onNodeWithText("Не подключено").assertExists()
+        compose.onNodeWithText("Демо · трафик не защищён").assertExists()
     }
 
-    @Test fun serverSelectionShowsFlagCountry() {
-        compose.onNodeWithText("Посмотреть демоверсию").performScrollTo().performClick()
-        compose.onNodeWithText("Серверы").performClick()
+    @Test fun regionSelectionUpdatesTheSavedChoice() {
+        enterDemo()
+        compose.runOnIdle { nav.navigate("servers") }
         compose.onNodeWithText("Германия").performScrollTo().performClick()
         compose.onNodeWithText("Германия").assertExists()
-        compose.onNodeWithText("Не подключено").assertExists()
+        compose.runOnIdle {
+            assertEquals("home", nav.currentDestination?.route)
+            assertEquals("de", model.settings.value.selectedServerId)
+        }
     }
 
-    @Test fun appearanceAndSupportAreReachable() {
-        compose.onNodeWithText("Посмотреть демоверсию").performScrollTo().performClick()
-        compose.onNodeWithText("Профиль").performClick()
-        compose.onNodeWithText("Техническая поддержка").performScrollTo().performClick()
-        compose.onNodeWithText("Поддержка будет в Telegram").assertExists()
-        compose.onNodeWithText("Понятно").performClick()
-        compose.onNodeWithText("Настройки").performScrollTo().performClick()
-        compose.onNodeWithText("Тема оформления").performScrollTo().performClick()
+    @Test fun appearanceCanBeChangedFromSettings() {
+        enterDemo()
+        compose.onNodeWithText("Настройки").performClick()
+        compose.onNodeWithText("Тема").performScrollTo().performClick()
         compose.onNodeWithText("Светлая").performScrollTo().performClick()
-        compose.onNodeWithText("Готово").performScrollTo().performClick()
-        compose.onNodeWithText("Светлая").assertExists()
+        compose.onNodeWithText("Готово", substring = true).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals("settings", nav.currentDestination?.route)
+            assertEquals(ThemeMode.LIGHT, model.settings.value.theme)
+        }
+    }
+
+    private fun enterDemo() {
+        compose.runOnIdle {
+            model.enterDemo()
+            nav.navigate("home") { popUpTo(nav.graph.id) { inclusive = true } }
+        }
+        compose.waitForIdle()
     }
 }

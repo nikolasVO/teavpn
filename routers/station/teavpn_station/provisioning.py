@@ -18,6 +18,7 @@ import unicodedata
 from . import StationError
 from .client import NoRedirect
 from .network import private_ip
+from .telegram_login import TelegramLogin, TelegramAdminLogin, canonical_telegram_id, canonical_uuid
 
 SUBSCRIPTIONS = {
     "max_unpaid": {"label": "MAX не оплачен", "duration_days": 0, "is_lifetime": False},
@@ -44,15 +45,45 @@ class AccountPlan:
     subscription: str = "max_unpaid"
     admin_username: str = ""
     admin_password: str = field(default="", repr=False)
+    admin_auth: str = "password"
     operation_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     reason: str = "Подготовка нового роутера"
     client_id: str = ""
     profile_name: str = ""
+    telegram_id: str = ""
+    expected_user_id: str = ""
+    expected_device_id: str = ""
 
     def validate(self):
-        if self.mode not in ("unbound", "existing", "new", "manual"):
+        if self.mode not in ("unbound", "existing", "new", "manual", "telegram", "operator"):
             raise StationError("ACCOUNT_MODE_INVALID")
         if self.mode == "unbound":
+            return self
+        if self.mode == "operator":
+            canonical_telegram_id(self.telegram_id)
+            for identity in (self.expected_user_id, self.expected_device_id):
+                if identity:
+                    canonical_uuid(identity)
+            if self.client_id and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", self.client_id):
+                raise StationError("OPERATOR_ACCOUNT_FIELDS_REQUIRED")
+            canonical_uuid(self.operation_id)
+            if self.profile_name:
+                profile_name(self.profile_name)
+            if (self.email or self.password or self.admin_auth not in ("password", "telegram")
+                    or not 3 <= len(self.reason) <= 256 or any(ord(c) < 32 or ord(c) == 127 for c in self.reason)
+                    or (self.admin_auth == "password" and (not self.admin_username or not self.admin_password))
+                    or (self.admin_auth == "telegram" and (self.admin_username or self.admin_password))):
+                raise StationError("OPERATOR_ACCOUNT_FIELDS_REQUIRED")
+            return self
+        if self.mode == "telegram":
+            canonical_telegram_id(self.telegram_id)
+            canonical_uuid(self.expected_user_id)
+            if self.client_id:
+                canonical_uuid(self.client_id)
+            if self.expected_device_id:
+                canonical_uuid(self.expected_device_id)
+            if self.email or self.password or self.admin_username or self.admin_password:
+                raise StationError("TELEGRAM_CUSTOMER_PURPOSE_REQUIRED")
             return self
         if self.mode == "manual":
             profile_name(self.profile_name)
@@ -91,6 +122,11 @@ class AccountPlan:
             value.pop("email")
             value.update(profile_name=self.profile_name, profile_id=self.client_id or None,
                          source="manual_profile", creates_payment=False)
+        elif self.mode in ("telegram", "operator"):
+            value.pop("email")
+            value.update(telegram_id=self.telegram_id, user_id=self.expected_user_id,
+                         client_id=self.client_id or None,
+                         source="operator_existing_account" if self.mode == "operator" else "telegram_account", creates_payment=False)
         if self.mode == "new":
             value.update(subscription={"id": self.subscription, **SUBSCRIPTIONS[self.subscription]},
                          source="operator_grant", creates_payment=False, reason=self.reason)
@@ -115,13 +151,18 @@ class CloudAccountClient:
 
     def request(self, method, path, body=None, *, token=None, timeout=30):
         allowed = {("POST", "/auth/login-email"), ("POST", "/auth/admin/login"),
+                   ("POST", "/mobile/v1/auth/telegram/start"), ("POST", "/mobile/v1/auth/telegram/poll"),
+                   ("GET", "/mobile/v1/account"),
                    ("GET", "/admin/routers/provisioning/catalog"), ("POST", "/admin/routers/provisioning/accounts"),
                    ("GET", "/admin/routers/provisioning/manual-profiles"), ("POST", "/admin/routers/provisioning/manual-approve"),
+                   ("POST", "/admin/routers/provisioning/existing-account/lookup"),
+                   ("POST", "/admin/routers/provisioning/existing-account/approve"),
                    ("GET", "/router/v1/account/clients"), ("GET", "/router/v1/account/devices"),
                    ("POST", "/router/v1/pair/approve")}
         status_path = method == "GET" and re.fullmatch(r"/admin/routers/provisioning/accounts/[0-9a-f-]{36}", path)
         manual_devices_path = method == "GET" and re.fullmatch(r"/admin/routers/provisioning/manual-profiles/[A-Za-z0-9_-]{1,100}/devices", path)
-        if (method, path) not in allowed and not status_path and not manual_devices_path:
+        mobile_revoke = method == "DELETE" and re.fullmatch(r"/mobile/v1/devices/[0-9a-f-]{36}", path)
+        if (method, path) not in allowed and not status_path and not manual_devices_path and not mobile_revoke:
             raise StationError("ACCOUNT_ENDPOINT_FORBIDDEN")
         headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Installer/0.1"}
         if body is not None:
@@ -259,6 +300,60 @@ class CloudAccountClient:
             raise StationError("ACCOUNT_PAIR_RESPONSE_INVALID")
         return value
 
+    def operator_account(self, telegram_id):
+        canonical_telegram_id(telegram_id)
+        if not self.admin_token:
+            raise StationError("OWNER_ADMIN_REQUIRED")
+        value = self.request("POST", "/admin/routers/provisioning/existing-account/lookup",
+                             {"telegram_id": telegram_id}, token=self.admin_token)
+        customer = value.get("customer")
+        if (value.get("source") != "operator_existing_account" or value.get("creates_account") is not False
+                or value.get("creates_payment") is not False or value.get("vpn_enabled") is not False
+                or not isinstance(customer, dict) or customer.get("telegram_id") != telegram_id
+                or customer.get("status") != "active" or not isinstance(value.get("profiles"), list)
+                or len(value["profiles"]) > 1000 or not isinstance(value.get("devices"), list)
+                or len(value["devices"]) > 1000):
+            raise StationError("OPERATOR_ACCOUNT_RESPONSE_INVALID")
+        canonical_uuid(customer.get("id"))
+        profiles, seen = [], set()
+        for entry in value["profiles"]:
+            if not isinstance(entry, dict) or type(entry.get("available")) is not bool:
+                raise StationError("OPERATOR_ACCOUNT_RESPONSE_INVALID")
+            identity = entry.get("id")
+            if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", identity):
+                raise StationError("OPERATOR_ACCOUNT_RESPONSE_INVALID")
+            if identity in seen:
+                raise StationError("OPERATOR_ACCOUNT_RESPONSE_INVALID")
+            seen.add(identity)
+            profile_name(entry.get("name"))
+            profiles.append({key: entry.get(key) for key in ("id", "name", "available", "expires_at", "access_type", "access_label")})
+        devices = []
+        for entry in value["devices"]:
+            if not isinstance(entry, dict):
+                raise StationError("OPERATOR_ACCOUNT_RESPONSE_INVALID")
+            canonical_uuid(entry.get("id"))
+            if not isinstance(entry.get("xray_client_id"), str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", entry["xray_client_id"]):
+                raise StationError("OPERATOR_ACCOUNT_RESPONSE_INVALID")
+            devices.append({key: entry.get(key) for key in ("id", "status", "xray_client_id")})
+        return {"customer": {key: customer.get(key) for key in ("id", "telegram_id", "name", "username", "status")},
+                "profiles": profiles, "devices": devices}
+
+    def operator_approve(self, code, customer, selected, plan):
+        plan.validate()
+        if plan.mode != "operator" or not self.admin_token or not re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}", code or ""):
+            raise StationError("OPERATOR_PAIR_REQUEST_INVALID")
+        value = self.request("POST", "/admin/routers/provisioning/existing-account/approve", {
+            "user_code": code, "telegram_id": plan.telegram_id, "user_id": customer["id"],
+            "xray_client_id": selected["id"], "profile_name": selected["name"],
+            "reason": plan.reason, "idempotency_key": plan.operation_id}, token=self.admin_token)
+        if (value.get("status") != "approved" or value.get("user_id") != customer["id"]
+                or value.get("telegram_id") != plan.telegram_id or value.get("xray_client_id") != selected["id"]
+                or value.get("profile_name") != selected["name"] or value.get("source") != "operator_existing_account"
+                or value.get("vpn_enabled") is not False):
+            raise StationError("OPERATOR_PAIR_RESPONSE_INVALID")
+        device_id = canonical_uuid(value.get("device_id"))
+        return {"device_id": device_id}
+
 
 def _json_request(opener, request, prefix, timeout):
     try:
@@ -391,8 +486,84 @@ def finalize_manual(plan, cloud, panel, state, *, choose_client=None, remember_p
     raise StationError("ACCOUNT_PAIRING_PENDING")
 
 
+def finalize_operator(plan, cloud, panel, state, *, choose_client=None, remember_selection=None,
+                      sleep=time.sleep, attempts=30):
+    """Bind the locally authenticated router as its customer's ordinary device."""
+    account = cloud.operator_account(plan.telegram_id)
+    customer, profiles = account["customer"], account["profiles"]
+    if plan.expected_user_id and customer["id"] != plan.expected_user_id:
+        raise StationError("TELEGRAM_ACCOUNT_SELECTION_CHANGED")
+    candidates = {entry["id"]: entry for entry in profiles}
+    selected_id = plan.client_id
+    if not selected_id:
+        if len(candidates) == 1:
+            selected_id = next(iter(candidates))
+        elif choose_client and candidates:
+            selected_id = choose_client(list(candidates.values()))
+        else:
+            raise StationError("ACCOUNT_SLOT_SELECTION_REQUIRED" if candidates else "ACCOUNT_NO_ROUTER_SLOT")
+    if selected_id not in candidates:
+        raise StationError("ACCOUNT_SLOT_UNAVAILABLE")
+    selected = candidates[selected_id]
+    if plan.profile_name and selected["name"] != plan.profile_name:
+        raise StationError("TELEGRAM_ACCOUNT_SELECTION_CHANGED")
+    selection = {"telegram_id": plan.telegram_id, "user_id": customer["id"], "client_id": selected_id,
+                 "user_name": customer.get("name") or "", "username": customer.get("username") or ""}
+    if remember_selection:
+        remember_selection(selection)
+    pairing = state.get("pairing", {})
+    expected_device = plan.expected_device_id or None
+    if pairing.get("paired") is True:
+        device_id = canonical_uuid(pairing.get("deviceId"))
+        if expected_device and expected_device != device_id:
+            raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+        owned = [entry for entry in account["devices"] if entry.get("id") == device_id
+                 and entry.get("status") == "active" and entry.get("xray_client_id") == selected_id]
+        if len(owned) != 1:
+            raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+        expected_device = device_id
+    else:
+        pending_code = pairing.get("userCode")
+        pending = isinstance(pending_code, str) and re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}", pending_code)
+        if expected_device and not pending:
+            raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+        if selected.get("available") is not True and not pending:
+            raise StationError("ACCOUNT_SLOT_UNAVAILABLE")
+        pairing = pairing if pending else panel.request("POST", "pair")
+        approval = cloud.operator_approve(pairing.get("userCode"), customer, selected, plan)
+        device_id = canonical_uuid(approval.get("device_id"))
+        if expected_device and expected_device != device_id:
+            raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+        expected_device = device_id
+    if remember_selection:
+        remember_selection({**selection, "device_id": expected_device})
+    for index in range(attempts):
+        state = panel.state()
+        if state.get("enabled") is not False:
+            raise StationError("VPN_OFF_NOT_CONFIRMED")
+        if state.get("pairing", {}).get("paired") is True:
+            if state["pairing"].get("deviceId") != expected_device:
+                raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+            subscription = state.get("subscription")
+            if not isinstance(subscription, dict):
+                raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
+            status = subscription.get("status")
+            if status in PANEL_SUBSCRIPTION_STATUSES:
+                return {"mode": "operator", **selection, "device_id": expected_device, "paired": True,
+                        "vpn_enabled": False, "source": "operator_existing_account",
+                        "subscription": {"status": status, "label": subscription.get("label"),
+                                         "expires_at": subscription.get("expiresAt")}}
+            if status != "unknown":
+                raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
+        if index + 1 < attempts:
+            sleep(5)
+    raise StationError("ACCOUNT_PAIRING_PENDING")
+
+
 def finalize_account(plan, panel_password, *, router_ip="192.168.32.1", cloud=None, panel=None,
-                     choose_client=None, remember_profile=None, sleep=time.sleep, attempts=30):
+                     choose_client=None, remember_profile=None, telegram_notify=None, remember_selection=None,
+                     operator_notify=None,
+                     sleep=time.sleep, attempts=30):
     """Returns only public account/paired state, and always leaves VPN disabled.
 
 choose_client(list[public slot]) -> selected ID is required for existing accounts
@@ -402,6 +573,9 @@ with multiple slots. New-account grants are created after firmware is ready.
     cloud = cloud or CloudAccountClient()
     panel = panel or RouterPanelClient(router_ip)
     created = None
+    telegram_session = None
+    operator_session = None
+    identity = None
     try:
         panel.login(panel_password)
         state = panel.request("POST", "vpn", {"enabled": False})
@@ -415,9 +589,21 @@ with multiple slots. New-account grants are created after firmware is ready.
         if plan.mode == "manual":
             return finalize_manual(plan, cloud, panel, state, choose_client=choose_client,
                                    remember_profile=remember_profile, sleep=sleep, attempts=attempts)
+        if plan.mode == "operator":
+            if plan.admin_auth == "telegram":
+                operator_session = TelegramAdminLogin(cloud, sleep=sleep)
+                operator_session.login(notify=operator_notify)
+            else:
+                cloud.admin_login(plan.admin_username, plan.admin_password)
+            return finalize_operator(plan, cloud, panel, state, choose_client=choose_client,
+                                     remember_selection=remember_selection, sleep=sleep, attempts=attempts)
         if plan.mode == "new":
             created = cloud.create(plan)
-        cloud.login(plan.email, plan.password)
+        if plan.mode == "telegram":
+            telegram_session = TelegramLogin(cloud, plan.telegram_id, plan.expected_user_id, sleep=sleep)
+            identity = telegram_session.login(notify=telegram_notify)
+        else:
+            cloud.login(plan.email, plan.password)
         clients = cloud.clients()
         candidates = {item["id"]: item for item in clients if isinstance(item, dict) and isinstance(item.get("id"), str)}
         selected = created["xray_client_id"] if created else plan.client_id
@@ -430,23 +616,68 @@ with multiple slots. New-account grants are created after firmware is ready.
                 raise StationError("ACCOUNT_SLOT_SELECTION_REQUIRED" if candidates else "ACCOUNT_NO_ROUTER_SLOT")
         if selected not in candidates:
             raise StationError("ACCOUNT_SLOT_UNAVAILABLE")
+        selection = None
+        if identity is not None:
+            if (identity.get("telegram_id") != plan.telegram_id or identity.get("user_id") != plan.expected_user_id):
+                raise StationError("TELEGRAM_ACCOUNT_MISMATCH")
+            selection = {**identity, "client_id": selected}
+            if remember_selection:
+                remember_selection(selection)
         expected_device = None
         if already_paired:
             expected_device = state.get("pairing", {}).get("deviceId")
+            if plan.mode == "telegram":
+                canonical_uuid(expected_device)
+                if plan.expected_device_id and expected_device != plan.expected_device_id:
+                    raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
             matching = [item for item in cloud.devices() if isinstance(item, dict) and item.get("id") == expected_device
                         and item.get("status") == "active" and item.get("xray_client_id") == selected]
             if not expected_device or len(matching) != 1:
                 raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
         else:
-            pairing = panel.request("POST", "pair")
-            approval = cloud.approve(pairing.get("userCode"), selected)
-            if isinstance(approval, dict) and isinstance(approval.get("device_id"), str):
-                expected_device = approval["device_id"]
+            pending_code = state.get("pairing", {}).get("userCode")
+            pending = plan.mode == "telegram" and isinstance(pending_code, str) and re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}", pending_code)
+            if plan.mode == "telegram" and plan.expected_device_id:
+                if not pending:
+                    raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+                matching = [item for item in cloud.devices() if isinstance(item, dict) and item.get("id") == plan.expected_device_id
+                            and item.get("status") in ("active", "pending") and item.get("xray_client_id") == selected]
+                if len(matching) != 1:
+                    raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+                expected_device = plan.expected_device_id
+            else:
+                pairing = state["pairing"] if pending else panel.request("POST", "pair")
+                try:
+                    approval = cloud.approve(pairing.get("userCode"), selected)
+                except StationError as error:
+                    if not (pending and error.http_status == 409):
+                        raise
+                    # The ordinary user approval endpoint is single-use. A lost
+                    # reply can only be resolved by the physical router claiming
+                    # its own device_code and a subsequent owned-device check.
+                    approval = None
+                if isinstance(approval, dict) and isinstance(approval.get("device_id"), str):
+                    expected_device = approval["device_id"]
+            if plan.mode == "telegram" and expected_device is not None:
+                canonical_uuid(expected_device)
+                if plan.expected_device_id and expected_device != plan.expected_device_id:
+                    raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+        if selection is not None and remember_selection and expected_device is not None:
+            remember_selection({**selection, "device_id": expected_device})
         for index in range(attempts):
             state = panel.state()
             if state.get("enabled") is not False:
                 raise StationError("VPN_OFF_NOT_CONFIRMED")
             if state.get("pairing", {}).get("paired"):
+                if selection is not None and expected_device is None:
+                    claimed = canonical_uuid(state.get("pairing", {}).get("deviceId"))
+                    owned = [item for item in cloud.devices() if isinstance(item, dict) and item.get("id") == claimed
+                             and item.get("status") == "active" and item.get("xray_client_id") == selected]
+                    if len(owned) != 1:
+                        raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
+                    expected_device = claimed
+                    if remember_selection:
+                        remember_selection({**selection, "device_id": expected_device})
                 if expected_device and state.get("pairing", {}).get("deviceId") != expected_device:
                     raise StationError("ROUTER_BINDING_OWNER_MISMATCH")
                 subscription = state.get("subscription", {})
@@ -459,6 +690,11 @@ with multiple slots. New-account grants are created after firmware is ready.
                 if status in PANEL_SUBSCRIPTION_STATUSES:
                     if plan.mode == "new" and status != NEW_SUBSCRIPTION_STATUS[plan.subscription]:
                         raise StationError("ACCOUNT_SUBSCRIPTION_PLAN_MISMATCH")
+                    if selection is not None:
+                        return {"mode": "telegram", **selection, "device_id": expected_device, "paired": True,
+                                "vpn_enabled": False, "source": "telegram_account",
+                                "subscription": {"status": status, "label": subscription.get("label"),
+                                                 "expires_at": subscription.get("expiresAt")}}
                     return {"mode": plan.mode, "email": plan.email.strip().lower(), "paired": True,
                             "vpn_enabled": False, "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")},
                             "account_created": bool(created), "operation_id": plan.operation_id if created else None}
@@ -467,8 +703,16 @@ with multiple slots. New-account grants are created after firmware is ready.
         raise StationError("ACCOUNT_PAIRING_PENDING")
     finally:
         try:
-            panel.logout()
-        except StationError:
-            pass
-        cloud.token = None
-        cloud.admin_token = None
+            try:
+                panel.logout()
+            except StationError:
+                pass
+        finally:
+            try:
+                if telegram_session is not None:
+                    telegram_session.close()
+                if operator_session is not None:
+                    operator_session.close()
+            finally:
+                cloud.token = None
+                cloud.admin_token = None

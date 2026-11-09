@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "checks": 424,
-  "swift_app_sources": 26,
+  "checks": 449,
+  "swift_app_sources": 33,
   "figma_assets": 27,
   "asset_rasters": 81,
   "native_build_performed": false,
@@ -92,6 +92,22 @@
       "passed": true
     },
     {
+      "check": "Group child exists: 78B5F7625016CC2E59B62A30",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/NativeAccountClient.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: BCD6B21DD8C87398DDA332CB",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Core/NativeAccountModel.swift",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 84642548C764E15E078C2210",
       "passed": true
     },
@@ -125,6 +141,14 @@
     },
     {
       "check": "Group child exists: 35407196D0FCC2C85108B2BF",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: D14DFEE8219B2356F18272D8",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/DesignSystem/AsciiIllustrations.swift",
       "passed": true
     },
     {
@@ -165,6 +189,14 @@
     },
     {
       "check": "Referenced path exists: TeaVPN/Features/Auth/AuthScreens.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: F049E35FE5F081206F1CF8D0",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Auth/NativeAccountLoginScreen.swift",
       "passed": true
     },
     {
@@ -217,6 +249,30 @@
     },
     {
       "check": "Group child exists: 91894FE438D5B4EBE5AF2171",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 9758402660F807D40E3D36C5",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Router/RouterExceptionsScreen.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 0CE670D100428EAA3CD9A12D",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Router/RouterFeedback.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: C2D3854746DA49ECB4986424",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Features/Router/RouterRegionSelectionScreen.swift",
       "passed": true
     },
     {
@@ -328,6 +384,14 @@
       "passed": true
     },
     {
+      "check": "Group child exists: 5E79ACB6BE79DEAF873FC0DB",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/TeaCoreTests/NativeAccountTests.swift",
+      "passed": true
+    },
+    {
       "check": "Group child exists: BC2FA393C8482DECEE1D46D0",
       "passed": true
     },
@@ -373,6 +437,14 @@
     },
     {
       "check": "Group child exists: C3BBE33D2D6E650AB8728D33",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 0B2E095A49BF6CCC742614C2",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/build-device-unsigned.sh",
       "passed": true
     },
     {
@@ -432,6 +504,14 @@
       "passed": true
     },
     {
+      "check": "Group child exists: D17213A7CC1DFB9EE60EBD9E",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-native-account-offline.sh",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 5B92CF5161DE8C394FD2532F",
       "passed": true
     },
@@ -445,6 +525,14 @@
     },
     {
       "check": "Referenced path exists: Scripts/test-router-view-macos.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: EA9EE03DF80C45D1CD3A9664",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/typecheck-ui-macos.sh",
       "passed": true
     },
     {
@@ -465,6 +553,34 @@
     },
     {
       "check": "Group child exists: 6876384C1F14AB301558A48A",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
       "passed": true
     },
     {
@@ -1512,23 +1628,7 @@
       "passed": true
     },
     {
-      "check": "Literal asset callsite resolves: back",
-      "passed": true
-    },
-    {
-      "check": "Literal asset callsite resolves: check",
-      "passed": true
-    },
-    {
-      "check": "Literal asset callsite resolves: chevron",
-      "passed": true
-    },
-    {
       "check": "Literal asset callsite resolves: eye",
-      "passed": true
-    },
-    {
-      "check": "Literal asset callsite resolves: user",
       "passed": true
     },
     {
@@ -1620,11 +1720,11 @@
       "passed": true
     },
     {
-      "check": "Visible unprotected-demo disclosure exists",
+      "check": "Phone screen clearly discloses unprotected traffic",
       "passed": true
     },
     {
-      "check": "Demo connection is not labelled as protected",
+      "check": "Unavailable phone VPN has no simulated connect action",
       "passed": true
     },
     {

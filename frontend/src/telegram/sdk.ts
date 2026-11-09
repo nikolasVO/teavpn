@@ -13,8 +13,9 @@ export function loadTelegramSdk(): Promise<TgWebApp | null> {
       const s = document.createElement("script");
       s.src = SDK_URL;
       s.async = true;
-      s.onload = () => resolve(webApp());
-      s.onerror = () => resolve(null);
+      const timeout = window.setTimeout(() => resolve(null), 12000);
+      s.onload = () => { window.clearTimeout(timeout); resolve(webApp()); };
+      s.onerror = () => { window.clearTimeout(timeout); resolve(null); };
       document.head.appendChild(s);
     });
   }

@@ -45,3 +45,13 @@ async def manual_approve(body: service.ManualApproveInput, admin: dict = Depends
 @router.delete("/manual-profiles/{client_id}/devices/{device_id}")
 async def revoke_manual_device(client_id: str, device_id: str, admin: dict = Depends(get_admin_user)):
     return await service.revoke_manual_device(get_db(), admin, client_id, device_id)
+
+
+@router.post("/existing-account/lookup")
+async def existing_account_lookup(body: service.ExistingAccountLookup, admin: dict = Depends(get_admin_user)):
+    return await service.lookup_existing_account(get_db(), admin, body.model_dump())
+
+
+@router.post("/existing-account/approve")
+async def existing_account_approve(body: service.ExistingAccountApprove, admin: dict = Depends(get_admin_user)):
+    return await service.approve_existing_account(get_db(), admin, body.model_dump())

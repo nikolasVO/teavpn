@@ -112,9 +112,83 @@ ULTRA и онлайн-заказ роутеров по-прежнему зави
 или `REACT_APP_DATA_PROVIDER=mock`), сессии разделены по режиму и origin API.
 
 Email использует существующий `/api/auth/login-email`. Telegram использует
-PKCE и ограниченные сервером device-сессии. Старый основной интерфейс содержит
-`mobile-auth-bridge.js` для подтверждения такого входа через настроенный Main App.
-Google/Apple и email OTP текущим backend не предоставляются.
+PKCE и ограниченные сервером device-сессии. Main App на `vpntea.store`
+открывает общий интерфейс и оформленное в той же стилистике подтверждение входа.
+Google реализован через Google Identity Services и серверную проверку ID token;
+его включение ожидает Web Client ID владельца. Apple и email OTP не реализованы.
+
+### Вход и кабинет, 8 ноября 2026
+
+`/login`, ожидание Telegram, подтверждение в Mini App и `/dashboard/*`
+используют общую терминальную палитру, моноширинный шрифт и переключение тем.
+Переход из корня Main App сохраняет подписанные Telegram-параметры.
+Google можно явно привязать в настройках существующего аккаунта: подписки,
+роутеры и другие ресурсы остаются у того же владельца. Совпадение email
+не объединяет аккаунты автоматически. Google ID token проверяется по JWKS,
+issuer, audience, сроку, verified email, одноразовому nonce и PKCE-доказательству.
+Отзыв исходной связанной идентичности блокирует выданную через неё сессию.
+
+Для активации Google:
+
+1. В Google Auth Platform создать проект, заполнить Branding для VPN TEA
+   (контакт поддержки, главная `https://vpn-free.org`, политика
+   `https://vpn-free.org/legal/privacy`, домены `vpn-free.org` и `vpntea.store`).
+2. В Clients создать OAuth client типа **Web application**. Добавить Authorized
+   JavaScript origins: `https://vpn-free.org` и `https://vpntea.store`.
+   Используется JavaScript callback, redirect URI для этого сценария не нужен.
+3. Для проверки в режиме Testing добавить тестовых пользователей в Audience;
+   для общего доступа перевести приложение в Production и выполнить требования
+   Google, если консоль запросит проверку. Достаточно `openid`, `email`, `profile`.
+4. Записать выданный ID `…apps.googleusercontent.com` в `GOOGLE_CLIENT_ID`
+   приватного серверного EnvironmentFile и перезапустить `vpntea-backend`.
+   Client Secret не используется; пересборка frontend не нужна.
+5. Проверить `/api/auth/providers`, реальный вход Google и явную привязку из
+   настроек на обоих доменах. До появления ID реальный вход Google не проверен
+   и кнопка показывает «Скоро появится».
+
+Официальная инструкция: [Google Identity Services Setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
+
+`deploy_account_web_release.py` добавляет только два Google-модуля и точечную
+регистрацию к проверенному текущему API, сохраняя остальные серверные изменения.
+Прежний SPA сохранён в `web/legacy/index.html` для админки и исторических
+маршрутов; отдельные router/admin страницы и их assets остаются на месте.
+Перед переключением запускается непубличный API-кандидат, после переключения
+проверяются публичные страницы, API, Google origins и Telegram PKCE.
+При сбое восстанавливаются предыдущий релиз и nginx. Файлы env и Xray не меняются.
+
+Проверки: 592 серверных теста, 10 тестов нового deployment helper, 36 frontend
+контрактов и 153 проверки Chrome/WebKit. Browser Google SDK использует fixture;
+криптографические серверные тесты используют реальные RSA-подписи с тестовым ключом.
+Физические устройства и настоящий Google-аккаунт этими проверками не подтверждаются.
+
+### Google для мобильных приложений, 8 ноября 2026
+
+Android/iOS показывают Telegram и Google рядом с email. `/api/mobile/v1/auth/providers`
+управляет доступностью Google без пересборки приложений. Новый Google handoff
+создаётся `/api/mobile/v1/auth/google/start`; в URL `/app-login/:requestId`
+передаётся только идентификатор. Пользователь вводит показанный приложением код,
+подтверждает устройство и проходит Google Identity Services в системном браузере.
+Сервер проверяет подпись, отдельный nonce, audience, время и подтверждение владельца;
+личный device code и PKCE verifier остаются в приложении. `/google/poll` выдаёт
+одноразово получаемую, отзываемую сессию устройства. Браузер не получает её токен.
+Google использует тот же Web Client ID; совпадение email не объединяет аккаунты.
+
+Выпуск API/основного сайта: `3.1.0-account-web-20261108T112441Z-d697`.
+Выпуск RU1: `terminal-20261108-native-auth-01`. Перед публикацией прошли 43
+проверки кандидата, после — 58 публичных проверок. Google остаётся выключенным
+до настройки владельцем Client ID. Android: 58 unit tests и успешные APK/lint;
+iOS: 30 тестов / 212 assertions и SwiftUI typecheck без iOS SDK. Страница
+подтверждения прошла 144 проверки Chrome/WebKit; скриншоты в
+`frontend/screenshots/native-google/`. Реальный Google-аккаунт не проверен.
+
+Основной выпуск: `3.1.0-account-web-20261108T110647Z-0961` на `vpntea.store`.
+Приватный API-кандидат прошёл 39 проверок, отдельный nginx-кандидат — 15
+проверок страниц и bundles, опубликованный выпуск — 54 проверки. Реальный
+браузер проверил начало Telegram-входа до ожидания подтверждения владельцем.
+Выпуск RU1: `terminal-20261108-account-auth-01` на `vpn-free.org`, 64 публичных
+файла. Дополнительно проверены 7 страниц/bundles, 5 проверок Google availability
+и origins, 3 проверки реального Telegram PKCE через gateway. Chrome на обоих
+доменах подтвердил новый экран и выдачу кода ожидания. Хеши сборок совпадают.
 
 В текущем серверном каталоге есть MAX на 30/90/365 дней: 2990/7490/24990 KZT.
 6 месяцев и ULTRA отсутствуют и не заменяются месячным MAX. Цены из demo-каталога

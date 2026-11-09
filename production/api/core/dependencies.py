@@ -40,7 +40,7 @@ def get_db() -> AsyncIOMotorDatabase:
     return _db
 
 
-def create_jwt_token(user_id: str, role: str = "user") -> str:
+def create_jwt_token(user_id: str, role: str = "user", *, customer_identity_id: str = None) -> str:
     """Create JWT token"""
     payload = {
         "sub": user_id,
@@ -49,6 +49,11 @@ def create_jwt_token(user_id: str, role: str = "user") -> str:
         "iat": datetime.now(timezone.utc),
         "exp": datetime.now(timezone.utc) + timedelta(hours=24)
     }
+    if customer_identity_id is not None:
+        if role != "user" or not isinstance(customer_identity_id, str) or not customer_identity_id:
+            raise ValueError("Customer identity requires a customer token")
+        if customer_identity_id != user_id:
+            payload["customer_identity_id"] = customer_identity_id
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
@@ -70,12 +75,30 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
     payload = verify_jwt_token(credentials.credentials)
 
+    if payload.get("role") != "user":
+        raise HTTPException(status_code=403, detail="Customer access required")
+
     # Verify user still exists in database
     db = get_db()
     user_id = payload.get("sub")
-    user = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "status": 1})
-    if not user or user.get("status", "active") != "active":
+    from services.customer_identity import canonical_customer
+    try:
+        user = await canonical_customer(db, await db.users.find_one({"id": user_id}))
+        if "customer_identity_id" in payload:
+            identity_id = payload["customer_identity_id"]
+            if (not isinstance(identity_id, str) or not identity_id or identity_id == user_id
+                    or not user or user["id"] != user_id):
+                raise HTTPException(401, "Invalid customer identity")
+            identity = await db.users.find_one({"id": identity_id})
+            resolved = await canonical_customer(db, identity)
+            if (not resolved or resolved["id"] != user_id
+                    or identity.get("canonical_user_id") != user_id):
+                raise HTTPException(401, "Customer identity is unavailable")
+    except HTTPException:
+        user = None
+    if not user:
         raise HTTPException(status_code=401, detail="User not found - please re-login")
+    payload = {**payload, "sub": user["id"]}
 
     # Native device sessions are revocable across every customer API, including
     # existing router controls. Legacy signed customer JWTs retain their policy.

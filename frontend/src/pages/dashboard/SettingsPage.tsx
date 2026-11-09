@@ -12,6 +12,9 @@ import { AutoRenewControl } from "@/components/dashboard/AutoRenew";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { GoogleLogin } from "@/components/auth/GoogleLogin";
+import { authProviders } from "@/services/auth/google";
+import { apiRequest } from "@/services/api/http";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemoMode } from "@/contexts/DemoModeContext";
 import { useServiceQuery } from "@/hooks/useServiceQuery";
@@ -140,8 +143,17 @@ function PreviewSettingsPage() {
   );
 }
 
+interface GoogleLinkStatus { linked: boolean }
+function GoogleAccountSection() {
+  const [enabled,setEnabled]=useState(false);const [linked,setLinked]=useState(false);const [open,setOpen]=useState(false);
+  useEffect(()=>{let alive=true;Promise.all([authProviders(),apiRequest<GoogleLinkStatus>("/auth/google/link")]).then(([providers,result])=>{if(alive){setEnabled(providers.google.enabled);setLinked(result.linked);}}).catch(()=>undefined);return()=>{alive=false;};},[]);
+  return <Section testId="settings-google" title="Вход через Google" description="Ещё один способ открыть ваш аккаунт с теми же подписками и устройствами.">
+    {linked?<p className="terminal-green">[ ✓ ] Google привязан к вашему аккаунту.</p>:open?<GoogleLogin link onLinked={()=>{setLinked(true);setOpen(false);}}/>:<><p className="terminal-muted">{enabled?"Привяжите Google, подтвердив свой аккаунт в его окне входа.":"Вход через Google скоро появится. Telegram и email уже доступны."}</p><button className="terminal-button secondary" disabled={!enabled} onClick={()=>setOpen(true)}>ПРИВЯЗАТЬ GOOGLE ↗</button></>}
+  </Section>;
+}
+
 function AccountSettingsPage() {
   const query=useServiceQuery(s=>s.getProfile());
-  return <><PageHeader path="/dashboard/settings" title="Настройки" description="Оформление и данные вашего аккаунта."/><div className="space-y-6"><Section testId="settings-theme" title="Оформление" description="Тема хранится только в этом браузере."><ThemePicker testId="settings-theme-picker"/></Section><Section testId="settings-profile" title="Аккаунт" description="Данные, полученные с сервера."><DataBoundary query={query} skeleton={<LoadingSkeleton count={1}/>}>{profile=><dl className="grid gap-4"><div><dt className="terminal-muted">Имя</dt><dd>{profile.name}</dd></div><div><dt className="terminal-muted">Email</dt><dd>{profile.email||'Не указан'}</dd></div><div><dt className="terminal-muted">Telegram</dt><dd>{profile.telegramUsername||'Не указан'}</dd></div></dl>}</DataBoundary><p className="terminal-notice">Для изменения данных аккаунта обратитесь в поддержку. Сервер пока не предоставляет редактирование профиля на сайте.</p><Link to="/dashboard/support" className="terminal-link">Поддержка ↗</Link></Section><AutoRenewSection/></div></>;
+  return <><PageHeader path="/dashboard/settings" title="Настройки" description="Оформление и данные вашего аккаунта."/><div className="space-y-6"><Section testId="settings-theme" title="Оформление" description="Тема хранится только в этом браузере."><ThemePicker testId="settings-theme-picker"/></Section><Section testId="settings-profile" title="Аккаунт" description="Данные, полученные с сервера."><DataBoundary query={query} skeleton={<LoadingSkeleton count={1}/>}>{profile=><dl className="grid gap-4"><div><dt className="terminal-muted">Имя</dt><dd>{profile.name}</dd></div><div><dt className="terminal-muted">Email</dt><dd>{profile.email||'Не указан'}</dd></div><div><dt className="terminal-muted">Telegram</dt><dd>{profile.telegramUsername||'Не указан'}</dd></div></dl>}</DataBoundary><p className="terminal-notice">Для изменения данных аккаунта обратитесь в поддержку. Сервер пока не предоставляет редактирование профиля на сайте.</p><Link to="/dashboard/support" className="terminal-link">Поддержка ↗</Link></Section><GoogleAccountSection/><AutoRenewSection/></div></>;
 }
 export function SettingsPage(){const{demoMode}=useDemoMode();return demoMode?<PreviewSettingsPage/>:<AccountSettingsPage/>;}

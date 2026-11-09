@@ -15,8 +15,15 @@ async function launch() {
   page.on('pageerror', error => errors.push(error.message));
   await expect(page.getByTestId('welcome.demo')).toBeVisible();
 }
+async function closeApp() {
+  if (!app || app.process().exitCode !== null) return;
+  // Let the inspector evaluation return before Electron tears down its context.
+  const closed = app.waitForEvent('close');
+  await app.evaluate(({ app }) => { setTimeout(() => app.quit(), 0); });
+  await closed;
+}
 test.beforeEach(async () => { profile = await fs.mkdtemp(path.join(os.tmpdir(), 'tea-desktop-ui-')); errors = []; await launch(); });
-test.afterEach(async () => { await app?.close(); await fs.rm(profile, { recursive: true, force: true }); expect(errors).toEqual([]); });
+test.afterEach(async () => { await closeApp(); await fs.rm(profile, { recursive: true, force: true }); expect(errors).toEqual([]); });
 async function enter() { await page.getByTestId('welcome.demo').click(); await expect(page.getByTestId('connection.status')).toHaveText('Не подключено'); }
 
 test('real desktop shell is isolated and demo connection can be cancelled', async () => {
@@ -51,7 +58,7 @@ test('search retains focus, preferences survive a real process restart, logout r
   await page.getByRole('button', { name: /Тема оформления/ }).click();
   await page.getByTestId('theme.light').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await app.close();
+  await closeApp();
   await launch();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await enter();
@@ -81,7 +88,7 @@ test('test subscription gates connection and activation returns to the home root
 test('desktop layout fits compact windows, light theme and English work', async () => {
   await enter();
   await fs.mkdir('docs/screenshots', { recursive: true });
-  await page.screenshot({ path: 'docs/screenshots/home-dark.png' });
+  await page.screenshot({ animations: 'disabled', path: 'docs/screenshots/home-dark.png' });
   await page.getByTestId('nav.settings').click();
   await page.getByRole('button', { name: /Тема оформления/ }).click();
   await page.getByTestId('theme.light').click();
@@ -90,12 +97,13 @@ test('desktop layout fits compact windows, light theme and English work', async 
   await page.getByTestId('language.en').click();
   await page.getByTestId('nav.home').click();
   await expect(page.getByTestId('connection.status')).toHaveText('Not connected');
-  await page.screenshot({ path: 'docs/screenshots/home-light.png' });
+  await page.screenshot({ animations: 'disabled', path: 'docs/screenshots/home-light.png' });
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(800, 600));
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByTestId('connection.power')).toBeVisible();
-  await page.screenshot({ path: 'docs/screenshots/compact-light.png' });
+  await expect(page.getByTestId('connection.power')).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ animations: 'disabled', path: 'docs/screenshots/compact-light.png' });
 });
 
 test('auth validates the right field, clears passwords and returns to welcome', async () => {
@@ -142,4 +150,31 @@ test('automatic server toggle stays in settings and stops the old connection', a
   await page.getByTestId('nav.home').click();
   await expect(page.getByTestId('connection.status')).toHaveText('Не подключено');
   await expect(page.getByText('Нидерланды', { exact: true })).toBeVisible();
+});
+
+test('three primary sections retain nested navigation and router cannot imply device access', async () => {
+  await enter();
+  const primary = page.getByRole('navigation', { name: 'Основная навигация' });
+  await expect(primary.getByRole('button')).toHaveCount(3);
+  await page.getByTestId('nav.servers').click();
+  await expect(page.getByTestId('nav.home')).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(page.getByTestId('connection.status')).toBeVisible();
+  await page.getByTestId('nav.router').click();
+  await expect(page.getByTestId('router.screen')).toBeVisible();
+  await expect(page.getByText('Доступ к роутеру не подключён', { exact: true })).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByTestId('nav.router')).toHaveAttribute('aria-current', 'page');
+  await fs.mkdir('docs/screenshots', { recursive: true });
+  await page.screenshot({ animations: 'disabled', path: 'docs/screenshots/router-dark.png' });
+  await page.getByTestId('nav.settings').click();
+  await page.getByTestId('settings.profile').click();
+  await expect(page.getByTestId('nav.settings')).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.getByTestId('settings.subscription').click();
+  await expect(page.getByRole('heading', { name: 'Моя подписка', exact: true })).toBeVisible();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(800, 600));
+  await page.getByTestId('nav.router').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ animations: 'disabled', path: 'docs/screenshots/router-compact-dark.png' });
 });

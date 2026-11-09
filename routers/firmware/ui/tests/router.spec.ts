@@ -1,11 +1,12 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import type { RouterStatus } from '../src/api';
 
 function fixture() {
   return {
     bootstrap: { authenticated: true, setupRequired: false, csrfToken: 'test-csrf' },
     status: {
       router: { model: 'Xiaomi Router AX3000T RD23', firmware: 'TeaVPN 0.1.0', uptime: 94000, wanIp: '192.0.2.1', online: true },
-      wifi: { ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G' },
+      wifi: { ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G' } as RouterStatus['wifi'],
       devices: [{ name: 'Телефон', ip: '192.168.1.10', mac: '02:00:00:00:00:01', connection: 'Wi-Fi 5 ГГц' }],
     },
     vpn: {
@@ -37,7 +38,7 @@ async function mock(page: Page, state: State, extra?: (route: Route, endpoint: s
     if (endpoint === 'bypass') state.vpn.bypassDomains = method === 'DELETE' ? state.vpn.bypassDomains.filter(value => value !== body.domain) : [...state.vpn.bypassDomains, String(body.domain)];
     if (endpoint === 'pair') state.vpn.pairing = { paired: false, userCode: 'TEA-1234', verificationUri: 'https://vpntea.store/router/activate', expiresAt: new Date(Date.now() + 600_000).toISOString() };
     if (endpoint === 'login' || endpoint === 'setup') state.bootstrap.authenticated = true;
-    const result = endpoint === 'bootstrap' || endpoint === 'login' || endpoint === 'setup' ? state.bootstrap : endpoint === 'status' ? state.status : endpoint === 'pair' ? state.vpn.pairing : state.vpn;
+    const result = endpoint === 'wifi' || endpoint === 'wan' ? { ok: true } : endpoint === 'bootstrap' || endpoint === 'login' || endpoint === 'setup' ? state.bootstrap : endpoint === 'status' ? state.status : endpoint === 'pair' ? state.vpn.pairing : state.vpn;
     await route.fulfill({ json: result });
   });
   return writes;
@@ -47,6 +48,142 @@ async function openVpn(page: Page) {
   await expect(page.getByRole('heading', { name: 'Состояние сети' })).toBeVisible();
   await page.getByRole('button', { name: 'TeaVPN', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'VPN для всех устройств' })).toBeVisible();
+}
+async function openSettings(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Состояние сети' })).toBeVisible();
+  await expect(page.getByText('TeaHome', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Настройки сети' })).toBeVisible();
+}
+
+test('Wi-Fi defaults to protected for older status APIs and an unchanged password is omitted', async ({ page }) => {
+  const state = fixture(), writes = await mock(page, state);
+  await openSettings(page);
+  await expect(page.getByLabel('Защита Wi-Fi')).toHaveValue('protected');
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveValue('');
+  await page.getByLabel('Имя сети 2,4 ГГц').fill('Renamed Home');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Настройки Wi-Fi применены');
+  expect(writes).toEqual([{ endpoint: 'wifi', method: 'POST', body: { ssid2g: 'Renamed Home', ssid5g: 'TeaHome_5G' } }]);
+});
+
+test('explicit open Wi-Fi sends no password and clears a previously typed draft', async ({ page }) => {
+  const state = fixture(); Object.assign(state.status.wifi, { security2g: 'protected', security5g: 'protected', hasPassword2g: true, hasPassword5g: true });
+  const writes = await mock(page, state);
+  await openSettings(page);
+  await page.getByLabel('Новый пароль Wi-Fi').fill('Private-Draft-Password');
+  await page.getByLabel('Защита Wi-Fi').selectOption('open');
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveCount(0);
+  await expect(page.getByText('Подключение к этой сети будет без пароля.')).toBeVisible();
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Настройки Wi-Fi применены');
+  expect(writes).toEqual([{ endpoint: 'wifi', method: 'POST', body: { ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G', security: 'open' } }]);
+  await page.getByLabel('Защита Wi-Fi').selectOption('protected');
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveValue('');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('8–63');
+  expect(writes).toHaveLength(1);
+  expect(await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }))).toEqual({ local: {}, session: {} });
+});
+
+test('protected Wi-Fi accepts eight characters and rejects short or edge-spaced passwords', async ({ page }) => {
+  const state = fixture(), writes = await mock(page, state);
+  await openSettings(page);
+  const password = page.getByLabel('Новый пароль Wi-Fi');
+  await expect(password).toHaveAttribute('maxlength', '63');
+  for (const invalid of ['1234567', ' abcdefg', 'abcdefg ']) {
+    await password.fill(invalid);
+    await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('8–63');
+    expect(writes).toHaveLength(0);
+  }
+  await password.fill('abc defg');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Настройки Wi-Fi применены');
+  expect(writes).toEqual([{ endpoint: 'wifi', method: 'POST', body: { ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G', password: 'abc defg' } }]);
+  await expect(password).toHaveValue('');
+});
+
+test('an existing open network stays open until protected mode receives a new password', async ({ page }) => {
+  const state = fixture(); Object.assign(state.status.wifi, { security2g: 'open', security5g: 'open', hasPassword2g: false, hasPassword5g: false });
+  const writes = await mock(page, state);
+  await openSettings(page);
+  await expect(page.getByLabel('Защита Wi-Fi')).toHaveValue('open');
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Настройки Wi-Fi применены');
+  expect(writes[0].body).toEqual({ ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G', security: 'open' });
+  await page.getByLabel('Защита Wi-Fi').selectOption('protected');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('8–63');
+  expect(writes).toHaveLength(1);
+  await page.getByLabel('Новый пароль Wi-Fi').fill('12345678');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes[1].body).toEqual({ ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G', security: 'protected', password: '12345678' });
+});
+
+test('mixed Wi-Fi bands preserve their modes until the owner explicitly selects a shared mode', async ({ page }) => {
+  const state = fixture(); Object.assign(state.status.wifi, { security2g: 'open', security5g: 'protected', hasPassword2g: false, hasPassword5g: true });
+  const writes = await mock(page, state);
+  await openSettings(page);
+  await expect(page.getByLabel('Защита Wi-Fi')).toHaveValue('preserve');
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Настройки Wi-Fi применены');
+  expect(writes[0].body).toEqual({ ssid2g: 'TeaHome', ssid5g: 'TeaHome_5G' });
+  await page.getByLabel('Защита Wi-Fi').selectOption('protected');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('8–63');
+  expect(writes).toHaveLength(1);
+});
+
+test('stored Wi-Fi keys are never populated or shown and failed saves keep only the new local draft', async ({ page }) => {
+  const state = fixture(); Object.assign(state.status.wifi, { security2g: 'protected', security5g: 'protected', hasPassword2g: true, hasPassword5g: true, password: 'Server-Key-Must-Not-Be-Shown' });
+  const writes = await mock(page, state, async (route, endpoint) => {
+    if (endpoint === 'wifi') { await route.fulfill({ status: 503, json: { error: 'Wi-Fi не сохранён' } }); return true; }
+    return false;
+  });
+  await openSettings(page);
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveValue('');
+  await expect(page.getByText('Server-Key-Must-Not-Be-Shown')).toHaveCount(0);
+  await page.getByLabel('Новый пароль Wi-Fi').fill('Local-New-Draft-Password');
+  await page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Wi-Fi не сохранён');
+  await expect(page.getByLabel('Новый пароль Wi-Fi')).toHaveValue('Local-New-Draft-Password');
+  expect(writes).toHaveLength(0);
+});
+
+test('settings opened during initial loading adopt the reported open mode without a write', async ({ page }) => {
+  const state = fixture(); Object.assign(state.status.wifi, { security2g: 'open', security5g: 'open', hasPassword2g: false, hasPassword5g: false });
+  let held: Route | undefined;
+  const writes = await mock(page, state, async (route, endpoint) => {
+    if (endpoint === 'status') { held = route; return true; }
+    return false;
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await expect(page.getByLabel('Защита Wi-Fi')).toBeDisabled();
+  await expect.poll(() => Boolean(held)).toBe(true);
+  await held!.fulfill({ json: state.status });
+  await expect(page.getByLabel('Защита Wi-Fi')).toHaveValue('open');
+  await expect(page.getByLabel('Имя сети 2,4 ГГц')).toHaveValue('TeaHome');
+  await expect(page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true })).toBeEnabled();
+  expect(writes).toHaveLength(0);
+});
+
+for (const invalid of [{ security2g: 'unexpected-encryption' }, { hasPassword5g: 'yes' }]) {
+  test(`invalid Wi-Fi security metadata disables network changes: ${Object.keys(invalid)[0]}`, async ({ page }) => {
+    const state = fixture(); Object.assign(state.status.wifi, invalid);
+    const writes = await mock(page, state);
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toContainText('некорректный ответ');
+    await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+    await expect(page.getByLabel('Защита Wi-Fi')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Сохранить Wi-Fi', exact: true })).toBeDisabled();
+    expect(writes).toHaveLength(0);
+  });
 }
 
 test('VPN uses backend enabled state and does not claim a confirmed connection', async ({ page }) => {
@@ -230,13 +367,29 @@ test('preview is explicit and mobile navigation remains usable', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('mobile dark theme follows the supplied RD23 color scheme', async ({ page }) => {
+test('mobile uses the TeaVPN terminal palette and offers a light theme', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/?demo=1');
   await page.getByRole('button', { name: 'TeaVPN', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'VPN для всех устройств' })).toBeVisible();
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(25, 28, 43)');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of ['Статус', 'Устройства', 'Настройки', 'Дополнительно', 'TeaVPN']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} overflows at ${width}px`).toBe(true);
+    }
+  }
+  await page.screenshot({ path: 'screenshots/teavpn-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Статус', exact: true }).click();
+  await page.screenshot({ path: 'screenshots/status-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'TeaVPN', exact: true }).click();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(5, 8, 7)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: 'screenshots/teavpn-mobile-dark.png', fullPage: true });
+  await page.getByRole('button', { name: 'Включить светлую тему' }).click();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(243, 245, 239)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: 'screenshots/teavpn-mobile-light.png', fullPage: true });
 });

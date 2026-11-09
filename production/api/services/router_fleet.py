@@ -23,6 +23,7 @@ from services.billing import transaction
 
 ROUTER_ACTIONS = {"diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove"}
 OWNER_CAPABILITY = "owner_control_v1"
+OWNER_COUNTRY_CAPABILITY = "owner_country_v1"
 STATION_ACTIONS = {"inspect", "prepare"}
 READ_ACTIONS = {"diagnostics", "refresh", "inspect"}
 TERMINAL = {"succeeded", "failed", "unknown", "cancelled"}
@@ -532,7 +533,7 @@ async def authenticate_agent(db, token):
 
 async def heartbeat(db, agent, body):
     data = HeartbeatInput.model_validate(body)
-    allowed = ROUTER_ACTIONS | {OWNER_CAPABILITY} if agent["kind"] == "router" else STATION_ACTIONS
+    allowed = ROUTER_ACTIONS | {OWNER_CAPABILITY, OWNER_COUNTRY_CAPABILITY} if agent["kind"] == "router" else STATION_ACTIONS
     if set(data.capabilities) - allowed:
         fail(400, "Агент заявил неподдерживаемые возможности")
     now = utcnow()
@@ -778,6 +779,9 @@ async def report_result(db, agent, job_id, body):
                 fail(409, "Владение роутером изменилось")
             if data.status == "succeeded" and public_result.get("owner_device_id") != job["owner_device_id"]:
                 fail(400, "Результат должен подтвердить текущего владельца роутера")
+            if (data.status == "succeeded" and job["action"] == "set_country"
+                    and public_result.get("country") != job["parameters"]["country"]):
+                fail(400, "Результат должен подтвердить выбранную страну роутера")
         lease_hash = digest(data.lease_token)
         if job.get("last_result_lease_hash") == lease_hash and job.get("result_digest") == result_hash:
             return {"accepted": True, "status": job["status"], "replayed": True}

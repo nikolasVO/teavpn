@@ -1,8 +1,12 @@
 # TeaVPN Android — native account, phone VPN, and router controls
 
+The **ASCII Terminal** redesign follows the supplied mobile reference: muted sage on black, monospaced text, dotted illustrations, three tabs (VPN / Router / Settings), and a complete light theme. See [shared design and integration limits](../ASCII_TERMINAL.md) and [Android design](docs/DESIGN.md).
+
 [Инструкция на русском](README_RU.md)
 
-Kotlin + Jetpack Compose app. Normal screens use the real TeaVPN customer account: email or verified Telegram sign-in, subscription, access profiles, country catalog, app sessions and remote router controls. One Keystore-protected session is shared across the phone and router sections.
+Kotlin + Jetpack Compose app. Normal screens use the real TeaVPN customer account: email, verified Telegram sign-in and Google browser sign-in (enabled by the server once its Web Client ID is configured), subscription, access profiles, country catalog, app sessions and remote router controls. One Keystore-protected session is shared across the phone and router sections.
+
+Version `0.2.1-auth` adds the Google option beside Telegram. The app displays a code before opening the system browser; the owner enters it, consents and selects Google. Only the app can exchange its private device code and PKCE verifier for a revocable device session. Pending Google/Telegram requests survive process restart in Keystore-encrypted storage, with the provider retained. Cancelled or stale requests cannot replace a later account. Google uses the same server-side Web Client ID as the website; no Google secret or native OAuth credential is bundled.
 
 The phone uses Android VpnService and the pinned official Xray 26.10.31 native core. Configurations stay in memory. The foreground service renews server leases independently of the Activity, checks that the signed-in account has not changed, and stops on revocation or expiry. Router settings use separate acknowledged commands.
 

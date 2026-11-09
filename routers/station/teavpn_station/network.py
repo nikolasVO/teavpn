@@ -45,7 +45,7 @@ def evaluate(target, interface, addresses, route_interface, gateway, hardware, a
     raise StationError("DIRECT_ISOLATED_LAN_REQUIRED")
 
 
-def macos(target, interface, transport):
+def _macos_snapshot(target, interface, transport):
     route = {}
     for line in run(["route", "-n", "get", target]).splitlines():
         key, sep, value = line.strip().partition(":")
@@ -71,10 +71,18 @@ def macos(target, interface, transport):
             continue
     flags = route.get("flags", "").upper()
     gateway = "UP" not in flags or any(x in flags for x in ("GATEWAY", "REJECT", "BLACKHOLE"))
-    return evaluate(target, interface, addresses, route.get("interface"), gateway, hardware, "status: active" in text)
+    return {"addresses": addresses, "route_interface": route.get("interface"), "gateway": gateway,
+            "hardware": hardware, "active": "status: active" in text,
+            "route_via_gateway": "GATEWAY" in flags}
 
 
-def evaluate_windows(target, interface, data):
+def macos(target, interface, transport):
+    facts = _macos_snapshot(target, interface, transport)
+    return evaluate(target, interface, facts["addresses"], facts["route_interface"], facts["gateway"],
+                    facts["hardware"], facts["active"])
+
+
+def _windows_matching_routes(target, data):
     ip = private_ip(target)
     routes = []
     for route in data.get("routes", []):
@@ -84,9 +92,14 @@ def evaluate_windows(target, interface, data):
                 routes.append((net.prefixlen, int(route["RouteMetric"]) + int(route.get("InterfaceMetric") or 0), route))
         except (ValueError, KeyError, TypeError):
             continue
+    routes.sort(key=lambda item: (-item[0], item[1]))
+    return routes
+
+
+def evaluate_windows(target, interface, data):
+    routes = _windows_matching_routes(target, data)
     if not routes:
         raise StationError("DIRECT_ISOLATED_LAN_REQUIRED")
-    routes.sort(key=lambda item: (-item[0], item[1]))
     best = routes[0]
     ties = [r for r in routes if r[:2] == best[:2]]
     route = best[2]
@@ -99,7 +112,7 @@ def evaluate_windows(target, interface, data):
                     hardware, adapter.get("Status") == "Up", len(ties) != 1)
 
 
-def windows(target, interface):
+def _windows_snapshot():
     script = r"""$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);$OutputEncoding=[Console]::OutputEncoding;@{
 routes=@(Get-NetRoute -AddressFamily IPv4 -PolicyStore ActiveStore | Select-Object DestinationPrefix,InterfaceAlias,NextHop,RouteMetric,InterfaceMetric);
 addresses=@(Get-NetIPAddress -AddressFamily IPv4 | Select-Object InterfaceAlias,IPAddress,PrefixLength);
@@ -107,12 +120,20 @@ adapters=@(Get-NetAdapter | Select-Object Name,InterfaceDescription,HardwareInte
 }|ConvertTo-Json -Depth 5 -Compress"""
     try:
         data = json.loads(run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]))
-        return evaluate_windows(target, interface, data)
+        if not isinstance(data, dict) or any(not isinstance(data.get(key), list) or
+                                            any(not isinstance(item, dict) for item in data[key])
+                                            for key in ("routes", "addresses", "adapters")):
+            raise ValueError()
+        return data
     except (ValueError, TypeError):
         raise StationError("LOCAL_NETWORK_INSPECTION_FAILED") from None
 
 
-def audit(target):
+def windows(target, interface):
+    return evaluate_windows(target, interface, _windows_snapshot())
+
+
+def _target(target):
     ip = str(private_ip(target.get("ip")))
     interface = target.get("interface")
     transport = target.get("transport", "ethernet")
@@ -120,8 +141,61 @@ def audit(target):
         raise StationError("LOCAL_INTERFACE_REQUIRED")
     if transport not in ("ethernet", "wifi"):
         raise StationError("UNSUPPORTED_TRANSPORT")
+    return ip, interface, transport
+
+
+def audit(target):
+    ip, interface, transport = _target(target)
     if sys.platform == "darwin":
         return macos(ip, interface, transport)
     if sys.platform == "win32":
         return windows(ip, interface)
     raise StationError("MACOS_OR_WINDOWS_REQUIRED")
+
+
+def diagnose(target):
+    """Describe only local IPv4 routing; this never authorizes a router operation.
+
+    Addresses are normalized IPv4 CIDRs for the configured interface. The route
+    may point elsewhere, including a VPN. No SSIDs, credentials, router requests
+    or network configuration writes are collected or performed.
+    """
+    ip, interface, transport = _target(target)
+    if sys.platform == "darwin":
+        facts = _macos_snapshot(ip, interface, transport)
+        addresses = facts["addresses"]
+        route_interface = facts["route_interface"]
+        route_via_gateway = facts["route_via_gateway"]
+        vpn_route = bool(VPN.search(route_interface or ""))
+        try:
+            evaluate(ip, interface, addresses, route_interface, facts["gateway"], facts["hardware"], facts["active"])
+            indirect_route = False
+        except StationError:
+            indirect_route = True
+    elif sys.platform == "win32":
+        data = _windows_snapshot()
+        routes = _windows_matching_routes(ip, data)
+        route = routes[0][2] if routes else {}
+        route_interface = route.get("InterfaceAlias")
+        addresses = [str(item.get("IPAddress")) + "/" + str(item.get("PrefixLength"))
+                     for item in data["addresses"] if item.get("InterfaceAlias") == interface]
+        route_via_gateway = bool(route and route.get("NextHop") != "0.0.0.0")
+        route_adapters = [item for item in data["adapters"] if item.get("Name") == route_interface]
+        vpn_route = bool(VPN.search(route_interface or "") or
+                         any(VPN.search(str(item.get("InterfaceDescription", ""))) for item in route_adapters))
+        try:
+            evaluate_windows(ip, interface, data)
+            indirect_route = False
+        except StationError:
+            indirect_route = True
+    else:
+        raise StationError("MACOS_OR_WINDOWS_REQUIRED")
+    normalized = []
+    for address in addresses:
+        try:
+            normalized.append(str(ipaddress.IPv4Interface(address)))
+        except ValueError:
+            continue
+    return {"target": ip, "interface": interface, "addresses": normalized,
+            "route_interface": route_interface, "route_via_gateway": route_via_gateway,
+            "vpn_route": vpn_route, "indirect_route": indirect_route}

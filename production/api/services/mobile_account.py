@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from core import dependencies
 from core.security import verify_webapp
 from services.billing import transaction
+from services.customer_identity import canonical_customer, customer_identity_ids, find_telegram_customer, telegram_customer_identity
 from services import router_devices
 from services.subscriptions import eligible, build_config
 
@@ -131,7 +132,8 @@ async def validate_session(db, payload):
         fail(401, "Войдите в аккаунт снова")
     record = await db.mobile_sessions.find_one({"sid_hash": digest(sid), "user_id": payload["sub"], "status": "active",
         "expires_at": {"$gt": now().isoformat()}})
-    if not record:
+    if (not record or record.get("customer_identity_id", payload["sub"])
+            != payload.get("customer_identity_id", payload["sub"])):
         fail(401, "Сессия устройства отозвана или истекла")
     return record
 
@@ -143,22 +145,33 @@ async def require_session(db, payload):
 
 
 async def new_session(db, user, info, session):
-    current = await db.users.find_one({"id": user["id"], "status": "active"}, session=session)
+    identity_id = user["id"]
+    current = await canonical_customer(db, await db.users.find_one({"id": identity_id, "status": "active"}, session=session), session=session)
     if not current:
         fail(403, "Аккаунт недоступен")
+    if identity_id != current["id"]:
+        changed = await db.users.update_one({"id": identity_id, "status": "active", "canonical_user_id": current["id"]},
+            {"$inc": {"mobile_auth_generation": 1}}, session=session)
+        if not changed.matched_count:
+            fail(403, "Аккаунт недоступен")
+    user = current
     changed = await db.users.update_one({"id": user["id"], "status": "active"}, {"$inc": {"mobile_auth_generation": 1}}, session=session)
     if not changed.matched_count:
         fail(403, "Аккаунт недоступен")
     installation_key = digest(user["id"] + ":" + info["installation_id"])
-    await db.mobile_sessions.update_many({"installation_key": installation_key},
+    installation_keys = [digest(identity + ":" + info["installation_id"])
+                         for identity in await customer_identity_ids(db, user["id"], session=session)]
+    await db.mobile_sessions.update_many({"user_id": user["id"], "installation_key": {"$in": installation_keys}},
         {"$set": {"status": "revoked", "revoked_at": now().isoformat()}, "$unset": {"installation_key": "", "sid_hash": ""}}, session=session)
     sid = "mbs_" + secrets.token_urlsafe(32)
     expires = now() + timedelta(seconds=SESSION_SECONDS)
     device_id = str(uuid.uuid4())
     await db.mobile_sessions.insert_one({"id": device_id, "sid_hash": digest(sid), "user_id": user["id"], "installation_key": installation_key,
+        "customer_identity_id": identity_id,
         "name": info["device_name"], "platform": info["platform"], "status": "active", "created_at": now().isoformat(),
         "last_seen_at": now().isoformat(), "expires_at": expires.isoformat(), "purge_at": expires + timedelta(days=7)}, session=session)
-    token = jwt.encode({"sub": user["id"], "role": "user", "mobile_sid": sid, "iss": "teavpn", "aud": "teavpn-clients",
+    identity_claim = {"customer_identity_id": identity_id} if identity_id != user["id"] else {}
+    token = jwt.encode({"sub": user["id"], "role": "user", "mobile_sid": sid, **identity_claim, "iss": "teavpn", "aud": "teavpn-clients",
         "iat": now(), "exp": expires}, dependencies.JWT_SECRET, algorithm="HS256")
     return {"token": token, "user": user_public(current), "device_id": device_id, "expires_at": expires.isoformat()}
 
@@ -291,15 +304,16 @@ async def telegram_confirm(db, data, address):
             fail(403, "Подтвердите этот вход кнопкой в чате бота")
         if body.user_code != row["user_code"] or int(values["auth_date"]) < int(datetime.fromisoformat(row["created_at"]).timestamp()) - 30:
             fail(403, "Код подтверждения не совпадает")
-        user = await db.users.find_one({"telegram_id": str(verified["id"]), "status": "active"}, session=session)
+        user = await find_telegram_customer(db, verified["id"], session=session)
         if not user:
             fail(403, "Аккаунт Telegram не найден. Сначала войдите в существующий аккаунт сервиса или зарегистрируйтесь по приглашению.")
         if row["status"] == "approved":
-            if row.get("approved_user_id") != user["id"]:
+            if (row.get("approved_user_id") != user["id"]
+                    or (row.get("approved_tg_id") is not None and row["approved_tg_id"] != verified["id"])):
                 fail(409, "Вход уже подтверждён другим аккаунтом")
             return {"confirmed": True}
         changed = await db.mobile_auth_requests.update_one({"_id": body.request_id, "status": "pending"},
-            {"$set": {"status": "approved", "approved_user_id": user["id"], "approved_at": now().isoformat()}}, session=session)
+            {"$set": {"status": "approved", "approved_user_id": user["id"], "approved_tg_id": verified["id"], "approved_at": now().isoformat()}}, session=session)
         if not changed.modified_count:
             fail(409, "Состояние входа изменилось")
         return {"confirmed": True}
@@ -385,7 +399,11 @@ async def bot_offer(db, update):
                 return {"chat_id": sender, "text": "Этот Telegram не связан с действующей учётной записью администратора TeaVPN. Обратитесь к владельцу сервиса."}
             identity = {"offered_admin_id": principal["id"], "offered_admin_role": principal["role"]}
         elif purpose == "user":
-            principal = await db.users.find_one({"telegram_id": str(sender), "status": "active"}, session=session)
+            from fastapi import HTTPException
+            try:
+                principal = await find_telegram_customer(db, sender, session=session)
+            except HTTPException:
+                principal = None
             if not principal:
                 return {"chat_id": sender, "text": "Этот Telegram пока не связан с действующим аккаунтом TeaVPN. Войдите по email либо воспользуйтесь существующим приглашением сервиса."}
             identity = {"offered_user_id": principal["id"]}
@@ -461,8 +479,12 @@ async def bot_callback(db, callback):
                 return {"text": "Права администратора изменились. Начните вход заново."}
             identity = {"approved_admin_id": principal["id"], "approved_admin_role": principal["role"]}
         elif purpose == "user":
-            principal = await db.users.find_one({"id": row.get("offered_user_id"), "telegram_id": str(sender), "status": "active"}, session=session)
-            if not principal:
+            from fastapi import HTTPException
+            try:
+                principal = await find_telegram_customer(db, sender, session=session)
+            except HTTPException:
+                principal = None
+            if not principal or principal["id"] != row.get("offered_user_id"):
                 return {"text": "Аккаунт недоступен"}
             identity = {"approved_user_id": principal["id"]}
         else:
@@ -558,8 +580,14 @@ async def telegram_poll(db, data, address):
             if not admin or not row.get("approved_admin_id") or not row.get("approved_admin_role"):
                 fail(403, "Права администратора изменились. Начните вход заново.")
         elif purpose == "user":
-            user = await db.users.find_one({"id": row["approved_user_id"], "status": "active"}, session=session)
-            if not user:
+            telegram_id = row.get("offered_tg_id") if row.get("auth_flow") == "bot" else row.get("approved_tg_id")
+            if telegram_id is not None:
+                user_identity = await telegram_customer_identity(db, telegram_id, session=session)
+            else:
+                # Already approved legacy WebApp requests have no sender field.
+                user_identity = await db.users.find_one({"id": row["approved_user_id"], "status": "active"}, session=session)
+            user = await canonical_customer(db, user_identity, session=session)
+            if not user or user["id"] != row["approved_user_id"]:
                 fail(403, "Аккаунт недоступен")
         else:
             fail(403, "Назначение входа недоступно")
@@ -568,7 +596,7 @@ async def telegram_poll(db, data, address):
         if not changed.modified_count:
             fail(410, "Запрос входа уже использован")
         result = (await new_admin_session(db, admin, row["offered_tg_id"], session) if purpose == "admin"
-                  else await new_session(db, user, row["device"], session))
+                  else await new_session(db, user_identity, row["device"], session))
         return {"status": "approved", **result}
     return await transaction(db, operation)
 
@@ -613,6 +641,11 @@ async def account(db, payload):
             if plan_name and str(plan_name) not in plan_names:
                 plan_names.append(str(plan_name)[:96])
     countries = await router_devices.country_outbounds(db, build_config(active[0])) if active else {}
+    if active:
+        from services.vpn_infrastructure.resolver import country_catalog
+        countries = await country_catalog(db, active[0], countries,
+            device_id=current["id"] if current else active[0]["id"],
+            client_type=(current or {}).get("platform", "android"))
     catalog = await db.servers.find({"status": "active"}).limit(100).to_list(100)
     servers = {}
     for server in catalog:
@@ -620,6 +653,10 @@ async def account(db, payload):
         if re.fullmatch(r"[A-Z]{2}", country):
             servers[country] = {"id": country, "name": server.get("country") or country, "country_code": country,
                 "country_name": server.get("country") or country, "city": "", "available": country in countries}
+    for country, item in countries.items():
+        if country not in servers:
+            servers[country] = {"id": country, "name": item["name"], "country_code": country,
+                "country_name": item["name"], "city": "", "available": True}
     sessions = await db.mobile_sessions.find({"user_id": user_id, "status": "active", "expires_at": {"$gt": now().isoformat()}}).limit(100).to_list(100)
     devices = [{"id": row["id"], "name": row["name"], "platform": row["platform"], "last_seen_at": row.get("last_seen_at"),
                 "current": bool(current and row["id"] == current["id"]), "can_revoke": True} for row in sessions]
@@ -649,14 +686,18 @@ async def vpn_config(db, payload, data):
     if not client:
         fail(403, "Нет активного VPN-профиля этого аккаунта")
     countries = await router_devices.country_outbounds(db, build_config(client))
-    if body.country not in countries:
+    from services.vpn_infrastructure.resolver import resolve
+    assigned = await resolve(db, client, body.country, device_id=session["id"], client_type=session.get("platform", "android"))
+    if assigned is None and body.country not in countries:
         fail(422, "Страна сейчас недоступна")
-    outbound = copy.deepcopy(countries[body.country]["outbounds"][0])
+    outbound = copy.deepcopy(assigned.outbound if assigned else countries[body.country]["outbounds"][0])
     outbound["tag"] = "proxy"
     config = {"log": {"loglevel": "warning"}, "inbounds": [],
         "dns": {"queryStrategy": "UseIPv4", "servers": ["https://1.1.1.1/dns-query"]},
         "outbounds": [outbound, {"tag": "direct", "protocol": "freedom"}, {"tag": "block", "protocol": "blackhole"}],
         "routing": {"domainStrategy": "AsIs", "rules": [{"type": "field", "network": "tcp,udp", "outboundTag": "proxy"}]}}
+    if assigned:
+        config["teavpn"] = {"kill_switch": True}
     deadlines = [now() + timedelta(seconds=900), router_devices.timestamp(session["expires_at"])]
     if payload.get("exp"):
         deadlines.append(datetime.fromtimestamp(payload["exp"], tz=timezone.utc))

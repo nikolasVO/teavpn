@@ -29,3 +29,9 @@ export interface EmailOtpRequest {
 }
 
 export type TelegramWidgetPayload = Record<string, string>;
+
+export interface GoogleCredential {
+  request_id: string;
+  code_verifier: string;
+  credential: string;
+}

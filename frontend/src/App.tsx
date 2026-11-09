@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
@@ -10,6 +10,7 @@ import { Layout } from "@/components/layout/Layout";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import HomePage from "@/pages/HomePage";
+import AppsPage from "@/pages/AppsPage";
 import TariffsPage from "@/pages/TariffsPage";
 import RoutersPage from "@/pages/routers/RoutersPage";
 import RouterDetailsPage from "@/pages/routers/RouterDetailsPage";
@@ -28,6 +29,7 @@ import HelpPage from "@/pages/HelpPage";
 import HelpStatsPage from "@/pages/HelpStatsPage";
 import BrandPage from "@/pages/BrandPage";
 import HelpArticlePage from "@/pages/HelpArticlePage";
+import AppLoginPage from "@/pages/AppLoginPage";
 import { TgHelpArticleScreen, TgHelpScreen } from "@/miniapp/screens/Help";
 import { TgDevicesScreen } from "@/miniapp/screens/Devices";
 import DashboardHomePage from "@/pages/dashboard/DashboardHomePage";
@@ -48,6 +50,15 @@ import {
   TgSupportThreadScreen,
 } from "@/miniapp/screens/Lists";
 
+function TelegramEntry() {
+  const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const telegramEntry = hash.has("tgWebAppData") || query.has("tgWebAppStartParam") || query.has("teavpn_login");
+  if (location.pathname === "/" && telegramEntry) return <Navigate to={"/tg" + location.search + location.hash} replace />;
+  return null;
+}
+
 function ThemedToaster() {
   const { theme } = useTheme();
   return <Toaster theme={theme} position="top-center" richColors />;
@@ -63,9 +74,16 @@ export default function App() {
           <AuthProvider>
             <MotionConfig reducedMotion="user">
               <BrowserRouter>
+                <TelegramEntry />
                 <Routes>
+                  <Route path="login" element={<LoginPage />} />
+                  <Route path="app-login/:requestId" element={<AppLoginPage />} />
+                  <Route path="my-vpns" element={<Navigate to="/dashboard/subscriptions" replace />} />
+                  <Route path="instructions" element={<Navigate to="/connect" replace />} />
+                  <Route path="payments" element={<Navigate to="/dashboard/payments" replace />} />
                   <Route element={<Layout />}>
                     <Route index element={<HomePage />} />
+                    <Route path="apps" element={<AppsPage />} />
                     <Route path="tariffs" element={<TariffsPage />} />
                     <Route path="vip" element={<Navigate to="/tariffs?plan=ultra" replace />} />
                     <Route path="subscriptions" element={<Navigate to="/tariffs" replace />} />
@@ -86,7 +104,6 @@ export default function App() {
                     <Route path="checkout/success" element={<CheckoutSuccessPage />} />
                     <Route path="success/:orderId" element={<CheckoutSuccessPage />} />
                     <Route path="payment/fail" element={<CheckoutSuccessPage />} />
-                    <Route path="login" element={<LoginPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Route>
                   <Route path="tg" element={<TelegramMiniAppLayout />}>

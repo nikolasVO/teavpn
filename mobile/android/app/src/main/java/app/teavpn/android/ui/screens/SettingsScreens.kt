@@ -23,32 +23,22 @@ import app.teavpn.core.*
 
 @Composable fun SettingsScreen(vm:TeaViewModel,navigate:(String)->Unit,notify:(String)->Unit) {
     val t=translator();val settings by vm.settings.collectAsStateWithLifecycle()
-    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
-    var reset by remember {mutableStateOf(false)}
-    TeaScreen(t("Настройки","Settings"),t("Сделайте TEA VPN удобным для себя","Make TEA VPN feel right for you")) {
-        SectionLabel(t("ПРИЛОЖЕНИЕ","APPLICATION"))
-        TeaRow(t("Тема оформления","Appearance"),when(settings.theme) {
-            ThemeMode.LIGHT->t("Светлая","Light");ThemeMode.DARK->t("Тёмная","Dark");ThemeMode.SYSTEM->t("Как в системе","System")
-        },icon="moon",onClick={navigate("appearance")})
-        Gap(8)
-        TeaRow(t("Язык приложения","App language"),when(settings.language) {
-            AppLanguage.RU->"Русский";AppLanguage.EN->"English";AppLanguage.SYSTEM->t("Язык устройства","Device language")
-        },icon="globe",onClick={navigate("language")})
-        Gap(8)
-        TeaRow(t("Уведомления","Notifications"),t("Подписка и состояние VPN","Subscription and VPN status"),icon="bell",onClick={navigate("notifications")})
+    TeaScreen(t("Настройки","Settings"),t("// ДЕМО · просмотр интерфейса","// DEMO · interface preview")) {
+        SectionLabel(t("АККАУНТ","ACCOUNT"))
+        TeaRow(t("Профиль","Profile"),t("Демонстрационный аккаунт","Demo account"),onClick={navigate("profile")});Gap(8)
+        TeaRow(t("Подписка","Subscription"),t("Данные примера","Example data"),onClick={navigate("subscription")})
         Gap(24);SectionLabel(t("ПОДКЛЮЧЕНИЕ","CONNECTION"))
-        TeaRow(t("Настройки VPN","VPN settings"),t("Подключение и восстановление связи","Connection and reconnection"),icon="shield",onClick={navigate("vpn-settings")})
-        Gap(24)
-        TeaButton(t("Обновить список серверов","Refresh server list"),secondary=true,busy=refreshing,onClick={
-            vm.refreshServers();notify(t("Демо-список обновлён. Запрос к API не отправлялся.","Demo list refreshed. No API request was sent."))
-        })
-        Gap(12)
-        TeaTextButton(t("Сбросить настройки","Reset settings"),danger=true,onClick={reset=true})
+        TeaRow(t("Состояние VPN","VPN status"),t("Демо · туннель не создан","Demo · no VPN tunnel"),onClick={navigate("home")});Gap(8)
+        TeaRow(t("Настройки демо","Demo settings"),t("Тестовые состояния","Simulated states"),onClick={navigate("demo-lab")})
+        Gap(24);SectionLabel(t("РОУТЕР","ROUTER"))
+        TeaRow(t("Управление роутером","Router controls"),t("Устройство не подключено","No device connected"),onClick={navigate("router")})
+        Gap(24);SectionLabel(t("ПРИЛОЖЕНИЕ","APPLICATION"))
+        TeaRow(t("Тема","Appearance"),when(settings.theme){ThemeMode.LIGHT->t("Светлая","Light");ThemeMode.DARK->t("Тёмная","Dark");ThemeMode.SYSTEM->t("Как в системе","System")},onClick={navigate("appearance")});Gap(8)
+        TeaRow(t("Язык","Language"),t("Русский / English","English / Русский"),onClick={navigate("language")});Gap(8)
+        TeaRow(t("Версия","Version"),app.teavpn.android.BuildConfig.VERSION_NAME,onClick={navigate("about")})
+        Gap(24);SectionLabel(t("ПОДДЕРЖКА","SUPPORT"))
+        TeaRow(t("Помощь","Help"),t("Подключение и управление","Connection and controls"),onClick={navigate("help")})
     }
-    if(reset)ConfirmDialog(t("Сбросить настройки?","Reset settings?"),
-        t("Тема, язык и параметры подключения вернутся к значениям по умолчанию. Демо-сеанс остановится. Настройки настоящего аккаунта и подписки не меняются.",
-            "Appearance, language and connection preferences will return to defaults. The demo session will stop. No real account or subscription is changed."),
-        t("Сбросить","Reset"),onConfirm={vm.resetSettings();reset=false},onDismiss={reset=false})
 }
 
 @Composable fun AppearanceScreen(vm:TeaViewModel,back:()->Unit) {
@@ -66,8 +56,8 @@ import app.teavpn.core.*
             }
         }
         Gap(24)
-        InfoCard(t("Без перезапуска","No restart needed"),t("Тема меняется сразу и сохраняется на устройстве. Демонстрационный сеанс не прерывается.",
-            "Appearance updates immediately and is saved on your device. The demo session is not interrupted."))
+        InfoCard(t("Без перезапуска","No restart needed"),t("Тема меняется сразу и сохраняется на устройстве. Подключение не прерывается.",
+            "Appearance updates immediately and is saved on your device. The connection is not interrupted."))
         Gap(24);TeaButton(t("Готово","Done"),onClick=back)
     }
 }

@@ -70,7 +70,10 @@ def validate_profile(data):
         if not isinstance(data.get(name), str) or not re.fullmatch(pattern, data[name]):
             raise ValueError('Invalid secure Wi-Fi field: ' + name)
     validate_ssid(data.get('ssid'))
-    validate_psk(data.get('psk'))
+    # The empty string is the explicit open-network representation. Missing,
+    # null, malformed and short nonempty passwords never select this mode.
+    if data.get('psk') != '':
+        validate_psk(data.get('psk'))
     if data['lan_ip'] != '192.168.32.1':
         raise ValueError('Secure bootstrap requires its dedicated LAN subnet')
     return data
@@ -116,7 +119,7 @@ def create_profile(root=DEFAULT_ROOT, country='RU', hasher=root_hash, *, ssid=No
     # Validate supplied credentials before creating artifacts or invoking Docker.
     if ssid is not None:
         validate_ssid(ssid)
-    if psk is not None:
+    if psk is not None and psk != '':
         validate_psk(psk)
     if root_password is not None:
         validate_root_password(root_password)
@@ -145,14 +148,15 @@ def create_profile(root=DEFAULT_ROOT, country='RU', hasher=root_hash, *, ssid=No
     write_private(directory / 'ACCESS.txt',
                   'TeaVPN — личные данные первого подключения\n\n'
                   'Сеть Wi-Fi: ' + profile['ssid'] + '\n'
-                  'Пароль Wi-Fi: ' + profile['psk'] + '\n'
+                  'Защита Wi-Fi: ' + ('WPA2 AES' if profile['psk'] else 'открытая сеть (без пароля)') + '\n'
+                  'Пароль Wi-Fi: ' + (profile['psk'] or 'не требуется') + '\n'
                   'Панель TeaVPN: http://192.168.32.1/teavpn/\n'
                   'Промежуточный OpenWrt (SSH): 192.168.32.1\n'
                   'Логин панели / SSH: root\n'
                   'Пароль панели / SSH: ' + password + '\n\n'
                   'Эти данные одинаковы в промежуточном и конечном образах.\n'
                   'Пароль аккаунта на сайте TeaVPN задаётся отдельно.\n'
-                  'Образы персональные: они содержат ключ Wi-Fi. Не публиковать.\n'
+                  'Образы персональные: они содержат настройки доступа. Не публиковать.\n'
                   'Храни этот файл отдельно: он содержит пароли от устройства.\n')
     manifest = {'version': 1, 'profile_id': identifier, 'ssid': profile['ssid'],
                 'lan_ip': profile['lan_ip'], 'country': country, 'personalized_private_image': True,
@@ -230,14 +234,16 @@ def main():
     parser.add_argument('--ssid', help='Custom network name; passwords are never command-line arguments')
     parser.add_argument('--ask-passwords', action='store_true',
                         help='Ask for the Wi-Fi and panel passwords without displaying them')
+    parser.add_argument('--open-wifi', action='store_true', help='Explicitly create an open network without a Wi-Fi password')
     args = parser.parse_args()
     try:
-        credentials = {}
+        credentials = {'psk': ''} if args.open_wifi else {}
         if args.ask_passwords:
             if not sys.stdin.isatty():
                 raise ValueError('An interactive terminal is required for password input')
-            credentials = {'psk': getpass.getpass('New Wi-Fi password: '),
-                           'root_password': getpass.getpass('New panel / SSH password: ')}
+            if not args.open_wifi:
+                credentials['psk'] = validate_psk(getpass.getpass('New Wi-Fi password: '))
+            credentials['root_password'] = getpass.getpass('New panel / SSH password: ')
         directory, metadata = create_profile(args.root, args.country, ssid=args.ssid, **credentials)
         print(json.dumps({'created': True, 'profile_directory': str(directory), 'ssid': metadata['ssid'],
                           'credentials_file': str(directory / 'ACCESS.txt'), 'passwords_logged': False}))

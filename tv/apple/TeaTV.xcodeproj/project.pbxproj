@@ -26,6 +26,20 @@
 			"path" = "Sources/TeaTVApp.swift";
 			"sourceTree" = "SOURCE_ROOT";
 		};
+		"0A032915E42C70F1F93A3CB5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "TerminalArt.swift";
+			"path" = "Sources/TerminalArt.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"EC3A8CA05D6BCA076FC7DF06" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "TerminalTheme.swift";
+			"path" = "Sources/TerminalTheme.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
 		"17794C565161ACB34A75EA5A" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -75,6 +89,8 @@
 				"1C401E8301DB929FE9BAEC00",
 				"A430AE5C60FDC0F5FEF7AA1B",
 				"B9D58B8A2AB0F5ADDAF91E75",
+				"0A032915E42C70F1F93A3CB5",
+				"EC3A8CA05D6BCA076FC7DF06",
 			);
 			"sourceTree" = "<group>";
 		};
@@ -135,6 +151,14 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "B9D58B8A2AB0F5ADDAF91E75";
 		};
+		"D136B0F61A1881373FBD9C80" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0A032915E42C70F1F93A3CB5";
+		};
+		"33B9F51B3565A3F1C5828878" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "EC3A8CA05D6BCA076FC7DF06";
+		};
 		"3412685B241C1B5F156689BD" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "17794C565161ACB34A75EA5A";
@@ -154,6 +178,8 @@
 				"1DDC54A7467D100A5749B6E9",
 				"A8F820A2239DB7A2B7570145",
 				"CFFA1BA4BF9E22669DB1B046",
+				"D136B0F61A1881373FBD9C80",
+				"33B9F51B3565A3F1C5828878",
 				"3412685B241C1B5F156689BD",
 				"8F65FFEEC42E26FBC369F935",
 				"AA6F669D9CF1CEC11DAA268B",

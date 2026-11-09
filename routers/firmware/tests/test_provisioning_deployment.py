@@ -140,6 +140,7 @@ class ProvisioningDeploymentTests(unittest.TestCase):
             self.assertEqual(deployment.check_api("http://fixture", True), 23)
             owner.assert_called_once()
             self.assertEqual(deployment.check_api("http://fixture", True, manual_profile=True), 27)
+            self.assertEqual(deployment.check_api("http://fixture", True, manual_profile=True, existing_account_only=True), 29)
 
     def test_previously_unchanged_release_rejects_new_files_before_activation(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -206,6 +207,78 @@ class ProvisioningDeploymentTests(unittest.TestCase):
             extra.unlink(); extra.symlink_to(root / "api/services/router_devices.py")
             with self.assertRaises(ValueError):
                 deployment.validate_payload(root)
+
+    def test_existing_account_payload_accepts_only_two_provisioning_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative in deployment.EXISTING_ACCOUNT_FILES:
+                path = root / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_text("# reviewed endpoint additions")
+            self.assertEqual(set(deployment.validate_payload(root, existing_account_only=True)), deployment.EXISTING_ACCOUNT_FILES)
+            path = root / "api/services/router_devices.py"; path.write_text("# unrequested device changes")
+            with self.assertRaises(ValueError):
+                deployment.validate_payload(root, existing_account_only=True)
+
+    def test_existing_account_overlay_preserves_current_router_mobile_registration_and_web_exactly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            previous = root / "releases" / "live-owner-manual"; previous.mkdir(parents=True)
+            routes = deployment.patch_routes("from .router_control import router as router_control_router\napi_router.include_router(router_control_router)\n")
+            startup = deployment.patch_startup("async def startup():\n    await ensure_router_control_indexes(db)\n    other_live_feature()\n")
+            files = {"api/services/router_devices.py": OLD,
+                     "api/services/mobile_account.py": "# exact live mobile service, device token and PKCE logic\n",
+                     "api/routes/mobile_account.py": "# exact live mobile routes\n",
+                     "api/routes/__init__.py": routes, "api/server.py": startup,
+                     "api/services/router_provisioning.py": "# previous account issuance and manual approval\n",
+                     "api/routes/router_provisioning.py": '@router.get("/manual-profiles")\n@router.post("/manual-approve")\n',
+                     "web/index.html": "EXISTING PUBLIC SPA",
+                     "web/admin/routers/index.html": "EXISTING FLEET SPA",
+                     "api/live_unrelated.py": "# unrelated live feature\n"}
+            for relative, value in files.items():
+                path = previous / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(value)
+            current = root / "current"; current.symlink_to(previous)
+            environment = root / "private.env"; environment.write_text("unchanged")
+            payload = root / "payload"
+            for relative in deployment.EXISTING_ACCOUNT_FILES:
+                path = payload / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_text("# reviewed existing-account endpoint addition\n")
+            output = io.StringIO()
+            with (patch.multiple(deployment, CURRENT=current, RELEASES=root / "releases", STATE=root / "state", ENVIRONMENT=str(environment), PRESERVE_CONFIGS=()),
+                  patch.object(deployment, "run"), patch.object(deployment.subprocess, "run"),
+                  patch.object(deployment, "merge_device_patch", side_effect=AssertionError("Existing-account overlay must never merge router-device code")),
+                  patch.object(deployment, "check_api", return_value=29) as probe, redirect_stdout(output)):
+                deployment.prepare(payload, str(previous), hashlib.sha256(OLD.encode()).hexdigest(), existing_account_only=True)
+                report = json.loads(output.getvalue())
+                metadata = json.loads((root / "state" / (report["tag"] + ".json")).read_text())
+                self.assertTrue(metadata["existing_account_only"])
+                self.assertTrue(metadata["manual_profile"])
+                self.assertEqual(set(metadata["preserved_account_files"]), set(deployment.PRESERVED_ACCOUNT_FILES))
+                probe.assert_called_once_with("http://127.0.0.1:" + str(deployment.PORT), True, True, True)
+                candidate = deployment.verify_state(metadata)
+                self.assertEqual(current.resolve(), previous)
+                for relative, value in files.items():
+                    if relative not in deployment.EXISTING_ACCOUNT_FILES:
+                        self.assertEqual((candidate / relative).read_text(), value)
+                (candidate / "api/services/mobile_account.py").write_text("# accidental token logic change\n")
+                with self.assertRaises(RuntimeError):
+                    deployment.verify_state(metadata)
+
+    def test_existing_account_mode_requires_existing_mount_and_rejects_mixed_scope(self):
+        with self.assertRaisesRegex(ValueError, "cannot be combined"):
+            deployment.prepare("not-read", "not-read", "not-read", manual_profile=True, existing_account_only=True)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            previous = root / "live"; (previous / "api/services").mkdir(parents=True)
+            (previous / "api/routes").mkdir()
+            (previous / "api/services/router_devices.py").write_text(OLD)
+            (previous / "api/routes/__init__.py").write_text("from .router_fleet import router as router_fleet_router\napi_router.include_router(router_fleet_router)\n")
+            (previous / "api/server.py").write_text("async def startup():\n    await ensure_router_fleet_indexes(db)\n")
+            current = root / "current"; current.symlink_to(previous)
+            payload = root / "payload"
+            for relative in deployment.EXISTING_ACCOUNT_FILES:
+                path = payload / relative; path.parent.mkdir(parents=True, exist_ok=True); path.write_text("# source")
+            with patch.object(deployment, "CURRENT", current), patch.object(deployment, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "requires current provisioning registration"):
+                    deployment.prepare(payload, str(previous), hashlib.sha256(OLD.encode()).hexdigest(), existing_account_only=True)
+                run.assert_not_called()
 
 
 if __name__ == "__main__":

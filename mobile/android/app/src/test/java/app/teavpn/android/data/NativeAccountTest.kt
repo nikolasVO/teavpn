@@ -45,6 +45,63 @@ class NativeAccountTest {
         val result = HttpNativeAccountApi(installation, "Fixture Android", transport).login(alpha.email, "fixture-password")
         assertEquals(alpha, result.account); assertEquals("device-alpha", result.deviceId)
     }
+    @Test fun googleHandoffKeepsProofsOutOfBrowserAndUsesItsOwnPollingEndpoint() = runBlocking {
+        val id = "mga_" + "g".repeat(24); val url = "https://vpntea.store/app-login/$id"
+        val proof = NativePkce.verifier(); var started = false
+        val transport = object : RouterTransport {
+            override suspend fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
+                assertNull(token)
+                return when (path) {
+                    "/api/mobile/v1/auth/providers" -> JSONObject("""{"google":{"enabled":true}}""")
+                    "/api/mobile/v1/auth/google/start" -> {
+                        started = true; assertEquals(NativePkce.challenge(proof), body!!.getString("code_challenge"))
+                        assertFalse(body.has("code_verifier")); assertEquals("android", body.getString("platform"))
+                        JSONObject().put("request_id", id).put("device_code", "mdd_" + "d".repeat(43)).put("user_code", "ABCD-1234")
+                            .put("verification_url", url).put("expires_at", Instant.now().plusSeconds(600).toString()).put("interval", 3).put("provider", "google")
+                    }
+                    "/api/mobile/v1/auth/google/poll" -> { assertEquals(proof, body!!.getString("code_verifier")); loginJSON(alpha).put("status", "approved") }
+                    else -> error("Unexpected authentication endpoint")
+                }
+            }
+        }
+        val api = HttpNativeAccountApi(UUID.randomUUID().toString(), "Fixture Android", transport)
+        assertTrue(api.providers().google)
+        val pending = api.startGoogle(proof)
+        assertTrue(started); assertEquals(NativeLoginProvider.GOOGLE, pending.provider); assertEquals(url, pending.verificationUrl)
+        assertEquals(alpha, (api.pollGoogle(pending) as NativeTelegramPoll.Approved).login.account)
+        for (invalid in listOf(url + "?device_code=secret", url + "#proof", url.replace("vpntea.store", "evil.test"), url + "/", "https://vpntea.store/app-login/mra_" + "g".repeat(24))) {
+            try { NativePkce.googleBrowserUrl(invalid, id); fail("Untrusted browser URL") } catch (_: IllegalArgumentException) { }
+        }
+        try { api.pollTelegram(pending); fail("Provider mix-up") } catch (_: IllegalArgumentException) { }
+    }
+    @Test fun googleAvailabilityControlsLoginAndApprovalUsesSharedRouterSession() = runBlocking {
+        val scope = scope(); val store = LoginStore(); val session = RouterController(RouterFake(), SessionStore(null), scope, Dispatchers.Unconfined)
+        val api = FakeApi(); val controller = native(session, api, store, scope)
+        controller.startGoogle(); assertEquals(0, api.googleStarts)
+        api.googleEnabled = true; controller.refreshProviders(); assertTrue(controller.state.value.googleAvailable)
+        api.googlePoll = { value ->
+            assertEquals(NativeLoginProvider.GOOGLE, value.provider); assertEquals(value, store.saved)
+            NativeTelegramPoll.Approved(NativeLogin(alpha, "google-device"))
+        }
+        controller.startGoogle()
+        await { session.state.value.email == alpha.email && controller.state.value.snapshot != null }
+        assertEquals(1, api.googleStarts); assertEquals(0, api.startCount); assertNull(store.saved)
+        assertEquals(alpha.token, api.snapshotToken)
+        scope.cancel()
+    }
+    @Test fun restoredGoogleIntentNeverPollsTelegramAndCancelRejectsLateApproval() = runBlocking {
+        val scope = scope(); val gate = CompletableDeferred<Unit>(); val api = FakeApi()
+        val saved = pending().copy(requestId = "mga_" + "g".repeat(24), verificationUrl = "https://vpntea.store/app-login/mga_" + "g".repeat(24), provider = NativeLoginProvider.GOOGLE)
+        val store = LoginStore(saved); val sessionStore = SessionStore(null)
+        api.pollBlock = { error("Google request reached Telegram") }
+        api.googlePoll = { withContext(NonCancellable) { gate.await(); NativeTelegramPoll.Approved(NativeLogin(alpha, "google-device")) } }
+        val session = RouterController(RouterFake(), sessionStore, scope, Dispatchers.Unconfined)
+        val controller = native(session, api, store, scope)
+        await { controller.state.value.telegramPending }; delay(10)
+        assertEquals(NativeLoginProvider.GOOGLE, controller.state.value.loginProvider)
+        controller.cancelTelegram(); gate.complete(Unit); delay(10)
+        assertNull(sessionStore.saved); assertNull(store.saved); scope.cancel()
+    }
     @Test fun uppercaseCountryConfigMatchesActualBackendContract() = runBlocking {
         var requests = 0
         val transport = object : RouterTransport {
@@ -245,6 +302,32 @@ class NativeAccountTest {
         try { renewer.renew(); fail("Revoked session renewed") } catch (error: RouterApiException) { assertEquals("UNAUTHORIZED", error.code) }
         assertTrue(api.heartbeats.isEmpty()) // The reader is read-only; only the service decides to stop.
     }
+    @Test fun countrySelectionSurvivesRestartAndIsIsolatedByAccount() = runBlocking {
+        val selections = object : NativeSelectionPersistence {
+            val values = mutableMapOf<String, Pair<String?, String?>>()
+            override fun read(account: String) = values[account] ?: (null to null)
+            override fun write(account: String, country: String?, profile: String?) { values[account] = country to profile }
+        }
+        val api = FakeApi().apply { snapshotBlock = { snapshot.copy(servers = snapshot.servers + NativeServer("DE", "Germany", "DE", "Germany", "", true)) } }
+        val firstScope = scope()
+        val firstSession = RouterController(RouterFake(), SessionStore(SavedRouterSession(alpha, null)), firstScope, Dispatchers.Unconfined)
+        val first = NativeAccountController(firstSession, api, LoginStore(), firstScope, Dispatchers.Unconfined, selectionStore = selections)
+        await { first.state.value.snapshot != null }
+        first.selectCountry("DE")
+        assertEquals("DE", selections.read(alpha.email).first)
+        firstScope.cancel()
+        val secondScope = scope()
+        val secondSession = RouterController(RouterFake(), SessionStore(SavedRouterSession(alpha, null)), secondScope, Dispatchers.Unconfined)
+        val second = NativeAccountController(secondSession, api, LoginStore(), secondScope, Dispatchers.Unconfined, selectionStore = selections)
+        await { second.state.value.snapshot != null }
+        assertEquals("DE", second.state.value.selectedCountry)
+        secondSession.logout()
+        secondSession.adoptAccount(beta)
+        await { second.state.value.snapshot != null }
+        assertEquals("NL", second.state.value.selectedCountry)
+        assertNull(selections.read(beta.email).first)
+        secondScope.cancel()
+    }
     private fun native(session: RouterController, api: FakeApi, store: LoginStore, scope: CoroutineScope) =
         NativeAccountController(session, api, store, scope, Dispatchers.Unconfined) { 1L }
     private fun scope() = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -272,6 +355,15 @@ class NativeAccountTest {
         override suspend fun commandStatus(token: String, id: String, commandId: String): RouterCommand = error("not needed")
     }
     private inner class FakeApi : NativeAccountApi {
+        var googleEnabled = false
+        var googleStarts = 0
+        var googlePoll: suspend (NativePendingTelegram) -> NativeTelegramPoll = { NativeTelegramPoll.Pending(3) }
+        override suspend fun providers() = NativeAuthProviders(googleEnabled)
+        override suspend fun startGoogle(verifier: String): NativePendingTelegram {
+            googleStarts++
+            return pending().copy(requestId = "mga_" + "g".repeat(24), verificationUrl = "https://vpntea.store/app-login/mga_" + "g".repeat(24), verifier = verifier, provider = NativeLoginProvider.GOOGLE)
+        }
+        override suspend fun pollGoogle(pending: NativePendingTelegram) = googlePoll(pending)
         var loginAccount = alpha
         var snapshotToken: String? = null
         var configToken: String? = null

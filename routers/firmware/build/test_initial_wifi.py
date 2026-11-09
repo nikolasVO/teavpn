@@ -156,7 +156,7 @@ class CpioAndOverlayTests(unittest.TestCase):
                 path.chmod(mode)
             config_path = root / 'etc/teavpn/bootstrap.json'
             base = json.loads(config_path.read_text())
-            for ssid, psk in [('Я' * 16, '12345678'), ('Дом TeaVPN', 'safe inner space'),
+            for ssid, psk in [('Я' * 16, '12345678'), ('Open Wi-Fi', ''), ('Дом TeaVPN', 'safe inner space'),
                               ('quotes \'"`$()', 'quotes \'"`$()'), ('A' * 32, 'B' * 63)]:
                 config_path.write_text(json.dumps(dict(base, ssid=ssid, psk=psk)))
                 files, _ = initial.overlay_files(root)
@@ -166,7 +166,8 @@ class CpioAndOverlayTests(unittest.TestCase):
             for patch in [{'ssid': 'Я' * 17}, {'ssid': 'bad\nname'}, {'ssid': 'bad\x7fname'},
                           {'ssid': 'bad\x85name'}, {'ssid': 'bad\u2028name'},
                           {'psk': '1234567'}, {'psk': 'B' * 64}, {'psk': ' leading'},
-                          {'psk': 'trailing '}, {'psk': 'пароль123'}]:
+                          {'psk': 'trailing '}, {'psk': 'пароль123'}, {'psk': None},
+                          {'psk': '', 'root_password_hash': ''}]:
                 config_path.write_text(json.dumps(dict(base, **patch)))
                 with self.subTest(field=next(iter(patch))), self.assertRaises(ValueError):
                     initial.overlay_files(root)

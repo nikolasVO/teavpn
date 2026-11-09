@@ -2,45 +2,41 @@ import SwiftUI
 
 struct ServersScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: NativeAccountModel
     @Environment(\.tea) private var c
+    private var servers: [NativeAccountServer] {
+        var countries = Set<String>()
+        return (account.snapshot?.servers ?? []).filter { $0.available && countries.insert($0.countryCode).inserted }
+    }
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Выбор сервера", "Choose a server"), subtitle: model.t("Выберите страну или доверьтесь автоматике", "Choose a country or let us choose"))
-            VStack(spacing: 12) {
-                SelectionRow(title: model.t("Автоматически", "Automatic"), subtitle: model.t("Рекомендуемый сервер · Демо", "Recommended server · Demo"), selected: model.settings.automaticServer, icon: "spark") { model.chooseServer(nil) }
-                    .accessibilityIdentifier("server.auto")
-                ForEach(DemoData.servers) { server in
-                    ServerCard(server: server, subtitle: server.city(model.language),
-                        selected: !model.settings.automaticServer && model.settings.selectedServerID == server.id) { model.chooseServer(server.id) }
-                        .accessibilityIdentifier("server." + server.id)
+            PageHeading(title:model.t("Регион", "Region"),subtitle:model.t("Выберите сервер", "Choose a server"))
+            if account.loading { ProgressView().tint(c.accentText).frame(maxWidth:.infinity).padding(24) }
+            if let issue = account.issue { InfoCard(title:model.t("Не удалось получить серверы", "Cannot load servers"),message:issue,warning:true) }
+            if !account.authenticated {
+                InfoCard(title:model.t("Войдите в аккаунт", "Sign in"),message:model.t("Доступные страны поступают из вашего аккаунта TeaVPN.", "Available countries come from your TeaVPN account."))
+                TeaButton(title:model.t("ВОЙТИ", "SIGN IN")) { model.navigate(.authentication) }
+            } else if servers.isEmpty && !account.loading {
+                InfoCard(title:model.t("Нет доступных регионов", "No available regions"),message:model.t("Проверьте подписку и обновите список серверов.", "Check your subscription and refresh the server list."))
+            }
+            VStack(spacing:12) {
+                ForEach(servers) { server in
+                    Button {
+                        account.selectCountry(server.countryCode)
+                        model.goBack()
+                    } label: {
+                        HStack(spacing:15) {
+                            CountryTag(code:server.countryCode,selected:account.selectedCountry == server.countryCode)
+                            TeaText(server.countryName,size:15).foregroundStyle(c.text).frame(maxWidth:.infinity,alignment:.leading)
+                            TeaText(account.selectedCountry == server.countryCode ? "[×]" : "›",size:17).foregroundStyle(c.accentText)
+                        }.padding(15).frame(minHeight:61).terminalBorder(selected:account.selectedCountry == server.countryCode)
+                    }.buttonStyle(.plain).accessibilityIdentifier("server."+server.countryCode.lowercased())
+                        .accessibilityAddTraits(account.selectedCountry == server.countryCode ? .isSelected : [])
                 }
             }
-            TeaText(model.t("Это пример каталога. Наличие серверов и задержка ещё не проверяются.", "This is a sample catalog. Server availability and latency are not measured yet."), size: 12).foregroundStyle(c.muted)
-        }
-    }
-}
-struct ServerCard: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.tea) private var c
-    let server: VPNServer
-    let subtitle: String
-    let selected: Bool
-    var showArrow = false
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                AssetIcon(name: server.flagAsset).frame(width: 44, height: 44)
-                    .background(c.elevated, in: RoundedRectangle(cornerRadius: 13))
-                VStack(alignment: .leading, spacing: 4) {
-                    TeaText(server.country(model.language), weight: .semibold).foregroundStyle(c.text)
-                    TeaText(subtitle, size: 12).foregroundStyle(c.muted)
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                if showArrow { AssetIcon(name: "chevron", tint: c.muted) }
-                else { RadioMark(selected: selected) }
-            }.padding(12).frame(minHeight: 72)
-                .background(c.surface, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? c.accentText : Color.clear, lineWidth: 1))
-        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+            if account.authenticated {
+                TeaButton(title:model.t("ОБНОВИТЬ", "REFRESH"),kind:.secondary,busy:account.loading) { Task { await account.refresh() } }
+            }
+        }.task { if account.authenticated && account.snapshot == nil { await account.refresh() } }
     }
 }

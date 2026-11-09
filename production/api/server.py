@@ -281,6 +281,12 @@ async def startup_event():
     await ensure_router_control_indexes(db)
     from services.mobile_account import ensure_indexes as ensure_mobile_account_indexes
     await ensure_mobile_account_indexes(db)
+    from services.google_auth import ensure_indexes as ensure_google_auth_indexes
+    await ensure_google_auth_indexes(db)
+    from services.vpn_infrastructure.flags import routing_enabled
+    if routing_enabled():
+        from services.vpn_infrastructure.migration import ensure_indexes as ensure_vpn_infrastructure_indexes
+        await ensure_vpn_infrastructure_indexes(db)
     await db.failover_samples.create_index('purge_at', expireAfterSeconds=0)
     import importlib
     for module_name in ('scheduler','traffic_collector','node_health'):

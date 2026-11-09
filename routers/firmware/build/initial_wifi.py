@@ -329,8 +329,9 @@ def overlay_files(directory):
         raise ValueError("Bootstrap LAN/country/profile identity differs from contract")
     if (not isinstance(config.get("ssid"), str) or not 1 <= len(config["ssid"].encode("utf-8")) <= 32
             or any(ord(c) < 32 or 127 <= ord(c) <= 159 or c in "\u2028\u2029" for c in config["ssid"])
-            or not isinstance(config.get("psk"), str) or not re.fullmatch(r"[ -~]{8,63}", config["psk"])
-            or config["psk"] != config["psk"].strip(" ")
+            or not isinstance(config.get("psk"), str)
+            or (config["psk"] != "" and (not re.fullmatch(r"[ -~]{8,63}", config["psk"])
+                or config["psk"] != config["psk"].strip(" ")))
             or not re.fullmatch(r"\$6\$(?:rounds=[1-9][0-9]{3,8}\$)?[a-zA-Z0-9./]{1,16}\$[a-zA-Z0-9./]{86}", config.get("root_password_hash", ""))):
         raise ValueError("Bootstrap credentials do not meet the secure profile contract")
     return sorted(paths), config["profile_id"]

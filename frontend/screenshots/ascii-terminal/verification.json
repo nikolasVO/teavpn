@@ -8,6 +8,18 @@
       "overflow": false
     },
     {
+      "route": "/routers",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/tariffs",
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
       "route": "/dashboard",
       "width": 1440,
       "theme": "dark",
@@ -26,6 +38,18 @@
       "overflow": false
     },
     {
+      "route": "/routers",
+      "width": 390,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
+      "route": "/tariffs",
+      "width": 390,
+      "theme": "dark",
+      "overflow": false
+    },
+    {
       "route": "/dashboard",
       "width": 390,
       "theme": "dark",
@@ -44,6 +68,18 @@
       "overflow": false
     },
     {
+      "route": "/routers",
+      "width": 1440,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/tariffs",
+      "width": 1440,
+      "theme": "light",
+      "overflow": false
+    },
+    {
       "route": "/dashboard",
       "width": 1440,
       "theme": "light",
@@ -62,6 +98,18 @@
       "overflow": false
     },
     {
+      "route": "/routers",
+      "width": 390,
+      "theme": "light",
+      "overflow": false
+    },
+    {
+      "route": "/tariffs",
+      "width": 390,
+      "theme": "light",
+      "overflow": false
+    },
+    {
       "route": "/dashboard",
       "width": 390,
       "theme": "light",
@@ -72,6 +120,30 @@
       "width": 390,
       "theme": "light",
       "overflow": false
+    },
+    {
+      "route": "/tg",
+      "width": 390,
+      "theme": "dark",
+      "nativeTelegramFixture": true,
+      "palettePreserved": true,
+      "safeInsets": {
+        "top": "24px",
+        "bottom": "12px"
+      },
+      "themeEvent": true
+    },
+    {
+      "route": "/tg",
+      "width": 390,
+      "theme": "light",
+      "nativeTelegramFixture": true,
+      "palettePreserved": true,
+      "safeInsets": {
+        "top": "24px",
+        "bottom": "12px"
+      },
+      "themeEvent": true
     }
   ],
   "runtimeErrors": []

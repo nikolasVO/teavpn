@@ -1,0 +1,24 @@
+{
+  "verified_at": "2026-11-08T11:09:07.781234+00:00",
+  "primary_release": "3.1.0-account-web-20261108T110647Z-0961",
+  "public_release": "terminal-20261108-account-auth-01",
+  "domains": [
+    "https://vpn-free.org",
+    "https://vpntea.store"
+  ],
+  "same_frontend_build": true,
+  "primary_public_checks": 54,
+  "public_gateway_checks": 15,
+  "chrome_real_telegram_pending_on_both_domains": true,
+  "google_client_configured": false,
+  "google_real_signin_verified": false,
+  "backend_tests": 592,
+  "deployment_tests": 10,
+  "frontend_contracts": 36,
+  "browser_fixture_checks": 153,
+  "browser_engines": [
+    "Chrome",
+    "WebKit"
+  ],
+  "admin_and_router_pages_preserved": true
+}

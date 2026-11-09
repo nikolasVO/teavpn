@@ -15,12 +15,14 @@ import java.net.URL
 import java.util.UUID
 
 data class RouterAccount(val token: String, val email: String)
-data class PendingRouterCommand(val routerId: String, val action: String, val domain: String?, val key: String, val id: String? = null)
+data class PendingRouterCommand(val routerId: String, val action: String, val domain: String?, val key: String, val id: String? = null, val country: String? = null)
 data class SavedRouterSession(val account: RouterAccount, val pending: PendingRouterCommand?)
+data class RouterCountry(val id: String, val name: String)
 data class AccountRouter(
     val id: String, val name: String, val model: String, val online: Boolean,
     val managementAvailable: Boolean, val enabled: Boolean, val connected: Boolean,
-    val country: String?, val bypassDomains: List<String>, val observedAt: String?
+    val country: String?, val bypassDomains: List<String>, val observedAt: String?,
+    val canSetCountry: Boolean = false, val countries: List<RouterCountry> = emptyList()
 )
 data class RouterCommand(val id: String, val action: String, val status: String, val errorCode: String?) {
     val terminal: Boolean get() = status in setOf("succeeded", "failed", "unknown", "expired", "cancelled")
@@ -50,6 +52,7 @@ interface RouterAccountApi {
     suspend fun routers(token: String): List<AccountRouter>
     suspend fun router(token: String, id: String): AccountRouter
     suspend fun command(token: String, id: String, action: String, domain: String?, key: String): RouterCommand
+    suspend fun setCountry(token: String, id: String, country: String, key: String): RouterCommand = throw RouterApiException("UNSUPPORTED")
     suspend fun commandStatus(token: String, id: String, commandId: String): RouterCommand
 }
 class RouterApi(private val transport: RouterTransport = HttpsRouterTransport()) : RouterAccountApi {
@@ -75,6 +78,12 @@ class RouterApi(private val transport: RouterTransport = HttpsRouterTransport())
         return parseCommand(transport.request("POST", "/api/router/v1/account/routers/${safeId(id)}/commands", token,
             JSONObject().put("action", action).put("parameters", params).put("idempotency_key", key)).getJSONObject("command"))
     }
+    override suspend fun setCountry(token: String, id: String, country: String, key: String): RouterCommand {
+        require(country.matches(Regex("[A-Z]{2}")))
+        UUID.fromString(key)
+        return parseCommand(transport.request("POST", "/api/router/v1/account/routers/${safeId(id)}/commands", token,
+            JSONObject().put("action", "set_country").put("parameters", JSONObject().put("country", country)).put("idempotency_key", key)).getJSONObject("command"))
+    }
     override suspend fun commandStatus(token: String, id: String, commandId: String): RouterCommand = parseCommand(
         transport.request("GET", "/api/router/v1/account/routers/${safeId(id)}/commands/${safeId(commandId)}", token).getJSONObject("command"))
     private fun safeId(value: String): String {
@@ -88,7 +97,15 @@ class RouterApi(private val transport: RouterTransport = HttpsRouterTransport())
             return AccountRouter(json.getString("id"), json.getString("name"), json.getString("model"),
                 json.getBoolean("online"), json.getBoolean("management_available"), json.getBoolean("enabled"),
                 json.getBoolean("connected"), json.optionalString("country"),
-                (0 until domains.length()).map { domains.getString(it) }, json.optionalString("observed_at"))
+                (0 until domains.length()).map { domains.getString(it) }, json.optionalString("observed_at"),
+                json.optBoolean("can_set_country", false), json.optJSONArray("countries")?.let { values ->
+                    require(values.length() <= 250)
+                    (0 until values.length()).map { index ->
+                        val item=values.getJSONObject(index);val code=item.getString("id")
+                        require(code.matches(Regex("[A-Z]{2}")))
+                        RouterCountry(code, item.getString("name"))
+                    }.distinctBy { it.id }
+                }.orEmpty())
         }
         internal fun parseCommand(json: JSONObject): RouterCommand {
             val status = json.getString("status")

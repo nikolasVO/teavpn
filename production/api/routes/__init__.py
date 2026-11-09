@@ -2,9 +2,12 @@
 Routes module - exports all API routers
 """
 from fastapi import APIRouter
+from .vpn_configuration import router as vpn_configuration_router
 
 # Import all routers
 from .auth import router as auth_router
+from .google_auth import router as google_auth_router
+from .google_auth import native_router as native_google_auth_router
 from .public import router as public_router
 from .orders import router as orders_router
 from .payments import router as payments_router
@@ -25,12 +28,15 @@ from .router_fleet import router as router_fleet_router
 from .router_provisioning import router as router_provisioning_router
 from .router_control import router as router_control_router
 from .mobile_account import router as mobile_account_router
+from .vpn_infrastructure import router as vpn_infrastructure_router
 
 # Create main API router with /api prefix
 api_router = APIRouter(prefix="/api")
 
 # Include all sub-routers
 api_router.include_router(auth_router)
+api_router.include_router(google_auth_router)
+api_router.include_router(native_google_auth_router)
 api_router.include_router(public_router)
 api_router.include_router(orders_router)
 api_router.include_router(payments_router)
@@ -51,6 +57,8 @@ api_router.include_router(router_fleet_router)
 api_router.include_router(router_provisioning_router)
 api_router.include_router(router_control_router)
 api_router.include_router(mobile_account_router)
+api_router.include_router(vpn_infrastructure_router)
+api_router.include_router(vpn_configuration_router)
 
 
 @api_router.get("/")

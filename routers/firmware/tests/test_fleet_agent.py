@@ -202,6 +202,26 @@ class FleetAgentTests(unittest.TestCase):
         update.assert_called_once_with("bypass_add", {"domain": "xn--b1aedk6a.xn--e1afmkfd.xn--p1ai"})
         self.assertEqual(self.cloud.call_args.args[1]["status"], "succeeded")
 
+    def test_owner_country_uses_shared_api_preserves_enabled_and_replays_only_receipt(self):
+        self.assertIn("owner_country_v1", agent.CAPABILITIES)
+        self.cloud.side_effect = None; self.cloud.return_value = {"accepted": True}
+        core.write_json(core.CONFIG / "device.json", {"id": "current-device", "access_token": "synthetic-paid-token"})
+        job = {**self.job, "action": "set_country", "owner_device_id": "current-device", "parameters": {"country": "NL"}}
+        with patch.object(api, "update_vpn") as update:
+            agent.execute(job, self.registration)
+            agent.execute(job, self.registration)
+        update.assert_called_once_with({"country": "NL"})
+        self.assertEqual(self.cloud.call_args.args[1]["status"], "succeeded")
+
+    def test_owner_country_changed_owner_never_reaches_mutation(self):
+        self.cloud.side_effect = None; self.cloud.return_value = {"accepted": True}
+        core.write_json(core.CONFIG / "device.json", {"id": "different-device", "access_token": "synthetic-paid-token"})
+        job = {**self.job, "action": "set_country", "owner_device_id": "old-device", "parameters": {"country": "NL"}}
+        with patch.object(api, "update_vpn") as update:
+            agent.execute(job, self.registration)
+        update.assert_not_called()
+        self.assertEqual(self.cloud.call_args.args[1]["result"], {"error_code": "OWNER_CHANGED"})
+
     def test_bad_bypass_jobs_never_reach_shared_mutation(self):
         for domain in ("https://example.org", "example.org/path", "192.168.32.1", "*.example.org", "example.org;reboot", ""):
             with self.subTest(domain=domain), patch.object(api, "update_bypass") as update:

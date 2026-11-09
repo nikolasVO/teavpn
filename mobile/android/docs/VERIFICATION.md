@@ -1,3 +1,24 @@
+# ASCII Terminal — 7 ноября 2026
+
+Редизайн выполнен в существующем Kotlin/Compose-приложении с сохранением настоящего Android VpnService/Xray и аккаунтного API. Три основные вкладки, вложенные регионы/исключения/профиль/подписка, тёмная и светлая палитры, точечная графика.
+
+Фактические проверки на этой машине:
+
+- Gradle: `:core:test :app:testWebsiteDebugUnitTest` — **56 тестов**, ошибок нет.
+- `:app:assembleWebsiteDebug :app:assembleWebsiteDebugAndroidTest :app:lintWebsiteDebug` — **BUILD SUCCESSFUL** после финальных исправлений иконок, контраста кнопок и адаптивных подписей.
+- Эмулятор Android35/x86_64: **14 уникальных инструментальных сценариев прошли** в нескольких запусках. Навигация, возврат из вложенных экранов, регион, смена темы, отсутствие ложной защиты в демо, ожидание квитанции для VPN роутера и его отдельного региона, настоящий Android Keystore и загрузка упакованного Xray26.10.31.
+- Источники и суммы сборки: `checks/ascii-terminal-20261107.json`.
+- Дополнительно повторены два сценария обычной раскладки и один на **320×640 dp / font scale 150%**: три вкладки доступны, основная кнопка достижима прокруткой. Подписи вкладок и двухбуквенные коды стран не разрываются; текст основных экранов сохраняет системное масштабирование.
+- [Нативные снимки](ascii-screenshots/README.md): `normal/` и `compact/`. Для интерфейса использованы явный деморежим и отдельный in-memory router fixture; это не скриншоты реального оплаченного соединения.
+
+APK: `app/build/outputs/apk/website/debug/app-website-debug.apk` относительно Android-проекта. Package ID — `app.teavpn.android.demo`, минимальная версия Android8. Новая версия не опубликована и на физический телефон не устанавливалась.
+
+Живое включение VPN с учётными данными, реальная смена страны сервера, удалённые мутации рабочего роутера и прохождение трафика по исключениям этой задачей не проверялись. Wi-Fi через удалённый owner API недоступен и не имитируется. Данные о тарифе и странах поступают только из аккаунта. Смена активного региона выполняет остановку и новый запуск; выбор сохраняется по аккаунту.
+
+Ниже сохранены прежние отчёты; указанные в них старые ограничения среды и старые APK не относятся к текущей сборке.
+
+---
+
 # Проверка поставки TEA VPN Android
 
 ## Native account и VPN — 6 ноября 2026
@@ -67,3 +88,16 @@ APK для внутреннего тестирования: `artifacts/router-co
 Проверен `TEA_VPN-main(1).zip`, SHA-256 `aff8e283b0891cf05c9b720303f7e55a4b7ac3d48c2fe1e14591ca79ac65c810`. `backend/server.py` содержит префикс `/api` и маршруты `/`, `/status`. Android-исходников в архиве нет. Старые документация/секреты/служебные файлы не копировались в Android-проект.
 
 Живой сайт не удалось прочитать из среды подготовки; его URL сохранён как предоставленная пользователем конфигурация, а не как проверенная интеграция.
+# Provider login update — 8 November 2026
+
+- `0.2.1-auth`, versionCode 3: Telegram and Google share the native device session and router account. Google remains disabled on the live API pending the owner's Web Client ID.
+- `:app:testWebsiteDebugUnitTest`: **58 tests, zero failures/errors/skips**. New cases cover Google PKCE contract and URL restrictions, availability, canonical session adoption, encrypted pending-state restoration and cancellation of late approval.
+- `:app:assembleWebsiteDebug` and `:app:lintWebsiteDebug`: **PASS**. Test APK: `artifacts/teavpn-0.2.1-auth-website-debug.apk` (debug signing, no store publication).
+- Static project audit: **67 checks**. Updated existing asset/route inventory for the previously added router screens.
+- Shared server suite: **613 tests** plus **6 deployment-boundary tests**. Browser handoff: **144 Chrome/WebKit checks** with synthetic Google credentials. The Google account itself and physical Android device were not exercised.
+- Build tools restored under `~/.cache/teavpn-native-tools` from verified Amazon Corretto 17 and official Android SDK downloads; SDK 36, Build Tools 35.0.0.
+
+
+## Login cleanup · 8 November 2026
+
+Website debug 0.2.2 (versionCode 4): removed the login back arrow and the server/Keystore explanation. Other screens keep their back navigation. Assemble and lint passed; installed in the persistent Pixel 7 / Android 15 emulator. The rendered login screen was checked with UI Automator and a screenshot. Receipt: `checks/login-polish-20261108.json`; screenshot: `checks/login-0.2.2.png`. A separate ordinary review account was registered and native email login verified through the real API; no subscription or admin rights were granted. Credentials are not stored in this repository.

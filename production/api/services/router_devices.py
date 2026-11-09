@@ -493,6 +493,9 @@ async def country_outbounds(db, config):
 async def device_state(db, device):
     client, subscription = await entitlement(db, device)
     countries = await country_outbounds(db, build_config(client)) if client else {}
+    if client:
+        from services.vpn_infrastructure.resolver import country_catalog
+        countries = await country_catalog(db, client, countries, device_id=device["id"], client_type="openwrt")
     return {"device": public_device(device), "subscription": subscription,
             "countries": [{"code": c["code"], "name": c["name"]} for _, c in sorted(countries.items())],
             "refresh_after": 300}
@@ -504,11 +507,13 @@ async def device_config(db, device, country):
         fail(403, "An active paid VPN subscription is required")
     config = build_config(client)
     countries = await country_outbounds(db, config)
-    if country not in countries:
+    from services.vpn_infrastructure.resolver import resolve
+    assigned = await resolve(db, client, country, device_id=device["id"], client_type="openwrt")
+    if assigned is None and country not in countries:
         fail(422, "Selected country is unavailable")
     now = utcnow()
     valid_until = min(now + timedelta(seconds=CONFIG_SECONDS), timestamp(client.get("expires_at")) or datetime.max.replace(tzinfo=timezone.utc))
     return {"version": 1, "country": country,
-            "outbound": copy.deepcopy(countries[country]["outbounds"][0]),
+            "outbound": copy.deepcopy(assigned.outbound if assigned else countries[country]["outbounds"][0]),
             "dns": copy.deepcopy(config.get("dns", {})), "valid_until": valid_until.isoformat(),
             "refresh_after": 300, "subscription": subscription}

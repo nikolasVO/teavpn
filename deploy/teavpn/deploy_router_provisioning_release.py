@@ -28,6 +28,8 @@ from deploy_fleet_release import check_admin_routes, check_api as check_fleet_ap
 STATE = Path('/var/backups/teavpn/router-provisioning-deployments')
 PATCHED = {'api/routes/__init__.py', 'api/server.py'}
 REQUIRED = {'api/routes/router_provisioning.py', 'api/services/router_provisioning.py', 'api/services/router_devices.py'}
+EXISTING_ACCOUNT_FILES = {'api/routes/router_provisioning.py', 'api/services/router_provisioning.py'}
+PRESERVED_ACCOUNT_FILES = ('api/services/router_devices.py', 'api/services/mobile_account.py', 'api/routes/mobile_account.py')
 PORT = 18007
 DEVICE_FUNCTIONS = {'router_access', 'account_clients', 'approve_pairing', 'entitlement'}
 DEVICE_HELPERS = {'operator_router_access'}
@@ -141,16 +143,17 @@ def state_file(tag):
     return STATE / (tag + '.json')
 
 
-def validate_payload(payload):
+def validate_payload(payload, existing_account_only=False):
     if any(path.is_symlink() for path in payload.rglob('*')):
         raise ValueError('Payload symlinks are forbidden')
     inputs = tree_hashes(payload)
-    if inputs.keys() != REQUIRED:
-        raise ValueError('Only the three reviewed provisioning API files are accepted')
+    required = EXISTING_ACCOUNT_FILES if existing_account_only else REQUIRED
+    if inputs.keys() != required:
+        raise ValueError('Only the selected reviewed provisioning API files are accepted')
     return inputs
 
 
-def check_api(base, owner_control=False, manual_profile=False):
+def check_api(base, owner_control=False, manual_profile=False, existing_account_only=False):
     count = check_owner_api(base) if owner_control else check_fleet_api(base)
     probes = [
         ('/api/admin/routers/provisioning/catalog', 'GET', None),
@@ -162,6 +165,9 @@ def check_api(base, owner_control=False, manual_profile=False):
                    ('/api/admin/routers/provisioning/manual-profiles/00000000-0000-0000-0000-000000000000/devices', 'GET', None),
                    ('/api/admin/routers/provisioning/manual-approve', 'POST', {}),
                    ('/api/admin/routers/provisioning/manual-profiles/00000000-0000-0000-0000-000000000000/devices/00000000-0000-0000-0000-000000000000', 'DELETE', None)]
+    if existing_account_only:
+        probes += [('/api/admin/routers/provisioning/existing-account/lookup', 'POST', {}),
+                   ('/api/admin/routers/provisioning/existing-account/approve', 'POST', {})]
     for path, method, body in probes:
         status, _, headers = request(base, path, method, body)
         if status != 401 or headers.get('Cache-Control', '').lower() != 'no-store':
@@ -177,11 +183,17 @@ def verify_state(metadata):
     target = Path(metadata['target'])
     if tree_hashes(target) != metadata['staged_files']:
         raise RuntimeError('Provisioning candidate changed after checks')
-    unchanged(metadata['original_files'], tree_hashes(target), allowed=PATCHED | set(metadata['payload_files']))
+    allowed = set(metadata['payload_files']) | (set() if metadata.get('existing_account_only') else PATCHED)
+    unchanged(metadata['original_files'], tree_hashes(target), allowed=allowed)
+    for relative, digest in metadata.get('preserved_account_files', {}).items():
+        if sha(target / relative) != digest:
+            raise RuntimeError('Existing router or mobile account code changed: ' + relative)
     return target
 
 
-def prepare(payload, expected, expected_devices_sha256, manual_profile=False):
+def prepare(payload, expected, expected_devices_sha256, manual_profile=False, existing_account_only=False):
+    if existing_account_only and manual_profile:
+        raise ValueError('Existing-account-only and manual-profile modes cannot be combined')
     previous = CURRENT.resolve(strict=True)
     if previous != Path(expected).resolve(strict=True):
         raise RuntimeError('Active release changed before preparation')
@@ -189,9 +201,23 @@ def prepare(payload, expected, expected_devices_sha256, manual_profile=False):
             or sha(previous / 'api/services/router_devices.py') != expected_devices_sha256):
         raise RuntimeError('Audited live owner-router source changed')
     payload = Path(payload).resolve(strict=True)
-    inputs = validate_payload(payload)
-    merged_devices = merge_device_patch((previous / 'api/services/router_devices.py').read_text(),
-                                       (payload / 'api/services/router_devices.py').read_text(), manual_profile)
+    inputs = validate_payload(payload, existing_account_only)
+    merged_devices = None
+    preserved_account_files = {}
+    if existing_account_only:
+        routes = (previous / 'api/routes/__init__.py').read_text()
+        startup = (previous / 'api/server.py').read_text()
+        if patch_routes(routes) != routes or patch_startup(startup) != startup:
+            raise RuntimeError('Existing-account overlay requires current provisioning registration and startup')
+        for relative in PRESERVED_ACCOUNT_FILES:
+            if not (previous / relative).is_file():
+                raise RuntimeError('Expected existing router and mobile account code: ' + relative)
+            preserved_account_files[relative] = sha(previous / relative)
+        old_provisioning_routes = (previous / 'api/routes/router_provisioning.py').read_text()
+        manual_profile = '@router.get("/manual-profiles")' in old_provisioning_routes and '@router.post("/manual-approve")' in old_provisioning_routes
+    else:
+        merged_devices = merge_device_patch((previous / 'api/services/router_devices.py').read_text(),
+                                           (payload / 'api/services/router_devices.py').read_text(), manual_profile)
     with socket.socket() as check:
         check.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         check.bind(('127.0.0.1', PORT))
@@ -202,7 +228,8 @@ def prepare(payload, expected, expected_devices_sha256, manual_profile=False):
     if original.get('api/services/router_devices.py') != expected_devices_sha256:
         raise RuntimeError('Audited router source changed while preparing the merge')
     shutil.copytree(previous, target, symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    for relative in {*inputs, *PATCHED}:
+    patched_files = set() if existing_account_only else PATCHED
+    for relative in {*inputs, *patched_files}:
         contained_destination(target, relative)
     for relative in inputs:
         destination = contained_destination(target, relative)
@@ -215,23 +242,26 @@ def prepare(payload, expected, expected_devices_sha256, manual_profile=False):
         else:
             shutil.copyfile(payload / relative, destination)
         destination.chmod(0o644)
-    for relative, patch in (('api/routes/__init__.py', patch_routes), ('api/server.py', patch_startup)):
-        path = target / relative; path.write_text(patch(path.read_text())); path.chmod(0o644)
+    if not existing_account_only:
+        for relative, patch in (('api/routes/__init__.py', patch_routes), ('api/server.py', patch_startup)):
+            path = target / relative; path.write_text(patch(path.read_text())); path.chmod(0o644)
     run([PYTHON, '-m', 'compileall', '-q', str(target / 'api')],
         env={**os.environ, 'PYTHONPYCACHEPREFIX': '/tmp/teavpn-router-provisioning-compile'})
-    unchanged(original, tree_hashes(target), allowed=PATCHED | set(inputs))
+    unchanged(original, tree_hashes(target), allowed=patched_files | set(inputs))
     metadata = {'tag': tag, 'previous': str(previous), 'target': str(target), 'configs': configs,
                 'original_files': original, 'payload_files': inputs, 'staged_files': tree_hashes(target), 'status': 'preparing',
                 'owner_control_present': 'router_control_router' in (previous / 'api/routes/__init__.py').read_text(),
-                'manual_profile': manual_profile}
+                'manual_profile': manual_profile, 'existing_account_only': existing_account_only,
+                'preserved_account_files': preserved_account_files}
     write_json(state_file(tag), metadata)
+    verify_state(metadata)
     unit = 'teavpn-router-provisioning-candidate-' + tag.rsplit('-', 1)[1]
     run(['systemd-run', '--unit=' + unit, '--property=User=teavpn-api', '--property=Group=teavpn-api',
          '--property=WorkingDirectory=' + str(target / 'api'), '--property=EnvironmentFile=' + ENVIRONMENT,
          '--property=PrivateTmp=true', '--setenv=TEAVPN_BACKGROUND_JOBS=false', '--setenv=PYTHONDONTWRITEBYTECODE=1',
          PYTHON, '-m', 'uvicorn', 'server:app', '--host', '127.0.0.1', '--port', str(PORT), '--no-access-log'])
     try:
-        metadata['security_checks'] = check_api('http://127.0.0.1:' + str(PORT), metadata['owner_control_present'], manual_profile)
+        metadata['security_checks'] = check_api('http://127.0.0.1:' + str(PORT), metadata['owner_control_present'], manual_profile, existing_account_only)
         metadata['status'] = 'candidate_passed'; write_json(state_file(tag), metadata)
     finally:
         subprocess.run(['systemctl', 'stop', unit], capture_output=True, timeout=30)
@@ -259,8 +289,8 @@ def activate(tag):
     target = verify_state(metadata)
     try:
         switch(target); run(['systemctl', 'restart', 'vpntea-backend'], timeout=60)
-        check_api('http://127.0.0.1:8001', metadata['owner_control_present'], metadata.get('manual_profile', False))
-        check_api(PUBLIC, metadata['owner_control_present'], metadata.get('manual_profile', False))
+        check_api('http://127.0.0.1:8001', metadata['owner_control_present'], metadata.get('manual_profile', False), metadata.get('existing_account_only', False))
+        check_api(PUBLIC, metadata['owner_control_present'], metadata.get('manual_profile', False), metadata.get('existing_account_only', False))
         check_admin_routes(target); verify_state(metadata)
         for url, relative in (('/', 'web/index.html'), ('/admin/routers/', 'web/admin/routers/index.html')):
             status, body, _ = request(PUBLIC, url)
@@ -286,14 +316,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__); sub = parser.add_subparsers(dest='action', required=True)
     command = sub.add_parser('prepare'); command.add_argument('--payload', required=True); command.add_argument('--expected-current', required=True)
     command.add_argument('--expected-router-devices-sha256', required=True)
-    command.add_argument('--manual-profile', action='store_true', help='Include the separately reviewed operator manual-profile authentication branch')
+    modes = command.add_mutually_exclusive_group()
+    modes.add_argument('--manual-profile', action='store_true', help='Include the separately reviewed operator manual-profile authentication branch')
+    modes.add_argument('--existing-account-only', action='store_true', help='Overlay only the two provisioning modules; preserve router/mobile account code and existing registration')
     for action in ('activate', 'rollback'): sub.add_parser(action).add_argument('tag')
     args = parser.parse_args()
     if os.geteuid() != 0: raise SystemExit('Run as root on the primary')
     os.umask(0o077)
     with open('/run/lock/teavpn-fleet-deploy.lock', 'a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if args.action == 'prepare': prepare(args.payload, args.expected_current, args.expected_router_devices_sha256, args.manual_profile)
+        if args.action == 'prepare': prepare(args.payload, args.expected_current, args.expected_router_devices_sha256, args.manual_profile, args.existing_account_only)
         elif args.action == 'activate': activate(args.tag)
         else: rollback(args.tag)
 

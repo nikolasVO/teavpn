@@ -1,4 +1,4 @@
-import type { AuthMethod, AuthSession, BotAuthRequest, EmailOtpRequest, TelegramWidgetPayload } from "@/types";
+import type { AuthMethod, AuthSession, BotAuthRequest, EmailOtpRequest, TelegramWidgetPayload, GoogleCredential } from "@/types";
 import { ApiError, NotConnectedError } from "../errors";
 import { ApiClient, verifiedPaymentUrl } from "../api/http";
 import { mapUser } from "../api/adapters";
@@ -53,7 +53,10 @@ export class ApiAuthProvider implements AuthService {
     return this.session(await this.http.request<LoginResponse>("/auth/telegram-auth", { method: "POST", body: JSON.stringify(payload) }, false), "telegram_widget");
   }
 
-  loginWithGoogle(): Promise<AuthSession> { return Promise.reject(new NotConnectedError("Вход Google не поддерживается сервером")); }
+  async loginWithGoogle(input?: GoogleCredential): Promise<AuthSession> {
+    if (!input?.credential || !input.request_id || !input.code_verifier) throw new ApiError("Подтвердите вход через Google", 400);
+    return this.session(await this.http.request<LoginResponse>("/auth/google/complete", { method: "POST", body: JSON.stringify(input) }, false), "google_oauth");
+  }
 
   async startBotLogin(): Promise<BotAuthRequest> {
     if (!crypto.subtle) throw new ApiError("Для безопасного входа откройте сайт через HTTPS", 400);

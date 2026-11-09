@@ -1,0 +1,56 @@
+{
+  "release": "20261108-r2",
+  "updated": "2026-11-08",
+  "baseUrl": "https://vpntea.store/downloads/apps/20261108-r2/",
+  "artifacts": {
+    "android": {
+      "file": "TeaVPN-Android-0.2.2.apk",
+      "version": "0.2.2",
+      "bytes": 148314237,
+      "sha256": "638dcdaa7f560fca20cbc52deb839f14fdedc0e1df7245dde83f8063e20a1392",
+      "mode": "beta"
+    },
+    "windows": {
+      "file": "TeaVPN-Windows-0.2.1-x64.zip",
+      "version": "0.2.1",
+      "bytes": 158395424,
+      "sha256": "61ad036df8afb8e8cb71ec99a42888d3ec228b00cc80f0849ae3d415486e9bc2",
+      "mode": "demo"
+    },
+    "macIntel": {
+      "file": "TeaVPN-macOS-0.2.1-Intel.zip",
+      "version": "0.2.1",
+      "bytes": 136219586,
+      "sha256": "33c4fe29ebc923bcf8c045deb04bffbd4f935e3e079f60065cfe62ba27c450a8",
+      "mode": "demo"
+    },
+    "macArm": {
+      "file": "TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+      "version": "0.2.1",
+      "bytes": 129004849,
+      "sha256": "bfee10a1384a13ae21fcfa22457cb2edf61cf680c02dec66934fa8dba48d57f6",
+      "mode": "demo"
+    },
+    "linux": {
+      "file": "TeaVPN-Linux-0.2.1-x64.tar.gz",
+      "version": "0.2.1",
+      "bytes": 124007216,
+      "sha256": "08293fef5b656bd367927901092db31ed25fb007a34a783b913420f56f990bbf",
+      "mode": "demo"
+    },
+    "androidTv": {
+      "file": "TeaVPN-Android-TV-0.1.0-demo.apk",
+      "version": "0.1.0",
+      "bytes": 10803363,
+      "sha256": "fb74138eb24b85fd8b93cd5d3bd7cc78ab6920087f9f2a5b9ec65892f0c8667c",
+      "mode": "demo"
+    },
+    "webos": {
+      "file": "TeaVPN-LG-webOS-0.1.0-demo.ipk",
+      "version": "0.1.0",
+      "bytes": 102944,
+      "sha256": "e67366fcfdab68df34ef7ac3feeed029d005047e1054bc01fc62a5bef4d2d244",
+      "mode": "demo"
+    }
+  }
+}

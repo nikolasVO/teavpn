@@ -8,7 +8,8 @@
     "dev": "npm run build && python3 -m http.server 4174 --bind 127.0.0.1 --directory dist",
     "test": "tsx --test tests/*.test.ts",
     "test:ui": "playwright test",
-    "package": "npm run build && node scripts/package.mjs"
+    "package": "npm run build && node scripts/package.mjs",
+    "assets": "node scripts/generate-terminal-assets.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

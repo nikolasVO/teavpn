@@ -1,8 +1,21 @@
 package app.teavpn.tv
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
+import android.graphics.Canvas
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
+import android.graphics.Bitmap
+import java.io.File
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,10 +54,58 @@ class RemoteNavigationTest {
             override fun clearDemo() { access = AccessStatus.ACTIVE; explanationAccepted = false }
         }
         session = TvSession(DemoVpnEngine(scope, connectDelayMillis = 50), store)
-        compose.setContent { TeaTvApp(session, onExit = {}) }
+        compose.setContent {
+            // A phone emulator starts in touch mode; TV remotes use keyboard focus.
+            val inputMode = LocalInputModeManager.current
+            LaunchedEffect(Unit) { inputMode.requestInputMode(InputMode.Keyboard) }
+            TeaTvApp(session, onExit = {})
+        }
     }
 
     @After fun cleanup() { session.stopConnection(); scope.cancel() }
+
+    private fun screenshot(name: String) {
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "terminal-screenshots").apply { mkdirs() }
+        // Render the actual Activity window; unrelated emulator system windows are excluded.
+        lateinit var bitmap: Bitmap
+        instrumentation.runOnMainSync {
+            val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).first()
+            val view = activity.window.decorView
+            bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+        }
+        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    @Test fun terminalNavigationKeepsThreePrimarySectionsAndSecondaryFeatures() {
+        screenshot("welcome")
+        compose.onNodeWithTag("enter_demo").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithTag("nav_home").assertExists()
+        compose.onNodeWithTag("nav_router").assertExists()
+        compose.onNodeWithTag("nav_settings").assertExists()
+        compose.onNodeWithTag("nav_profile").assertDoesNotExist()
+        compose.onNodeWithTag("nav_access").assertDoesNotExist()
+        screenshot("vpn-dark")
+        compose.onNodeWithTag("nav_router").performClick()
+        compose.onNodeWithTag("router_back").assertIsFocused()
+        compose.onNodeWithText("[ НЕ ПОДКЛЮЧЁН ]").assertIsDisplayed()
+        screenshot("router-dark")
+        compose.onNodeWithTag("router_back").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithTag("connect").assertIsFocused()
+        compose.onNodeWithTag("nav_settings").performClick()
+        compose.onNodeWithTag("nav_profile").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("nav_access").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("theme_light").performScrollTo().performClick()
+        screenshot("settings-light")
+        compose.onNodeWithTag("nav_router").performClick()
+        screenshot("router-light")
+        compose.onNodeWithTag("router_back").performKeyInput { pressKey(Key.DirectionCenter) }
+        screenshot("vpn-light")
+        compose.runOnIdle { assertEquals(ConnectionStatus.DISCONNECTED, session.connection.value.status) }
+    }
 
     @Test fun dpadEntersDemoAndCancelIsInitiallyFocused() {
         compose.onNodeWithTag("enter_demo").assertIsFocused()

@@ -7,22 +7,21 @@ struct AppNotice: Identifiable {
     let message: String
 }
 enum MainTab: String, CaseIterable, Identifiable {
-    case home, servers, subscription, profile, router
+    case home, router, settings
     var id: String { rawValue }
-    var asset: String { switch self { case .home: return "home"; case .servers: return "globe"; case .subscription: return "card"; case .profile: return "user"; case .router: return "monitor" } }
+    var asset: String { switch self { case .home: return "home"; case .router: return "monitor"; case .settings: return "settings" } }
     func label(_ l: AppLanguage) -> String {
         switch self {
-        case .home: return l.text("Главная", "Home")
-        case .servers: return l.text("Серверы", "Servers")
-        case .subscription: return l.text("Подписка", "Access")
-        case .profile: return l.text("Профиль", "Profile")
+        case .home: return "VPN"
         case .router: return l.text("Роутер", "Router")
+        case .settings: return l.text("Настройки", "Settings")
         }
     }
 }
 enum AppRoute: String, Hashable {
     case login, registration, passwordReset, settings, appearance, language, vpnSettings
     case notifications, devices, help, about, demoLab, permission, activated, router
+    case regions, routerRegions, routerExceptions, profile, subscription, authentication
     var isAuthentication: Bool { self == .login || self == .registration || self == .passwordReset }
     var isAuthenticationEntry: Bool { self == .login || self == .registration }
 }
@@ -45,6 +44,7 @@ final class AppModel: ObservableObject {
     @Published var scenario: DemoScenario = .normal
     @Published private(set) var refreshing = false
     let routerAccount: RouterAccountModel
+    let nativeAccount: NativeAccountModel
     let configuration: IntegrationConfiguration
     var exampleExpiry: Date { demoState.exampleExpiry }
     private let demoRepository: OfflineDemoRepository
@@ -61,7 +61,9 @@ final class AppModel: ObservableObject {
          authentication: any AuthenticationGateway = NotConfiguredAuthentication(),
          demoRepository: OfflineDemoRepository = OfflineDemoRepository(),
          routerAccount: RouterAccountModel? = nil) {
-        self.routerAccount = routerAccount ?? RouterAccountModel()
+        let sharedRouterAccount = routerAccount ?? RouterAccountModel()
+        self.routerAccount = sharedRouterAccount
+        self.nativeAccount = NativeAccountModel(routerAccount: sharedRouterAccount)
         self.demoRepository = demoRepository
         let demo = demoRepository.load()
         self.demoState = demo
@@ -123,7 +125,7 @@ final class AppModel: ObservableObject {
     func requestConnection() {
         guard inDemo else { return }
         if connection.phase == .connecting || connection.phase == .demoActive { disconnect(); return }
-        guard access == .active else { selectTab(.subscription); return }
+        guard access == .active else { navigate(.subscription); return }
         guard acceptedDemoExplanation else { navigate(.permission); return }
         startDemoConnection()
     }
@@ -135,7 +137,7 @@ final class AppModel: ObservableObject {
         startDemoConnection()
     }
     private func startDemoConnection() {
-        guard inDemo, access == .active else { selectTab(.subscription); return }
+        guard inDemo, access == .active else { navigate(.subscription); return }
         connectTask?.cancel()
         do {
             let ticket = try machine.begin(serverID: selectedServer.id, scenario: scenario)

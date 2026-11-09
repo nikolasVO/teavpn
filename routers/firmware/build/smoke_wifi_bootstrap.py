@@ -10,6 +10,8 @@ docker run --rm --platform linux/arm64 --network=none \
 Real UCI and /etc/shadow are changed only inside the disposable container.
 No host network, physical radio, account, device or production API is used.
 All credentials below are public synthetic test fixtures, never device secrets.
+Checks cover WPA2 passphrases down to 8 characters and explicitly open Wi-Fi;
+administrator authentication remains mandatory in both modes.
 """
 import json
 import os
@@ -59,7 +61,7 @@ def update_root(value):
     Path('/etc/shadow').write_text('\n'.join(lines) + '\n')
 
 
-def fixture(both_bands=True, open_legacy=False, profile=True):
+def fixture(both_bands=True, open_legacy=False, profile=True, stale_protected=False):
     Path('/etc/teavpn').mkdir(mode=0o700, parents=True, exist_ok=True)
     for marker in (MARKER, ROOT_MARKER):
         marker.unlink(missing_ok=True)
@@ -75,6 +77,11 @@ def fixture(both_bands=True, open_legacy=False, profile=True):
     if both_bands:
         wireless += "config wifi-device 'radio1'\n option type 'mac80211'\n option band '5g'\n option disabled '" + ('0' if open_legacy else '1') + "'\n"
     wireless += "config wifi-iface 'legacy_ap'\n option device 'radio0'\n option mode 'ap'\n option network 'lan'\n option encryption 'none'\n option ssid 'Synthetic-Legacy-AP'\n option disabled '" + ('0' if open_legacy else '1') + "'\n"
+    if stale_protected:
+        for name, radio in [('teavpn_setup_2g', 'radio0'), ('teavpn_setup_5g', 'radio1')]:
+            wireless += ("config wifi-iface '" + name + "'\n option device '" + radio + "'\n option mode 'ap'\n"
+                         " option network 'lan'\n option encryption 'psk2+ccmp'\n option key 'Synthetic-Stale-Key'\n"
+                         " option ieee80211w '2'\n option disabled '1'\n")
     Path('/etc/config/wireless').write_text(wireless)
     if profile:
         PROFILE_PATH.write_text(json.dumps(PROFILE))
@@ -86,7 +93,8 @@ def hook(fail_uci=''):
     result = subprocess.run(['/bin/sh', '/bootstrap.sh'], capture_output=True, text=True,
                             env={**os.environ, 'SMOKE_FAIL_UCI': fail_uci}, timeout=25)
     for secret in (PROFILE['psk'], SYNTHETIC_PASSWORD, SYNTHETIC_HASH):
-        require(secret not in result.stdout + result.stderr, 'Hook exposed a synthetic credential')
+        if secret:
+            require(secret not in result.stdout + result.stderr, 'Hook exposed a synthetic credential')
     require(not TRACE.exists() or 'blank-root' not in TRACE.read_text(), 'Radio enabled before administrator password')
     return result.returncode
 
@@ -103,8 +111,8 @@ def assert_disabled():
     require(not MARKER.exists(), 'Failure wrote the final applied marker')
 
 
-def first_boot():
-    fixture(open_legacy=True)
+def first_boot(stale_protected=False):
+    fixture(open_legacy=True, stale_protected=stale_protected)
     require(hook() == 0, 'Valid first boot failed')
     require(root_hash() == SYNTHETIC_HASH, 'Bootstrap did not set the administrator hash')
     shadow = Path('/etc/shadow').read_text()
@@ -118,8 +126,14 @@ def first_boot():
     for name in ('teavpn_setup_2g', 'teavpn_setup_5g'):
         prefix = 'wireless.' + name + '.'
         require(uci_get(prefix + 'ssid') == PROFILE['ssid'], 'SSID mismatch between bands')
-        require(uci_get(prefix + 'key') == PROFILE['psk'], 'PSK mismatch between bands')
-        require(uci_get(prefix + 'encryption') == 'psk2+ccmp', 'AP does not require WPA2 CCMP')
+        if PROFILE['psk']:
+            require(uci_get(prefix + 'key') == PROFILE['psk'], 'PSK mismatch between bands')
+            require(uci_get(prefix + 'encryption') == 'psk2+ccmp', 'AP does not require WPA2 CCMP')
+        else:
+            require(uci_get(prefix + 'encryption') == 'none', 'Explicit open network did not select encryption=none')
+            for option in ('key', 'ieee80211w'):
+                absent = subprocess.run([REAL_UCI, '-q', 'get', prefix + option], capture_output=True, timeout=5)
+                require(absent.returncode != 0 and not absent.stdout, 'Open AP retained a WPA key or PMF option')
         require(uci_get(prefix + 'network') == 'lan', 'AP is not attached to LAN')
         require(uci_get(prefix + 'disabled') == '0', 'Protected AP stayed disabled')
     require(uci_get('wireless.legacy_ap.disabled') == '1', 'Legacy open AP survived bootstrap')
@@ -206,6 +220,45 @@ def mismatched_marker_fails_closed():
     require(uci_get('wireless.radio0.disabled') == '1' and uci_get('wireless.legacy_ap.disabled') == '1', 'Marker mismatch did not disable legacy AP')
 
 
+def protected_eight_character_passphrase():
+    previous = PROFILE['psk']
+    try:
+        PROFILE['psk'] = '12345678'
+        first_boot()
+    finally:
+        PROFILE['psk'] = previous
+
+
+def open_network_removes_stale_wpa_and_keeps_admin_authentication():
+    previous = PROFILE['psk']
+    try:
+        PROFILE['psk'] = ''
+        first_boot(stale_protected=True)
+        valid_rpcd_login()
+    finally:
+        PROFILE['psk'] = previous
+
+
+def short_wpa_or_missing_admin_hash_never_enable_radios():
+    for changes in ({'psk': '1234567'}, {'psk': '', 'root_password_hash': ''}):
+        fixture(open_legacy=True)
+        PROFILE_PATH.write_text(json.dumps(dict(PROFILE, **changes)))
+        require(hook() != 0, 'Invalid Wi-Fi or administrator credentials unexpectedly succeeded')
+        assert_disabled()
+        require(root_hash() == '', 'Invalid credentials still changed root password')
+
+
+def open_network_refuses_a_remaining_key_before_radio_enable():
+    previous = PROFILE['psk']
+    try:
+        PROFILE['psk'] = ''
+        fixture(open_legacy=True)
+        require(hook(fail_uci='phantom-open-key') != 0, 'Open bootstrap ignored a remaining WPA key')
+        assert_disabled()
+    finally:
+        PROFILE['psk'] = previous
+
+
 def main():
     global REAL_UCI
     if sys.platform != 'linux' or os.environ.get('TEAVPN_BOOTSTRAP_SMOKE') != '1' or not Path('/.dockerenv').exists() or not Path('/bootstrap.sh').is_file():
@@ -225,6 +278,9 @@ for argument in "$@"; do
  ;; esac
 done
 if [ "${SMOKE_FAIL_UCI:-}" = commit-dhcp ] && [ "$*" = '-q commit dhcp' ]; then exit 73; fi
+if [ "${SMOKE_FAIL_UCI:-}" = phantom-open-key ] && [ "$*" = '-q get wireless.teavpn_setup_2g.key' ]; then
+ printf 'Synthetic-Phantom-Key\\n'; exit 0
+fi
 exec "$SMOKE_REAL_UCI" "$@"
 ''')
         wrapper.chmod(0o755)
@@ -233,7 +289,9 @@ exec "$SMOKE_REAL_UCI" "$@"
         checks = []
         for test in (first_boot, valid_rpcd_login, full_marker_preserves_user_changes, retry_preserves_changed_admin,
                      invalid_profile_fails_closed, malformed_profile_fails_closed, missing_profile_fails_closed,
-                     commit_error_fails_closed, mismatched_marker_fails_closed):
+                     commit_error_fails_closed, mismatched_marker_fails_closed,
+                     protected_eight_character_passphrase, open_network_removes_stale_wpa_and_keeps_admin_authentication,
+                     short_wpa_or_missing_admin_hash_never_enable_radios, open_network_refuses_a_remaining_key_before_radio_enable):
             try:
                 test()
                 checks.append({'check': test.__name__, 'passed': True})

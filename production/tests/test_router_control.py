@@ -249,3 +249,107 @@ async def test_customer_http_contract_authentication_validation_and_no_secret_ec
         invalid = await client.post("/api/router/v1/account/routers/" + device["id"] + "/commands", headers=headers,
             json={**command(), "parameters": {"management_token": private}})
         assert invalid.status_code == 422 and private not in invalid.text and invalid.headers["cache-control"] == "no-store"
+
+
+async def country_linked(db):
+    device, agent, registration = await linked(db)
+    db.servers.documents.extend([{"id": "tea-nl", "status": "active", "country_code": "NL", "country": "Netherlands"},
+                                 {"id": "tea-de", "status": "active", "country_code": "DE", "country": "Germany"}])
+    await fleet.heartbeat(db, agent, {
+        "capabilities": sorted(fleet.ROUTER_ACTIONS | {control.OWNER_CAPABILITY, control.OWNER_COUNTRY_CAPABILITY}),
+        "telemetry": {"owner_device_id": device["id"], "bypass_domains": [],
+                      "vpn": {"enabled": False, "connected": False, "country": "DE"}}})
+    return device, await fleet.authenticate_agent(db, registration["agent_token"]), registration
+
+
+@pytest.mark.asyncio
+async def test_country_requires_new_explicit_capability_and_observed_live_router(database):
+    device, agent, _ = await linked(database)
+    state = (await control.get_router(database, "owner-a", device["id"]))["router"]
+    assert state["can_set_country"] is False
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, "owner-a", device["id"], command("set_country", country="NL"))
+    assert error.value.status_code == 409 and not database.router_fleet_jobs.documents
+
+
+@pytest.mark.asyncio
+async def test_country_queue_is_dynamic_owner_scoped_idempotent_and_preserves_observed_state(database):
+    device, agent, _ = await country_linked(database)
+    before = (await control.get_router(database, "owner-a", device["id"]))["router"]
+    assert before["can_set_country"] is True and {c["id"] for c in before["countries"]} == {"DE", "NL"}
+    request = command("set_country", country="NL")
+    first = await control.create_command(database, "owner-a", device["id"], request)
+    assert await control.create_command(database, "owner-a", device["id"], request) == first
+    assert len(database.router_fleet_jobs.documents) == 1
+    observed = (await control.get_router(database, "owner-a", device["id"]))["router"]
+    assert observed["country"] == "DE" and observed["enabled"] is False
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, "owner-a", device["id"], {**request, "parameters": {"country": "DE"}})
+    assert error.value.status_code == 409
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, "owner-b", device["id"], command("set_country", country="NL"))
+    assert error.value.status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("parameters", [{}, {"country": "nl"}, {"country": "US"}, {"country": "NL;reboot"},
+    {"country": "NL", "domain": "example.org"}, {"domain": "example.org"}, {"country": True}])
+async def test_country_rejects_unavailable_or_malformed_parameters_without_job(database, parameters):
+    device, _, _ = await country_linked(database)
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, "owner-a", device["id"], {**command("set_country"), "parameters": parameters})
+    assert error.value.status_code == 400 and not database.router_fleet_jobs.documents
+
+
+@pytest.mark.asyncio
+async def test_country_uses_current_router_catalog_instead_of_admin_static_catalog(database, monkeypatch):
+    device, _, _ = await country_linked(database)
+    async def dynamic(*args, **kwargs):
+        return {"FI": {"code": "FI", "name": "Finland"}}
+    monkeypatch.setattr(devices, "country_outbounds", dynamic)
+    queued = await control.create_command(database, "owner-a", device["id"], command("set_country", country="FI"))
+    assert queued["command"]["status"] == "queued"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["subscription", "catalog", "capability", "observation"])
+async def test_country_claim_rechecks_entitlement_catalog_capability_and_fresh_observation(database, change):
+    device, agent, _ = await country_linked(database)
+    await control.create_command(database, "owner-a", device["id"], command("set_country", country="NL"))
+    if change == "subscription":
+        database.orders.documents[0]["status"] = "refunded"
+    elif change == "catalog":
+        database.servers.documents[0]["status"] = "inactive"
+    elif change == "capability":
+        database.router_fleet_agents.documents[0]["capabilities"].remove(control.OWNER_COUNTRY_CAPABILITY)
+    else:
+        database.router_fleet_agents.documents[0]["telemetry_at"] = (NOW - timedelta(minutes=2)).isoformat()
+    assert (await fleet.claim_job(database, agent))["job"] is None
+    assert database.router_fleet_jobs.documents[0]["status"] == "cancelled"
+
+
+@pytest.mark.asyncio
+async def test_country_result_must_confirm_requested_country_and_updates_only_observation(database):
+    device, agent, _ = await country_linked(database)
+    await control.create_command(database, "owner-a", device["id"], command("set_country", country="NL"))
+    job = (await fleet.claim_job(database, agent))["job"]
+    assert job["owner_device_id"] == device["id"]
+    result = {"owner_device_id": device["id"], "country": "DE", "vpn_enabled": False, "vpn_connected": False}
+    with pytest.raises(HTTPException) as error:
+        await fleet.report_result(database, agent, job["id"], {"lease_token": job["lease_token"], "status": "succeeded", "result": result})
+    assert error.value.status_code == 400
+    await fleet.report_result(database, agent, job["id"], {"lease_token": job["lease_token"], "status": "succeeded",
+                              "result": {**result, "country": "NL"}})
+    observed = (await control.get_router(database, "owner-a", device["id"]))["router"]
+    assert observed["country"] == "NL" and observed["enabled"] is False
+
+
+@pytest.mark.asyncio
+async def test_country_queue_requires_current_access_without_enabling_or_issuing_access(database):
+    device, _, _ = await country_linked(database)
+    before = copy.deepcopy(database.orders.documents)
+    database.orders.documents[0]["status"] = "refunded"
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, "owner-a", device["id"], command("set_country", country="NL"))
+    assert error.value.status_code == 403 and not database.router_fleet_jobs.documents
+    assert len(database.orders.documents) == len(before)

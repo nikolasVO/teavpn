@@ -2,38 +2,50 @@ import SwiftUI
 
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: NativeAccountModel
+    @EnvironmentObject private var router: RouterAccountModel
     @Environment(\.tea) private var c
-    @State private var confirmReset = false
+    @Environment(\.openURL) private var openURL
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Настройки", "Settings"), subtitle: model.t("Сделайте TEA VPN удобным для себя", "Make TEA VPN work for you"))
-            VStack(alignment: .leading, spacing: 10) {
-                TeaText(model.t("ПРИЛОЖЕНИЕ", "APPLICATION"), size: 11, weight: .semibold).foregroundStyle(c.muted)
-                VStack(spacing: 8) {
-                    MenuRow(title: model.t("Тема оформления", "Appearance"), subtitle: themeName(model.settings.theme, model: model), icon: "moon") { model.navigate(.appearance) }
-                        .accessibilityIdentifier("settings.appearance")
-                    MenuRow(title: model.t("Язык приложения", "App language"), subtitle: languageName(model.settings.language, model: model), icon: "globe") { model.navigate(.language) }
-                        .accessibilityIdentifier("settings.language")
-                    MenuRow(title: model.t("Уведомления", "Notifications"), subtitle: model.t("Подписка и состояние VPN", "Access and connection status"), icon: "bell") { model.navigate(.notifications) }
-                }
+            PageHeading(title: model.t("Настройки", "Settings"), subtitle: "")
+            section(model.t("АККАУНТ", "ACCOUNT")) {
+                MenuRow(title: model.t(account.authenticated ? "Профиль" : "Войти в аккаунт", account.authenticated ? "Profile" : "Sign in"), subtitle: account.snapshot?.user.email ?? account.snapshot?.user.name ?? model.t("Ваш TeaVPN", "Your TeaVPN"), icon: "user") { model.navigate(account.authenticated ? .profile : .authentication) }
+                    .accessibilityIdentifier("settings.account")
+                MenuRow(title: model.t("Подписка", "Subscription"), subtitle: account.snapshot?.subscription.planName ?? model.t("Тариф и срок доступа", "Plan and access period"), icon: "shield") { model.navigate(.subscription) }
+                    .accessibilityIdentifier("settings.subscription")
             }
-            VStack(alignment: .leading, spacing: 10) {
-                TeaText(model.t("ПОДКЛЮЧЕНИЕ", "CONNECTION"), size: 11, weight: .semibold).foregroundStyle(c.muted)
-                MenuRow(title: model.t("Настройки VPN", "VPN settings"), subtitle: model.t("Подключение и восстановление связи", "Connection and reconnection"), icon: "shield") { model.navigate(.vpnSettings) }
+            section(model.t("ПОДКЛЮЧЕНИЕ", "CONNECTION")) {
+                MenuRow(title: model.t("VPN на телефоне", "Phone VPN"), subtitle: model.t("Недоступен в этой сборке", "Unavailable in this build"), icon: "shield") { model.navigate(.vpnSettings) }
             }
-            TeaButton(title: model.t("Обновить список серверов", "Refresh server list"), kind: .secondary, busy: model.refreshing) { Task { await model.refresh(false) } }
-            TeaButton(title: model.t("Сбросить настройки", "Reset settings"), kind: .destructive) { confirmReset = true }
-                .accessibilityIdentifier("settings.reset")
+            section(model.t("РОУТЕР", "ROUTER")) {
+                MenuRow(title: model.t("Мой роутер", "My router"), subtitle: router.selected?.name ?? model.t("Устройства аккаунта", "Account devices"), icon: "monitor") { model.selectTab(.router) }
+                    .accessibilityIdentifier("settings.router")
+            }
+            section(model.t("ПРИЛОЖЕНИЕ", "APPLICATION")) {
+                MenuRow(title: model.t("Тема оформления", "Appearance"), subtitle: themeName(model.settings.theme, model: model), icon: "moon") { model.navigate(.appearance) }
+                    .accessibilityIdentifier("settings.appearance")
+                MenuRow(title: model.t("Язык приложения", "App language"), subtitle: languageName(model.settings.language, model: model), icon: "globe") { model.navigate(.language) }
+                    .accessibilityIdentifier("settings.language")
+                MenuRow(title: model.t("Уведомления", "Notifications"), subtitle: model.t("Пока недоступны", "Currently unavailable"), icon: "bell") { model.navigate(.notifications) }
+                MenuRow(title: model.t("О приложении", "About"), subtitle: model.t("Версия ", "Version ") + appVersion, icon: "info") { model.navigate(.about) }
+                    .accessibilityIdentifier("settings.about")
+            }
+            section(model.t("ПОДДЕРЖКА", "SUPPORT")) {
+                MenuRow(title: "Telegram", subtitle: model.t("Связаться с TeaVPN", "Contact TeaVPN"), icon: "support_telegram", external: true) { model.openSupport(using: openURL) }
+                    .accessibilityIdentifier("settings.support")
+            }
         }
-        .confirmationDialog(model.t("Сбросить настройки приложения?", "Reset app settings?"), isPresented: $confirmReset, titleVisibility: .visible) {
-            Button(model.t("Сбросить настройки", "Reset settings"), role: .destructive) { model.resetSettings() }
-            Button(model.t("Отмена", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(model.t("Тема, язык и параметры подключения вернутся к исходным. Демо-сеанс завершится; данные аккаунта и подписки не удаляются.", "Theme, language and connection preferences will reset. The demo connection will stop; account and subscription data are not deleted."))
+    }
+    private func section<Content: View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TeaText(name, size: 11).foregroundStyle(c.muted)
+            content()
         }
     }
 }
 
+var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0" }
 @MainActor func themeName(_ theme: ThemeMode, model: AppModel) -> String {
     switch theme {
     case .system: return model.t("Как в системе", "System default")
@@ -47,4 +59,11 @@ struct SettingsScreen: View {
     case .ru: return "Русский"
     case .en: return "English"
     }
+}
+
+func accountDate(_ raw: String) -> String {
+    let parser = ISO8601DateFormatter()
+    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    guard let date = parser.date(from: raw) ?? ISO8601DateFormatter().date(from: raw) else { return raw }
+    return date.formatted(date: .abbreviated, time: .shortened)
 }

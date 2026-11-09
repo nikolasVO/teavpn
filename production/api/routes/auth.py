@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from core.dependencies import get_db, create_jwt_token, TRUST_LEVELS
+from services.customer_identity import canonical_customer, find_telegram_customer, telegram_customer_identity
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
@@ -62,20 +63,18 @@ async def telegram_auth(data: TelegramAuthData):
     if verified is None:
         raise HTTPException(status_code=401, detail="Valid Telegram authentication is required")
     telegram_id = str(verified["id"])
-    existing = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
-    if existing and existing.get("status", "active") != "active":
-        raise HTTPException(status_code=403, detail="Account is unavailable")
+    identity = await telegram_customer_identity(db, telegram_id)
+    existing = await canonical_customer(db, identity)
     if not existing:
         existing = {"id": str(uuid.uuid4()), "telegram_id": telegram_id, "identity_key":"telegram:"+telegram_id,
                     "username": verified.get("username"), "first_name": verified.get("first_name"),
                     "last_name": verified.get("last_name"), "status": "active", "trust_level": "newcomer",
                     "balance": 0,
             "balance_minor": 0, "balance_currency": "USD",
-            "identity_key": "telegram:"+tg_id, "balance_minor": 0, "balance_currency": "USD",
                     "referral_code": uuid.uuid4().hex[:8].upper(), "invites_this_month": 0,
                     "created_at": datetime.now(timezone.utc).isoformat()}
         await db.users.insert_one(existing)
-    token = create_jwt_token(existing["id"])
+    token = create_jwt_token(existing["id"], customer_identity_id=identity["id"] if identity else None)
     return {"token": token, "user": {k: v for k, v in existing.items() if k in ["id", "telegram_id", "username", "first_name", "referral_code", "balance", "subscription"]}}
 
 
@@ -114,8 +113,9 @@ async def user_login_email(data: UserRegister):
         raise HTTPException(status_code=401, detail="Password not set")
     if not bcrypt.checkpw(data.password.encode(), user["password_hash"].encode()):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    if user.get("status","active")!="active":raise HTTPException(403,"Account is unavailable")
-    token = create_jwt_token(user["id"], role="user")
+    identity_id = user["id"]
+    user = await canonical_customer(db, user)
+    token = create_jwt_token(user["id"], role="user", customer_identity_id=identity_id)
     return {"token": token, "user": {"id": user["id"], "username": user.get("username",""), "email": user.get("email","")}}
 
 
@@ -141,7 +141,8 @@ async def telegram_auth(data: dict):
         raise HTTPException(status_code=401, detail="Invalid or expired Telegram authentication")
 
     # Find or create user
-    user = await db.users.find_one({"telegram_id": tg_id}, {"_id": 0})
+    identity = await telegram_customer_identity(db, tg_id)
+    user = await canonical_customer(db, identity)
     if not user:
         user = {
             "id": str(uuid.uuid4()),
@@ -163,7 +164,7 @@ async def telegram_auth(data: dict):
         user.pop("_id", None)
 
     if user.get("status","active")!="active":raise HTTPException(403,"Account is unavailable")
-    token = create_jwt_token(user["id"], role="user")
+    token = create_jwt_token(user["id"], role="user", customer_identity_id=identity["id"] if identity else None)
     return {"token": token, "user": {"id": user["id"], "username": user.get("username",""), "telegram_id": tg_id}}
 
 
@@ -202,8 +203,9 @@ async def _register_invite(data: InviteRegistrationData, verified):
         maximum=invitation.get('max_uses',1)
         if maximum<=1 and invitation.get('status')!='pending':raise HTTPException(409,'Invitation already used')
         if invitation.get('current_uses',0)>=maximum:raise HTTPException(409,'Invitation usage limit reached')
-        lookup={'email':email} if email else {'telegram_id':str(verified['id'])}
-        if await db.users.find_one(lookup,session=session):raise HTTPException(409,'Account already exists; sign in')
+        existing = (await db.users.find_one({'email':email},session=session) if email
+                    else await find_telegram_customer(db, verified['id'], session=session))
+        if existing:raise HTTPException(409,'Account already exists; sign in')
         user={'id':user_id,'identity_key':identity,'first_name':name,'full_name':name,'status':'active','trust_level':'newcomer','balance':0.0,'balance_minor':0,'balance_currency':'USD','referral_code':uuid.uuid4().hex[:12].upper(),'invited_by_id':invitation.get('inviter_id') or invitation.get('creator_id'),'created_at':now.isoformat(),'subscription':{'status':'inactive','devices_limit':0}}
         if verified:user.update(telegram_id=str(verified['id']),username=verified.get('username'))
         else:user.update(email=email,password_hash=password_hash)

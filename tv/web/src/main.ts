@@ -2,6 +2,7 @@ import { createAppStore, SERVERS, selectedServer, formatDuration, type Route, ty
 import { nextFocus, remoteKey } from './focus';
 import { detectPlatform, PLATFORMS, type Platform } from './platform';
 import './styles.css';
+import { terminalArt, teaMark, countryCode } from './terminal';
 
 // Access storage inside each method: some TV engines throw even on property access.
 const storage: StorageLike = {
@@ -38,35 +39,34 @@ function home() {
   const phase = state.connection.phase;
   const running = phase === 'demoActive' || phase === 'connecting';
   return `<section class="home-grid">
-    <div class="connection-panel"><div class="eyebrow">ВАШЕ ПРОСТРАНСТВО. ВАШИ ПРАВИЛА.</div>
-      <h1>Большой экран.<br><span>Всё под контролем.</span></h1>
-      <p class="intro">Знакомый TEA VPN — теперь на телевизоре.</p>
-      <div class="power-row">${button('power',icon('power'),'power',`power ${running ? 'running' : ''}`,`aria-label="${running ? 'Остановить демо' : 'Запустить демо'}"`)}
-        <div><h2 role="status">${statusLabels[phase]}</h2><p id="duration">${phase === 'demoActive' ? '00:00:00' : 'Без подключения к серверу'}</p></div>
+    <div class="connection-panel"><div class="connection-heading"><h1>VPN</h1><span class="eyebrow">[ ДЕМО ]</span></div>${terminalArt('globe')}
+      <p class="intro">// Локальный сценарий</p>
+      <div class="power-row"><span class="status-square ${running ? 'running' : ''}" aria-hidden="true">${running ? '■' : '□'}</span><div><h2 role="status">${statusLabels[phase]}</h2><p id="duration">${phase === 'demoActive' ? '00:00:00' : 'Без подключения к серверу'}</p></div>
       </div><p class="connection-note">Демоверсия не создаёт VPN-туннель.</p>
-      ${button('home-location',`<img src="assets/${server.flag}.svg" alt=""><span><small>${state.settings.autoServer ? 'Автоматический выбор · пример' : 'Локация для демо'}</small><strong>${server.countryRu}</strong><span>${server.cityRu}</span></span>${icon('arrow')}`,'nav:servers','location-button')}
+      ${button('home-location',`<span class="country-code" aria-hidden="true">${countryCode(server.id)}</span><span><small>${state.settings.autoServer ? 'Автоматический выбор · пример' : 'Локация для демо'}</small><strong>${server.countryRu}</strong><span>${server.cityRu}</span></span>${icon('arrow')}`,'nav:servers','location-button')}
+      ${button('power',`[ ${running ? 'ОСТАНОВИТЬ ДЕМО' : 'ЗАПУСТИТЬ ДЕМО'} ]`,'power',`primary connect-button ${running ? 'running' : ''}`,`aria-label="${running ? 'Остановить демо' : 'Запустить демо'}"`)}
     </div>
-    <div class="side-cards"><article class="feature-card"><span class="tile-icon">${icon('router')}</span><span class="eyebrow">ЕДИНАЯ ДОМАШНЯЯ СЕТЬ</span><h2>Подключение<br>через роутер</h2><p>Для телевизоров и проекторов с закрытой системой.</p>${button('home-router','Как это работает '+icon('arrow'),'nav:help','text-button')}</article>
+    <div class="side-cards"><article class="feature-card"><span class="eyebrow">[ ДОМАШНЯЯ СЕТЬ ]</span>${terminalArt('router')}<h2>Роутер</h2><p>Для телевизоров и проекторов с закрытой системой.</p>${button('home-router','Как это работает '+icon('arrow'),'nav:help','text-button')}</article>
       <article class="small-card"><span class="status-dot"></span><div><strong>Локальный режим</strong><p>Можно проверить интерфейс и настройки без аккаунта.</p></div></article></div>
   </section>`;
 }
 function servers() {
   const state = store.getSnapshot();
-  return `<div class="page-heading"><div class="eyebrow">ЛОКАЦИИ</div><h1>Выберите направление</h1><p>Примеры серверов. Доступность и задержка сейчас не измеряются.</p></div>
+  return `<div class="page-heading"><div class="eyebrow">ЛОКАЦИИ</div><h1>Регион</h1><p>Примеры серверов. Доступность и задержка сейчас не измеряются.</p></div>
     <div class="server-grid">${button('server-auto',`${icon('globe')}<strong>Автоматически</strong><span>Для демо: Нидерланды</span><b>${state.settings.autoServer ? 'Выбрано' : 'Выбрать'}</b>`,'server:auto',`server-card ${state.settings.autoServer?'selected':''}`)}
-      ${SERVERS.map(server=>button(`server-${server.id}`,`<img src="assets/${server.flag}.svg" alt=""><strong>${server.countryRu}</strong><span>${server.cityRu}</span><b>${!state.settings.autoServer && state.settings.selectedServerId === server.id ? 'Выбрано' : 'Локация для демо'}</b>`,`server:${server.id}`,`server-card ${!state.settings.autoServer && state.settings.selectedServerId === server.id ? 'selected':''}`)).join('')}</div>`;
+      ${SERVERS.map(server=>button(`server-${server.id}`,`<span class="country-code" aria-hidden="true">${countryCode(server.id)}</span><strong>${server.countryRu}</strong><span>${server.cityRu}</span><b>${!state.settings.autoServer && state.settings.selectedServerId === server.id ? 'Выбрано' : 'Локация для демо'}</b>`,`server:${server.id}`,`server-card ${!state.settings.autoServer && state.settings.selectedServerId === server.id ? 'selected':''}`)).join('')}</div>`;
 }
 function router() {
   const info = PLATFORMS[platform];
-  return `<div class="page-heading"><div class="eyebrow">ТЕЛЕВИЗОРЫ И ПРОЕКТОРЫ</div><h1>Одна сеть для всего дома</h1><p>Выберите систему вашего устройства.</p></div>
+  return `<div class="page-heading"><div class="eyebrow">ТЕЛЕВИЗОРЫ И ПРОЕКТОРЫ</div><h1>Роутер</h1><p>Выберите систему вашего устройства.</p></div>
     <div class="platforms">${(Object.keys(PLATFORMS) as Platform[]).map(value=>button(`platform-${value}`,PLATFORMS[value].name,`platform:${value}`,`pill ${platform===value?'selected':''}`)).join('')}</div>
-    <div class="router-layout"><article class="guide-card"><span class="tile-icon">${icon('router')}</span><h2>${info.name}</h2><p>${info.detail}</p><div class="route-diagram"><span>ТВ / проектор</span><b>→</b><span>Роутер</span><b>→</b><span>VPN-сервер</span></div><small>Схема будущего подключения. Сейчас туннель не создан.</small></article>
+    <div class="router-layout"><article class="guide-card">${terminalArt('router')}<h2>${info.name}</h2><p>${info.detail}</p><div class="route-diagram"><span>ТВ / проектор</span><b>→</b><span>Роутер</span><b>→</b><span>VPN-сервер</span></div><small>Схема будущего подключения. Сейчас туннель не создан.</small></article>
     <ol class="steps">${info.steps.map((step,i)=>`<li><b>0${i+1}</b><p>${step}</p></li>`).join('')}</ol></div>`;
 }
 function settings() {
   const state = store.getSnapshot();
   const toggle = (id: string, title: string, description: string, checked: boolean) => button(id,`<span><strong>${title}</strong><small>${description}</small></span><span class="switch ${checked?'on':''}" aria-hidden="true"></span>`,id,'setting',`role="switch" aria-checked="${checked}"`);
-  return `<div class="page-heading"><div class="eyebrow">ПАРАМЕТРЫ</div><h1>По вашему вкусу</h1><p>Настройки сохраняются на этом устройстве.</p></div><div class="settings-grid"><div class="settings-list">
+  return `<div class="page-heading"><div class="eyebrow">ПАРАМЕТРЫ</div><h1>Настройки</h1><p>Настройки сохраняются на этом устройстве.</p></div><div class="settings-grid"><div class="settings-list">
     ${toggle('theme','Светлая тема','Тот же TEA VPN, больше света',state.settings.theme==='light')}
     ${toggle('auto-server','Автоматический выбор','Пример без измерения скорости',state.settings.autoServer)}
     ${button('demo-settings','<span><strong>Тестовые состояния</strong><small>Доступ, ошибка, отсутствие сети</small></span>'+icon('arrow'),'nav:subscription','setting')}
@@ -80,7 +80,7 @@ function scenarios() {
     </section><section><h2>Сценарий запуска</h2>${([['normal','Обычный'],['error','Ошибка подключения'],['offline','Нет сети']] as const).map(([key,label])=>button(`scenario-${key}`,label,`scenario:${key}`,`choice ${state.scenario===key?'selected':''}`,`aria-pressed="${state.scenario===key}"`)).join('')}</section></div><p class="footnote">После изменения запустите демо на главном экране. Доступ «Истёк» и «Без подписки» блокирует запуск.</p>${button('scenario-home','На главный экран '+icon('arrow'),'nav:home','primary')}`;
 }
 function welcome() {
-  return `<div class="welcome"><span class="eyebrow">TEA VPN · TV</span><h1>Ваш привычный VPN.<br><span>На большом экране.</span></h1><p>Телевизоры, проекторы и домашняя сеть.<br>Один стиль. Простое управление пультом.</p><div class="welcome-actions">${button('enter','Открыть локальную демоверсию '+icon('arrow'),'enter','primary')}</div><div class="welcome-note">Без аккаунта и сервера. VPN-туннель не создаётся.</div></div>`;
+  return `<div class="welcome"><span class="eyebrow">TEA VPN · TV</span>${terminalArt('globe')}<h1>TeaVPN <span>// TV</span></h1><p>Телевизоры, проекторы и домашняя сеть.<br>Один стиль. Простое управление пультом.</p><div class="welcome-actions">${button('enter','Открыть локальную демоверсию '+icon('arrow'),'enter','primary')}</div><div class="welcome-note">Без аккаунта и сервера. VPN-туннель не создаётся.</div></div>`;
 }
 function modal() {
   const permission=store.getSnapshot().route==='permission';
@@ -96,14 +96,16 @@ function render() {
   const routeChanged=previousRoute!==state.route;
   previousRoute=state.route;
   document.documentElement.dataset.theme=state.settings.theme==='light'?'light':'dark';
-  const nav: [Route,string,string][] = [['home','Главная','home'],['servers','Локации','globe'],['help','Домашняя сеть','router'],['settings','Настройки','settings']];
+  const primaryRoute=state.route==='servers'||state.route==='permission'?'home':state.route==='subscription'?'settings':state.route;
+  const nav: [Route,string,string][] = [['home','VPN','home'],['help','Роутер','router'],['settings','Настройки','settings']];
   const content=state.route==='welcome'?welcome():state.route==='servers'?servers():state.route==='help'?router():state.route==='settings'?settings():state.route==='subscription'?scenarios():home();
-  root.innerHTML=`<div class="shell"><header><div class="brand"><img src="icon.png" alt=""><span>TEA<span class="brand-weight">VPN</span><small>TV</small></span></div><div class="header-note"><span class="status-dot"></span> Локальная демоверсия</div></header>
-    ${state.inDemo?`<nav aria-label="Основная навигация">${nav.map(([route,title,name])=>button(`nav-${route}`,icon(name)+title,`nav:${route}`,`nav-item ${state.route===route?'active':''}`,state.route===route?'aria-current="page"':'')).join('')}</nav>`:''}
+  root.innerHTML=`<div class="shell"><header><div class="brand">${teaMark}<span>TeaVPN<small>// TV</small></span></div><div class="header-note"><span class="status-dot"></span> [ ЛОКАЛЬНОЕ ДЕМО ]</div></header>
+    ${state.inDemo?`<nav aria-label="Основная навигация">${nav.map(([route,title,name])=>button(`nav-${route}`,icon(name)+title,`nav:${route}`,`nav-item ${primaryRoute===route?'active':''}`,primaryRoute===route?'aria-current="page"':'')).join('')}</nav>`:''}
     <main>${content}</main><footer><span><kbd>↑ ↓ ← →</kbd> Выбор <kbd>OK</kbd> Открыть <kbd>Назад</kbd> Вернуться</span><span>${state.storageError?'Настройки доступны только до закрытия':'TEA VPN · TV & HOME'}</span></footer></div>${modal()}`;
   const buttons=controls();
   const target = buttons.find(node=>node.dataset.focus===active && !routeChanged) ??
     (document.querySelector('.dialog [data-focus="cancel"]') as HTMLElement | null) ??
+    (document.querySelector('main [data-focus="power"]') as HTMLElement | null) ??
     (document.querySelector('main button') as HTMLElement | null) ?? buttons[0];
   target?.focus({preventScroll:true});
 }

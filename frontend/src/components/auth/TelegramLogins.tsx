@@ -60,10 +60,10 @@ export function BotLogin({ onDone }: Props) {
   };
 
   return <div data-testid="login-bot-view" className="terminal-form">
-    <p className="terminal-muted">Подтвердите вход в Telegram. Сверьте код и устройство перед подтверждением.</p>
-    {request?.userCode && <p data-testid="telegram-user-code" className="terminal-kicker">КОД: {request.userCode}</p>}
-    {request && !error && <><a className="terminal-button" href={request.deepLink} target="_blank" rel="noopener noreferrer" data-testid="login-bot-open-link">[ ОТКРЫТЬ TELEGRAM &gt; ]</a><p className="terminal-muted" role="status">&gt; Ожидаем подтверждение…</p></>}
-    {!request && !error && <p role="status">&gt; Создаём безопасный запрос…</p>}
+    <ol className="auth-instructions"><li>Откройте нашего бота в Telegram.</li><li>Сверьте код и подтвердите свой вход.</li><li>Вернитесь сюда — кабинет откроется автоматически.</li></ol>
+    {request?.userCode && <div className="auth-code" data-testid="telegram-user-code"><span>ВАШ КОД ПОДТВЕРЖДЕНИЯ</span><strong>{request.userCode}</strong></div>}
+    {request && !error && <><a className="terminal-button" href={request.deepLink} target="_blank" rel="noopener noreferrer" data-testid="login-bot-open-link">[ ОТКРЫТЬ TELEGRAM &gt; ]</a><p className="auth-progress" role="status">Ожидаем подтверждение в Telegram…</p></>}
+    {!request && !error && <p className="auth-progress" role="status">Создаём запрос на вход…</p>}
     {demoMode && request && <button className="terminal-button" onClick={simulate} data-testid="login-bot-simulate">[ ПОДТВЕРДИТЬ В PREVIEW ]</button>}
     {error && <><p className="terminal-error" role="alert">{error}</p><button className="terminal-button" onClick={() => setNonce((value) => value + 1)}>[ НАЧАТЬ ЗАНОВО ]</button></>}
   </div>;
@@ -71,14 +71,6 @@ export function BotLogin({ onDone }: Props) {
 
 // Both old Telegram entry points now use the server's signed, PKCE-bound handoff.
 export function TelegramWidgetLogin(props: Props) { return <BotLogin {...props} />; }
-export function GoogleLogin({ onDone }: Props) {
-  const { auth, demoMode } = useDemoMode();
-  const [error, setError] = useState("");
-  if (!demoMode) return <p className="terminal-muted">Вход Google не поддерживается сервером. Используйте Telegram или email и пароль.</p>;
-  return <><button className="terminal-button" onClick={() => auth.loginWithGoogle().then(onDone).catch((cause) => setError(cause.message))}>[ GOOGLE / PREVIEW ]</button>{error && <p role="alert">{error}</p>}</>;
-}
-export function GoogleIcon({ className }: { className?: string }) { return <span className={className} aria-hidden="true">G</span>; }
-
 export function TelegramHandoff({ requestId, initData, onDone }: { requestId: string; initData: string; onDone?: () => void }) {
   const [request, setRequest] = useState<TelegramHandoffRequest | null>(null);
   const [code, setCode] = useState("");
@@ -98,14 +90,14 @@ export function TelegramHandoff({ requestId, initData, onDone }: { requestId: st
     catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось подтвердить вход"); }
     finally { setBusy(false); }
   };
-  return <div className="terminal-panel terminal-form" data-testid="telegram-handoff">
-    <p className="terminal-kicker">&gt; TELEGRAM / CONFIRM ACCESS_</p>
+  return <div className="terminal-form" data-testid="telegram-handoff">
+    <p className="terminal-kicker">TELEGRAM / CONFIRM ACCESS</p>
     <h1>{confirmed ? "Вход подтверждён" : "Подтвердить вход"}</h1>
-    {confirmed ? <p role="status">Вернитесь на устройство, с которого вы начали вход. Эта страница не выдаёт его сессию.</p> : <>
+    {confirmed ? <div className="auth-success" role="status"><span className="auth-success-mark" aria-hidden="true">[ ✓ ]</span><p>Всё готово. Вернитесь на устройство, с которого вы начали вход: ваш кабинет откроется автоматически.</p></div> : <>
       <p className="terminal-muted">Подтверждайте только запрос, который вы начали сами.</p>
-      {request && <><p>Устройство: {request.device_name} / {request.platform}</p>
+      {request && <><div className="auth-device"><span>УСТРОЙСТВО ДЛЯ ВХОДА</span><strong>{request.device_name}</strong><span>{request.platform}</span></div>
         <label htmlFor="handoff-code">КОД С ЭКРАНА ВХОДА<input id="handoff-code" className="terminal-input" autoComplete="off" maxLength={9} placeholder="XXXX-XXXX" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} /></label>
-        <label><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> Я начал этот вход и разрешаю доступ к моему аккаунту на указанном устройстве.</label>
+        <label className="auth-consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>Я начал этот вход и разрешаю доступ к моему аккаунту на указанном устройстве.</span></label>
         <button className="terminal-button" onClick={confirm} disabled={busy || !consent || !/^[A-F0-9]{4}-[A-F0-9]{4}$/.test(code.trim()) || !initData}>[ {busy ? "ПОДТВЕРЖДАЕМ…" : "ПОДТВЕРДИТЬ ВХОД >"} ]</button>
       </>}
       {!request && !error && <p role="status">Загружаем запрос…</p>}

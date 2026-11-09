@@ -1,39 +1,45 @@
-import { useCallback, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Seo } from "@/components/common/Seo";
-import { BotLogin } from "@/components/auth/TelegramLogins";
-import { EmailLogin } from "@/components/auth/EmailLogin";
-import { useAuth } from "@/contexts/AuthContext";
-import { useDemoMode } from "@/contexts/DemoModeContext";
-import type { AuthSession } from "@/types";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Seo } from '@/components/common/Seo';
+import { AuthFrame } from '@/components/auth/AuthFrame';
+import { BotLogin } from '@/components/auth/TelegramLogins';
+import { GoogleLogin } from '@/components/auth/GoogleLogin';
+import { EmailLogin } from '@/components/auth/EmailLogin';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDemoMode } from '@/contexts/DemoModeContext';
+import { authProviders } from '@/services/auth/google';
+import type { AuthSession } from '@/types';
 
 export default function LoginPage() {
-  const [view, setView] = useState<"choose" | "bot" | "email">("choose");
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const { session, signIn } = useAuth();
-  const { demoMode } = useDemoMode();
-  const requested = params.get("redirect") || "";
-  const redirect = requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/dashboard";
+  const [view, setView] = useState<'choose' | 'bot' | 'email' | 'google'>('choose');
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [providersLoading, setProvidersLoading] = useState(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [params] = useSearchParams(); const navigate = useNavigate();
+  const { session, signIn } = useAuth(); const { demoMode } = useDemoMode();
+  const requested = params.get('redirect') || '';
+  const redirect = requested.startsWith('/') && !requested.startsWith('//') && !requested.includes('\\') && !/^\/login(?:[/?#]|$)/.test(requested) ? requested : '/dashboard';
   const done = useCallback((next: AuthSession) => { signIn(next); navigate(redirect, { replace: true }); }, [signIn, navigate, redirect]);
+  useEffect(() => { let alive = true; authProviders().then(value => { if (alive) setGoogleEnabled(value.google.enabled); }).catch(() => undefined).finally(() => { if (alive) setProvidersLoading(false); }); return () => { alive = false; }; }, []);
+  useEffect(() => { if (view !== 'choose') heading.current?.focus(); }, [view]);
   if (session) return <Navigate to={redirect} replace />;
-
-  return <><Seo title="Вход в аккаунт" path="/login" description="Войдите в TeaVPN через Telegram или email и пароль." noindex />
-    <section className="terminal-page container-x" style={{ maxWidth: 620 }}>
-      <div className="terminal-panel" data-testid="login-page">
-        <p className="terminal-kicker">&gt; AUTHENTICATION_ / {demoMode ? "PREVIEW" : "SECURE ACCESS"}</p>
-        <h1>Вход в аккаунт<span className="terminal-cursor">_</span></h1>
-        <p className="terminal-muted">Подписки. Устройства. Ваша сеть.</p>
-        {demoMode && <p className="terminal-error" data-testid="login-demo-notice">PREVIEW / Демо-сессия. Доступ к VPN не предоставляется.</p>}
-        {view === "choose" && <div className="terminal-form" style={{ marginTop: 28 }}>
-          <button className="terminal-button" onClick={() => setView("bot")} data-testid="login-method-bot">[ TELEGRAM &gt; ]</button>
-          <button className="terminal-button secondary" onClick={() => setView("email")} data-testid="login-method-email">[ {demoMode ? "EMAIL / PREVIEW" : "EMAIL И ПАРОЛЬ"} &gt; ]</button>
-        </div>}
-        {view === "bot" && <BotLogin onDone={done} />}
-        {view === "email" && <EmailLogin onDone={done} />}
-        {view !== "choose" && <button className="terminal-button secondary" onClick={() => setView("choose")} style={{ marginTop: 20 }} data-testid="login-back-button">[ &lt; ДРУГОЙ СПОСОБ ]</button>}
-        <p className="terminal-muted" style={{ marginTop: 28 }}>Нужна помощь со входом? <Link to="/support">Поддержка &gt;</Link></p>
-      </div>
-    </section>
-  </>;
+  return <AuthFrame><Seo title="Вход в аккаунт" path="/login" description="Ваш аккаунт TeaVPN: подписки, устройства и домашняя сеть." noindex />
+    <div data-testid="login-page">
+      <div className="auth-card-top"><span className="terminal-kicker">{view === 'choose' ? 'ACCOUNT / SIGN IN' : `SIGN IN / ${view === 'bot' ? 'TELEGRAM' : view.toUpperCase()}`}</span><span className="auth-step">{view === 'choose' ? '01' : '02'} / 02</span></div>
+      <h1 ref={heading} tabIndex={-1}>{view === 'choose' ? 'С возвращением' : view === 'bot' ? 'Один шаг в Telegram' : view === 'google' ? 'Войти через Google' : 'Войти по email'}<span className="terminal-cursor" aria-hidden="true">_</span></h1>
+      <p className="auth-subtitle">{view === 'choose' ? 'Войдите, чтобы управлять своей сетью.' : view === 'email' ? 'Используйте email и пароль вашего аккаунта.' : 'Ваши подписки и устройства останутся на месте.'}</p>
+      {demoMode && <p className="terminal-notice" data-testid="login-demo-notice">ПРЕВЬЮ / Демо-сессия без доступа к VPN.</p>}
+      {view === 'choose' && <div className="auth-methods">
+        <button className="auth-provider auth-provider--primary" onClick={() => setView('bot')} data-testid="login-method-bot"><span className="auth-provider-symbol" aria-hidden="true">↗</span><span>Продолжить с Telegram<small>Подтвердите вход в нашем боте</small></span><span aria-hidden="true">→</span></button>
+        <button className="auth-provider" onClick={() => setView('google')} disabled={!demoMode && !googleEnabled} data-testid="login-method-google"><span className="auth-provider-symbol" aria-hidden="true">G</span><span>Продолжить с Google<small>{!demoMode && !googleEnabled ? providersLoading ? 'Проверяем доступность…' : 'Скоро появится' : 'Выберите свой Google-аккаунт'}</small></span><span aria-hidden="true">→</span></button>
+        <div className="auth-divider"><span>или</span></div>
+        <button className="auth-provider auth-provider--email" onClick={() => setView('email')} data-testid="login-method-email"><span className="auth-provider-symbol" aria-hidden="true">@</span><span>Войти по email</span><span aria-hidden="true">→</span></button>
+      </div>}
+      {view === 'bot' && <BotLogin onDone={done} />}
+      {view === 'email' && <EmailLogin onDone={done} />}
+      {view === 'google' && <GoogleLogin onDone={done} />}
+      {view !== 'choose' && <button className="auth-back" onClick={() => { setView('choose'); requestAnimationFrame(() => heading.current?.focus()); }} data-testid="login-back-button">← Другой способ входа</button>}
+      <p className="auth-help">Не получается войти? <Link to="/help">Поможем ↗</Link></p>
+    </div>
+  </AuthFrame>;
 }

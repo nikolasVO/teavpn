@@ -26,10 +26,11 @@ import kotlinx.coroutines.launch
     val entry by nav.currentBackStackEntryAsState()
     val route=entry?.destination?.route ?: "welcome"
     val authRoutes=setOf("welcome","login","register","forgot","telegram-login")
-    val tabs=setOf("home","servers","subscription","router","profile")
+    val tabs=setOf("home","router","settings")
     val live: LiveAccountViewModel = viewModel()
     val session by live.session.collectAsStateWithLifecycle()
     val demoMode by vm.demoMode.collectAsStateWithLifecycle()
+    val accountState by live.state.collectAsStateWithLifecycle()
     val showTabs=route !in authRoutes && (demoMode || session.email != null)
     LaunchedEffect(session.email, session.initializing, demoMode, route) {
         if (!session.initializing && !demoMode) {
@@ -38,7 +39,13 @@ import kotlinx.coroutines.launch
         }
     }
     var parentTab by rememberSaveable { mutableStateOf("home") }
-    LaunchedEffect(route) { if (route in tabs) parentTab = route }
+    LaunchedEffect(route) {
+        parentTab = when(route) {
+            "home", "servers", "permission" -> "home"
+            "router", "router-regions", "router-exceptions" -> "router"
+            else -> if(route !in authRoutes) "settings" else parentTab
+        }
+    }
     val selected=if(route in tabs)route else if(route=="permission")"home" else parentTab
     val context=LocalContext.current
     val t=translator()
@@ -86,7 +93,7 @@ import kotlinx.coroutines.launch
     Box(Modifier.fillMaxSize().background(tea.background).windowInsetsPadding(WindowInsets.safeDrawing),contentAlignment=Alignment.TopCenter) {
         Scaffold(modifier=Modifier.widthIn(max=480.dp).fillMaxSize(),containerColor=tea.background,
             contentWindowInsets=WindowInsets(0,0,0,0),
-            topBar={BrandHeader(if(route !in tabs && route!="welcome")back else null, routerMode=route=="router", demoMode=demoMode)},
+            topBar={if(route !in setOf("router","settings")) BrandHeader(if(route !in tabs && route !in authRoutes)back else null, demoMode=demoMode, plan=accountState.snapshot?.subscription?.planName)},
             bottomBar={if(showTabs)BottomTabs(selected,goTab)},
             snackbarHost={SnackbarHost(snackbars)}) { padding ->
             NavHost(navController=nav,startDestination="welcome",modifier=Modifier.padding(padding).imePadding()) {
@@ -96,10 +103,12 @@ import kotlinx.coroutines.launch
                 composable("register"){LiveLoginScreen(live,navigate)}
                 composable("forgot"){LiveLoginScreen(live,navigate)}
                 composable("home"){if(demoMode)HomeScreen(vm,navigate) else LiveHomeScreen(live,navigate)}
-                composable("servers"){if(demoMode)ServersScreen(vm){goTab("home")} else LiveServersScreen(live){goTab("home")}}
+                composable("servers"){if(demoMode)ServersScreen(vm,back) else LiveServersScreen(live,back)}
                 composable("subscription"){if(demoMode)SubscriptionScreen(vm,navigate,notify) else LiveSubscriptionScreen(live,navigate)}
                 composable("profile"){if(demoMode)ProfileScreen(vm,navigate,support,logout) else LiveProfileScreen(live,navigate,realLogout)}
-                composable("router"){if(session.email!=null)RouterScreen(live.router,live::logout) else LiveLoginScreen(live,navigate)}
+                composable("router"){if(demoMode)DemoRouterScreen(navigate) else RouterScreen(live.router,navigate)}
+                composable("router-regions"){RouterRegionsScreen(live.router,back)}
+                composable("router-exceptions"){RouterExceptionsScreen(live.router)}
                 composable("settings"){if(demoMode)SettingsScreen(vm,navigate,notify) else LiveSettingsScreen(vm,live,navigate)}
                 composable("appearance"){AppearanceScreen(vm,back)}
                 composable("language"){LanguageScreen(vm)}

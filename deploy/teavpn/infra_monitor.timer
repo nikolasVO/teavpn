@@ -1,0 +1,11 @@
+[Unit]
+Description=TeaVPN opt-in infrastructure diagnostic schedule
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+RandomizedDelaySec=15
+Persistent=false
+
+[Install]
+WantedBy=timers.target

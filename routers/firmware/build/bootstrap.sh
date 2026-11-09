@@ -70,8 +70,12 @@ country=$(get country)
 [ "$(get psk | wc -l)" -eq 1 ]
 [ "${#ssid}" -ge 1 ] && [ "${#ssid}" -le 32 ]
 [ "$ssid" = "$(printf '%s' "$ssid" | tr -d '\000-\037\177')" ]
-printf '%s\n' "$psk" | grep -Eq '^[ -~]{8,63}$'
-case "$psk" in ' '*|*' ') exit 1 ;; esac
+wifi_encryption=none
+if [ -n "$psk" ]; then
+    printf '%s\n' "$psk" | grep -Eq '^[ -~]{8,63}$'
+    case "$psk" in ' '*|*' ') exit 1 ;; esac
+    wifi_encryption=psk2+ccmp
+fi
 [ "$lan_ip" = '192.168.32.1' ]
 case "$country" in [A-Z][A-Z]) ;; *) exit 1 ;; esac
 printf '%s\n' "$root_hash" | grep -Eq '^\$6\$rounds=[1-9][0-9]{3,5}\$[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{86}$'
@@ -141,9 +145,14 @@ for radio in "$radio_2g" "$radio_5g"; do
     uci -q set "wireless.$iface.network=lan"
     uci -q set "wireless.$iface.mode=ap"
     uci -q set "wireless.$iface.ssid=$ssid"
-    uci -q set "wireless.$iface.encryption=psk2+ccmp"
-    uci -q set "wireless.$iface.key=$psk"
-    uci -q set "wireless.$iface.ieee80211w=1"
+    uci -q set "wireless.$iface.encryption=$wifi_encryption"
+    if [ -n "$psk" ]; then
+        uci -q set "wireless.$iface.key=$psk"
+        uci -q set "wireless.$iface.ieee80211w=1"
+    else
+        uci -q delete "wireless.$iface.key" >/dev/null 2>&1 || :
+        uci -q delete "wireless.$iface.ieee80211w" >/dev/null 2>&1 || :
+    fi
     uci -q set "wireless.$iface.disabled=1"
     IFACES="$IFACES $iface"
 done
@@ -151,12 +160,17 @@ uci -q commit network
 uci -q commit dhcp
 uci -q commit wireless
 for iface in teavpn_setup_2g teavpn_setup_5g; do
-    [ "$(uci -q get "wireless.$iface.encryption")" = psk2+ccmp ]
-    [ "$(uci -q get "wireless.$iface.key")" = "$psk" ]
+    [ "$(uci -q get "wireless.$iface.encryption")" = "$wifi_encryption" ]
+    if [ -n "$psk" ]; then
+        [ "$(uci -q get "wireless.$iface.key")" = "$psk" ]
+    else
+        if uci -q get "wireless.$iface.key" >/dev/null 2>&1; then exit 1; fi
+        if uci -q get "wireless.$iface.ieee80211w" >/dev/null 2>&1; then exit 1; fi
+    fi
     [ "$(uci -q get "wireless.$iface.network")" = lan ]
 done
 # netifd starts later at S20. Both APs become usable only after all preceding
-# credentials, country, LAN and encryption checks have succeeded.
+# credentials, country, LAN and selected Wi-Fi mode checks have succeeded.
 uci -q set "wireless.$radio_2g.disabled=0"
 uci -q set "wireless.$radio_5g.disabled=0"
 uci -q set wireless.teavpn_setup_2g.disabled=0
@@ -165,5 +179,5 @@ uci -q commit wireless
 printf '%s\n' "$profile_id" > "$MARKER"
 chmod 600 "$MARKER"
 trap - EXIT HUP INT TERM
-logger -t teavpn-bootstrap 'Secure Wi-Fi and local administrator configured' || :
+logger -t teavpn-bootstrap 'Wi-Fi and protected local administrator configured' || :
 exit 0

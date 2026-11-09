@@ -17,8 +17,11 @@ data class NativeSnapshot(val user: NativeUser, val subscription: NativeSubscrip
     val servers: List<NativeServer>, val devices: List<NativeDevice>, val observedAt: String?, val requiresSessionUpgrade: Boolean)
 data class NativeLogin(val account: RouterAccount, val deviceId: String)
 data class NativeVpnLease(val configJson: String, val expiresAt: String, val refreshAfterSeconds: Int, val country: String, val profileId: String)
+enum class NativeLoginProvider { TELEGRAM, GOOGLE }
+data class NativeAuthProviders(val google: Boolean = false)
 data class NativePendingTelegram(val requestId: String, val deviceCode: String, val verifier: String,
-    val verificationUrl: String, val expiresAt: String, val intervalSeconds: Int, val userCode: String)
+    val verificationUrl: String, val expiresAt: String, val intervalSeconds: Int, val userCode: String,
+    val provider: NativeLoginProvider = NativeLoginProvider.TELEGRAM)
 sealed interface NativeTelegramPoll {
     data class Pending(val intervalSeconds: Int) : NativeTelegramPoll
     data class Approved(val login: NativeLogin) : NativeTelegramPoll
@@ -40,8 +43,16 @@ object NativePkce {
         require(value.length <= 2048)
         return value
     }
+    fun googleBrowserUrl(value: String, requestId: String): String {
+        require(requestId.matches(Regex("mga_[A-Za-z0-9_-]{24}")))
+        require(value == "https://vpntea.store/app-login/$requestId")
+        return value
+    }
 }
 interface NativeAccountApi {
+    suspend fun providers(): NativeAuthProviders = NativeAuthProviders()
+    suspend fun startGoogle(verifier: String): NativePendingTelegram = throw RouterApiException("SERVICE_UNAVAILABLE")
+    suspend fun pollGoogle(pending: NativePendingTelegram): NativeTelegramPoll = throw RouterApiException("SERVICE_UNAVAILABLE")
     suspend fun login(email: String, password: String): NativeLogin
     suspend fun snapshot(token: String): NativeSnapshot
     suspend fun revoke(token: String, id: String)
@@ -58,6 +69,23 @@ class HttpNativeAccountApi(
     init { UUID.fromString(installationId); require(deviceName.length in 1..120) }
     private val base = "/api/mobile/v1"
     private fun identity() = JSONObject().put("platform", "android").put("device_name", deviceName).put("installation_id", installationId)
+    override suspend fun providers(): NativeAuthProviders = NativeAuthProviders(
+        transport.request("GET", "$base/auth/providers", null).getJSONObject("google").getBoolean("enabled"))
+    override suspend fun startGoogle(verifier: String): NativePendingTelegram {
+        val result = transport.request("POST", "$base/auth/google/start", null, identity().put("code_challenge", NativePkce.challenge(verifier)))
+        val id = result.getString("request_id"); val deviceCode = result.getString("device_code")
+        val code = result.getString("user_code"); val expiry = result.getString("expires_at")
+        require(result.getString("provider") == "google" && deviceCode.matches(Regex("mdd_[A-Za-z0-9_-]{43}")))
+        require(code.matches(Regex("[A-F0-9]{4}-[A-F0-9]{4}")) && java.time.Instant.parse(expiry).isAfter(java.time.Instant.now()))
+        require(result.getInt("interval") in 3..15)
+        return NativePendingTelegram(id, deviceCode, verifier, NativePkce.googleBrowserUrl(result.getString("verification_url"), id),
+            expiry, result.getInt("interval"), code, NativeLoginProvider.GOOGLE)
+    }
+    override suspend fun pollGoogle(pending: NativePendingTelegram): NativeTelegramPoll {
+        require(pending.provider == NativeLoginProvider.GOOGLE)
+        NativePkce.googleBrowserUrl(pending.verificationUrl, pending.requestId)
+        return poll(pending, "google")
+    }
     override suspend fun login(email: String, password: String): NativeLogin = parseLogin(
         transport.request("POST", "$base/auth/email", null, identity().put("email", email.trim()).put("password", password)))
     override suspend fun snapshot(token: String): NativeSnapshot = parseSnapshot(transport.request("GET", "$base/account", token))
@@ -83,7 +111,11 @@ class HttpNativeAccountApi(
             result.getInt("interval").coerceIn(3, 15), result.getString("user_code"))
     }
     override suspend fun pollTelegram(pending: NativePendingTelegram): NativeTelegramPoll {
-        val result = transport.request("POST", "$base/auth/telegram/poll", null,
+        require(pending.provider == NativeLoginProvider.TELEGRAM)
+        return poll(pending, "telegram")
+    }
+    private suspend fun poll(pending: NativePendingTelegram, provider: String): NativeTelegramPoll {
+        val result = transport.request("POST", "$base/auth/$provider/poll", null,
             JSONObject().put("request_id", pending.requestId).put("device_code", pending.deviceCode).put("code_verifier", pending.verifier))
         return when (result.getString("status")) {
             "pending" -> NativeTelegramPoll.Pending(result.getInt("interval").coerceIn(3, 15))

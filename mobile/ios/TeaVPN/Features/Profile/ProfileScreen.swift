@@ -2,67 +2,64 @@ import SwiftUI
 
 struct ProfileScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: NativeAccountModel
     @Environment(\.tea) private var c
-    @Environment(\.openURL) private var openURL
     @State private var confirmLogout = false
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Профиль", "Profile"), subtitle: model.t("Ваш аккаунт, настройки и помощь", "Your account, settings and help"))
-            HStack(spacing: 14) {
-                AssetIcon(name: "user", tint: c.accentText).frame(width: 42, height: 42).background(c.elevated, in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    TeaText("demo@teavpn.example", size: 17, weight: .semibold).foregroundStyle(c.text)
-                    TeaText(model.t("Локальный демонстрационный профиль", "Local demo profile"), size: 12).foregroundStyle(c.muted)
-                }
-                Spacer(minLength: 0)
-            }.padding(16).frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
-                .background(c.surface, in: RoundedRectangle(cornerRadius: 18))
-            VStack(spacing: 8) {
-                MenuRow(title: model.t("Роутер", "Router"), subtitle: model.t("Домашний VPN и сайты без VPN", "Home VPN and site exclusions"), icon: "monitor") { model.selectTab(.router) }
-                    .accessibilityIdentifier("profile.router")
-                MenuRow(title: model.t("Настройки", "Settings"), subtitle: model.t("Тема, язык и подключение", "Theme, language and connection"), icon: "settings") { model.navigate(.settings) }
-                    .accessibilityIdentifier("profile.settings")
-                MenuRow(title: model.t("Мои устройства", "My devices"), subtitle: "\(model.devices.count) " + model.t("демонстрационных устройства", "sample devices"), icon: "phone") { model.navigate(.devices) }
-                MenuRow(title: model.t("Техническая поддержка", "Technical support"), subtitle: model.t("Открыть чат в Telegram", "Open support in Telegram"), icon: "support_telegram", external: true) { model.openSupport(using: openURL) }
-                    .accessibilityIdentifier("profile.support")
-                MenuRow(title: model.t("Помощь и инструкции", "Help and guides"), subtitle: model.t("Ответы на частые вопросы", "Frequently asked questions"), icon: "help") { model.navigate(.help) }
-                MenuRow(title: model.t("О приложении", "About"), subtitle: model.t("Версия, документы и обновления", "Version, documents and updates"), icon: "info") { model.navigate(.about) }
-                    .accessibilityIdentifier("profile.about")
+            PageHeading(title: model.t("Профиль", "Profile"), subtitle: model.t("Аккаунт TeaVPN", "TeaVPN account"))
+            if let user = account.snapshot?.user {
+                VStack(alignment: .leading, spacing: 10) {
+                    TeaText(user.name, size: 20, weight: .semibold).foregroundStyle(c.text)
+                    if let email = user.email { TeaText(email, size: 13).foregroundStyle(c.muted).textSelection(.enabled) }
+                    if let username = user.username { TeaText("@" + username, size: 13).foregroundStyle(c.muted) }
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).terminalBorder(dashed: false)
+                MenuRow(title: model.t("Подписка", "Subscription"), subtitle: account.snapshot?.subscription.planName ?? "", icon: "shield") { model.navigate(.subscription) }
+                MenuRow(title: model.t("Мои устройства", "My devices"), subtitle: model.t("Сеансы аккаунта", "Account sessions"), icon: "phone") { model.navigate(.devices) }
+            } else if !account.authenticated {
+                TeaButton(title: model.t("ВОЙТИ", "SIGN IN")) { model.navigate(.authentication) }
+            } else if account.loading {
+                ProgressView().tint(c.accentText).frame(maxWidth: .infinity)
             }
-            TeaButton(title: model.t("Выйти из демоверсии", "Leave the demo"), kind: .destructive) { confirmLogout = true }
-                .accessibilityIdentifier("profile.logout")
-        }
-        .confirmationDialog(model.t("Завершить демо-сеанс?", "End the demo session?"), isPresented: $confirmLogout, titleVisibility: .visible) {
-            Button(model.t("Выйти", "Leave"), role: .destructive) { model.logout() }
-                .accessibilityIdentifier("profile.logout.confirm")
-            Button(model.t("Отмена", "Cancel"), role: .cancel) {}
-        }
+            if let issue = account.issue { InfoCard(title: model.t("Не удалось обновить аккаунт", "Account refresh failed"), message: issue, warning: true) }
+            if account.authenticated {
+                TeaButton(title: model.t("ОБНОВИТЬ", "REFRESH"), kind: .secondary, busy: account.loading) { Task { await account.refresh() } }
+                TeaButton(title: model.t("ВЫЙТИ", "SIGN OUT"), kind: .destructive) { confirmLogout = true }
+                    .accessibilityIdentifier("profile.logout")
+            }
+        }.refreshable { await account.refresh() }
+            .task { if account.authenticated && account.snapshot == nil { await account.refresh() } }
+            .confirmationDialog(model.t("Выйти из аккаунта?", "Sign out?"), isPresented: $confirmLogout, titleVisibility: .visible) {
+                Button(model.t("Выйти", "Sign out"), role: .destructive) { account.logout(); model.selectTab(.settings) }
+                Button(model.t("Отмена", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(model.t("VPN на роутере продолжит работать. Уже отправленная команда может завершиться после выхода.", "The router VPN will keep working. A command already sent may finish after sign-out."))
+            }
     }
 }
+
 struct DevicesScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: NativeAccountModel
     @Environment(\.tea) private var c
-    @State private var confirm = false
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Мои устройства", "My devices"), subtitle: model.t("Демонстрационный список · ", "Sample device list · ") + "\(model.devices.count) / 5")
-            ForEach(model.devices) { device in
-                HStack(spacing: 14) {
-                    AssetIcon(name: device.isCurrent ? "phone" : "monitor", tint: c.accentText).frame(width: 44, height: 44).background(c.elevated, in: RoundedRectangle(cornerRadius: 13))
-                    VStack(alignment: .leading, spacing: 5) {
-                        TeaText(device.name, weight: .semibold).foregroundStyle(c.text)
-                        TeaText(model.t(device.isCurrent ? "Это устройство · Демо" : "Пример другого устройства", device.isCurrent ? "This device · Demo" : "Example of another device"), size: 12).foregroundStyle(c.muted)
-                    }
-                    Spacer(minLength: 0)
-                }.padding(14).frame(minHeight: 72).background(c.surface, in: RoundedRectangle(cornerRadius: 16))
+            PageHeading(title: model.t("Мои устройства", "My devices"), subtitle: model.t("Сеансы аккаунта", "Account sessions"))
+            ForEach(account.snapshot?.devices ?? []) { device in
+                VStack(alignment: .leading, spacing: 7) {
+                    TeaText(device.name, size: 15).foregroundStyle(c.text)
+                    TeaText(device.platform + (device.current ? model.t(" · Это устройство", " · This device") : ""), size: 12).foregroundStyle(c.muted)
+                    if let seen = device.lastSeenAt { TeaText(accountDate(seen), size: 11).foregroundStyle(c.muted) }
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).terminalBorder()
             }
-            InfoCard(title: model.t("Управление сеансами", "Session management"), message: model.t("Сейчас изменения касаются только локального списка. Серверное отключение устройств пока не подключено.", "Changes currently affect only this local list. Server-side session revocation is not integrated yet."))
-            if model.devices.contains(where: { !$0.isCurrent }) {
-                TeaButton(title: model.t("Убрать другие демоустройства", "Remove other demo devices"), kind: .secondary) { confirm = true }
+            if account.snapshot?.requiresSessionUpgrade == true {
+                InfoCard(title: model.t("Повторите вход", "Sign in again"), message: model.t("Войдите заново для получения списка сеансов этого аккаунта.", "Sign in again to load this account’s sessions."))
+                TeaButton(title: model.t("ВОЙТИ", "SIGN IN")) { model.navigate(.authentication) }
+            } else if account.snapshot?.devices.isEmpty == true {
+                TeaText(model.t("Нет сеансов для отображения", "No sessions to display"), size: 13).foregroundStyle(c.muted)
             }
-        }.confirmationDialog(model.t("Убрать другие устройства из демо?", "Remove other devices from the demo?"), isPresented: $confirm, titleVisibility: .visible) {
-            Button(model.t("Убрать", "Remove"), role: .destructive) { model.removeOtherDevices() }
-            Button(model.t("Отмена", "Cancel"), role: .cancel) {}
-        }
+            if let issue = account.issue { InfoCard(title: model.t("Не удалось обновить", "Refresh failed"), message: issue, warning: true) }
+            TeaButton(title: model.t("ОБНОВИТЬ", "REFRESH"), kind: .secondary, busy: account.loading) { Task { await account.refresh() } }
+        }.refreshable { await account.refresh() }
     }
 }

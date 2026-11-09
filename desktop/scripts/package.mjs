@@ -38,7 +38,7 @@ for (const target of selected) {
   const archive = path.join(release, archiveName);
   await fs.rm(archive, { force: true });
   if (target.platform === 'darwin' && process.platform === 'darwin') {
-    execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', path.join(bundle, 'TEA VPN.app'), archive]);
+    execFileSync('ditto', ['-c', '-k', '--zlibCompressionLevel', '1', '--sequesterRsrc', '--keepParent', path.join(bundle, 'TEA VPN.app'), archive]);
   } else if (target.platform === 'linux') {
     execFileSync('tar', ['-czf', archive, '-C', path.dirname(bundle), path.basename(bundle)]);
   } else if (process.platform === 'win32') {
@@ -50,5 +50,5 @@ for (const target of selected) {
   artifacts.push({ ...target, file: archiveName, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'), signed: false, launchedHere: false });
   console.log(`Created ${archiveName}`);
 }
-await fs.writeFile(path.join(release, 'manifest.json'), JSON.stringify({ version: pkg.version, mode: 'offline-demo', artifacts }, null, 2) + '\n');
+await fs.writeFile(path.join(release, 'manifest.json'), JSON.stringify({ version: pkg.version, mode: 'offline-demo', designSystem: 'ascii-terminal', generatedAt: new Date().toISOString(), artifacts }, null, 2) + '\n');
 await fs.writeFile(path.join(release, 'SHA256SUMS'), artifacts.map(item => `${item.sha256}  ${item.file}`).join('\n') + '\n');

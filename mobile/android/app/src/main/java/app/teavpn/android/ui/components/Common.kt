@@ -41,7 +41,7 @@ import app.teavpn.android.ui.theme.tea
     icon: String? = null, onClick: () -> Unit) {
     Button(onClick=onClick, enabled=enabled && !busy,
         modifier=modifier.fillMaxWidth().heightIn(min=56.dp),
-        shape=RoundedCornerShape(16.dp), contentPadding=PaddingValues(16.dp),
+        shape=RoundedCornerShape(14.dp), contentPadding=PaddingValues(16.dp),
         border=if(outlined) BorderStroke(1.dp,tea.border) else null,
         colors=ButtonDefaults.buttonColors(
             containerColor=if(outlined) tea.surface else if(secondary) tea.elevated else tea.accent,
@@ -49,7 +49,7 @@ import app.teavpn.android.ui.theme.tea
             disabledContainerColor=tea.elevated,disabledContentColor=tea.muted)) {
         if (busy) { CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp,color=tea.muted); Spacer(Modifier.width(12.dp)) }
         if (icon != null) TeaAsset(icon)
-        Text(text, modifier=Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=15.sp,fontWeight=FontWeight.SemiBold,lineHeight=22.sp)
+        Text(if(text.startsWith("[")) text else "[ $text ]", modifier=Modifier.weight(1f),color=LocalContentColor.current,textAlign=TextAlign.Center,fontSize=15.sp,fontWeight=FontWeight.SemiBold,lineHeight=22.sp)
         if (icon != null) Spacer(Modifier.size(24.dp))
     }
 }
@@ -59,7 +59,7 @@ import app.teavpn.android.ui.theme.tea
     }
 }
 @Composable fun InfoCard(title: String, body: String, warning: Boolean = false) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tea.surface).padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().terminalBorder().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Text(title,color=if(warning) tea.warning else tea.text,fontSize=14.sp,fontWeight=FontWeight.SemiBold,lineHeight=20.sp)
         Text(body,color=tea.muted,fontSize=13.sp,lineHeight=20.sp)
     }
@@ -71,15 +71,14 @@ import app.teavpn.android.ui.theme.tea
 
 @Composable fun TeaRow(title: String, subtitle: String, icon: String? = null, flag: String? = null,
     selected: Boolean? = null, external: Boolean = false, onClick: (() -> Unit)? = null) {
-    val border = if(selected == true) BorderStroke(1.dp,tea.accentText) else null
-    var modifier = Modifier.fillMaxWidth().heightIn(min=72.dp).clip(RoundedCornerShape(16.dp)).background(tea.surface)
-    if (border != null) modifier = modifier.border(border, RoundedCornerShape(16.dp))
+    var modifier = Modifier.fillMaxWidth().heightIn(min=64.dp).clip(RoundedCornerShape(14.dp)).terminalBorder(selected == true)
     if (onClick != null) modifier = if(selected != null) modifier.selectable(selected,role=Role.RadioButton,onClick=onClick)
         else modifier.clickable(role=Role.Button,onClick=onClick)
     Row(modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        if(icon != null || flag != null) Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(tea.elevated),contentAlignment=Alignment.Center) {
+        if(icon != null || flag != null) Box(Modifier.defaultMinSize(minWidth=36.dp,minHeight=36.dp),contentAlignment=Alignment.Center) {
             when {
-                flag != null -> TeaAsset(flag,36.dp,24.dp)
+                flag != null -> Text(flag.removePrefix("flag_").uppercase(), color=tea.accentText, fontSize=14.sp, lineHeight=18.sp,
+                    maxLines=1, softWrap=false, modifier=Modifier.border(1.dp,tea.border,RoundedCornerShape(4.dp)).padding(4.dp))
                 icon == "support_telegram" -> TeaAsset(icon)
                 icon != null -> TeaIcon(icon)
             }
@@ -106,15 +105,15 @@ import app.teavpn.android.ui.theme.tea
 @Composable fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean)->Unit) {
     val c=tea
     val offset by animateDpAsState(if(checked)21.dp else 3.dp,label="switch thumb")
-    Row(Modifier.fillMaxWidth().heightIn(min=82.dp).clip(RoundedCornerShape(18.dp)).background(c.surface)
+    Row(Modifier.fillMaxWidth().heightIn(min=82.dp).clip(RoundedCornerShape(14.dp)).background(c.surface)
         .toggleable(checked,role=Role.Switch,onValueChange=onChange).padding(16.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
             Text(title,fontSize=15.sp,lineHeight=22.sp,fontWeight=FontWeight.SemiBold,color=c.text)
             Text(subtitle,fontSize=12.sp,lineHeight=18.sp,color=c.muted)
         }
-        Box(Modifier.size(46.dp,28.dp).clip(CircleShape).background(if(checked)c.accent else c.border)) {
-            Box(Modifier.offset(x=offset,y=3.dp).size(22.dp).clip(CircleShape).background(Color.White))
+        Box(Modifier.size(46.dp,28.dp).clip(CircleShape).border(1.dp,c.accentText,CircleShape).background(if(checked)c.elevated else c.background)) {
+            Box(Modifier.offset(x=offset,y=3.dp).size(22.dp).clip(CircleShape).background(if(checked)c.accent else c.muted))
         }
     }
 }
@@ -137,7 +136,7 @@ import app.teavpn.android.ui.theme.tea
     }
 }
 @Composable fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: ()->Unit, onDismiss: ()->Unit) {
-    AlertDialog(onDismissRequest=onDismiss,shape=RoundedCornerShape(24.dp),containerColor=tea.surface,
+    AlertDialog(onDismissRequest=onDismiss,shape=RoundedCornerShape(16.dp),containerColor=tea.surface,
         title={Text(title,color=tea.text,fontWeight=FontWeight.Bold)},text={Text(text,color=tea.muted)},
         confirmButton={TextButton(onConfirm){Text(confirm,color=tea.accentText)}},
         dismissButton={TextButton(onDismiss){Text(tr("Отмена","Cancel"),color=tea.muted)}})

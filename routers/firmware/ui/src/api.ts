@@ -1,7 +1,9 @@
 export interface Bootstrap { authenticated: boolean; setupRequired: boolean; csrfToken?: string }
+export type WifiSecurity = 'open' | 'protected';
+export interface WifiUpdate { ssid2g: string; ssid5g: string; security?: WifiSecurity; password?: string }
 export interface RouterStatus {
   router: { model: string; firmware: string; uptime: number; wanIp: string | null; online: boolean };
-  wifi: { ssid2g: string; ssid5g: string };
+  wifi: { ssid2g: string; ssid5g: string; security2g?: WifiSecurity; security5g?: WifiSecurity; hasPassword2g?: boolean; hasPassword5g?: boolean };
   devices: { name: string; ip: string; mac: string; connection: string }[];
 }
 export interface Country { id: string; name: string; flag?: string }
@@ -30,6 +32,11 @@ function validPairing(value: unknown): boolean {
   return object(value) && typeof value.paired === 'boolean'
     && ['code', 'userCode', 'verificationUri', 'verificationUriComplete', 'expiresAt'].every(key => value[key] == null || text(value[key]));
 }
+function validWifi(value: unknown): boolean {
+  return object(value) && text(value.ssid2g) && text(value.ssid5g)
+    && ['security2g', 'security5g'].every(key => value[key] === undefined || value[key] === 'open' || value[key] === 'protected')
+    && ['hasPassword2g', 'hasPassword5g'].every(key => value[key] === undefined || typeof value[key] === 'boolean');
+}
 function validResponse(path: string, value: Record<string, unknown>): boolean {
   if (path === 'luci-session') return value.authenticated === true && value.url === '/cgi-bin/luci/admin/status/overview';
   if (['bootstrap', 'login', 'setup', 'logout'].includes(path)) return typeof value.authenticated === 'boolean' && typeof value.setupRequired === 'boolean';
@@ -38,7 +45,7 @@ function validResponse(path: string, value: Record<string, unknown>): boolean {
   if (path === 'status') return object(value.router) && text(value.router.model) && text(value.router.firmware)
     && typeof value.router.uptime === 'number' && Number.isFinite(value.router.uptime) && value.router.uptime >= 0
     && (value.router.wanIp == null || text(value.router.wanIp)) && typeof value.router.online === 'boolean'
-    && object(value.wifi) && text(value.wifi.ssid2g) && text(value.wifi.ssid5g)
+    && validWifi(value.wifi)
     && Array.isArray(value.devices) && value.devices.length <= 4096
     && value.devices.every(item => object(item) && ['name', 'ip', 'mac', 'connection'].every(key => text(item[key])));
   return typeof value.enabled === 'boolean' && typeof value.connected === 'boolean'
@@ -84,7 +91,7 @@ export const api = {
   unpair: () => request<VpnState>('unpair', 'POST', {}),
   addBypass: (domain: string) => request<VpnState>('bypass', 'POST', { domain }),
   removeBypass: (domain: string) => request<VpnState>('bypass', 'DELETE', { domain }),
-  wifi: (values: { ssid2g: string; ssid5g: string; password?: string }) => request<{ ok: boolean }>('wifi', 'POST', values),
+  wifi: (values: WifiUpdate) => request<{ ok: boolean }>('wifi', 'POST', values),
   wan: (values: { mode: 'dhcp' | 'pppoe'; username?: string; password?: string }) => request<{ ok: boolean }>('wan', 'POST', values),
 };
 
@@ -102,7 +109,7 @@ export function normalizeDomain(input: string): string | null {
 
 const demoStatus: RouterStatus = {
   router: { model: 'Xiaomi Router AX3000T · RD23', firmware: 'TeaVPN 0.1.0', uptime: 138420, wanIp: '192.0.2.14', online: true },
-  wifi: { ssid2g: 'Xiaomi_TeaVPN', ssid5g: 'Xiaomi_TeaVPN_5G' },
+  wifi: { ssid2g: 'Xiaomi_TeaVPN', ssid5g: 'Xiaomi_TeaVPN_5G', security2g: 'protected', security5g: 'protected', hasPassword2g: true, hasPassword5g: true },
   devices: [
     { name: 'MacBook Pro', ip: '192.168.1.142', mac: '02:00:00:00:00:01', connection: 'Wi-Fi 5 ГГц' },
     { name: 'iPhone', ip: '192.168.1.164', mac: '02:00:00:00:00:02', connection: 'Wi-Fi 5 ГГц' },

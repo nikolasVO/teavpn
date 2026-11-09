@@ -15,6 +15,8 @@ import { useDemoMode } from "@/contexts/DemoModeContext";
 import { isNotConnected } from "@/services";
 import { telegram, useTelegramBackButton, useTelegramInit } from "@/telegram";
 import { cn } from "@/lib/utils";
+import { AuthFrame } from "@/components/auth/AuthFrame";
+import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { TelegramHandoff } from "@/components/auth/TelegramLogins";
 import { handoffRequestId } from "@/services/auth/telegramHandoff";
 
@@ -74,7 +76,13 @@ export function TelegramMiniAppLayout() {
       .catch((e: unknown) => setAuthState(isNotConnected(e) ? "unavailable" : "error"));
   }, [ready, auth, session, signIn, demoMode, handoffId]);
 
-  if (handoffId) return <main className="terminal-page container-x" style={{ maxWidth: 620 }}><TelegramHandoff requestId={handoffId} initData={telegram.initData} /></main>;
+  if (handoffId) return <AuthFrame><TelegramHandoff requestId={handoffId} initData={telegram.initData} /></AuthFrame>;
+  if (!demoMode) {
+    if (authState === "ok") return <DashboardLayout />;
+    return <AuthFrame><span className="terminal-kicker">TELEGRAM / ACCOUNT</span><h1>{authState === "loading" ? "Открываем ваш кабинет_" : "Войдём другим способом"}</h1>
+      {authState === "loading" ? <p className="auth-progress" role="status">Проверяем вход через Telegram…</p> : <><p className="auth-subtitle">Не удалось подтвердить вход. Откройте приложение из Telegram или выберите способ входа на сайте.</p><Link to="/login" className="terminal-button">ПЕРЕЙТИ КО ВХОДУ ↗</Link></>}
+    </AuthFrame>;
+  }
 
   const framed = !inTelegram;
 

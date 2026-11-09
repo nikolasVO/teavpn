@@ -187,8 +187,9 @@ def build_pair(args, lock):
                     final_payload_proof_sha256=build.sha256(output / 'final-wifi-proof.json'), images=images)
     build.write_json(output / 'release.json', metadata)
     (output / 'INSTALL.txt').write_text(
-        'PRIVATE device-specific firmware: contains a unique Wi-Fi key. Do not publish.\n'
-        'Both images: same protected WPA2-AES Wi-Fi and separate root/admin password.\n'
+        'PRIVATE device-specific firmware: contains personal access settings. Do not publish.\n'
+        + ('Both images: same protected WPA2-AES Wi-Fi and separate root/admin password.\n' if profile['psk'] else
+           'Both images: same explicitly selected open Wi-Fi; root/admin login still requires its password.\n') +
         'Local LAN: 192.168.32.1. Credentials: ../ACCESS.txt on your Mac, never in this report.\n'
         'Initial custom UBI: stock-loader first installation over unlocked SSH.\n'
         'Final sysupgrade: from a compatible running OpenWrt. No Xiaomi web update.\n'

@@ -19,9 +19,11 @@ export function useTelegramInit(): { ready: boolean; inTelegram: boolean } {
   const [state, setState] = useState({ ready: false, inTelegram: false });
 
   useEffect(() => {
+    let alive = true;
     let cleanups: (() => void)[] = [];
     const root = document.documentElement;
     loadTelegramSdk().then(() => {
+      if (!alive) return;
       const inTelegram = telegram.isInTelegram();
       if (inTelegram) {
         telegram.ready();
@@ -37,6 +39,7 @@ export function useTelegramInit(): { ready: boolean; inTelegram: boolean } {
       setState({ ready: true, inTelegram });
     });
     return () => {
+      alive = false;
       cleanups.forEach((c) => c());
       root.style.removeProperty("--tg-safe-top");
       root.style.removeProperty("--tg-safe-bottom");

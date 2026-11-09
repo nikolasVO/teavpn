@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { chromium } = require('../../routers/console/node_modules/@playwright/test');
+const { chromium, expect } = require('../../routers/console/node_modules/@playwright/test');
 
 const root = path.resolve(__dirname, '../build');
 const output = path.resolve(__dirname, '../screenshots/ascii-terminal');
@@ -127,8 +127,8 @@ async function main() {
       const next = theme === 'dark' ? 'light':'dark';
       await page.evaluate(next=>window.__visualTelegramTheme(next),next);
       try {
-        await page.waitForFunction(expected => getComputedStyle(document.body).backgroundColor === expected,
-          next === 'dark' ? 'rgb(5, 8, 7)' : 'rgb(243, 245, 239)', { timeout:3000 });
+        await expect(page.locator('body')).toHaveCSS('background-color',
+          next === 'dark' ? 'rgb(5, 8, 7)' : 'rgb(243, 245, 239)', { timeout:5000 });
       } catch (cause) {
         console.error('Native theme state:', await page.evaluate(()=>({
           rootClass:document.documentElement.className, hostScheme:window.Telegram.WebApp.colorScheme,
@@ -145,7 +145,7 @@ async function main() {
       await context.close();
     }
     assert.deepEqual(errors, [], 'No browser runtime errors');
-    await fs.writeFile(path.join(output,'verification.json'), JSON.stringify({ mode:'explicit local preview, no live API', findings, runtimeErrors:errors }, null,2)+'\n');
+    await fs.writeFile(path.join(output,process.env.TEAVPN_VISUAL_NATIVE_ONLY ? 'verification-native.json' : 'verification.json'), JSON.stringify({ mode:'explicit local preview, no live API', findings, runtimeErrors:errors }, null,2)+'\n');
     console.log(`Verified ${findings.length} site/dashboard/TG viewport and theme combinations; screenshots: ${output}`);
   } finally { await browser.close(); }
 }

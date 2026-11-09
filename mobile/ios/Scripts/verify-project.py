@@ -105,8 +105,8 @@ check('https://vpntea.store' in router_client and 'RouterRedirectGuard' in route
 check('SecItemAdd' in router_account and 'kSecAttrAccessibleWhenUnlockedThisDeviceOnly' in router_account,'Router tokens and pending command receipts use device-only Keychain storage')
 check('credential.pending = RouterPendingCommand' in router_account,'Command intent is stored before router mutation')
 check(any(item['NSPrivacyCollectedDataType']=='NSPrivacyCollectedDataTypeEmailAddress' for item in privacy['NSPrivacyCollectedDataTypes']),'Privacy manifest includes account functionality')
-check('Деморежим · Трафик не защищён' in swift,'Visible unprotected-demo disclosure exists')
-check('Демо включено' in swift,'Demo connection is not labelled as protected')
+check('Трафик телефона не защищён' in swift,'Phone screen clearly discloses unprotected traffic')
+check('VPN НЕДОСТУПЕН' in swift and '.disabled(true)' in swift,'Unavailable phone VPN has no simulated connect action')
 check('channel == .development' in swift,'External purchase policy fails closed outside Development')
 for scheme in ['TeaVPN Demo','TeaVPN Store Preview']:
  tree=ET.parse(ROOT/'TeaVPN.xcodeproj/xcshareddata/xcschemes'/(scheme+'.xcscheme'))

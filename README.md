@@ -1,5 +1,8 @@
 # TEA VPN — единый проект
 
+Основной репозиторий проекта: [nikolasVO/teavpn](https://github.com/nikolasVO/teavpn).
+Все новые изменения и ветки публикуются только туда.
+
 Один репозиторий: действующий сервис в `production/`, новый React/TypeScript-сайт
 из [VPN_NEW](https://github.com/Tea82MD/VPN_NEW), нативные Android- и iOS-приложения,
 клиенты для других платформ и инструменты роутеров.
@@ -20,7 +23,7 @@ Figma: https://www.figma.com/design/AkuH6tXFjOJNX4JQdbuzkU
 ## Структура
 
 ```text
-TEA_VPN/
+teavpn/
 ├── backend/                   первоначальный FastAPI-каркас + локальная Docker-сборка
 ├── frontend/                  ASCII Terminal Edition: React 19/TypeScript/Three.js + API
 ├── production/                API и web-интерфейс действующего сервиса
@@ -39,7 +42,7 @@ TEA_VPN/
 ```
 
 `backend/` и `frontend/` оставлены в корне, чтобы не менять их привычные пути.
-Папку `TEA_VPN/` целиком можно сделать корнем одного Git-репозитория.
+Корень проекта — корень Git-репозитория `nikolasVO/teavpn`.
 Отдельные вложенные `.git` и активные вложенные workflows не используются.
 
 ## Настольные приложения

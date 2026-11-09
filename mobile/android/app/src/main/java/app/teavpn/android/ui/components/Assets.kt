@@ -31,6 +31,8 @@ private val bitmapCache = object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
         val key = "$name:$w:$h"
         bitmapCache.get(key) ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
             val svg = SVG.getFromAsset(context.assets, "figma/$name.svg")
+            svg.setDocumentWidth(w.toFloat())
+            svg.setDocumentHeight(h.toFloat())
             val canvas = Canvas(it)
             canvas.drawPicture(svg.renderToPicture(w, h))
             bitmapCache.put(key, it)

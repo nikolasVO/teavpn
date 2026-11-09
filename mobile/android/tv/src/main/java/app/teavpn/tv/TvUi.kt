@@ -77,21 +77,6 @@ import app.teavpn.core.ThemeMode
 import app.teavpn.core.Validation
 import kotlinx.coroutines.delay
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFBAF57B), onPrimary = Color(0xFF0A111B),
-    background = Color(0xFF0A111B), onBackground = Color(0xFFF1F6F7),
-    surface = Color(0xFF131F2C), onSurface = Color(0xFFF1F6F7),
-    surfaceVariant = Color(0xFF1A2A39), onSurfaceVariant = Color(0xFF91A4AE),
-    outline = Color(0xFF294050), secondary = Color(0xFFF5C985)
-)
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF386C24), onPrimary = Color.White,
-    background = Color(0xFFF4F7F2), onBackground = Color(0xFF1B2A20),
-    surface = Color.White, onSurface = Color(0xFF1B2A20),
-    surfaceVariant = Color(0xFFE9EFE5), onSurfaceVariant = Color(0xFF617168),
-    outline = Color(0xFFD4DECF), secondary = Color(0xFF876024)
-)
-
 /** Reveal remote targets without moving already visible content under the page header. */
 @OptIn(ExperimentalFoundationApi::class)
 private val MinimalFocusScroll = object : BringIntoViewSpec {
@@ -145,7 +130,7 @@ fun TeaTvApp(model: TvSession, onExit: () -> Unit) {
             initialFocus.requestFocus()
         }
     }
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
+    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = TerminalTypography) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides MinimalFocusScroll) {
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 if (ui.page == TvPage.WELCOME) {
@@ -160,7 +145,7 @@ fun TeaTvApp(model: TvSession, onExit: () -> Unit) {
                         Spacer(Modifier.width(24.dp))
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(text.tr("ЛОКАЛЬНАЯ ДЕМОНСТРАЦИЯ", "LOCAL DEMONSTRATION"),
+                                Text(text.tr("[ ЛОКАЛЬНОЕ ДЕМО ]", "[ LOCAL DEMO ]"),
                                     color = MaterialTheme.colorScheme.primary, fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
                                 Text("TV / PROJECTOR", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -174,6 +159,7 @@ fun TeaTvApp(model: TvSession, onExit: () -> Unit) {
                             ) {
                                 when (ui.page) {
                                     TvPage.HOME -> Home(ui, connection, text, initialFocus, model)
+                                    TvPage.ROUTER -> Router(text, initialFocus, { model.open(TvPage.HOME) })
                                     TvPage.LOCATIONS -> Locations(ui, text, initialFocus, model::selectServer)
                                     TvPage.ACCESS -> Access(ui, text, initialFocus, model::setAccess)
                                     TvPage.SETTINGS -> Settings(ui, text, initialFocus, model)
@@ -213,8 +199,8 @@ private fun rememberScrollState(key: TvPage): androidx.compose.foundation.Scroll
 @Composable
 private fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("TEA", fontSize = 27.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
-        Text("VPN", fontSize = 27.sp, fontWeight = FontWeight.Light)
+        TeaMark()
+        Text("TeaVPN", fontSize = 25.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -226,14 +212,12 @@ private fun Sidebar(page: TvPage, text: TvText, navigate: (TvPage) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(18.dp))
         listOf(
-            TvPage.HOME to text.tr("Главная", "Home"),
-            TvPage.LOCATIONS to text.tr("Локации", "Locations"),
-            TvPage.ACCESS to text.tr("Подписка", "Subscription"),
-            TvPage.SETTINGS to text.tr("Настройки", "Settings"),
-            TvPage.PROFILE to text.tr("Профиль", "Profile")
+            TvPage.HOME to "VPN",
+            TvPage.ROUTER to text.tr("Роутер", "Router"),
+            TvPage.SETTINGS to text.tr("Настройки", "Settings")
         ).forEach { (target, title) ->
             TvButton(title, { navigate(target) }, Modifier.fillMaxWidth(),
-                selected = page == target || (target == TvPage.PROFILE && page == TvPage.PAIRING),
+                selected = page == target || (target == TvPage.HOME && page == TvPage.LOCATIONS) || (target == TvPage.SETTINGS && page in listOf(TvPage.ACCESS, TvPage.PROFILE, TvPage.PAIRING)),
                 tag = "nav_${target.name.lowercase()}")
         }
         Spacer(Modifier.weight(1f))
@@ -264,7 +248,7 @@ private fun Welcome(text: TvText, focus: FocusRequester, enter: () -> Unit, pair
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TeaPanel(Modifier.weight(0.75f)) {
-            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { PowerMark(false) }
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { AsciiGlobe(150.dp) }
             Text(text.tr("Спокойно. Просто. TEA.", "Calm. Simple. TEA."), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             Body(text.tr("Пять демонстрационных локаций, настройки и сценарии работы без сервера.",
                 "Five sample locations, preferences and connection scenarios without a server."))
@@ -289,11 +273,11 @@ private fun Home(ui: TvUiState, connection: ConnectionState, text: TvText, focus
             }
         }
     }
-    PageTitle(text.tr("Главная", "Home"), text.tr("Один экран для управления подключением", "Your connection at a glance"))
+    PageTitle("VPN", text.tr("// Локальный сценарий", "// Local scenario"))
     TeaPanel {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            PowerMark(connection.status == ConnectionStatus.DEMO_CONNECTED, diameter = 64.dp)
+            AsciiGlobe(134.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(when (connection.status) {
                     ConnectionStatus.DISCONNECTED -> text.tr("Демо отключено", "Demo disconnected")
@@ -318,7 +302,7 @@ private fun Home(ui: TvUiState, connection: ConnectionState, text: TvText, focus
             else -> text.tr("Запустить демонстрацию", "Start demonstration")
         }, model::requestConnection, Modifier.fillMaxWidth().focusRequester(focus), primary = true, tag = "connect")
     }
-    TvButton(text.country(ui.preferences.selectedServerId) + " · " + text.city(ui.preferences.selectedServerId),
+    TvButton("[ " + ui.preferences.selectedServerId.uppercase() + " ]  " + text.country(ui.preferences.selectedServerId) + " · " + text.city(ui.preferences.selectedServerId),
         { model.open(TvPage.LOCATIONS) }, Modifier.fillMaxWidth(), tag = "home_location")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TeaPanel(Modifier.weight(1f)) {
@@ -339,11 +323,11 @@ private fun Home(ui: TvUiState, connection: ConnectionState, text: TvText, focus
 
 @Composable
 private fun Locations(ui: TvUiState, text: TvText, focus: FocusRequester, select: (String) -> Unit) {
-    PageTitle(text.tr("Локации", "Locations"), text.tr("Примеры серверов. Смена локации останавливает демонстрацию.",
+    PageTitle(text.tr("Регион", "Region"), text.tr("Примеры серверов. Смена локации останавливает демонстрацию.",
         "Sample servers. Changing location stops the demonstration."))
     DemoData.servers.forEachIndexed { index, server ->
         TvButton(
-            text.country(server.id) + "  ·  " + text.city(server.id) +
+            "[ " + server.id.uppercase() + " ]  " + text.country(server.id) + "  ·  " + text.city(server.id) +
                 if (server.id == ui.preferences.selectedServerId) text.tr("  ·  выбрано", "  ·  selected") else "",
             { select(server.id) },
             Modifier.fillMaxWidth().then(if (index == 0) Modifier.focusRequester(focus) else Modifier),
@@ -379,6 +363,11 @@ private fun Access(ui: TvUiState, text: TvText, focus: FocusRequester, select: (
 @Composable
 private fun Settings(ui: TvUiState, text: TvText, focus: FocusRequester, model: TvSession) {
     PageTitle(text.tr("Настройки", "Settings"), text.tr("Сохраняются на этом устройстве", "Saved on this device"))
+    TeaPanel {
+        SectionTitle(text.tr("Аккаунт и доступ", "Account and access"))
+        TvButton(text.tr("Профиль", "Profile"), { model.open(TvPage.PROFILE) }, Modifier.fillMaxWidth(), tag = "nav_profile")
+        TvButton(text.tr("Пример подписки", "Sample subscription"), { model.open(TvPage.ACCESS) }, Modifier.fillMaxWidth(), tag = "nav_access")
+    }
     TeaPanel {
         SectionTitle(text.tr("Оформление", "Appearance"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -468,7 +457,7 @@ private fun Confirmation(dialog: TvDialog, text: TvText, dismiss: () -> Unit, on
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Dialog owns a separate composition/window; request only after its content attaches.
         LaunchedEffect(dialog) { withFrameNanos { }; cancelFocus.requestFocus() }
-        Surface(Modifier.widthIn(max = 610.dp).padding(24.dp), shape = RoundedCornerShape(24.dp),
+        Surface(Modifier.widthIn(max = 610.dp).padding(24.dp), shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
             Column(Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -517,12 +506,13 @@ private fun TvButton(
     val colors = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
-        modifier = modifier.onFocusChanged { focused = it.isFocused }.testTag(tag),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.onFocusChanged { focused = it.isFocused }.testTag(tag)
+            .then(if (!focused && !selected && !primary) Modifier.terminalBorder(colors.outline) else Modifier),
+        shape = RoundedCornerShape(7.dp),
         border = BorderStroke(if (focused) 3.dp else 1.dp, when {
             focused -> if (primary) colors.onBackground else colors.primary
             selected -> colors.primary
-            else -> colors.outline
+            else -> Color.Transparent
         }),
         colors = ButtonDefaults.buttonColors(
             containerColor = when { primary -> colors.primary; selected -> colors.surfaceVariant; else -> colors.surface },
@@ -530,15 +520,14 @@ private fun TvButton(
         ),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 13.dp)
     ) {
-        Text(label, fontSize = 16.sp, lineHeight = 21.sp,
+        Text(if (primary) "[ " + label.uppercase() + " ]" else label, fontSize = 16.sp, lineHeight = 21.sp,
             fontWeight = if (focused || selected || primary) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
 @Composable
 private fun TeaPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+    Surface(modifier.fillMaxWidth().terminalBorder(MaterialTheme.colorScheme.outline), shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
@@ -547,7 +536,7 @@ private fun TeaPanel(modifier: Modifier = Modifier, content: @Composable ColumnS
 private fun PageTitle(title: String, description: String) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(title, Modifier.testTag("page_title"), fontSize = 29.sp, fontWeight = FontWeight.Bold)
-        Body(description)
+        Body(if (description.startsWith("//")) description else "// $description")
     }
 }
 
@@ -564,15 +553,23 @@ private fun SmallLabel(value: String) {
     Text(value, fontSize = 12.sp, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+
 @Composable
-private fun PowerMark(active: Boolean, diameter: Dp = 96.dp) {
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.size(diameter).background(color.copy(alpha = if (active) 0.16f else 0.07f), CircleShape).padding(diameter / 4)) {
-        val stroke = size.width * 0.09f
-        drawArc(color, -52f, 284f, false, topLeft = Offset(stroke, stroke),
-            size = Size(size.width - stroke * 2, size.height - stroke * 2),
-            style = Stroke(stroke, cap = StrokeCap.Round))
-        drawLine(color, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height * 0.48f),
-            strokeWidth = stroke, cap = StrokeCap.Round)
+private fun Router(text: TvText, focus: FocusRequester, back: () -> Unit) {
+    PageTitle(text.tr("Роутер", "Router"), text.tr("Управление с телефона или компьютера", "Manage with your phone or computer"))
+    TeaPanel {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            AsciiRouter(Modifier.size(220.dp, 145.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallLabel(text.tr("[ НЕ ПОДКЛЮЧЁН ]", "[ NOT LINKED ]"))
+                Text(text.tr("Домашняя сеть", "Home network"), fontSize = 23.sp)
+                Body(text.tr("Это локальное демо. Телевизор не обнаруживает роутер и не меняет VPN, Wi-Fi или правила сайтов.",
+                    "This is a local demo. The TV does not discover a router or change its VPN, Wi-Fi or website rules."))
+            }
+        }
     }
+    Body(text.tr("01  Проверьте совместимость модели и прошивки.\n02  Откройте TeaVPN на телефоне или компьютере.\n03  Привяжите роутер и проверьте его подключение.",
+        "01  Check the model and firmware compatibility.\n02  Open TeaVPN on your phone or computer.\n03  Link the router and verify its connection."))
+    TvButton(text.tr("На экран VPN", "Back to VPN"), back, Modifier.fillMaxWidth().focusRequester(focus), tag = "router_back")
 }

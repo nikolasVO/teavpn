@@ -1,4 +1,37 @@
+# ASCII Terminal — 7 ноября 2026
+
+Текущие проверки редизайна:
+
+- Core: **145** автономных утверждений.
+- AppModel: **39** автономных утверждений.
+- Router: **243** утверждений / **38** тестов, включая сохранение намерения, идемпотентность, потерянные ответы, наблюдаемую страну и несовпадение состояния после успешной квитанции.
+- NativeAccount: **180** утверждений / **26** тестов, реальный контракт backend fixture, PKCE, URL/redirect validation, Keychain failure и поздние ответы после выхода.
+- Все **33** SwiftUI application-файла прошли `Scripts/typecheck-ui-macos.sh` с macOS SDK и явными shims только для выбора клавиатуры/капитализации. Это не сборка iOS.
+- Статический аудит: **449** проверок; Xcode-проект заново включает все файлы.
+- XCUITest обновлены под три вкладки, недоступный VPN телефона, вложенный регион, вход аккаунта и светлую тему. Они **не запускались**: на Mac нет полного Xcode / iOS SDK / Simulator.
+
+VPN телефона, живые изменения роутера, маршрутизация исключений и системный Keychain подписанного iOS-приложения этой задачей не проверялись. Предыдущий unsigned IPA ниже относится к версии до редизайна. Никакие старые live-доказательства не означают проверку текущего интерфейса.
+
+Далее сохранены исторические отчёты и USB-подготовка без изменения их исходного смысла.
+
+---
+
 # TEA VPN iOS — отчёт проверки
+
+## Страна VPN роутера — 7 ноября 2026
+
+В исходниках добавлен выбор страны из `router.countries`, доступный только при явном
+`can_set_country=true`. Страна сохраняется в Keychain с UUID ожидающей команды; после потери
+ответа используется тот же запрос, а при известной квитанции — только её GET. Приложение
+не меняет показанную страну до свежего серверного состояния и не завершает успешную
+команду, пока наблюдаемая страна не совпадёт. Прежние Keychain-записи без страны совместимы.
+
+Проверено: `Scripts/test-router-offline.sh` — **37 тестов / 233 утверждения**;
+`Scripts/test-router-view-macos.sh` — SwiftUI typecheck с явными macOS input-shims.
+Проверены старый API без capability, недоступные/неправильные коды, сохранение страны и
+UUID после перезапуска, устаревший snapshot после квитанции и точный HTTPS request.
+Это не нативная сборка или установка на iPhone. Серверное/агентское расширение страны
+подготовлено отдельно, но не развёрнуто; текущий API оставит выбор страны выключенным.
 
 ## Что проверено фактически
 
@@ -170,3 +203,16 @@ UI-тесты используют отдельное непостоянное �
 Доказательство: `routers/firmware/artifacts/mobile-router-20261106/ios-native-api-proof.json`
 от корня репозитория. Это проверка сети и декодирования того же клиента, который входит в приложение,
 а не запуск SwiftUI/iOS на физическом iPhone. Live-мутации этим smoke-инструментом не выполняются.
+# USB-подготовка 7 ноября 2026
+
+В закрытом `Tea82MD/TEA_VPN`, ветка `codex/ios-usb-20261107`, успешно собран настоящий arm64 iPhoneOS Debug-продукт без подписи. Commit: `7c91c85533926887b924a4cd3132db064e2ea365`; GitHub Actions run: `42319325770`. SHA-256 IPA: `a874590f06d9975d4ff31a53edcd52b069bc86591d1f6af531cb80057faf3395`. Скачанный артефакт проверен по checksum и Info.plist и сохранён локально в `~/Library/Application Support/TeaVPN iPhone Setup/ready-ipa/`.
+
+На Mac полного Xcode и signing identities нет; iPhone виден по USB. У скачанного с официального сайта Sideloadly отсутствует подпись разработчика, проверка Gatekeeper его отклоняет. Исключения в Gatekeeper не добавлялись, Apple Account не вводился. Пользователь отложил установку приложения. IPA не подписан и не установлен, UI на физическом iPhone не проверен.
+
+Локальная доработка выбора страны прошла 37 router-тестов / 233 проверки и SwiftUI typecheck. Согласованная серверная доработка прошла 62 backend-теста, агент — 32; runtime-установщик — 6. Эти изменения API и агента остаются локальной подготовкой и на сервер/роутер не развёрнуты; текущий API не объявляет `can_set_country`, поэтому новая нативная функция остаётся выключенной до согласованного обновления. Бессрочная подписка пилота отдельно проверена как активная; аккаунт и привязка сохранены.
+# Provider login update — 8 November 2026
+
+- Telegram and Google use the same native customer/Keychain session. Google opens the system browser after the user sees the device code; availability follows the server configuration.
+- Native account checks: **30 tests / 212 assertions**, including Google URL restrictions, proof transport, shared customer adoption and cancellation of late approval. All passed with synthetic fixtures.
+- All SwiftUI sources typechecked with the macOS SDK and explicit keyboard shims; project audit passed **449 checks**.
+- An iOS binary and on-device Google sign-in were not verified: this Mac has Command Line Tools without the full Xcode/iOS SDK, and the owner has not configured Google Client ID. Existing unsigned IPA files predate this change.

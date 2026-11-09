@@ -54,7 +54,7 @@ struct ModelChecks {
         model.setAccess(.expired)
         check(model.connection.phase == .disconnected, "access change disconnects")
         model.acceptDemoExplanation()
-        check(model.connection.phase == .disconnected && model.tab == .subscription, "expired access cannot connect from explanation")
+        check(model.connection.phase == .disconnected && model.path.last == .subscription, "expired access cannot connect from explanation")
         model.removeOtherDevices()
         check(model.devices.count == 1 && demo.load().otherDevicesRemoved, "local devices persisted")
         let expiry = model.exampleExpiry

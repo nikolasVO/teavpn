@@ -21,6 +21,12 @@ CREDENTIALS = {"ssid": "Дом TeaVPN", "psk": "Public-Fixture-Wifi-Password",
                "root_password": "Public-Fixture-Panel-Password", "account_password": ""}
 EXISTING_PASSWORD = "Public-Fixture-Existing-Account-Password"
 ADMIN_PASSWORD = "Public-Fixture-Operator-Password"
+TELEGRAM_ID = "314159265"
+TELEGRAM_USER = "01234567-89ab-4def-8123-456789abcdef"
+TELEGRAM_CLIENT = "11111111-2222-4333-8444-555555555555"
+TELEGRAM_DEVICE = "22222222-3333-4444-8555-666666666666"
+TELEGRAM_SECRET_SENTINELS = ("Private-Fixture-Access-Token", "Private-Fixture-Refresh-Token",
+                             "Private-Fixture-PKCE-Verifier", "Private-Fixture-Device-Code")
 
 
 class Console:
@@ -32,6 +38,11 @@ class Console:
         self.pauses = []
         self.confirmation = "СОЗДАТЬ"
         self.repeated = iter([CREDENTIALS["psk"], CREDENTIALS["root_password"]])
+        self.telegram_id = None
+        self.opened = []
+        self.binding_method = "telegram"
+        self.wifi_mode = "protected"
+        self.admin_auth = "telegram"
 
     def say(self, text):
         self.messages.append(text)
@@ -48,6 +59,8 @@ class Console:
             return self.confirmation
         if "Имя владельца" in text:
             return "Owner Fixture"
+        if "Telegram ID" in text:
+            return self.telegram_id or default
         return default
 
     def secret(self, text):
@@ -73,7 +86,16 @@ class Console:
         self.questions.append(text)
         if text == "Аккаунт TeaVPN":
             return self.mode
+        if text == "Защита Wi-Fi":
+            return self.wifi_mode
+        if text.startswith("Как привязать аккаунт Telegram"):
+            return self.binding_method
+        if text == "Вход администратора TeaVPN":
+            return self.admin_auth
         return choices[0][0]
+
+    def open(self, url):
+        self.opened.append(url)
 
 
 class WizardTests(unittest.TestCase):
@@ -101,6 +123,10 @@ class WizardTests(unittest.TestCase):
         self.patch(wizard.factory, "operator_terminal", return_value=None)
         self.patch(wizard, "default_interface", return_value="en0")
         self.patch(wizard.network, "audit", return_value={"source_ip": "192.168.32.100", "target": "192.168.32.1"})
+        self.network_diagnose = self.patch(wizard.network, "diagnose", return_value={
+            "target": "192.168.32.1", "interface": "en0", "addresses": ["192.168.1.22/24"],
+            "route_interface": "utun225", "route_via_gateway": True, "vpn_route": True, "indirect_route": True})
+        self.real_workspace_unit = wizard.factory.workspace_unit
         self.patch(wizard.factory, "workspace_unit", return_value=self.context)
         self.patch(wizard.factory, "plan", return_value=self.context)
         self.trust = self.patch(wizard.factory, "trust", side_effect=self.trust_unit)
@@ -110,6 +136,11 @@ class WizardTests(unittest.TestCase):
         self.verify = self.patch(wizard.factory, "check_final", side_effect=self.verify_unit)
         self.verify_initial = self.patch(self.installer, "_verify_initial", side_effect=lambda *_args:
                                          self.unit.update(initial_boot_verified=True))
+        self.telegram_target = self.root / "operator-prepared-account.json"
+        private.write_json(self.telegram_target, {"version": 1, "telegram_id": TELEGRAM_ID, "user_id": TELEGRAM_USER,
+                           "name": "Operator-Verified Fixture", "profile_id": TELEGRAM_CLIENT,
+                           "verified_at": "2026-11-07T00:00:00+00:00"})
+        self.patch(wizard, "TELEGRAM_TARGET", new=self.telegram_target)
 
     def patch(self, target, name, **kwargs):
         return self.stack.enter_context(patch.object(target, name, **kwargs))
@@ -149,6 +180,9 @@ class WizardTests(unittest.TestCase):
         credentials = dict(CREDENTIALS, account_password="Public-Fixture-New-Account-Password" if mode == "new" else "")
         if mode == "manual":
             state.update(subscription="", manual_profile_name="TeaFather", manual_profile_id="")
+        if mode in ("telegram", "operator"):
+            state.update(subscription="", telegram_id=TELEGRAM_ID, expected_user_id=TELEGRAM_USER,
+                         client_id=TELEGRAM_CLIENT, expected_device_id="")
         self.unit.update(unit)
         self.installer.save(state)
         private.write_json(self.home / "new-credentials.json", credentials)
@@ -158,6 +192,218 @@ class WizardTests(unittest.TestCase):
     def firmware_done(self, mode="unbound"):
         return self.persisted(mode=mode, phase="firmware_verified", initial_attempt={"state": "scheduled"},
                               final_attempt={"state": "scheduled"}, final_boot_verified=True)
+
+    def fingerprint_context(self, **identity):
+        state, _ = self.persisted()
+        data = {"model": "RD23", "firmware_version": "1.0.90", "serial": "FIXTURE-RD23-UNIT-01"}
+        data.update(identity)
+        self.unit.update(router_id=state["router_id"], factory_identity=data)
+        return state["router_id"], "SHA256:" + "A" * 43
+
+    def test_first_local_trust_accepts_enter_and_displays_unit_identity_without_label_hash_instructions(self):
+        router_id, fingerprint = self.fingerprint_context()
+        with patch.object(self.console, "ask", return_value="") as prompt:
+            self.assertEqual(self.installer.confirm_fingerprint(router_id, "factory", fingerprint), fingerprint)
+        text = "\n".join(self.console.messages)
+        self.assertIn("FIXTURE-RD23-UNIT-01", text)
+        self.assertIn("RD23", text)
+        self.assertIn(fingerprint, text)
+        self.assertIn("На наклейке SSH-отпечатка нет", text)
+        self.assertNotIn("Сверьте ключ", text)
+        self.assertIn("Enter", prompt.call_args.args[0])
+        self.assertNotIn("factory_fingerprint", self.unit)
+        self.assertEqual(self.console.secrets_requested, [])
+        self.backup.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_open_wifi_is_an_explicit_choice_without_asking_or_persisting_a_wifi_password(self):
+        self.console.wifi_mode = "open"
+        self.console.repeated = iter([CREDENTIALS["root_password"]])
+        state, credentials = self.installer.collect()
+        self.assertEqual(credentials["psk"], "")
+        self.assertEqual(credentials["root_password"], CREDENTIALS["root_password"])
+        self.assertFalse(any("Новый пароль Wi-Fi" in text for text in self.console.secrets_requested))
+        card = self.installer.card.read_text(encoding="utf-8")
+        self.assertIn("без пароля — открытая сеть", card)
+        self.assertNotIn(CREDENTIALS["psk"], card)
+        self.assertEqual(private.read_json(self.home / "new-credentials.json")["psk"], "")
+        self.install.assert_not_called()
+
+    def test_protected_wifi_accepts_exactly_eight_characters_and_does_not_lower_panel_minimum(self):
+        answers = iter(["12345678", "12345678", CREDENTIALS["root_password"], CREDENTIALS["root_password"]])
+        with patch.object(self.console, "secret", side_effect=lambda _: next(answers)):
+            _state, credentials = self.installer.collect()
+        self.assertEqual(credentials["psk"], "12345678")
+        self.assertEqual(credentials["root_password"], CREDENTIALS["root_password"])
+
+    def test_final_write_enter_confirmation_is_scoped_to_own_profile_and_can_be_cancelled(self):
+        state, _ = self.persisted(profile_id="0123456789abcdef")
+        for response, accepted in (("", True), ("INSTALL TEAVPN " + state["router_id"], True), ("СТОП", False), ("yes", False)):
+            with self.subTest(response=response), patch.object(self.console, "ask", return_value=response):
+                self.assertIs(self.installer.confirm_install(state["router_id"], "final", "0123456789abcdef"), accepted)
+        self.assertFalse(self.installer.confirm_install(state["router_id"], "initial", "0123456789abcdef"))
+        with self.assertRaisesRegex(StationError, "UNIT_PROFILE_CONTEXT_REQUIRED"):
+            self.installer.confirm_install(state["router_id"], "final", "fedcba9876543210")
+        with self.assertRaisesRegex(StationError, "UNIT_IDENTITY_INVALID"):
+            self.installer.confirm_install("another-router", "final", "0123456789abcdef")
+        self.install.assert_not_called()
+
+    def test_operator_can_select_any_canonical_customer_id_without_a_prepared_customer_login_pin(self):
+        self.console.mode = "operator"
+        self.console.telegram_id = TELEGRAM_ID
+        self.telegram_target.unlink()
+        state, credentials = self.installer.collect()
+        self.assertEqual(state["account_mode"], "operator")
+        self.assertEqual(state["telegram_id"], TELEGRAM_ID)
+        self.assertEqual(state["expected_user_id"], "")
+        self.assertEqual(state["client_id"], "")
+        self.assertFalse(any("существующего аккаунта" in text for text in self.console.secrets_requested))
+        self.assertEqual(self.console.opened, [])
+        self.assertNotIn(ADMIN_PASSWORD, self.installer.path.read_text())
+        self.assertIn("Владелец роутера (клиент): Telegram ID " + TELEGRAM_ID + ".", self.console.messages)
+        self.assertTrue(any("Вход в Telegram клиента не требуется" in message for message in self.console.messages))
+
+    def test_existing_customer_telegram_session_can_switch_to_operator_without_repeating_flash(self):
+        self.firmware_done(mode="telegram")
+        self.console.binding_method = "operator"
+        selected = {"telegram_id": TELEGRAM_ID, "user_id": TELEGRAM_USER, "client_id": TELEGRAM_CLIENT,
+                    "device_id": TELEGRAM_DEVICE, "user_name": "Customer Fixture", "username": "customer_fixture"}
+        def finalize(account_plan, _password, **options):
+            self.assertEqual(account_plan.mode, "operator")
+            self.assertEqual(account_plan.admin_auth, "telegram")
+            self.assertEqual(account_plan.telegram_id, TELEGRAM_ID)
+            self.assertIn("operator_notify", options)
+            options["remember_selection"](selected)
+            return {"mode": "operator", **selected, "paired": True, "vpn_enabled": False,
+                    "source": "operator_existing_account", "subscription": {"status": "annual", "label": "MAX 12 мес."}}
+        self.finalizer.side_effect = finalize
+        state = self.installer.run()
+        self.assertTrue(state["complete"])
+        self.assertEqual(state["account_mode"], "operator")
+        self.assertTrue(state["operator_selection_verified"])
+        self.assertNotIn("telegram_selection_verified", state)
+        self.install.assert_not_called()
+        self.verify.assert_called_once()
+        self.assertEqual(self.console.secrets_requested, [])
+        self.assertIn("привязан администратором", self.installer.card.read_text())
+        self.assertIn("Владелец роутера (клиент): Telegram ID " + TELEGRAM_ID + ".", self.console.messages)
+        self.assertTrue(any("свой Telegram оператора" in message and "ID может отличаться" in message
+                            for message in self.console.messages))
+
+    def test_operator_lookup_identity_is_pinned_and_different_customer_cannot_replace_it(self):
+        state, _ = self.persisted(mode="operator")
+        state["expected_user_id"] = state["client_id"] = ""
+        self.installer.save(state)
+        selected = {"telegram_id": TELEGRAM_ID, "user_id": TELEGRAM_USER, "client_id": TELEGRAM_CLIENT,
+                    "user_name": "Customer", "username": "customer"}
+        self.installer.remember_telegram_selection(state, selected)
+        self.assertEqual(state["expected_user_id"], TELEGRAM_USER)
+        self.assertTrue(state["operator_selection_verified"])
+        with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_SELECTION_CHANGED"):
+            self.installer.remember_telegram_selection(state, dict(selected, user_id=TELEGRAM_DEVICE))
+
+    def test_operator_selection_accepts_the_servers_exact_legacy_profile_id_grammar(self):
+        state, _ = self.persisted(mode="operator")
+        state["expected_user_id"] = state["client_id"] = ""
+        selected = {"telegram_id": TELEGRAM_ID, "user_id": TELEGRAM_USER, "client_id": "legacy.customer-slot",
+                    "user_name": "Customer", "username": "customer"}
+        self.installer.remember_telegram_selection(state, selected)
+        self.assertEqual(state["client_id"], "legacy.customer-slot")
+
+    def test_operator_password_credentials_are_requested_only_for_operator_and_never_saved(self):
+        state, credentials = self.persisted(mode="operator")
+        self.console.admin_auth = "password"
+        account_plan = self.installer.account_plan(state, credentials)
+        self.assertEqual(account_plan.admin_auth, "password")
+        self.assertEqual(account_plan.admin_password, ADMIN_PASSWORD)
+        self.assertNotIn(ADMIN_PASSWORD, self.installer.path.read_text() + self.installer.card.read_text())
+
+    def test_first_local_trust_preserves_exact_old_pasted_fingerprint_for_all_supported_phases(self):
+        router_id, fingerprint = self.fingerprint_context(serial="", mac="02:00:00:00:00:01")
+        for phase in ("factory", "initial", "final"):
+            with self.subTest(phase=phase), patch.object(self.console, "ask", return_value=fingerprint):
+                self.assertEqual(self.installer.confirm_fingerprint(router_id, phase, fingerprint), fingerprint)
+        self.assertIn("02:00:00:00:00:01", "\n".join(self.console.messages))
+        self.install.assert_not_called()
+
+    def test_nonempty_first_trust_response_cancels_without_requesting_password_or_saving_a_pin(self):
+        router_id, fingerprint = self.fingerprint_context()
+        for response in ("СТОП", "yes", "root", "SHA256:" + "B" * 43):
+            with self.subTest(response=response), patch.object(self.console, "ask", return_value=response), \
+                    self.assertRaisesRegex(StationError, "LOCAL_HOSTKEY_CONFIRMATION_MISSING"):
+                self.installer.confirm_fingerprint(router_id, "factory", fingerprint)
+        self.assertNotIn("factory_fingerprint", self.unit)
+        self.assertEqual(self.console.secrets_requested, [])
+        self.adapter.credential_connector.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_first_trust_rejects_invalid_phase_and_noncanonical_fingerprints_before_confirmation(self):
+        router_id, fingerprint = self.fingerprint_context()
+        cases = [("wrong-phase", fingerprint), ("factory", None), ("factory", "SHA256:" + "a" * 43),
+                 ("factory", fingerprint + "="), ("factory", fingerprint + "\n"), ("factory", "MD5:fixture")]
+        with patch.object(self.console, "ask") as prompt:
+            for phase, value in cases:
+                with self.subTest(phase=phase, value=value), self.assertRaisesRegex(StationError, "UNIT_SSH_FINGERPRINT_INVALID"):
+                    self.installer.confirm_fingerprint(router_id, phase, value)
+        prompt.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_first_trust_rejects_different_session_missing_identity_and_missing_private_state(self):
+        router_id, fingerprint = self.fingerprint_context()
+        with patch.object(self.console, "ask") as prompt:
+            with self.assertRaisesRegex(StationError, "UNIT_IDENTITY_INVALID"):
+                self.installer.confirm_fingerprint("another-unit", "factory", fingerprint)
+            for identity in ({}, {"model": "RD03v2", "firmware_version": "1.0.90", "serial": "fixture"},
+                             {"model": "RD23", "firmware_version": "1.0.100", "serial": "fixture"},
+                             {"model": "RD23", "firmware_version": "1.0.90"}):
+                self.unit["factory_identity"] = identity
+                with self.subTest(identity=identity), self.assertRaisesRegex(StationError, "FACTORY_IDENTITY_REQUIRED"):
+                    self.installer.confirm_fingerprint(router_id, "factory", fingerprint)
+            self.installer.path.unlink()
+            with self.assertRaises(StationError):
+                self.installer.confirm_fingerprint(router_id, "factory", fingerprint)
+        prompt.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_first_trust_reads_actual_unit_ledger_and_rejects_another_device_record(self):
+        router_id, fingerprint = self.fingerprint_context()
+        private.write_json(self.home / "devices" / router_id / "factory-unit.json", {
+            "version": 1, "router_id": "different-unit", "factory_identity": self.unit["factory_identity"]})
+        wizard.factory.workspace_unit.side_effect = self.real_workspace_unit
+        with patch.object(self.console, "ask") as prompt, self.assertRaisesRegex(StationError, "UNIT_IDENTITY_INVALID"):
+            self.installer.confirm_fingerprint(router_id, "factory", fingerprint)
+        prompt.assert_not_called()
+        self.install.assert_not_called()
+
+    def test_unknown_factory_root_password_is_requested_only_after_local_host_key_trust(self):
+        self.persisted()
+        self.adapter.enable_ssh.side_effect = lambda *_: self.order.append("unlock") or {
+            "enabled": True, "root_password": None, "password_required": True}
+        original_secret = self.console.secret
+        def secret(text):
+            if "root" in text.lower():
+                self.assertIn("factory_fingerprint", self.unit)
+                self.order.append("prompt-root")
+            return original_secret(text)
+        with patch.object(self.console, "secret", side_effect=secret):
+            self.installer.run()
+        self.assertTrue(callable(self.adapter.enable_ssh.call_args.args[3]))
+        self.assertFalse(any("пароль панели Xiaomi" in prompt for prompt in self.console.secrets_requested))
+        self.assertLess(self.order.index("trust-factory"), self.order.index("prompt-root"))
+        self.assertLess(self.order.index("prompt-root"), self.order.index("backup"))
+        self.assertEqual(self.adapter.credential_connector.call_args_list[0].args[0], "Public-Fixture-Factory-Password")
+
+    def test_cancelled_first_trust_stops_before_unknown_root_password_backup_or_flash(self):
+        self.persisted()
+        self.adapter.enable_ssh.return_value = {"enabled": True, "root_password": None, "password_required": True}
+        self.adapter.enable_ssh.side_effect = None
+        self.trust.side_effect = StationError("LOCAL_HOSTKEY_CONFIRMATION_MISSING")
+        with self.assertRaisesRegex(StationError, "LOCAL_HOSTKEY_CONFIRMATION_MISSING"):
+            self.installer.run()
+        self.assertFalse(any("root" in prompt.lower() for prompt in self.console.secrets_requested))
+        self.adapter.credential_connector.assert_not_called()
+        self.backup.assert_not_called()
+        self.install.assert_not_called()
 
     def test_wrong_model_detection_stops_before_secrets_ssh_builder_or_nand(self):
         self.adapter.detect.side_effect = StationError("FACTORY_RD23_1_0_90_REQUIRED")
@@ -261,6 +507,71 @@ class WizardTests(unittest.TestCase):
         self.assertGreaterEqual(len(self.console.pauses), 2)
         self.verify.assert_called_once()
 
+    def test_reconnect_retries_wrong_network_without_repeating_initial_or_asking_credentials(self):
+        self.persisted(phase="initial_scheduled", initial_attempt={"state": "scheduled"})
+        checks = 0
+
+        def audit(target):
+            nonlocal checks
+            checks += 1
+            if checks == 1:
+                raise StationError("DIRECT_ISOLATED_LAN_REQUIRED")
+            if checks == 2:
+                self.install.assert_not_called()
+                self.trust.assert_not_called()
+                self.verify_initial.assert_not_called()
+                self.finalizer.assert_not_called()
+                self.assertFalse(self.console.secrets_requested)
+            self.assertEqual(target["ip"], "192.168.32.1")
+            return {"source_ip": "192.168.32.100", "target": target["ip"]}
+
+        wizard.network.audit.side_effect = audit
+        self.installer.run()
+        self.assertEqual([call.args[1] for call in self.install.call_args_list], ["final"])
+        self.adapter.enable_ssh.assert_not_called()
+        self.network_diagnose.assert_called_once()
+        text = "\n".join(self.console.messages)
+        self.assertIn("192.168.1.22", text)
+        self.assertIn("utun225", text)
+        self.assertIn(CREDENTIALS["ssid"], text)
+        self.assertNotIn(CREDENTIALS["psk"], text)
+        self.assertNotIn(CREDENTIALS["root_password"], text)
+        self.assertTrue(private.read_json(self.installer.path)["complete"])
+
+    def test_reconnect_diagnostic_failure_never_substitutes_for_a_successful_network_audit(self):
+        self.persisted(phase="initial_scheduled", initial_attempt={"state": "scheduled"})
+        wizard.network.audit.side_effect = StationError("DIRECT_ISOLATED_LAN_REQUIRED")
+        self.network_diagnose.side_effect = StationError("LOCAL_NETWORK_INSPECTION_FAILED")
+        before = self.installer.path.read_bytes()
+        with patch.object(self.console, "ask", side_effect=["", "СТОП"]), \
+                self.assertRaisesRegex(StationError, "NETWORK_RECONNECT_CANCELLED"):
+            self.installer.run()
+        self.assertEqual(wizard.network.audit.call_count, 2)
+        self.assertEqual(self.network_diagnose.call_count, 2)
+        self.install.assert_not_called()
+        self.trust.assert_not_called()
+        self.finalizer.assert_not_called()
+        self.assertEqual(self.installer.path.read_bytes(), before)
+        self.assertNotIn("Готово:", "\n".join(self.console.messages))
+
+    def test_reconnect_does_not_retry_configuration_errors(self):
+        state, credentials = self.persisted(phase="initial_scheduled", initial_attempt={"state": "scheduled"})
+        wizard.network.audit.side_effect = StationError("LOCAL_INTERFACE_REQUIRED")
+        with self.assertRaisesRegex(StationError, "LOCAL_INTERFACE_REQUIRED"):
+            self.installer.reconnect(state, credentials, "initial")
+        self.network_diagnose.assert_not_called()
+        self.assertFalse(self.console.questions)
+        self.install.assert_not_called()
+
+    def test_reconnect_network_inspection_can_be_retried_without_resuming_firmware_operations(self):
+        state, credentials = self.persisted(phase="initial_scheduled", initial_attempt={"state": "scheduled"})
+        wizard.network.audit.side_effect = [StationError("LOCAL_NETWORK_INSPECTION_FAILED"),
+                                          {"source_ip": "192.168.32.100", "target": "192.168.32.1"}]
+        self.installer.reconnect(state, credentials, "initial")
+        self.assertEqual(wizard.network.audit.call_count, 2)
+        self.install.assert_not_called()
+        self.finalizer.assert_not_called()
+
     def test_final_verification_failure_never_contacts_account_or_marks_ready(self):
         self.persisted(phase="final_scheduled", initial_attempt={"state": "scheduled"}, final_attempt={"state": "scheduled"})
         self.verify.side_effect = StationError("FINAL_BOOT_NOT_CONFIRMED")
@@ -307,7 +618,8 @@ class WizardTests(unittest.TestCase):
     def test_resumed_account_finalization_audits_physical_route_before_panel_or_customer_password(self):
         self.firmware_done(mode="existing")
         wizard.network.audit.side_effect = StationError("DIRECT_ISOLATED_LAN_REQUIRED")
-        with self.assertRaisesRegex(StationError, "DIRECT_ISOLATED_LAN_REQUIRED"):
+        with patch.object(self.console, "ask", return_value="СТОП"), \
+                self.assertRaisesRegex(StationError, "NETWORK_RECONNECT_CANCELLED"):
             self.installer.run()
         self.verify.assert_not_called()
         self.finalizer.assert_not_called()
@@ -352,6 +664,163 @@ class WizardTests(unittest.TestCase):
         return {"mode": "manual", "paired": True, "vpn_enabled": False, "profile_id": "manual-fixture-one",
                 "profile_name": "TeaFather", "source": "existing_manual_profile",
                 "subscription": {"status": "active", "label": "Профиль TeaFather"}}
+
+    def telegram_result(self):
+        return {"mode": "telegram", "paired": True, "vpn_enabled": False, "telegram_id": TELEGRAM_ID,
+                "user_id": TELEGRAM_USER, "client_id": TELEGRAM_CLIENT, "device_id": TELEGRAM_DEVICE,
+                "user_name": "Verified Telegram Fixture", "username": "fixture_owner",
+                "subscription": {"status": "lifetime", "label": "MAX навсегда"}}
+
+    def finish_telegram(self, plan, _password, **options):
+        self.assertEqual(plan.mode, "telegram")
+        self.assertEqual(plan.telegram_id, TELEGRAM_ID)
+        self.assertEqual(plan.expected_user_id, TELEGRAM_USER)
+        self.assertEqual(plan.client_id, TELEGRAM_CLIENT)
+        self.assertEqual((plan.email, plan.password, plan.admin_username, plan.admin_password), ("", "", "", ""))
+        result = self.telegram_result()
+        selection = {key: result[key] for key in ("telegram_id", "user_id", "client_id", "user_name", "username")}
+        options["remember_selection"](selection)
+        # Selection must survive a lost POST response before the server approves
+        # this router; it cannot silently pick the account's next free slot.
+        saved = private.read_json(self.installer.path)
+        self.assertEqual(saved["client_id"], TELEGRAM_CLIENT)
+        self.assertEqual(saved["expected_user_id"], TELEGRAM_USER)
+        self.assertFalse(saved["complete"])
+        options["remember_selection"]({**selection, "device_id": TELEGRAM_DEVICE})
+        return result
+
+    def test_telegram_collect_uses_private_preverified_pin_and_never_prompts_account_or_admin_password(self):
+        self.console.mode = "telegram"
+        state, credentials = self.installer.collect()
+        self.assertEqual(state["telegram_id"], TELEGRAM_ID)
+        self.assertEqual(state["expected_user_id"], TELEGRAM_USER)
+        self.assertEqual(state["client_id"], TELEGRAM_CLIENT)
+        self.assertEqual(state["email"], "")
+        self.assertEqual(state["subscription"], "")
+        self.assertEqual(credentials["account_password"], "")
+        self.assertFalse(any("Email" in prompt or "Логин администратора" in prompt or "Доступ нового аккаунта" in prompt for prompt in self.console.questions))
+        self.assertFalse(any("аккаунта" in prompt or "администратора" in prompt for prompt in self.console.secrets_requested))
+        self.assertTrue(any(TELEGRAM_ID in line and "именно" in line for line in self.console.messages))
+        self.install.assert_not_called()
+
+    def test_unknown_telegram_id_is_blocked_before_flash_or_account_login(self):
+        self.console.mode = "telegram"; self.console.telegram_id = "314159266"
+        with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_PIN_REQUIRED"):
+            self.installer.run()
+        self.assertFalse(self.installer.path.exists())
+        self.adapter.ensure_builder.assert_not_called()
+        self.adapter.enable_ssh.assert_not_called()
+        self.install.assert_not_called(); self.finalizer.assert_not_called()
+
+    def test_public_or_missing_telegram_preset_is_not_a_login_proof(self):
+        self.console.mode = "telegram"
+        self.telegram_target.chmod(0o644)
+        with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_PIN_REQUIRED"):
+            self.installer.run()
+        self.install.assert_not_called(); self.finalizer.assert_not_called()
+        self.telegram_target.unlink()
+        with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_PIN_REQUIRED"):
+            wizard.telegram_target()
+
+    def test_telegram_handoff_writes_only_verified_identity_and_new_router_credentials(self):
+        self.firmware_done(mode="telegram")
+        def finish(plan, password, **options):
+            result = self.finish_telegram(plan, password, **options)
+            result.update(dict(zip(("access_token", "refresh_token", "code_verifier", "device_code"), TELEGRAM_SECRET_SENTINELS)))
+            return result
+        self.finalizer.side_effect = finish
+        self.installer.run()
+        saved = private.read_json(self.installer.path)
+        self.assertTrue(saved["complete"])
+        self.assertEqual(saved["expected_device_id"], TELEGRAM_DEVICE)
+        card = self.installer.card.read_text()
+        for value in (TELEGRAM_ID, TELEGRAM_USER, TELEGRAM_CLIENT, "@fixture_owner", "Verified Telegram Fixture", "MAX навсегда"):
+            self.assertIn(value, card)
+        self.assertNotIn("Operator-Verified Fixture", card)
+        self.assertFalse(any("аккаунта" in prompt or "администратора" in prompt for prompt in self.console.secrets_requested))
+        for path in (self.installer.path, self.installer.card, self.home / "new-credentials.json"):
+            text = path.read_text()
+            for value in (*TELEGRAM_SECRET_SENTINELS, EXISTING_PASSWORD, ADMIN_PASSWORD):
+                self.assertNotIn(value, text)
+        self.install.assert_not_called()
+
+    def test_telegram_pending_approval_preserves_exact_account_slot_for_resume(self):
+        self.firmware_done(mode="telegram")
+        def pending(plan, password, **options):
+            self.finish_telegram(plan, password, **options)
+            raise StationError("ACCOUNT_PAIRING_PENDING")
+        self.finalizer.side_effect = pending
+        with self.assertRaisesRegex(StationError, "ACCOUNT_PAIRING_PENDING"):
+            self.installer.run()
+        saved = private.read_json(self.installer.path)
+        self.assertEqual(saved["client_id"], TELEGRAM_CLIENT)
+        self.assertEqual(saved["expected_device_id"], TELEGRAM_DEVICE)
+        self.assertFalse(saved["complete"])
+        self.finalizer.side_effect = self.finish_telegram
+        self.installer.run()
+        plan = self.finalizer.call_args.args[0]
+        self.assertEqual(plan.expected_device_id, TELEGRAM_DEVICE)
+        self.assertTrue(private.read_json(self.installer.path)["complete"])
+        self.install.assert_not_called()
+
+    def test_telegram_result_cannot_change_requested_account_slot_or_own_device(self):
+        for field, value in (("telegram_id", "314159266"), ("user_id", str(uuid.uuid4())),
+                             ("client_id", str(uuid.uuid4())), ("device_id", str(uuid.uuid4()))):
+            with self.subTest(field=field):
+                self.firmware_done(mode="telegram")
+                def wrong(plan, password, **options):
+                    result = self.finish_telegram(plan, password, **options)
+                    result[field] = value
+                    return result
+                self.finalizer.side_effect = wrong
+                with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_SELECTION_CHANGED"):
+                    self.installer.run()
+                self.assertFalse(private.read_json(self.installer.path)["complete"])
+                self.assertNotIn("Установка и вход проверены", self.installer.card.read_text())
+        self.install.assert_not_called()
+
+    def test_telegram_selection_callback_rejects_profile_switch_before_approval(self):
+        state, _ = self.firmware_done(mode="telegram")
+        before = self.installer.path.read_bytes()
+        with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_SELECTION_CHANGED"):
+            self.installer.remember_telegram_selection(state, {"telegram_id": TELEGRAM_ID, "user_id": TELEGRAM_USER,
+                                                             "client_id": "unrelated-slot"})
+        self.assertEqual(self.installer.path.read_bytes(), before)
+
+    def test_telegram_confirmation_failure_does_not_reflash_or_mark_card_ready(self):
+        self.firmware_done(mode="telegram")
+        before = self.installer.card.read_bytes()
+        self.finalizer.side_effect = StationError("TELEGRAM_ACCOUNT_MISMATCH")
+        with self.assertRaisesRegex(StationError, "TELEGRAM_ACCOUNT_MISMATCH"):
+            self.installer.run()
+        self.assertEqual(self.installer.card.read_bytes(), before)
+        self.assertFalse(private.read_json(self.installer.path)["complete"])
+        self.install.assert_not_called()
+        self.assertFalse(self.console.secrets_requested)
+
+    def test_telegram_browser_handoff_checks_exact_origin_and_does_not_persist_comparison_code(self):
+        self.firmware_done(mode="telegram")
+        request_id = "mra_" + "A" * 24
+        url = "https://vpntea.store/api/mobile/v1/auth/telegram/open/" + request_id
+        challenge = {"request_id": request_id, "verification_url": url, "user_code": "ABCD-1234",
+                     "expires_at": "2026-11-07T12:00:00+00:00"}
+        self.installer.telegram_notify(challenge)
+        self.assertEqual(self.console.opened, [url])
+        self.assertTrue(any("ABCD-1234" in line for line in self.console.messages))
+        for path in (self.installer.path, self.installer.card, self.home / "new-credentials.json"):
+            self.assertNotIn(request_id, path.read_text())
+            self.assertNotIn("ABCD-1234", path.read_text())
+        for invalid in ("https://wrong-site.example/api/mobile/v1/auth/telegram/open/" + request_id,
+                        "javascript:alert(1)", url + "?redirect=https://wrong-site.example"):
+            with self.assertRaises(StationError):
+                self.installer.telegram_notify({**challenge, "verification_url": invalid})
+        self.assertEqual(self.console.opened, [url])
+
+    def test_console_browser_open_uses_argument_vector_without_a_shell(self):
+        url = "https://vpntea.store/api/mobile/v1/auth/telegram/open/mra_" + "A" * 24
+        with patch.object(wizard.sys, "platform", "darwin"), patch.object(wizard.subprocess, "run") as run:
+            wizard.Console().open(url)
+        run.assert_called_once_with(["open", url], capture_output=True, timeout=10)
 
     def finish_manual(self, plan, _password, **options):
         self.assertEqual(plan.mode, "manual")

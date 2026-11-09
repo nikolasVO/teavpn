@@ -98,12 +98,17 @@ test('native LuCI is entered through CSRF protected SSO and remains inside TeaVP
 });
 
 test('embedded styling preserves native forms, CSRF inputs, menu and modal interaction', async ({ page }) => {
-  await mockRouter(page);
+  const { sessions } = await mockRouter(page);
   await openAdvanced(page);
   const embedded = frame(page);
   await expect(embedded.getByRole('heading', { name: 'Обзор состояния' })).toBeVisible();
   await expect(embedded.locator('input[name="token"]')).toHaveValue('test-native-csrf');
   await embedded.getByLabel('Имя интерфейса').fill('guest_vlan');
+  await expect(embedded.locator('body')).toHaveCSS('background-color', 'rgb(11, 16, 13)');
+  await page.getByRole('button', { name: 'Включить светлую тему' }).click();
+  await expect(embedded.locator('body')).toHaveCSS('background-color', 'rgb(250, 252, 246)');
+  await expect(embedded.getByLabel('Имя интерфейса')).toHaveValue('guest_vlan');
+  expect(sessions).toHaveLength(1);
   await embedded.getByRole('button', { name: 'Сохранить настройки' }).click();
   await expect(embedded.getByRole('status')).toHaveText('Сохранено: guest_vlan');
   await embedded.getByRole('button', { name: 'Открыть подтверждение' }).click();
@@ -113,6 +118,7 @@ test('embedded styling preserves native forms, CSRF inputs, menu and modal inter
   await expect(embedded.getByRole('link', { name: 'Сеть / VLAN / IPv6' })).toBeVisible();
   await expect(embedded.getByRole('link', { name: 'Документация OpenWrt' })).toHaveAttribute('target', '_blank');
   await expect(page.getByTestId('luci-frame')).toHaveAttribute('title', 'Расширенные настройки роутера');
+  await page.screenshot({ path: 'screenshots/luci-terminal-light.png', fullPage: true });
 });
 
 test('unavailable session is shown honestly and can be retried without leaving TeaVPN', async ({ page }) => {

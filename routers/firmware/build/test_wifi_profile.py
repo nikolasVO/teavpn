@@ -155,6 +155,48 @@ class PrivateProfileTests(unittest.TestCase):
         self.assertNotEqual(profile['psk'], self.profile['psk'])
         self.assertEqual(profile['ssid'], 'TeaVPN-Setup-' + profile['profile_id'][:8])
 
+    def test_explicit_open_profile_keeps_admin_secret_and_permissions_while_omitted_key_stays_protected(self):
+        password = 'Private-Admin-Fixture'
+        directory, _ = wifi_profile.create_profile(self.root / 'open-profile', hasher=self.hasher,
+                                                    ssid='TeaVPN Open', psk='', root_password=password)
+        profile, _ = wifi_profile.validate_overlay(directory)
+        self.assertEqual(profile['psk'], '')
+        self.assertEqual(profile['root_password_hash'], FAKE_HASH)
+        access = (directory / 'ACCESS.txt').read_text(encoding='utf-8')
+        self.assertIn('Защита Wi-Fi: открытая сеть (без пароля)', access)
+        self.assertIn('Пароль Wi-Fi: не требуется', access)
+        self.assertIn('Пароль панели / SSH: ' + password, access)
+        self.assertEqual(stat.S_IMODE((directory / 'ACCESS.txt').stat().st_mode), 0o600)
+        for path in (directory / 'bootstrap-overlay').rglob('*'):
+            if path.is_file():
+                self.assertNotIn(password.encode(), path.read_bytes())
+        for field, value in [('root_password_hash', ''), ('root_password_hash', 'plaintext'), ('psk', None)]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                wifi_profile.validate_profile(dict(profile, **{field: value}))
+        with self.assertRaises(ValueError):
+            wifi_profile.validate_psk('')
+        generated, _ = wifi_profile.create_profile(self.root / 'protected-default', hasher=self.hasher, psk=None)
+        self.assertEqual(len(wifi_profile.validate_overlay(generated)[0]['psk']), 32)
+
+    def test_open_cli_requires_explicit_flag_and_still_asks_for_admin_password(self):
+        root = self.root / 'new-open-cli'
+        arguments = ['wifi_profile.py', '--root', str(root), '--ssid', 'Open Wi-Fi', '--open-wifi', '--ask-passwords']
+        with patch('sys.argv', arguments), patch('sys.stdin.isatty', return_value=True), \
+                patch.object(wifi_profile.getpass, 'getpass', return_value='Private-Admin-Fixture') as prompt, \
+                patch.object(wifi_profile, 'create_profile', return_value=(root, {'ssid': 'Open Wi-Fi'})) as creator, \
+                patch('sys.stdout', new=io.StringIO()) as output:
+            self.assertEqual(wifi_profile.main(), 0)
+        prompt.assert_called_once()
+        self.assertEqual(creator.call_args.kwargs, {'ssid': 'Open Wi-Fi', 'psk': '', 'root_password': 'Private-Admin-Fixture'})
+        self.assertNotIn('Private-Admin-Fixture', output.getvalue())
+        arguments.remove('--open-wifi')
+        with patch('sys.argv', arguments), patch('sys.stdin.isatty', return_value=True), \
+                patch.object(wifi_profile.getpass, 'getpass', return_value='') as prompt, \
+                patch.object(wifi_profile, 'create_profile') as creator, patch('sys.stdout', new=io.StringIO()):
+            self.assertEqual(wifi_profile.main(), 1)
+        creator.assert_not_called()
+        prompt.assert_called_once()
+
     def test_cli_asks_for_passwords_without_exposing_values_or_accepting_pipe_input(self):
         root = self.root / 'not-created'
         arguments = ['wifi_profile.py', '--root', str(root), '--ssid', 'Custom Wi-Fi', '--ask-passwords']
@@ -192,10 +234,10 @@ get() {
     esac
 }
 ''' + validation + '\nprintf \'%s\\000%s\' "$ssid" "$psk"\n'
-        cases = [('Дом \'"`$();[]', 'With \"$();\'` chars', True),
+        cases = [('Дом \'"`$();[]', 'With \"$();\'` chars', True), ('Open Wi-Fi', '', True),
                  ('Я' * 16, '12345678', True), ('Я' * 17, '12345678', False),
                  ('name', 'with inner space', True), ('name', 'A' * 63, True),
-                 ('name', 'A' * 64, False), ('name', ' leading', False),
+                 ('name', 'A' * 64, False), ('name', '1234567', False), ('name', ' leading', False),
                  ('name', 'trailing ', False), ('name\n', '12345678', False),
                  ('name\x01', '12345678', False), ('name', 'trailing\n', False)]
         for ssid, psk, valid in cases:

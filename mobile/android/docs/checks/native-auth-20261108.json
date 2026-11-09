@@ -1,0 +1,22 @@
+{
+  "verified_at": "2026-11-08T11:27:27.901823+00:00",
+  "version": "0.2.1-auth",
+  "version_code": 3,
+  "apk": "mobile/android/artifacts/teavpn-0.2.1-auth-website-debug.apk",
+  "sha256": "85e845c027d4e5dd9f99abe0848b34da0625a8ffbccf6be5e8cacd8fab24acca",
+  "android_unit_tests": 58,
+  "android_unit_failures": 0,
+  "android_lint": "passed",
+  "android_static_checks": 67,
+  "ios_tests": 30,
+  "ios_assertions": 212,
+  "ios_typecheck": "macOS SDK with explicit shims",
+  "ios_binary_built": false,
+  "backend_tests": 613,
+  "deployment_tests": 6,
+  "browser_fixture_checks": 144,
+  "google_client_configured": false,
+  "real_google_signin_verified": false,
+  "primary_release": "3.1.0-account-web-20261108T112441Z-d697",
+  "public_release": "terminal-20261108-native-auth-01"
+}

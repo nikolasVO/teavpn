@@ -36,21 +36,29 @@ import java.time.format.DateTimeFormatter
     val t = translator(); val context = LocalContext.current
     var email by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
+    val google = state.loginProvider == NativeLoginProvider.GOOGLE
+    LaunchedEffect(Unit) { vm.account.refreshProviders() }
     LaunchedEffect(telegramFirst) { if (telegramFirst && !state.telegramPending) vm.account.startTelegram() }
     LaunchedEffect(state.browserUrl) { state.browserUrl?.let { vm.account.browserConsumed(ExternalLinks.open(context, it)) } }
     LaunchedEffect(session.email) { if (session.email != null) password = "" }
     TeaScreen(t("Войти в TeaVPN", "Sign in to TeaVPN"), t("Один аккаунт для телефона и роутеров", "One account for your phone and routers")) {
         if (state.telegramPending) {
-            InfoCard(t("Подтвердите вход в Telegram", "Approve sign-in in Telegram"), t(
+            InfoCard(if (google) t("Подтвердите вход через Google", "Approve Google sign-in") else t("Подтвердите вход в Telegram", "Approve sign-in in Telegram"), if (google) t(
+                "В браузере введите код из приложения и выберите свой Google-аккаунт. Затем вернитесь сюда — вход завершится автоматически.",
+                "Enter this app's code in the browser and choose your Google account. Return here; sign-in will finish automatically.") else t(
                 "Откройте страницу входа и подтвердите свой Telegram-аккаунт. Затем вернитесь в приложение — вход завершится автоматически.",
                 "Open the sign-in page and confirm your Telegram account. Return to the app; sign-in will finish automatically."))
             state.userCode?.let { Gap(12); Text(t("Код запроса: ", "Request code: ") + it, color = tea.text, fontWeight = FontWeight.SemiBold) }
-            Gap(16); TeaButton(t("Открыть Telegram / страницу входа", "Open Telegram / sign-in page"), onClick = vm.account::reopenTelegram)
+            Gap(16); TeaButton(if (google) t("Открыть Google в браузере", "Open Google in browser") else t("Открыть Telegram / страницу входа", "Open Telegram / sign-in page"), onClick = vm.account::reopenTelegram)
             Gap(8); TeaButton(t("Проверить подтверждение", "Check approval"), outlined = true, onClick = vm.account::resumeTelegram)
             TeaTextButton(t("Отменить вход", "Cancel sign-in"), onClick = vm.account::cancelTelegram)
         } else {
             TeaButton(t("Войти через Telegram", "Continue with Telegram"), outlined = true, icon = "brand_telegram", busy = state.signingIn,
                 enabled = !session.initializing, onClick = vm.account::startTelegram)
+            Gap(12)
+            TeaButton(t("Войти через Google", "Continue with Google"), outlined = true, icon = "brand_google",
+                enabled = !session.initializing && !state.signingIn && state.googleAvailable, onClick = vm.account::startGoogle)
+            if (!state.googleAvailable) { Gap(8); Text(if (state.providersLoaded) t("Google пока недоступен", "Google is not available yet") else t("Проверяем способы входа…", "Checking sign-in methods…"), color = tea.muted, fontSize = 12.sp) }
             Gap(20)
             TeaField("Email", email, { email = it; invalid = false }, "you@example.com", error = invalid)
             Gap(12); TeaField(t("Пароль", "Password"), password, { password = it; invalid = false }, password = true)
@@ -61,93 +69,12 @@ import java.time.format.DateTimeFormatter
                     invalid = !Validation.email(email) || password.isEmpty() || password.length > 128
                     if (!invalid) { vm.account.login(email.trim(), password); password = "" }
                 })
-            Gap(12)
-            Text(t("Вход проверяется сервером TeaVPN. Пароль не сохраняется; сессия защищена Android Keystore.",
-                "TeaVPN verifies your sign-in. Passwords are never saved; your session is protected by Android Keystore."), color = tea.muted, fontSize = 12.sp)
             Gap(16)
             TeaTextButton(t("Регистрация и восстановление доступа на сайте", "Registration and account recovery on the website"),
                 onClick = { ExternalLinks.open(context, "https://vpntea.store") })
         }
         state.issue?.let { Gap(16); LiveErrorCard(it) }
         session.message?.let { Gap(16); LiveErrorCard(it) }
-    }
-}
-
-@Composable fun LiveHomeScreen(vm: LiveAccountViewModel, navigate: (String)->Unit) {
-    val state by vm.state.collectAsStateWithLifecycle(); val phone by vm.phone.collectAsStateWithLifecycle()
-    val preparing by vm.preparing.collectAsStateWithLifecycle(); val phoneError by vm.phoneError.collectAsStateWithLifecycle()
-    val context = LocalContext.current; val t = translator()
-    var permissionDenied by remember { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == Activity.RESULT_OK) { permissionDenied = false; vm.connect() } else permissionDenied = true
-    }
-    val active = phone.status == PhoneVpnStatus.CONNECTED
-    val connecting = preparing || phone.status == PhoneVpnStatus.CONNECTING
-    val canConnect = state.snapshot?.subscription?.status == "active" && state.selectedCountry != null && state.snapshot?.requiresSessionUpgrade == false
-    var elapsed by remember { mutableStateOf(0L) }
-    LaunchedEffect(phone.status, phone.startedAtMillis) {
-        while (phone.status == PhoneVpnStatus.CONNECTED) {
-            elapsed = ((SystemClock.elapsedRealtime() - (phone.startedAtMillis ?: SystemClock.elapsedRealtime())) / 1000).coerceAtLeast(0)
-            delay(1000)
-        }
-    }
-    TeaScreen(t("Ваше соединение", "Your connection"), t("VPN на этом телефоне", "VPN on this phone")) {
-        Text(when {
-            active -> t("VPN подключён", "VPN connected")
-            connecting -> t("Подключаемся…", "Connecting…")
-            phone.status == PhoneVpnStatus.ERROR -> t("Ошибка подключения", "Connection failed")
-            else -> t("Не подключено", "Not connected")
-        }, color = if (active) tea.accentText else tea.text, style = MaterialTheme.typography.headlineLarge)
-        Gap(24)
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Button(enabled = active || connecting || canConnect, onClick = {
-                if (active || connecting) vm.disconnect() else {
-                    val intent = PhoneVpnManager.permissionIntent(context)
-                    if (intent == null) vm.connect() else permission.launch(intent)
-                }
-            }, modifier = Modifier.size(170.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = tea.accent)) {
-                if (connecting) CircularProgressIndicator(Modifier.size(44.dp), color = tea.onAccent)
-                else TeaIcon(if (active) "check" else "power", 58.dp, tea.onAccent)
-            }
-        }
-        Gap(16)
-        Text(if (active) t("Подключено ", "Connected ") + Validation.duration(elapsed)
-            else if (connecting) t("Нажмите ещё раз, чтобы отменить", "Tap again to cancel")
-            else t("Нажмите, чтобы включить VPN", "Tap to enable VPN"), color = tea.muted)
-        Gap(24)
-        state.snapshot?.servers?.firstOrNull { it.countryCode == state.selectedCountry }?.let {
-            TeaRow(it.countryName, it.name, icon = "globe", onClick = { navigate("servers") }); Gap(12)
-        }
-        if (state.loading && state.snapshot == null) CircularProgressIndicator(color = tea.accentText)
-        if (state.snapshot?.requiresSessionUpgrade == true) {
-            InfoCard(t("Обновите вход на телефоне", "Update phone sign-in"), t(
-                "Ваш прежний вход продолжает работать для роутера. Для VPN на телефоне войдите заново: это зарегистрирует защищённый сеанс приложения.",
-                "Your previous sign-in still works for router controls. Sign in again to register a secure phone session."))
-            TeaButton(t("Войти заново", "Sign in again"), onClick = { vm.logout(); navigate("login") })
-        } else if (state.snapshot?.subscription?.status != "active" && state.snapshot != null) {
-            InfoCard(t("Нужна действующая подписка", "An active subscription is required"), t(
-                "Статус и срок доступа приходят с сервера. Откройте подписку для подробностей.", "Access status and expiry come from the server. Open your subscription for details."))
-            Gap(12); TeaButton(t("Моя подписка", "My subscription"), outlined = true, onClick = { navigate("subscription") })
-        }
-        if (permissionDenied) { Gap(12); InfoCard(t("Нужно разрешение Android", "Android permission required"),
-            t("VPN не включён. Нажмите кнопку подключения и подтвердите системный запрос.", "VPN is off. Tap connect and approve the system request."), warning = true) }
-        if (phone.status == PhoneVpnStatus.ERROR || phoneError != null) { Gap(12); LiveErrorCard(phoneError ?: "VPN_CONNECTION_FAILED") }
-        state.issue?.let { Gap(12); LiveErrorCard(it) }
-        Gap(16); TeaButton(t("Обновить данные", "Refresh account"), outlined = true, busy = state.loading, onClick = vm.account::refresh)
-    }
-}
-
-@Composable fun LiveServersScreen(vm: LiveAccountViewModel, back: ()->Unit) {
-    val state by vm.state.collectAsStateWithLifecycle(); val t = translator()
-    TeaScreen(t("Выбор сервера", "Choose a server"), t("Доступные страны вашего аккаунта", "Countries available to your account")) {
-        if (state.snapshot == null) InfoCard(t("Список ещё не получен", "Server list has not loaded"), t("Обновите данные аккаунта.", "Refresh your account data."))
-        state.snapshot?.servers?.forEach {
-            TeaRow(it.countryName, it.name + if (!it.available) t(" · недоступен", " · unavailable") else "", icon = "globe",
-                selected = state.selectedCountry == it.countryCode, onClick = if (it.available) ({ vm.selectCountry(it.countryCode); back() }) else null)
-            Gap(12)
-        }
-        state.issue?.let { LiveErrorCard(it); Gap(12) }
-        TeaButton(t("Обновить список", "Refresh list"), outlined = true, busy = state.loading, onClick = vm.account::refresh)
     }
 }
 
@@ -226,18 +153,6 @@ import java.time.format.DateTimeFormatter
         t("Завершить", "Revoke"), onConfirm = { revoke = null; vm.account.revoke(device.id) }, onDismiss = { revoke = null }) }
 }
 
-@Composable fun LiveSettingsScreen(vm: TeaViewModel, account: LiveAccountViewModel, navigate: (String)->Unit) {
-    val t = translator()
-    TeaScreen(t("Настройки", "Settings"), t("Приложение и аккаунт", "App and account")) {
-        TeaRow(t("Тема оформления", "Appearance"), t("Светлая, тёмная или системная", "Light, dark or system"), icon = "moon", onClick = { navigate("appearance") }); Gap(12)
-        TeaRow(t("Язык приложения", "Language"), t("Русский / English", "Russian / English"), icon = "globe", onClick = { navigate("language") }); Gap(12)
-        TeaButton(t("Обновить данные аккаунта", "Refresh account data"), outlined = true, onClick = account.account::refresh)
-        Gap(20)
-        InfoCard(t("Подключение VPN", "VPN connection"), t("Страна выбирается в разделе «Серверы». Включение и выключение выполняется на главной. Ключи приходят с сервера после проверки доступа.",
-            "Choose a country under Servers. Connect or disconnect from Home. Configuration is fetched after server-side access checks."))
-    }
-}
-
 @Composable fun LiveHelpScreen() {
     val t = translator(); val context = LocalContext.current
     TeaScreen(t("Помощь", "Help")) {
@@ -279,7 +194,7 @@ import java.time.format.DateTimeFormatter
             "Check your internet connection and try again. An unconfirmed connection is never shown as working VPN.")
     }, warning = true)
 }
-private fun liveDate(value: String): String = try {
+internal fun liveDate(value: String): String = try {
     Instant.parse(value).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
 } catch (_: Exception) { value.take(32) }
 private fun liveBytes(value: Long): String = when {

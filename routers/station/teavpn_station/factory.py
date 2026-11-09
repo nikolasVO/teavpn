@@ -307,8 +307,9 @@ def trust(home, config, router_id, initial=False, connector=SSH, confirm_fingerp
     require(field not in context["unit"], "UNIT_SSH_PIN_ALREADY_EXISTS")
     ssh = connector(route)
     try:
-        print("Отпечаток SSH устройства " + router_id + ": " + ssh.fingerprint)
-        print("Сверьте его с независимо полученным отпечатком этого устройства. Этот шаг ещё не вводит пароль.")
+        if not confirm_fingerprint:
+            print("Отпечаток SSH устройства " + router_id + ": " + ssh.fingerprint)
+            print("Сверьте его с независимо полученным отпечатком этого устройства. Этот шаг ещё не вводит пароль.")
         answer = (confirm_fingerprint(router_id, "initial" if initial else "factory", ssh.fingerprint)
                   if confirm_fingerprint else input("Для явного первого доверия введите полный SHA256 отпечаток: "))
         require(isinstance(answer, str) and answer.strip() == ssh.fingerprint, "LOCAL_HOSTKEY_CONFIRMATION_MISSING")
@@ -526,7 +527,7 @@ def save_unit(context):
     private.write_json(context["workspace"] / "factory-unit.json", context["unit"])
 
 
-def install(context, phase, connector=SSH):
+def install(context, phase, connector=SSH, confirm_install=None):
     operator_terminal()
     require(phase in ("initial", "final"), "INSTALL_PHASE_INVALID")
     unit = context["unit"]
@@ -548,10 +549,14 @@ def install(context, phase, connector=SSH):
         guard = guards(context, raw) if phase == "initial" else final_guards(context, raw)
         ssh.command("set -eu\n" + guard)
         require(network.audit(target) == route, "LOCAL_ROUTE_CHANGED")
-        phrase = ("INSTALL RD23 " if phase == "initial" else "INSTALL TEAVPN ") + unit["router_id"]
-        print("Устройство: " + unit["router_id"] + "; профиль: " + context["profile_id"])
-        print("Первый этап пишет только ubi1. Финальный sysupgrade заменяет оба firmware-раздела. Питание не отключать.")
-        require(input("Для записи введите " + phrase + ": ").strip() == phrase, "LOCAL_OPERATOR_CONFIRMATION_MISSING")
+        if confirm_install is not None:
+            require(callable(confirm_install) and confirm_install(unit["router_id"], phase, context["profile_id"]) is True,
+                    "LOCAL_OPERATOR_CONFIRMATION_MISSING")
+        else:
+            phrase = ("INSTALL RD23 " if phase == "initial" else "INSTALL TEAVPN ") + unit["router_id"]
+            print("Устройство: " + unit["router_id"] + "; профиль: " + context["profile_id"])
+            print("Первый этап пишет только ubi1. Финальный sysupgrade заменяет оба firmware-раздела. Питание не отключать.")
+            require(input("Для записи введите " + phrase + ": ").strip() == phrase, "LOCAL_OPERATOR_CONFIRMATION_MISSING")
         unit[attempt] = {"state": "staging", "created_at": datetime.now(timezone.utc).isoformat()}
         save_unit(context)
         folder = ssh.command("umask 077; mkdir /tmp/teavpn-station-flash.lock && mktemp -d /tmp/teavpn-station.XXXXXX", limit=256).decode("ascii").strip()
@@ -605,7 +610,8 @@ def check_final(context, connector=SSH, confirm_fingerprint=None):
     ssh = connector(route, pin)
     try:
         if not pin:
-            print("Отпечаток финального OpenWrt: " + ssh.fingerprint)
+            if not confirm_fingerprint:
+                print("Отпечаток финального OpenWrt: " + ssh.fingerprint)
             answer = (confirm_fingerprint(context["unit"]["router_id"], "final", ssh.fingerprint)
                       if confirm_fingerprint else input("Введите полный SHA256 отпечаток для явного доверия: "))
             require(isinstance(answer, str) and answer.strip() == ssh.fingerprint, "LOCAL_HOSTKEY_CONFIRMATION_MISSING")

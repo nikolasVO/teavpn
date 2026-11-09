@@ -290,7 +290,8 @@ async def handle_status(chat_id: int, telegram_id: str, db):
     """Handle /status command - show user's active VPNs"""
 
     # Get user's certificates from database
-    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    from services.customer_identity import find_telegram_customer
+    user = await find_telegram_customer(db, telegram_id)
 
     if not user:
         text = """📊 <b>Статус VPN</b>
@@ -353,7 +354,8 @@ async def handle_invitation_code(chat_id: int, telegram_id: str, first_name: str
 
 async def handle_xray_new(chat_id: int, telegram_id: str, first_name: str, db):
     from services.subscriptions import eligible
-    user=await db.users.find_one({'telegram_id':str(telegram_id),'status':'active'})
+    from services.customer_identity import find_telegram_customer
+    user = await find_telegram_customer(db, telegram_id)
     clients=await db.xray_clients.find({'user_id':user['id'] if user else '__none__'},{'_id':0}).to_list(100)
     # Existing manually assigned Telegram clients remain usable, but no free untracked grants are created.
     if not clients:clients=await db.xray_clients.find({'telegram_id':str(telegram_id),'ownership':{'$in':['legacy_manual','manual_admin_grant']}},{'_id':0}).to_list(100)
@@ -367,9 +369,16 @@ async def handle_xray_new(chat_id: int, telegram_id: str, first_name: str, db):
 
 async def handle_xray_status(chat_id: int, telegram_id: str, db):
     """Show user Xray VPN status"""
+    from services.customer_identity import find_telegram_customer
+    user = await find_telegram_customer(db, telegram_id)
     client = await db.xray_clients.find_one(
-        {"telegram_id": str(telegram_id), "status": "active"}, {"_id": 0}
-    )
+        {"user_id": user["id"], "status": "active"}, {"_id": 0}
+    ) if user else None
+    if not client:
+        client = await db.xray_clients.find_one(
+            {"telegram_id": str(telegram_id), "status": "active",
+             "ownership": {"$in": ["legacy_manual", "manual_admin_grant"]}}, {"_id": 0}
+        )
 
     if not client:
         msg = "У вас нет активного VPN.\n\nОтправьте /newvpn чтобы создать."

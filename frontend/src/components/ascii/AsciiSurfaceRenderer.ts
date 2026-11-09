@@ -37,7 +37,7 @@ export class AsciiSurfaceRenderer {
   private lastPitch = Infinity;
   private dark = true;
   private dead = false;
-  constructor(private canvas: HTMLCanvasElement, variant: RouterVariant) {
+  constructor(private canvas: HTMLCanvasElement, variant: RouterVariant | THREE.Group) {
     const context = canvas.getContext('2d', { alpha: true });
     const gl = this.webglCanvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
     if (!context || !gl) throw new Error('ASCII rendering unavailable');
@@ -59,7 +59,7 @@ export class AsciiSurfaceRenderer {
     this.scene.add(rim);
     this.target.texture.minFilter = THREE.NearestFilter;
     this.target.texture.magFilter = THREE.NearestFilter;
-    this.model = createRouterModel(variant);
+    this.model = typeof variant === 'string' ? createRouterModel(variant) : variant;
     this.scene.add(this.model);
     this.measure();
   }

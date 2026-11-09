@@ -26,7 +26,14 @@ try {
   assert.equal(info.arch, process.arch);
   assert.deepEqual(errors, []);
   await fs.mkdir('docs/screenshots', { recursive: true });
-  await page.screenshot({ path: `docs/screenshots/packaged-${info.platform}-${info.arch}.png` });
+  await page.screenshot({ animations: 'disabled', path: `docs/screenshots/packaged-${info.platform}-${info.arch}.png` });
   await fs.writeFile('docs/packaged-smoke.json', JSON.stringify({ ...info, result: 'passed', connectionAndDisconnect: true, rendererErrors: errors }, null, 2) + '\n');
   console.log('Packaged app smoke PASS:', info);
-} finally { if (app) await app.close(); await fs.rm(profile, { recursive: true, force: true }); }
+} finally {
+  if (app) {
+    const closed = app.waitForEvent('close');
+    await app.evaluate(({ app }) => { setTimeout(() => app.quit(), 0); });
+    await closed;
+  }
+  await fs.rm(profile, { recursive: true, force: true });
+}

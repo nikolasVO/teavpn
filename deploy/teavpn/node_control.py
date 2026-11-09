@@ -29,7 +29,7 @@ def active(clients, now=None):
     return result
 
 
-def candidate(current, clients):
+def candidate(current, clients, bindings=None):
     config = harden(current)
     for inbound in config.get('inbounds', []):
         if inbound.get('port') in (2053,10085,8080,8081,2084):inbound['listen']='127.0.0.1'
@@ -43,6 +43,14 @@ def candidate(current, clients):
             if reality: entry['flow'] = 'xtls-rprx-vision'
             else: entry.pop('flow', None)
             settings['clients'].append(entry)
+    # Optional additive infrastructure. Missing manifests preserve legacy output.
+    # Read only root-owned bindings; never infer authorization from email prefixes.
+    infrastructure_present = (bindings is not None or Path('/etc/teavpn/infra-bindings.json').exists()
+                              or any(str(item.get('tag','')).startswith('teavpn-infra-') for item in config.get('outbounds',[])))
+    if infrastructure_present:
+        from infra_bindings import apply_bindings, read_manifest
+        route_bindings = read_manifest() if bindings is None else bindings
+        config = apply_bindings(config, route_bindings, {c['uuid'] for c in active(clients)})
     return config
 
 

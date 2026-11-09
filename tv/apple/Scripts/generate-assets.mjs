@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Rasterize the existing TEA SVG into native tvOS layers; no downloaded artwork. */
+/** Rasterize the terminal cup mark into native tvOS layers; no downloaded artwork. */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,13 +9,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repository = resolve(root, '../..');
 const require = createRequire(resolve(repository, 'desktop/package.json'));
 const sharp = require('sharp');
-const original = await readFile(resolve(repository, 'desktop/public/icon.svg'), 'utf8');
-const mark = original.match(/<path\b[^>]*\bd="([^"]+)"[^>]*\bfill="([^"]+)"[^>]*\/>/);
-const panel = original.match(/<rect\s+x="96"[^>]*\/>/);
-const colors = [...original.matchAll(/\bfill="(#[A-Fa-f\d]{6})"/g)].map(match => match[1]);
-if (!mark || !panel || colors.length < 3) throw new Error('The desktop SVG geometry changed; review the TV adaptation.');
-const ink = colors[0];
-const lime = colors[1];
+const ink = '#050807';
+const lime = '#9FB98B';
+const cupPath = 'M250 450H700V630Q700 800 475 800Q250 800 250 630ZM700 480H770Q860 480 860 570Q860 690 690 690M170 850H790M450 360C330 250 540 230 450 110M570 380C490 300 640 280 580 190';
+const cup = `<path d="${cupPath}" fill="none" stroke="${lime}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`;
+const panel = '<rect x="96" y="96" width="832" height="832" rx="40" fill="none" stroke="#35453B" stroke-width="3" stroke-dasharray="7 11"/>';
 const catalog = resolve(root, 'Resources/TVAssets.xcassets');
 const brand = resolve(catalog, 'TEABrand.brandassets');
 const info = { author: 'app.teavpn.tv.demo', version: 1 };
@@ -30,7 +28,7 @@ const transform = (width, height) => {
 };
 const layerSVG = (name, width, height) => svg(width, height,
   name === 'Background' ? `<rect width="${width}" height="${height}" fill="${ink}"/>` :
-    `<g transform="${transform(width, height)}">${name === 'Panel' ? panel[0] : `<path d="${mark[1]}" fill="${mark[2]}"/>`}</g>`);
+    `<g transform="${transform(width, height)}">${name === 'Panel' ? panel : cup}</g>`);
 async function png(destination, source, opaque) {
   let pipeline = sharp(Buffer.from(source)).toColourspace('srgb');
   pipeline = opaque ? pipeline.removeAlpha() : pipeline.ensureAlpha();
@@ -64,12 +62,11 @@ for (const [name, width, height, scales] of [['AppIcon', 400, 240, [1, 2]], ['Ap
 function shelfSVG(width, height) {
   const center = width / 2;
   const logoScale = 280 / 832;
-  return svg(width, height, `<defs><radialGradient id="glow"><stop stop-color="${lime}" stop-opacity="0.13"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="${width}" height="${height}" fill="${ink}"/>
-    <ellipse cx="${center}" cy="360" rx="880" ry="520" fill="url(#glow)"/>
-    <g transform="translate(${center - 330 - 512 * logoScale} ${360 - 512 * logoScale}) scale(${logoScale})">${panel[0]}<path d="${mark[1]}" fill="${mark[2]}"/></g>
-    <text x="${center - 120}" y="359" fill="#F4F6F0" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="700" letter-spacing="3">TEA VPN</text>
-    <text x="${center - 115}" y="423" fill="${lime}" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="600" letter-spacing="8">TV · OFFLINE PREVIEW</text>`);
+  return svg(width, height, `<rect width="${width}" height="${height}" fill="${ink}"/>
+    <g transform="translate(${center - 330 - 512 * logoScale} ${360 - 512 * logoScale}) scale(${logoScale})">${cup}</g>
+    <path d="M${center-100} 468H${center+520}" stroke="#35453B" stroke-width="2" stroke-dasharray="4 8"/>
+    <text x="${center - 120}" y="359" fill="#E8ECE8" font-family="Menlo, Consolas, monospace" font-size="96" font-weight="400">TeaVPN</text>
+    <text x="${center - 115}" y="423" fill="${lime}" font-family="Menlo, Consolas, monospace" font-size="27" letter-spacing="4">[ TV · LOCAL DEMO ]</text>`);
 }
 for (const [name, width] of [['TopShelf', 1920], ['TopShelfWide', 2320]]) {
   const folder = resolve(brand, `${name}.imageset`);
@@ -88,4 +85,4 @@ await sharp(Buffer.from(layerSVG('Background', 800, 480)))
   .composite(['Panel', 'Mark'].map(name => ({ input: Buffer.from(layerSVG(name, 800, 480)) })))
   .removeAlpha().png().toFile(resolve(preview, 'app-icon.png'));
 await sharp(resolve(brand, 'TopShelfWide.imageset/TopShelfWide@1x.png')).resize(1160, 360).png().toFile(resolve(preview, 'top-shelf.png'));
-console.log('Generated 13 tvOS PNG resources from desktop/public/icon.svg, layered brand catalog and 2 review previews.');
+console.log('Generated 13 tvOS PNG resources from the local terminal cup geometry, layered brand catalog and 2 review previews.');

@@ -87,7 +87,7 @@ class RouterAccountTest {
         scope.cancel()
     }
     @Test fun lostPostResponseReusesSameKeyWithoutFalseSuccess() = runBlocking {
-        val fake = FakeApi().apply { failFirstPost = true; postStatus = "succeeded" }
+        val fake = FakeApi().apply { current = router.copy(enabled = true); failFirstPost = true; postStatus = "succeeded" }
         val store = MemoryStore(SavedRouterSession(alpha, null))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val controller = controller(fake, store, scope)
@@ -115,7 +115,7 @@ class RouterAccountTest {
         scope.cancel()
     }
     @Test fun rateLimitedReplayKeepsLostAcknowledgementKeyUntilResolved() = runBlocking {
-        val fake = FakeApi().apply { failFirstPost = true; rateLimitSecondPost = true; postStatus = "succeeded" }
+        val fake = FakeApi().apply { current = router.copy(enabled = true); failFirstPost = true; rateLimitSecondPost = true; postStatus = "succeeded" }
         val store = MemoryStore(SavedRouterSession(alpha, null))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val controller = controller(fake, store, scope)
@@ -148,7 +148,7 @@ class RouterAccountTest {
     }
     @Test fun processRestartReconcilesSavedCommandWithoutResubmitting() = runBlocking {
         val pending = PendingRouterCommand(router.id, "vpn_enable", null, UUID.randomUUID().toString(), "job-1")
-        val fake = FakeApi().apply { statusBlock = { command("succeeded") } }
+        val fake = FakeApi().apply { current = router.copy(enabled = true); statusBlock = { command("succeeded") } }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val controller = controller(fake, MemoryStore(SavedRouterSession(alpha, pending)), scope)
         assertTrue(fake.keys.isEmpty())
@@ -165,7 +165,7 @@ class RouterAccountTest {
         assertEquals("COMMAND_PENDING", controller.state.value.message)
         assertFalse(controller.state.value.canChange)
         assertNotNull(store.saved!!.pending!!.id)
-        fake.statusBlock = { command("succeeded") }
+        fake.statusBlock = { fake.current = router.copy(enabled = true); command("succeeded") }
         controller.refresh()
         assertEquals(1, fake.keys.size)
         assertNull(controller.state.value.pending)
@@ -242,6 +242,72 @@ class RouterAccountTest {
         assertTrue(fake.keys.isEmpty())
         scope.cancel()
     }
+    @Test fun countryCommandKeepsObservedSelectionUntilDeviceAcknowledges() = runBlocking {
+        val receipt = CompletableDeferred<Unit>()
+        val fake = FakeApi().apply {
+            current = router.copy(country = "NL", canSetCountry = true,
+                countries = listOf(RouterCountry("NL", "Netherlands"), RouterCountry("DE", "Germany")))
+            statusBlock = { receipt.await(); current = current.copy(country = "DE"); command("succeeded") }
+        }
+        val store = MemoryStore(SavedRouterSession(alpha, null))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val controller = controller(fake, store, scope)
+        controller.changeCountry("DE")
+        assertEquals("NL", controller.state.value.selected!!.country)
+        assertEquals("DE", store.saved!!.pending!!.country)
+        assertEquals("set_country", store.saved!!.pending!!.action)
+        assertFalse(controller.state.value.canChange)
+        receipt.complete(Unit)
+        await { controller.state.value.pending == null }
+        assertEquals("DE", controller.state.value.selected!!.country)
+        assertEquals("COMMAND_SUCCEEDED", controller.state.value.message)
+        assertNull(store.saved!!.pending)
+        scope.cancel()
+    }
+    @Test fun successfulReceiptWithoutMatchingObservationNeverClaimsSuccess() = runBlocking {
+        val fake = FakeApi().apply { postStatus = "succeeded" }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val controller = controller(fake, MemoryStore(SavedRouterSession(alpha, null)), scope)
+        controller.change("vpn_enable")
+        assertEquals("unknown", controller.state.value.commandStatus)
+        assertEquals("OUTCOME_UNKNOWN", controller.state.value.message)
+        assertNotNull(controller.state.value.pending)
+        assertFalse(controller.state.value.selected!!.enabled)
+        assertFalse(controller.state.value.canChange)
+        scope.cancel()
+    }
+    @Test fun bypassSavedAcknowledgementRequiresReportedDomain() = runBlocking {
+        val receipt = CompletableDeferred<Unit>()
+        val fake = FakeApi().apply {
+            statusBlock = { receipt.await(); current = current.copy(bypassDomains = listOf("example.com")); command("succeeded") }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val controller = controller(fake, MemoryStore(SavedRouterSession(alpha, null)), scope)
+        controller.change("bypass_add", "example.com")
+        assertTrue(controller.state.value.selected!!.bypassDomains.isEmpty())
+        receipt.complete(Unit)
+        await { controller.state.value.pending == null }
+        assertEquals(listOf("example.com"), controller.state.value.selected!!.bypassDomains)
+        assertEquals("COMMAND_SUCCEEDED", controller.state.value.message)
+        scope.cancel()
+    }
+    @Test fun countryApiUsesOwnerEndpointAndUppercaseBackendContract() = runBlocking {
+        var sent: JSONObject? = null
+        val api = RouterApi(object : RouterTransport {
+            override suspend fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
+                assertEquals("POST", method)
+                assertEquals("/api/router/v1/account/routers/rd23-1/commands", path)
+                assertEquals(alpha.token, token)
+                sent = body
+                return JSONObject("""{"command":{"id":"job-1","action":"set_country","status":"queued","error_code":null}}""")
+            }
+        })
+        val key = UUID.randomUUID().toString()
+        api.setCountry(alpha.token, "rd23-1", "DE", key)
+        assertEquals("set_country", sent!!.getString("action"))
+        assertEquals("DE", sent!!.getJSONObject("parameters").getString("country"))
+        assertEquals(key, sent!!.getString("idempotency_key"))
+    }
     private fun controller(api: FakeApi, store: RouterSessionPersistence, scope: CoroutineScope) = RouterController(api, store, scope, Dispatchers.Unconfined, 1, 2000)
     private suspend fun await(test: () -> Boolean) { withTimeout(4000) { while (!test()) delay(1) } }
     private fun command(status: String) = RouterCommand("job-1", "vpn_enable", status, null)
@@ -268,6 +334,8 @@ class RouterAccountTest {
             if (rateLimitSecondPost && keys.size == 2) throw RouterApiException("RATE_LIMITED")
             return command(postStatus)
         }
+        override suspend fun setCountry(token: String, id: String, country: String, key: String) =
+            command(token, id, "set_country", null, key)
         override suspend fun commandStatus(token: String, id: String, commandId: String) = statusBlock()
     }
     private class FakeConnection(private val status: Int, private val body: String) : HttpURLConnection(URL("https://vpntea.store/api/test")) {

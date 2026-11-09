@@ -1,0 +1,24 @@
+{
+  "verifiedAt": "2026-11-08T18:00:25.060Z",
+  "primaryRelease": "3.1.0-site-apps-20261108T175935Z-dc1e",
+  "publicRelease": "terminal-20261108-apps-02",
+  "android": {
+    "file": "TeaVPN-Android-0.2.2.apk",
+    "version": "0.2.2",
+    "bytes": 148314237,
+    "sha256": "638dcdaa7f560fca20cbc52deb839f14fdedc0e1df7245dde83f8063e20a1392",
+    "mode": "beta"
+  },
+  "results": [
+    {
+      "origin": "https://vpntea.store",
+      "androidVersion": "0.2.2",
+      "downloadVerified": true
+    },
+    {
+      "origin": "https://vpn-free.org",
+      "androidVersion": "0.2.2",
+      "downloadVerified": true
+    }
+  ]
+}

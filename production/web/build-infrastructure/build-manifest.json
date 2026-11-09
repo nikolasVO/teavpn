@@ -1,0 +1,32 @@
+{
+  "route": "/admin/infrastructure/",
+  "routes": [
+    "/admin/infrastructure",
+    "/admin/infrastructure/"
+  ],
+  "asset_prefix": "/admin/infrastructure/assets/",
+  "built_at": "2026-11-09T09:37:16.427Z",
+  "deployment": "isolated-sidecar",
+  "files": {
+    "payload/web/admin/infrastructure/index.html": {
+      "bytes": 589,
+      "sha256": "5e484b8db2c69f7a6b1390905c30e8c95f06eb3cd27b5d6e82304b27a4507cbf"
+    },
+    "payload/web/admin/infrastructure/infrastructure-navigation-954e8ec3922e6e53.js": {
+      "bytes": 1448,
+      "sha256": "954e8ec3922e6e53d6fb1126e4af0f3803852375dcd72128fc220c5f587d17c9"
+    },
+    "payload/web/admin/infrastructure/assets/infrastructure-75FEVCY5.css": {
+      "bytes": 108855,
+      "sha256": "1dab915fff73ff34cd0f3ed8b79efc86c25238e0a07aacce2c1056046855839e"
+    },
+    "payload/web/admin/infrastructure/assets/infrastructure-FD7OUAOX.js": {
+      "bytes": 613795,
+      "sha256": "89e82ea2acf64ceca353c4c6151664efe7f696e87718c7bebecebffb1826513d"
+    }
+  },
+  "root_navigation": {
+    "path": "/admin/infrastructure/infrastructure-navigation-954e8ec3922e6e53.js",
+    "tag": "<script defer src=\"/admin/infrastructure/infrastructure-navigation-954e8ec3922e6e53.js\" data-teavpn-infrastructure-navigation></script>"
+  }
+}

@@ -2,14 +2,14 @@ import SwiftUI
 
 struct TeaPalette {
     let background, surface, elevated, text, muted, border, accent, accentText, onAccent, warning, danger: Color
-    static let dark = TeaPalette(background: Color(hex: 0x0A111B), surface: Color(hex: 0x131F2C),
-        elevated: Color(hex: 0x1A2A39), text: Color(hex: 0xF1F6F7), muted: Color(hex: 0x91A4AE),
-        border: Color(hex: 0x294050), accent: Color(hex: 0xBAF57B), accentText: Color(hex: 0xBAF57B),
-        onAccent: Color(hex: 0x0A111B), warning: Color(hex: 0xF5C985), danger: Color(hex: 0xF3A6A6))
-    static let light = TeaPalette(background: Color(hex: 0xF4F7F2), surface: .white,
-        elevated: Color(hex: 0xE9EFE5), text: Color(hex: 0x1B2A20), muted: Color(hex: 0x617168),
-        border: Color(hex: 0xD4DECF), accent: Color(hex: 0xBAF57B), accentText: Color(hex: 0x386C24),
-        onAccent: Color(hex: 0x172512), warning: Color(hex: 0x8A5D10), danger: Color(hex: 0xB43C3C))
+    static let dark = TeaPalette(background: Color(hex: 0x050807), surface: Color(hex: 0x0B100D),
+        elevated: Color(hex: 0x111A14), text: Color(hex: 0xE8ECE8), muted: Color(hex: 0x919B94),
+        border: Color(hex: 0x35453B), accent: Color(hex: 0x9FB98B), accentText: Color(hex: 0xB0C99D),
+        onAccent: Color(hex: 0x10170E), warning: Color(hex: 0xC3B28B), danger: Color(hex: 0xD3A3A0))
+    static let light = TeaPalette(background: Color(hex: 0xF3F5EF), surface: Color(hex: 0xFAFCF6),
+        elevated: Color(hex: 0xE6ECDF), text: Color(hex: 0x19271D), muted: Color(hex: 0x5D6D61),
+        border: Color(hex: 0xB5C2AF), accent: Color(hex: 0x9FB98B), accentText: Color(hex: 0x46643A),
+        onAccent: Color(hex: 0x162211), warning: Color(hex: 0x7D6233), danger: Color(hex: 0x9B4844))
 }
 private struct TeaPaletteKey: EnvironmentKey { static let defaultValue = TeaPalette.dark }
 extension EnvironmentValues {
@@ -22,7 +22,7 @@ extension Color {
     }
 }
 
-/// Native system typography: no font binaries are embedded or redistributed.
+/// System monospaced type supports Dynamic Type and the full Russian alphabet.
 struct TeaText: View {
     let value: String
     var weight: Font.Weight = .regular
@@ -32,6 +32,6 @@ struct TeaText: View {
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
     var body: some View {
-        Text(value).font(.system(size: size, weight: weight)).fixedSize(horizontal: false, vertical: true)
+        Text(value).font(.system(size: size, weight: weight, design: .monospaced)).fixedSize(horizontal: false, vertical: true)
     }
 }

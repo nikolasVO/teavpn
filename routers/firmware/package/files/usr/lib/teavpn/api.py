@@ -111,6 +111,15 @@ def wireless_config():
     return result
 
 
+def wifi_security(value):
+    return "open" if value.get("encryption") == "none" else "protected"
+
+
+def valid_wifi_password(value):
+    return (isinstance(value, str) and 8 <= len(value) <= 63 and value == value.strip(" ")
+            and all(32 <= ord(c) <= 126 for c in value))
+
+
 def router_status():
     wan = ubus("network.interface.wan", "status", check=False)
     addresses = wan.get("ipv4-address", [])
@@ -134,11 +143,16 @@ def router_status():
                    if n.get("lladdr") and not set(n.get("state", [])).intersection({"FAILED", "INCOMPLETE"})]
     except (ValueError, KeyError, TypeError):
         devices = []
+    wifi_status = {}
+    for band, suffix in (("2g", "2g"), ("5g", "5g")):
+        value = wifi.get(band, (None, {}))[1]
+        mode = wifi_security(value)
+        wifi_status.update({"ssid" + suffix: value.get("ssid", ""), "security" + suffix: mode,
+                            "hasPassword" + suffix: mode == "protected" and valid_wifi_password(value.get("key"))})
     return {"router": {"model": core.defaults()["model"], "firmware": "TeaVPN " + core.defaults()["version"],
                        "uptime": uptime, "wanIp": addresses[0].get("address") if addresses else None,
                        "online": bool(wan.get("up") and addresses)},
-            "wifi": {"ssid2g": wifi.get("2g", (None, {}))[1].get("ssid", ""),
-                     "ssid5g": wifi.get("5g", (None, {}))[1].get("ssid", "")}, "devices": devices}
+            "wifi": wifi_status, "devices": devices}
 
 
 def apply_uci(config, changes, reload_args):
@@ -163,24 +177,38 @@ def apply_uci(config, changes, reload_args):
 
 def update_wifi(body):
     wifi = wireless_config()
+    security = body.get("security")
+    if "security" in body and security not in ("open", "protected"):
+        raise Error("Выберите открытую сеть или сеть с паролем")
     password = body.get("password")
-    if password is not None and (not isinstance(password, str) or not 8 <= len(password) <= 63
-                                 or any(ord(c) < 32 or ord(c) > 126 for c in password)):
+    if security == "open" and password not in (None, ""):
+        raise Error("Для открытой сети пароль Wi-Fi не задаётся")
+    if security != "open" and password is not None and not valid_wifi_password(password):
         raise Error("Пароль Wi-Fi: 8–63 печатных символа латиницы")
     changes = []
     for band in ("2g", "5g"):
         ssid = body.get("ssid" + band)
-        if not isinstance(ssid, str) or not 1 <= len(ssid.encode()) <= 32 or any(ord(c) < 32 for c in ssid):
+        if (not isinstance(ssid, str) or not 1 <= len(ssid.encode()) <= 32
+                or any(ord(c) < 32 or 127 <= ord(c) <= 159 or c in "\u2028\u2029" for c in ssid)):
             raise Error("Имя Wi-Fi: от 1 до 32 байт")
         if band not in wifi:
             raise Error("Не найдены оба Wi-Fi диапазона", 503)
         key, value = wifi[band]
-        key_value = password or value.get("key", "")
-        if not 8 <= len(key_value) <= 63:
-            raise Error("Задайте пароль Wi-Fi перед включением сети")
-        changes.extend([(key + ".ssid", ssid), (key + ".key", key_value),
-                        (key + ".encryption", "sae-mixed"), (key + ".disabled", "0"),
-                        (value["device"] + ".disabled", "0")])
+        mode = security if security is not None else wifi_security(value)
+        changes.append((key + ".ssid", ssid))
+        if mode == "open":
+            if password:
+                raise Error("Чтобы задать пароль, выберите сеть с паролем")
+            changes.extend([(key + ".encryption", "none"), (key + ".key", None), (key + ".ieee80211w", None)])
+        else:
+            key_value = password if password is not None else value.get("key") if wifi_security(value) == "protected" else None
+            if not valid_wifi_password(key_value):
+                raise Error("Задайте пароль Wi-Fi: минимум 8 символов")
+            changes.extend([(key + ".key", key_value),
+                            (key + ".encryption", "psk2+ccmp" if security == "protected" else value.get("encryption", "psk2+ccmp"))])
+            if security == "protected":
+                changes.append((key + ".ieee80211w", "1"))
+        changes.extend([(key + ".disabled", "0"), (value["device"] + ".disabled", "0")])
     apply_uci("wireless", changes, ["/sbin/wifi", "reload"])
     return {"ok": True}
 

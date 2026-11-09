@@ -1,0 +1,73 @@
+{
+  "published_at": "2026-11-08T18:18:44.135894+00:00",
+  "changes": [
+    "Removed router download card; ready-to-use routers have a separate offer",
+    "Accessible Apple Silicon / Intel selection tiles",
+    "Autonomous looping 3D ASCII devices on the catalog and homepage"
+  ],
+  "primary": {
+    "tag": "3.1.0-site-apps-20261108T181659Z-ed32",
+    "previous": "/opt/teavpn/releases/3.1.0-site-apps-20261108T175935Z-dc1e",
+    "target": "/opt/teavpn/releases/3.1.0-site-apps-20261108T181659Z-ed32",
+    "status": "active",
+    "public_checks": 14
+  },
+  "secondary": {
+    "domain": "vpn-free.org",
+    "release": "terminal-20261108-apps-03",
+    "status": "active",
+    "public_files_verified": 69
+  },
+  "validation": {
+    "contracts": 36,
+    "catalog_browser_checks": 495,
+    "motion_local": {
+      "origin": "http://127.0.0.1:63926",
+      "checks": 14,
+      "errors": [],
+      "result": "passed"
+    },
+    "motion_public": [
+      {
+        "origin": "https://vpntea.store",
+        "checks": 14,
+        "errors": [],
+        "result": "passed"
+      },
+      {
+        "origin": "https://vpn-free.org",
+        "checks": 14,
+        "errors": [],
+        "result": "passed"
+      }
+    ],
+    "public_bundle_checks": [
+      {
+        "url": "https://vpn-free.org/apps",
+        "matches_build": true
+      },
+      {
+        "url": "https://vpn-free.org/static/js/main.fa1a171e.js",
+        "matches_build": true
+      },
+      {
+        "url": "https://vpn-free.org/static/css/main.2149fcd6.css",
+        "matches_build": true
+      },
+      {
+        "url": "https://vpntea.store/apps",
+        "matches_build": true
+      },
+      {
+        "url": "https://vpntea.store/static/js/main.fa1a171e.js",
+        "matches_build": true
+      },
+      {
+        "url": "https://vpntea.store/static/css/main.2149fcd6.css",
+        "matches_build": true
+      }
+    ]
+  },
+  "index_sha256": "49da5c73a025e4dcaf1a0c8f5d0db2e606732b913aeabd58654b44d8c1a25a3a",
+  "app_release": "20261108-r2"
+}

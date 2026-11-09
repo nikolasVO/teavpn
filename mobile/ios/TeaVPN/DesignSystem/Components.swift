@@ -6,13 +6,33 @@ struct PageHeading: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TeaText(title, size: 28, weight: .bold).foregroundStyle(c.text).accessibilityAddTraits(.isHeader)
-            TeaText(subtitle, size: 13).foregroundStyle(c.muted)
+            TeaText(title, size: 27, weight: .semibold).foregroundStyle(c.text).accessibilityAddTraits(.isHeader)
+            if !subtitle.isEmpty { TeaText(subtitle.hasPrefix("//") ? subtitle : "// " + subtitle, size: 13).foregroundStyle(c.muted) }
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+struct TerminalBorder: ViewModifier {
+    @Environment(\.tea) private var c
+    var selected = false
+    var dashed = true
+    func body(content: Content) -> some View {
+        content.background(c.surface.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? c.accentText : c.border,
+                style: StrokeStyle(lineWidth: selected ? 1.2 : 1, dash: dashed && !selected ? [2, 3] : [])))
+    }
+}
+extension View {
+    func terminalBorder(selected: Bool = false, dashed: Bool = true) -> some View { modifier(TerminalBorder(selected: selected, dashed: dashed)) }
+}
+struct TerminalRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path(); p.move(to: CGPoint(x: 0, y: 7)); p.addLine(to: CGPoint(x: 7, y: 0))
+        p.addLine(to: CGPoint(x: rect.width - 7, y: 0)); p.addLine(to: CGPoint(x: rect.width, y: 7)); return p
     }
 }
 struct TeaButton: View {
     @Environment(\.tea) private var c
+    @Environment(\.isEnabled) private var enabled
     let title: String
     var kind: Kind = .primary
     var busy = false
@@ -22,13 +42,13 @@ struct TeaButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 if busy { ProgressView().tint(kind == .primary ? c.onAccent : c.text) }
-                TeaText(title, size: 15, weight: .semibold).multilineTextAlignment(.center)
+                TeaText("[ " + title + " ]", size: 15, weight: .semibold).multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 56).padding(.horizontal, 14)
             .foregroundStyle(kind == .primary ? c.onAccent : (kind == .destructive ? c.danger : c.text))
-            .background(kind == .primary ? c.accent : (kind == .destructive ? Color.clear : c.elevated), in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .background(kind == .primary ? c.accent : Color.clear, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(kind == .primary ? Color.clear : c.border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16)).opacity(enabled ? 1 : 0.46)
         }.buttonStyle(.plain).disabled(busy)
     }
 }
@@ -41,20 +61,15 @@ struct MenuRow: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                AssetIcon(name: icon, tint: icon == "support_telegram" ? nil : c.accentText)
-                    .frame(width: 44, height: 44)
-                    .background(c.elevated, in: RoundedRectangle(cornerRadius: 13))
-                VStack(alignment: .leading, spacing: 4) {
-                    TeaText(title, weight: .semibold).foregroundStyle(c.text)
-                    TeaText(subtitle, size: 12).foregroundStyle(c.muted)
+            HStack(spacing: 14) {
+                AssetIcon(name: icon, tint: c.accentText).frame(width: 27, height: 27)
+                VStack(alignment: .leading, spacing: 5) {
+                    TeaText(title, size: 15).foregroundStyle(c.text)
+                    if !subtitle.isEmpty { TeaText(subtitle, size: 12).foregroundStyle(c.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                AssetIcon(name: external ? "external" : "chevron", tint: c.muted)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            .background(c.surface, in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+                TeaText(external ? "↗" : "›", size: 26).foregroundStyle(c.accentText)
+            }.padding(.horizontal, 16).padding(.vertical, 13).frame(maxWidth: .infinity, minHeight: 70, alignment: .leading)
+                .terminalBorder().contentShape(RoundedRectangle(cornerRadius: 16))
         }.buttonStyle(.plain)
     }
 }
@@ -64,11 +79,26 @@ struct InfoCard: View {
     let message: String
     var warning = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TeaText(title, size: 14, weight: .semibold).foregroundStyle(warning ? c.warning : c.text)
-            TeaText(message, size: 13).foregroundStyle(c.muted)
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
-            .background(c.surface, in: RoundedRectangle(cornerRadius: 16))
+        VStack(alignment: .leading, spacing: 7) {
+            TeaText(title, size: 13, weight: .medium).foregroundStyle(warning ? c.warning : c.text)
+            TeaText(message, size: 12).foregroundStyle(c.muted)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(15).terminalBorder()
+    }
+}
+struct TerminalToggleStyle: ToggleStyle {
+    @Environment(\.tea) private var c
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 12) {
+                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                    Capsule().strokeBorder(c.accentText.opacity(enabled ? 0.8 : 0.3), lineWidth: 1).frame(width: 50, height: 28)
+                    Circle().fill(configuration.isOn ? c.accent : c.muted).frame(width: 24, height: 24).padding(2)
+                }.opacity(enabled ? 1 : 0.42)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityAddTraits(.isButton).accessibilityValue(configuration.isOn ? "ON" : "OFF")
     }
 }
 struct PreferenceToggle: View {
@@ -78,24 +108,18 @@ struct PreferenceToggle: View {
     @Binding var isOn: Bool
     var body: some View {
         Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: 6) {
-                TeaText(title, weight: .semibold).foregroundStyle(c.text)
+            VStack(alignment: .leading, spacing: 5) {
+                TeaText(title, size: 15).foregroundStyle(c.text)
                 TeaText(subtitle, size: 12).foregroundStyle(c.muted)
-            }.padding(.trailing, 8)
-        }.tint(c.accent).padding(16).frame(minHeight: 82)
-            .background(c.surface, in: RoundedRectangle(cornerRadius: 16))
+            }
+        }.toggleStyle(TerminalToggleStyle()).padding(16).frame(minHeight: 76).terminalBorder(dashed: false)
     }
 }
 struct RadioMark: View {
     @Environment(\.tea) private var c
     let selected: Bool
     var body: some View {
-        ZStack {
-            Circle().fill(selected ? c.accent : Color.clear)
-            if selected {
-                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(c.onAccent)
-            } else { Circle().strokeBorder(c.border, lineWidth: 1.5) }
-        }.frame(width: 22, height: 22).accessibilityHidden(true)
+        TeaText(selected ? "[×]" : "[ ]", size: 16).foregroundStyle(selected ? c.accentText : c.muted).accessibilityHidden(true)
     }
 }
 struct SelectionRow: View {
@@ -108,15 +132,13 @@ struct SelectionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if let icon { AssetIcon(name: icon, tint: c.accentText).frame(width: 44, height: 44).background(c.elevated, in: RoundedRectangle(cornerRadius: 13)) }
+                if let icon { AssetIcon(name: icon, tint: c.accentText).frame(width: 26, height: 26) }
                 VStack(alignment: .leading, spacing: 4) {
-                    TeaText(title, weight: .semibold).foregroundStyle(c.text)
+                    TeaText(title, size: 15).foregroundStyle(c.text)
                     if !subtitle.isEmpty { TeaText(subtitle, size: 12).foregroundStyle(c.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 RadioMark(selected: selected)
-            }.padding(14).frame(minHeight: 72)
-                .background(c.surface, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? c.accentText : Color.clear, lineWidth: 1))
+            }.padding(14).frame(minHeight: 68).terminalBorder(selected: selected)
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -125,9 +147,9 @@ struct ScreenBody<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) { content }
+            VStack(alignment: .leading, spacing: 18) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 26).padding(.top, 4).padding(.bottom, 24)
+                .padding(.horizontal, 26).padding(.top, 8).padding(.bottom, 24)
         }.scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
     }
 }

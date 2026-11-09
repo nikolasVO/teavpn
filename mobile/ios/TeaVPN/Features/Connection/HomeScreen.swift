@@ -2,81 +2,58 @@ import SwiftUI
 
 struct HomeScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: NativeAccountModel
     @Environment(\.tea) private var c
-    private var status: String {
-        switch model.connection.phase {
-        case .disconnected: return model.t("Не подключено", "Not connected")
-        case .connecting: return model.t("Демо-подключение…", "Demo connecting…")
-        case .demoActive: return model.t("Демо включено", "Demo is active")
-        case .failed: return model.t("Ошибка подключения", "Connection error")
-        case .offline: return model.t("Нет интернета", "No internet")
-        }
-    }
     var body: some View {
         ScreenBody {
-            VStack(alignment: .leading, spacing: 7) {
-                TeaText(model.t("Ваше соединение", "Your connection"), size: 14).foregroundStyle(c.muted)
-                TeaText(status, size: 29, weight: .bold)
-                    .foregroundStyle(model.connection.phase == .demoActive ? c.accentText : c.text)
-                    .accessibilityIdentifier("connection.status")
-                TeaText(model.t("Деморежим · Трафик не защищён", "Demo mode · Traffic is not protected"), size: 12)
-                    .foregroundStyle(c.warning).accessibilityIdentifier("connection.disclaimer")
-            }
-            VStack(spacing: 18) {
-                PowerButton().padding(.top, 24)
-                if model.connection.phase == .demoActive {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        TeaText(model.t("Демо-сеанс • ", "Demo session • ") + TimeDisplay.session(model.connection.elapsed(at: context.date)), size: 15, weight: .semibold)
-                            .foregroundStyle(c.text).monospacedDigit()
-                    }
-                } else {
-                    TeaText(model.t(model.isConnecting ? "Нажмите, чтобы отменить" : "Нажмите, чтобы посмотреть демо", model.isConnecting ? "Tap to cancel" : "Tap to try the demo"), size: 14)
-                        .foregroundStyle(c.muted).multilineTextAlignment(.center)
-                }
-            }.frame(maxWidth: .infinity).padding(.bottom, 8)
-            if model.connection.phase == .failed || model.connection.phase == .offline {
-                InfoCard(title: model.t("Тестовое состояние", "Simulated state"), message: model.t("Этот сценарий включён в разделе «О приложении → Тестовые состояния». Настоящая сеть не проверялась.", "This scenario is enabled in About → Test scenarios. The real network was not checked."), warning: true)
-                TeaButton(title: model.t("Повторить попытку", "Try again")) { model.requestConnection() }
-            }
-            ServerCard(server: model.selectedServer,
-                subtitle: model.selectedServer.city(model.language) + (model.settings.automaticServer ? model.t(" · Автовыбор", " · Automatic") : ""),
-                selected: false, showArrow: true) { model.selectTab(.servers) }
+            AsciiGlobe().frame(maxWidth:240, maxHeight:240).frame(maxWidth:.infinity).padding(.top,2)
+            VStack(spacing:8) {
+                TeaText(model.t("□ VPN ВЫКЛЮЧЕН", "□ VPN IS OFF"),size:23,weight:.semibold)
+                    .foregroundStyle(c.accentText).accessibilityIdentifier("connection.status")
+                TeaText(model.t("Трафик телефона не защищён", "Phone traffic is not protected"),size:13)
+                    .foregroundStyle(c.muted).accessibilityIdentifier("connection.disclaimer")
+            }.frame(maxWidth:.infinity)
+            Button { model.navigate(.regions) } label: {
+                HStack(spacing:15) {
+                    CountryTag(code:account.chosenServer?.countryCode ?? "--")
+                    VStack(alignment:.leading,spacing:5) {
+                        TeaText(account.chosenServer?.countryName ?? model.t("Выберите регион", "Choose a region"),size:15).foregroundStyle(c.text)
+                        TeaText(account.loading ? model.t("Загрузка…", "Loading…") : (account.chosenServer?.city ?? model.t("Серверы вашего аккаунта", "Your account’s servers")),size:12).foregroundStyle(c.muted)
+                    }.frame(maxWidth:.infinity,alignment:.leading)
+                    TeaText("›",size:27).foregroundStyle(c.accentText)
+                }.padding(16).frame(minHeight:72).terminalBorder(dashed:false)
+            }.buttonStyle(.plain).accessibilityIdentifier("connection.region")
             HStack {
-                TeaText("↓  —", size: 16, weight: .semibold).frame(maxWidth: .infinity)
-                TeaText("↑  —", size: 16, weight: .semibold).frame(maxWidth: .infinity)
-            }.foregroundStyle(c.text).padding(24).background(c.surface, in: RoundedRectangle(cornerRadius: 16))
-            TeaText(model.t("VPN-туннель не создан. Счётчики появятся после подключения настоящего VPN-движка.", "No VPN tunnel has been created. Traffic counters require a real VPN engine."), size: 12)
-                .foregroundStyle(c.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-        }
+                TeaText("↓ —",size:15).frame(maxWidth:.infinity)
+                TeaText("│",size:15).foregroundStyle(c.border)
+                TeaText("↑ —",size:15).frame(maxWidth:.infinity)
+            }.foregroundStyle(c.muted).padding(13).terminalBorder()
+                .accessibilityLabel(model.t("Измерения скорости недоступны", "Speed measurements unavailable"))
+            TeaButton(title:model.t("VPN НЕДОСТУПЕН", "VPN UNAVAILABLE")) {}.disabled(true)
+                .accessibilityIdentifier("connection.power")
+            TeaText(model.t("VPN на iPhone пока недоступен в этой сборке. Управление домашним VPN работает во вкладке «Роутер».", "Phone VPN is not available in this build. Manage your home VPN in the Router tab."),size:12)
+                .foregroundStyle(c.muted).multilineTextAlignment(.center).frame(maxWidth:.infinity)
+        }.refreshable { await account.refresh() }
     }
 }
-struct PowerButton: View {
-    @EnvironmentObject private var model: AppModel
+
+struct CountryTag: View {
     @Environment(\.tea) private var c
+    let code: String
+    var selected = false
     var body: some View {
-        Button { model.requestConnection() } label: {
-            ZStack {
-                Circle().fill(c.surface).frame(width: 249, height: 249)
-                Circle().fill(c.elevated).frame(width: 217, height: 217)
-                Circle().fill(c.accent).frame(width: 175, height: 175)
-                if model.isConnecting {
-                    ProgressView().controlSize(.large).tint(c.onAccent).frame(width: 64, height: 64)
-                } else { AssetIcon(name: model.connection.phase == .demoActive ? "check" : "power", tint: c.onAccent) }
-            }.frame(width: 249, height: 249).contentShape(Circle())
-        }.buttonStyle(.plain).accessibilityIdentifier("connection.power")
-            .accessibilityLabel(model.t(model.isConnecting ? "Отменить демо-подключение" : "Включить или выключить демо", model.isConnecting ? "Cancel demo connection" : "Toggle demo connection"))
+        TeaText(code.uppercased(),size:16).foregroundStyle(selected ? c.accentText : c.muted)
+            .frame(width:44,height:29).overlay(RoundedRectangle(cornerRadius:5).strokeBorder(selected ? c.accentText : c.border,lineWidth:1))
     }
 }
+
+/// Retained only for the isolated legacy model verification flow; the main screen never calls it.
 struct PermissionScreen: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         ScreenBody {
-            PageHeading(title: model.t("Пробное подключение", "Try a demo connection"), subtitle: model.t("Это не системный запрос разрешения VPN", "This is not a system VPN permission prompt"))
-            InfoCard(title: model.t("Сейчас только демонстрация", "Currently a demo only"), message: model.t("Кнопка покажет анимацию и таймер. Конфигурация VPN не добавляется, IP не меняется, трафик не шифруется этим приложением.", "The button shows an animation and timer. It does not install a VPN configuration, change your IP, or encrypt your traffic."), warning: true)
-            InfoCard(title: model.t("В рабочей версии", "In the production version"), message: model.t("После подключения VPN-движка iOS отдельно попросит разрешить добавление VPN-конфигурации.", "After a VPN engine is integrated, iOS will separately ask permission to add a VPN configuration."))
-            TeaButton(title: model.t("Запустить демо", "Start the demo")) { model.acceptDemoExplanation() }
-                .accessibilityIdentifier("permission.startDemo")
-            TeaButton(title: model.t("Назад", "Back"), kind: .secondary) { model.goBack() }
+            PageHeading(title:model.t("VPN на iPhone", "Phone VPN"),subtitle:model.t("Движок не подключён", "Engine unavailable"))
+            InfoCard(title:model.t("Туннель не создан", "No tunnel created"),message:model.t("В этой сборке нет настроенного NetworkExtension-провайдера. Интерфейс не имитирует системное подключение.", "This build has no configured NetworkExtension provider. The app does not simulate a system connection."))
         }
     }
 }

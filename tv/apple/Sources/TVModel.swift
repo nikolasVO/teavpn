@@ -6,11 +6,11 @@ enum TVRoute: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .home: return "Главная"
+        case .home: return "VPN"
         case .servers: return "Серверы"
         case .settings: return "Настройки"
         case .demo: return "Сценарии"
-        case .help: return "Помощь"
+        case .help: return "Роутер"
         }
     }
     var symbol: String {
@@ -19,7 +19,7 @@ enum TVRoute: String, CaseIterable, Identifiable {
         case .servers: return "globe"
         case .settings: return "slider.horizontal.3"
         case .demo: return "play.rectangle"
-        case .help: return "questionmark.circle"
+        case .help: return "wifi.router"
         }
     }
 }

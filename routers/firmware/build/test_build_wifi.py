@@ -159,11 +159,53 @@ class SecurePairVerificationTests(unittest.TestCase):
         metadata['overlay_sha256'] = build.sha256(self.directory / 'overlay-manifest.json')
         self.write_json('release.json', metadata)
 
+    def replace_personalized_profile(self, **changes):
+        """Repack real FIT/CPIO and update every hash-bound final proof fixture."""
+        self.profile.update(changes)
+        self.bootstrap['etc/teavpn/bootstrap.json'] = json.dumps(self.profile).encode()
+        self.write_initial()
+        for filename in ('overlay-manifest.json', 'final-wifi-proof.json'):
+            data = self.read_json(filename)
+            entries = data if isinstance(data, list) else data['files']
+            for item in entries:
+                if item['path'] == 'etc/teavpn/bootstrap.json':
+                    item.update(sha256=checksum(self.bootstrap[item['path']]), size=len(self.bootstrap[item['path']]))
+            self.write_json(filename, data)
+        overlay = self.read_json('overlay-manifest.json')
+        self.write_json('payload-verified.json', [{'path': entry['path'], 'sha256': entry['sha256']} for entry in overlay])
+        metadata = self.read_json('release.json')
+        metadata.update(overlay_sha256=build.sha256(self.directory / 'overlay-manifest.json'),
+                        final_payload_proof_sha256=build.sha256(self.directory / 'final-wifi-proof.json'))
+        self.write_json('release.json', metadata)
+
     def test_a_matching_private_pair_passes_real_fit_cpio_and_sysupgrade_validation(self):
         metadata = build_wifi.verify(self.directory, self.lock)
         self.assertEqual(metadata['profile_id'], self.profile['profile_id'])
         self.assertEqual(metadata['ssid'], self.profile['ssid'])
         self.assertFalse(metadata.get('hardware_tested', False))
+
+    def test_open_and_eight_character_wpa_profiles_pass_complete_pair_proof_validation(self):
+        for psk in ('', '12345678'):
+            with self.subTest(open_network=not bool(psk)):
+                self.replace_personalized_profile(psk=psk)
+                metadata = build_wifi.verify(self.directory, self.lock)
+                self.assertEqual(metadata['profile_id'], self.profile['profile_id'])
+                entries = {entry.name: entry for entry in initial_wifi.parse_cpio(
+                    lzma.decompress(initial_wifi.inspect_fit(self.initial.read_bytes())[-1].props['data']))}
+                embedded = json.loads(entries['etc/teavpn/bootstrap.json'].data)
+                self.assertEqual(embedded['psk'], psk)
+                self.assertEqual(embedded['root_password_hash'], self.profile['root_password_hash'])
+
+    def test_open_network_cannot_bypass_admin_hash_or_cross_stage_wifi_mode_matching(self):
+        self.replace_personalized_profile(psk='', root_password_hash='')
+        with self.assertRaises(ValueError):
+            build_wifi.verify(self.directory, self.lock)
+        self.replace_personalized_profile(root_password_hash='$6$rounds=100000$testsalt$' + 'B' * 86)
+        build_wifi.verify(self.directory, self.lock)
+        altered = dict(self.bootstrap, **{'etc/teavpn/bootstrap.json': json.dumps(dict(self.profile, psk='12345678')).encode()})
+        self.write_initial(bootstrap=altered)
+        with self.assertRaisesRegex(ValueError, 'bootstrap bytes or permissions'):
+            build_wifi.verify(self.directory, self.lock)
 
     def test_both_installation_stages_are_required(self):
         metadata = self.read_json('release.json')

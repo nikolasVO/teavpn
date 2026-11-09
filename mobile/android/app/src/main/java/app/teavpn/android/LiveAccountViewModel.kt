@@ -19,8 +19,8 @@ class LiveAccountViewModel(application: Application) : AndroidViewModel(applicat
     private val installationId = identity.getString("id", null) ?: UUID.randomUUID().toString().also {
         check(identity.edit().putString("id", it).commit())
     }
-    private val nativeApi = HttpNativeAccountApi(installationId, (Build.MANUFACTURER + " " + Build.MODEL).take(100).ifBlank { "Android" })
-    val account = NativeAccountController(router, nativeApi, NativePendingStore(application), viewModelScope)
+    private val nativeApi = HttpNativeAccountApi(installationId, (Build.MANUFACTURER + " " + Build.MODEL).take(96).ifBlank { "Android" })
+    val account = NativeAccountController(router, nativeApi, NativePendingStore(application), viewModelScope, selectionStore = NativeSelectionStore(application))
     val state = account.state
     val session = router.state
     val phone = PhoneVpnManager.state
@@ -79,11 +79,25 @@ class LiveAccountViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
     fun disconnect() {
+        reconnectJob?.cancel(); reconnectJob = null
         ++connectionGeneration; connectJob?.cancel(); connectJob = null
         mutablePreparing.value = false
         PhoneVpnManager.stop(getApplication())
     }
-    fun selectCountry(country: String) { disconnect(); account.selectCountry(country) }
+    private var reconnectJob: Job? = null
+    fun selectCountry(country: String) {
+        if (country == state.value.selectedCountry || state.value.snapshot?.servers?.none { it.countryCode == country && it.available } != false) return
+        val shouldReconnect = phone.value.status in setOf(PhoneVpnStatus.CONNECTED, PhoneVpnStatus.CONNECTING) || mutablePreparing.value
+        disconnect()
+        account.selectCountry(country)
+        if (shouldReconnect) {
+            val epoch = session.value.sessionRevision
+            reconnectJob = viewModelScope.launch {
+                phone.first { it.status != PhoneVpnStatus.DISCONNECTING }
+                if (session.value.sessionRevision == epoch && session.value.email != null) connect()
+            }
+        }
+    }
     fun selectProfile(id: String) { disconnect(); account.selectProfile(id) }
     fun logout() { disconnect(); account.logout() }
     override fun onCleared() { connectJob?.cancel(); super.onCleared() }

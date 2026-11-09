@@ -4,14 +4,15 @@ test('remote-only launch, consent, cancel, locations, settings and exit',async({
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');await expect(page.locator('[data-focus="enter"]')).toBeFocused();
   await page.keyboard.press('Enter');await expect(page.locator('[data-focus="power"]')).toBeFocused();
+  await expect(page.locator('nav button')).toHaveText(['VPN','Роутер','Настройки']);
   await page.keyboard.press('Enter');await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('button',{name:'Отмена',exact:true})).toBeFocused();
   await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toHaveText('Запускаем сценарий…');
   await page.keyboard.press('Enter');await page.waitForTimeout(1400);
   await expect(page.getByRole('status')).toHaveText('Демо остановлено');
-  await page.keyboard.press('ArrowUp');await expect(page.locator('[data-focus="nav-home"]')).toBeFocused();
-  await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');await expect(page.locator('[data-focus="home-location"]')).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('[data-focus="server-auto"]')).toBeFocused();
   await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
   await expect(page.locator('.location-button')).toContainText('Германия');
@@ -39,7 +40,7 @@ test('access gate, failure and offline states are explicit; settings survive rel
   await page.reload();await page.getByRole('button',{name:/Открыть локальную/}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await expect(page.getByRole('status')).toHaveText('Демо остановлено');
-  await page.getByRole('button',{name:'Домашняя сеть',exact:true}).click();
+  await page.getByRole('button',{name:'Роутер',exact:true}).click();
   await page.getByRole('button',{name:'LG webOS',exact:true}).click();
   await expect(page.locator('.guide-card')).toContainText('не создаёт VPN-туннель');
   await page.setViewportSize({width:1280,height:720});
@@ -66,6 +67,7 @@ test('modal keeps keyboard focus and every page control is reachable by D-pad',a
     await page.setViewportSize({width,height:width===1920?1080:720});
     for(const route of ['home','servers','help','settings','scenarios']) {
       if(route==='scenarios') await page.locator('[data-focus="demo-settings"]').click();
+      else if(route==='servers') { await page.locator('[data-focus="nav-home"]').click(); await page.locator('[data-focus="home-location"]').click(); }
       else await page.locator(`[data-focus="nav-${route}"]`).click();
       const boxes:Box[]=await page.locator('button[data-focus]').evaluateAll(nodes=>nodes.map(node=>{
         const rect=node.getBoundingClientRect();

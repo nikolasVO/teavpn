@@ -1,4 +1,5 @@
 import hashlib
+from contextlib import redirect_stdout
 import json
 import io
 import os
@@ -7,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -129,10 +130,170 @@ class DriverContracts(unittest.TestCase):
         self.ctx = context(self.root)
 
     def test_no_tty_cannot_reach_ssh_or_any_write(self):
+        callback = Mock(return_value=True)
         with patch.object(factory.sys.stdin, "isatty", return_value=False), patch.object(factory, "SSH") as ssh:
             with self.assertRaisesRegex(StationError, "LOCAL_OPERATOR_TERMINAL_REQUIRED"):
-                factory.install(self.ctx, "initial", connector=ssh)
+                factory.install(self.ctx, "initial", connector=ssh, confirm_install=callback)
         ssh.assert_not_called()
+        callback.assert_not_called()
+
+    def install_session(self, phase):
+        """Offline peer: capture staging order without executing any command."""
+        self.ctx["partition_md5"] = {"mtd" + str(i): "1" * 32 for i in range(13)}
+        self.ctx["unit"]["initial_fingerprint"] = "SHA256:" + "b" * 43
+        commands = []
+        def command(text, **kwargs):
+            commands.append(text)
+            if text == "cat /proc/mtd":
+                return raw_mtd(factory.FACTORY_LAYOUT if phase == "initial" else factory.FINAL_LAYOUT)
+            if "mktemp" in text:
+                return b"/tmp/teavpn-station.ABCDEF\n"
+            if " || cat " in text:
+                return b"REBOOTING\n" if phase == "initial" else b"UPGRADING\n"
+            return b""
+        return SimpleNamespace(commands=commands, command=command, authenticate=Mock(), upload=Mock(), close=Mock())
+
+    def test_wizard_confirmation_runs_after_preflight_for_both_phases_without_legacy_prompt(self):
+        for phase in ("initial", "final"):
+            with self.subTest(phase=phase):
+                ssh = self.install_session(phase)
+                def accept(router_id, confirmed_phase, profile_id):
+                    self.assertEqual((router_id, confirmed_phase, profile_id), ("unit-one", phase, self.ctx["profile_id"]))
+                    self.assertEqual(ssh.commands[0], "cat /proc/mtd")
+                    self.assertTrue(any(command.startswith("set -eu\n") for command in ssh.commands))
+                    self.assertFalse(any("mktemp" in command for command in ssh.commands))
+                    self.assertNotIn(phase + "_attempt", self.ctx["unit"])
+                    return True
+                callback = Mock(side_effect=accept)
+                with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit", return_value={"target": "192.168.31.1"}),
+                      patch.object(factory.readiness, "factory_identity", return_value={"model": "RD23"}),
+                      patch("builtins.input", side_effect=AssertionError("wizard callback must own the confirmation prompt")), redirect_stdout(io.StringIO())):
+                    result = factory.install(self.ctx, phase, connector=lambda *_: ssh, confirm_install=callback)
+                self.assertEqual(result, "REBOOTING" if phase == "initial" else "UPGRADING")
+                callback.assert_called_once()
+                self.assertEqual(ssh.upload.call_count, 2)
+                self.assertEqual(private.read_json(self.root / "factory-unit.json")[phase + "_attempt"]["state"], "scheduled")
+                ssh.close.assert_called_once()
+
+    def test_declined_or_non_boolean_wizard_confirmation_cannot_stage_or_write(self):
+        for answer in (False, None, "", "INSTALL TEAVPN unit-one", 1):
+            with self.subTest(answer=answer):
+                ssh = self.install_session("final")
+                with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit", return_value={"target": "192.168.32.1"}),
+                      patch("builtins.input", side_effect=AssertionError("legacy confirmation must not run")),
+                      self.assertRaisesRegex(StationError, "LOCAL_OPERATOR_CONFIRMATION_MISSING")):
+                    factory.install(self.ctx, "final", connector=lambda *_: ssh, confirm_install=lambda *_: answer)
+                self.assertNotIn("final_attempt", self.ctx["unit"])
+                self.assertFalse((self.root / "factory-unit.json").exists())
+                self.assertFalse(any("mktemp" in command or "trap '' HUP" in command for command in ssh.commands))
+                ssh.upload.assert_not_called()
+                ssh.close.assert_called_once()
+
+    def test_failed_preflight_never_offers_wizard_confirmation(self):
+        ssh = self.install_session("final")
+        ssh.command = Mock(return_value=raw_mtd(factory.FACTORY_LAYOUT))
+        callback = Mock(return_value=True)
+        with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit", return_value={"target": "192.168.32.1"}),
+              self.assertRaisesRegex(StationError, "INITIAL_OPENWRT_MTD_LAYOUT_MISMATCH")):
+            factory.install(self.ctx, "final", connector=lambda *_: ssh, confirm_install=callback)
+        callback.assert_not_called(); ssh.upload.assert_not_called()
+        self.assertNotIn("final_attempt", self.ctx["unit"])
+        ssh.close.assert_called_once()
+
+    def test_enter_confirmation_cannot_bypass_image_recheck_or_retry_lock(self):
+        ssh = self.install_session("final")
+        def accepted(*_):
+            self.ctx["final"]["path"].write_bytes(b"changed image after operator approval")
+            return True
+        with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit", return_value={"target": "192.168.32.1"}),
+              self.assertRaisesRegex(StationError, "IMAGE_CHANGED_AFTER_PLAN")):
+            factory.install(self.ctx, "final", connector=lambda *_: ssh, confirm_install=accepted)
+        ssh.upload.assert_not_called()
+        self.assertFalse(any("trap '' HUP" in command for command in ssh.commands))
+        self.assertEqual(private.read_json(self.root / "factory-unit.json")["final_attempt"]["state"], "staging_failed")
+        callback = Mock(return_value=True)
+        with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit") as audit,
+              self.assertRaisesRegex(StationError, "PREVIOUS_FLASH_ATTEMPT_REQUIRES_REVIEW")):
+            factory.install(self.ctx, "final", connector=lambda *_: self.fail("must not reconnect"), confirm_install=callback)
+        callback.assert_not_called(); audit.assert_not_called()
+
+    def test_advanced_cli_without_callback_still_requires_full_install_phrase(self):
+        ssh = self.install_session("final")
+        with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit", return_value={"target": "192.168.32.1"}),
+              patch("builtins.input", return_value="") as prompt, redirect_stdout(io.StringIO()),
+              self.assertRaisesRegex(StationError, "LOCAL_OPERATOR_CONFIRMATION_MISSING")):
+            factory.install(self.ctx, "final", connector=lambda *_: ssh)
+        self.assertIn("INSTALL TEAVPN unit-one", prompt.call_args.args[0])
+        self.assertNotIn("final_attempt", self.ctx["unit"])
+        ssh.upload.assert_not_called()
+
+    def test_wizard_callback_owns_first_trust_prompt_and_only_pin_is_saved_without_password_auth(self):
+        self.ctx["unit"].pop("factory_fingerprint")
+        fingerprint = "SHA256:" + "A" * 43
+        ssh = SimpleNamespace(fingerprint=fingerprint, close=Mock(), authenticate=Mock(), command=Mock())
+        callback = Mock(return_value=fingerprint)
+        output = io.StringIO()
+        with (patch.object(factory, "operator_terminal"), patch.object(factory, "workspace_unit", return_value=self.ctx),
+              patch.object(factory.network, "audit", return_value={"target": "192.168.31.1"}),
+              patch.object(factory.readiness, "factory_identity", return_value={"model": "RD23"}),
+              patch("builtins.input", side_effect=AssertionError("legacy prompt must not run")), redirect_stdout(output)):
+            factory.trust(self.root, {}, "unit-one", connector=lambda *_: ssh, confirm_fingerprint=callback)
+        callback.assert_called_once_with("unit-one", "factory", fingerprint)
+        self.assertEqual(private.read_json(self.root / "factory-unit.json")["factory_fingerprint"], fingerprint)
+        self.assertNotIn("независимо", output.getvalue())
+        self.assertNotIn("введите полный", output.getvalue().lower())
+        ssh.authenticate.assert_not_called()
+        ssh.command.assert_not_called()
+        ssh.close.assert_called_once()
+
+    def test_cancelled_first_trust_callback_closes_transport_without_pin_or_authentication(self):
+        self.ctx["unit"].pop("factory_fingerprint")
+        ssh = SimpleNamespace(fingerprint="SHA256:" + "A" * 43, close=Mock(), authenticate=Mock(), command=Mock())
+        callback = Mock(side_effect=StationError("LOCAL_HOSTKEY_CONFIRMATION_MISSING"))
+        with (patch.object(factory, "operator_terminal"), patch.object(factory, "workspace_unit", return_value=self.ctx),
+              patch.object(factory.network, "audit", return_value={"target": "192.168.31.1"}),
+              patch.object(factory.readiness, "factory_identity", return_value={"model": "RD23"}),
+              patch("builtins.input", side_effect=AssertionError("legacy prompt must not run")),
+              self.assertRaisesRegex(StationError, "LOCAL_HOSTKEY_CONFIRMATION_MISSING")):
+            factory.trust(self.root, {}, "unit-one", connector=lambda *_: ssh, confirm_fingerprint=callback)
+        self.assertFalse((self.root / "factory-unit.json").exists())
+        ssh.authenticate.assert_not_called()
+        ssh.command.assert_not_called()
+        ssh.close.assert_called_once()
+
+    def test_legacy_cli_keeps_independent_fingerprint_instructions_and_does_not_accept_enter(self):
+        self.ctx["unit"].pop("factory_fingerprint")
+        fingerprint = "SHA256:" + "A" * 43
+        ssh = SimpleNamespace(fingerprint=fingerprint, close=Mock(), authenticate=Mock(), command=Mock())
+        output = io.StringIO()
+        with (patch.object(factory, "operator_terminal"), patch.object(factory, "workspace_unit", return_value=self.ctx),
+              patch.object(factory.network, "audit", return_value={"target": "192.168.31.1"}),
+              patch.object(factory.readiness, "factory_identity", return_value={"model": "RD23"}),
+              patch("builtins.input", return_value="") as prompt, redirect_stdout(output),
+              self.assertRaisesRegex(StationError, "LOCAL_HOSTKEY_CONFIRMATION_MISSING")):
+            factory.trust(self.root, {}, "unit-one", connector=lambda *_: ssh)
+        self.assertIn("независимо", output.getvalue())
+        self.assertIn("полный SHA256", prompt.call_args.args[0])
+        self.assertFalse((self.root / "factory-unit.json").exists())
+        ssh.authenticate.assert_not_called()
+        ssh.close.assert_called_once()
+
+    def test_final_boot_callback_suppresses_legacy_prompt_and_keeps_verification_before_pin(self):
+        fingerprint = "SHA256:" + "A" * 43
+        self.ctx["partition_md5"] = {"mtd4": "1" * 32}
+        board = json.dumps({"board_name": "xiaomi,mi-router-ax3000t", "rootfs_type": "squashfs",
+                            "release": {"version": "25.12.6", "target": "mediatek/filogic"}}).encode()
+        ssh = SimpleNamespace(fingerprint=fingerprint, close=Mock(), authenticate=Mock(), command=Mock(side_effect=[board, b""]))
+        callback = Mock(return_value=fingerprint)
+        output = io.StringIO()
+        with (patch.object(factory, "operator_terminal"), patch.object(factory.network, "audit", return_value={"target": "192.168.32.1"}),
+              patch("builtins.input", side_effect=AssertionError("legacy prompt must not run")), redirect_stdout(output)):
+            result = factory.check_final(self.ctx, connector=lambda *_: ssh, confirm_fingerprint=callback)
+        callback.assert_called_once_with("unit-one", "final", fingerprint)
+        self.assertTrue(result["final_boot_verified"])
+        self.assertEqual(private.read_json(self.root / "factory-unit.json")["final_fingerprint"], fingerprint)
+        self.assertNotIn("Отпечаток финального", output.getvalue())
+        ssh.close.assert_called_once()
 
     def test_unknown_launch_is_persisted_and_cannot_be_repeated(self):
         self.ctx["partition_md5"] = {"mtd" + str(i): "1" * 32 for i in range(13)}

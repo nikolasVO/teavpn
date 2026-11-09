@@ -6,7 +6,10 @@
     "build": "node build.mjs",
     "build:fleet": "node build-router-fleet.mjs",
     "build:admin-telegram": "node build-admin-telegram.mjs",
-    "test:admin-telegram": "node --test admin-telegram/client.test.mjs"
+    "test:admin-telegram": "node --test admin-telegram/client.test.mjs",
+    "build:infrastructure": "node build-infrastructure.mjs",
+    "test:infrastructure": "node --test tests/infrastructure.test.mjs",
+    "test:infrastructure:browser": "node --test tests/infrastructure.browser.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.11",

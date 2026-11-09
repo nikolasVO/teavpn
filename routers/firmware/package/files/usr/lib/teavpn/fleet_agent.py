@@ -25,8 +25,8 @@ import core
 BOARD = "xiaomi,mi-router-ax3000t"
 MODEL = "xiaomi-rd23"
 ACTIONS = ("diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove")
-OWNER_ACTIONS = ("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove")
-CAPABILITIES = (*ACTIONS, "owner_control_v1")
+OWNER_ACTIONS = ("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country")
+CAPABILITIES = (*ACTIONS, "owner_control_v1", "owner_country_v1")
 MAX_REPLY = 131072
 
 

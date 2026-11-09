@@ -5,10 +5,12 @@ reports or logs. Factory writes remain in the reviewed per-unit factory driver.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,6 +22,7 @@ from . import factory, network, private, readiness
 XMIR_COMMIT = "16a46e350e3de2cb3415ab2cb652df53783998dc"
 XMIR_ARCHIVE_SHA256 = "b33edcf1b5a6406d12428d681e0e117a86826a56fae7ed03ac99c1fc556bdc56"
 BUILDER_IMAGE = "teavpn-openwrt-builder:25.12.6"
+UNLOCK_METHOD = "xmir-pinned-rd23-v1"
 
 
 def detect(home, config, router_id):
@@ -143,6 +146,7 @@ XMIR_CHILD = r'''
 import builtins, http.server, json, os, runpy, sys
 data=json.loads(sys.stdin.readline())
 os.umask(0o077)
+sys.dont_write_bytecode=True
 sys.path.insert(0, data['source'])
 import requests
 request=requests.sessions.Session.request
@@ -174,6 +178,21 @@ def exact_unit(self,*args,**kwargs):
         raise RuntimeError('FACTORY_SERIAL_CHANGED')
     return result
 gateway.Gateway.detect_device=exact_unit
+def approved_import(mod_name, gw):
+    # The pinned gateway loader uses cwd-relative filenames. The wizard keeps
+    # config.txt/tmp/outdir in an isolated workspace, so resolve only the three
+    # reviewed SSH modules against the archive-verified immutable source tree.
+    if mod_name not in ('connect6','connect5','connect7'):
+        raise RuntimeError('UNAPPROVED_SSH_TOOL_MODULE')
+    import importlib.util
+    filename=os.path.join(data['source'],mod_name+'.py')
+    spec=importlib.util.spec_from_file_location(mod_name,filename)
+    module=importlib.util.module_from_spec(spec)
+    sys.modules[mod_name]=module
+    if gw is not None:
+        module.inited_gw=gw
+    spec.loader.exec_module(module)
+gateway.import_module=approved_import
 def hidden(prompt=''):
     if 'web password' in prompt.lower():
         return data['web_password']
@@ -182,6 +201,93 @@ builtins.input=hidden
 sys.argv=[os.path.join(data['source'],'connect.py'),data['ip']]
 runpy.run_path(sys.argv[0],run_name='__main__')
 '''
+
+
+def _unlock_identity(identity):
+    factory.require(isinstance(identity, dict) and identity.get("model") == "RD23"
+                    and identity.get("firmware_version") == "1.0.90", "FACTORY_RD23_1_0_90_REQUIRED")
+    result = {key: identity[key] for key in ("model", "firmware_version", "serial", "mac") if identity.get(key)}
+    factory.require(bool(result.get("serial") or result.get("mac")), "FACTORY_STABLE_IDENTITY_REQUIRED")
+    return result
+
+
+def record_unlock(context, identity, fingerprint, *, origin="reviewed_worker"):
+    """Persist an observed successful unlock before the separate SSH trust UI.
+
+    A caller using owner_terminal_witness must have checked the exact live unit
+    and unauthenticated host key against its successful local unlock transcript.
+    This receipt neither trusts that key for authentication nor authorizes flash.
+    """
+    bound = _unlock_identity(identity)
+    factory.require(origin in ("reviewed_worker", "owner_terminal_witness")
+                    and isinstance(fingerprint, str)
+                    and re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint), "SSH_UNLOCK_RECEIPT_INVALID")
+    unit = context["unit"]
+    if unit.get("factory_identity"):
+        factory.require(_unlock_identity(unit["factory_identity"]) == bound, "DIFFERENT_FACTORY_UNIT_ON_RESUME")
+    factory.require(not unit.get("factory_fingerprint") or unit["factory_fingerprint"] == fingerprint, "UNIT_SSH_HOSTKEY_MISMATCH")
+    unit["ssh_unlock"] = {"version": 1, "method": UNLOCK_METHOD, "origin": origin, "identity": bound,
+                          "fingerprint": fingerprint, "password_mode": "xmir_temporary_root",
+                          "confirmed_at": datetime.now(timezone.utc).isoformat()}
+    factory.save_unit(context)
+    return unit["ssh_unlock"]
+
+
+def _known_unlock(context, identity, fingerprint):
+    receipt = context["unit"].get("ssh_unlock")
+    if receipt is None:
+        return False
+    factory.require(isinstance(receipt, dict) and type(receipt.get("version")) is int
+                    and receipt.get("version") == 1 and receipt.get("method") == UNLOCK_METHOD
+                    and receipt.get("origin") in ("reviewed_worker", "owner_terminal_witness")
+                    and receipt.get("identity") == _unlock_identity(identity)
+                    and receipt.get("fingerprint") == fingerprint
+                    and receipt.get("password_mode") == "xmir_temporary_root"
+                    and isinstance(receipt.get("confirmed_at"), str), "SSH_UNLOCK_RECEIPT_MISMATCH")
+    return True
+
+
+def _ssh_banner(route):
+    """Read a bounded SSH identification line; never send authentication data."""
+    import socket
+    try:
+        connection = socket.create_connection((route["target"], 22), timeout=4,
+                                               source_address=(route["source_ip"], 0))
+    except OSError:
+        return False
+    with connection:
+        connection.settimeout(4)
+        raw = bytearray()
+        try:
+            while len(raw) <= 512 and b"\n" not in raw:
+                chunk = connection.recv(min(128, 513 - len(raw)))
+                if not chunk:
+                    break
+                raw.extend(chunk)
+        except OSError:
+            raise StationError("FACTORY_SSH_BANNER_UNCONFIRMED") from None
+        first_line = bytes(raw).partition(b"\n")[0] + b"\n"
+        factory.require(len(raw) <= 512 and b"\n" in raw and bool(re.fullmatch(
+            rb"SSH-2\.0-[A-Za-z0-9_.+\-]{1,80}(?: [\x20-\x7e]{0,128})?\r?\n", first_line)), "FACTORY_SSH_BANNER_UNCONFIRMED")
+        return True
+
+
+def _ssh_fingerprint(route, connector=None):
+    """Perform key exchange only. The trust prompt and auth remain separate."""
+    connection = None
+    try:
+        connection = (connector or factory.SSH)(route)
+        fingerprint = connection.fingerprint
+        factory.require(isinstance(fingerprint, str) and re.fullmatch(
+            r"SHA256:[A-Za-z0-9+/]{43}", fingerprint), "FACTORY_SSH_HANDSHAKE_UNCONFIRMED")
+        return fingerprint
+    except StationError:
+        raise
+    except Exception:
+        raise StationError("FACTORY_SSH_HANDSHAKE_UNCONFIRMED") from None
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 def enable_ssh(home, config, router_id, web_password, tool_root=None, runner=None):
@@ -194,12 +300,19 @@ def enable_ssh(home, config, router_id, web_password, tool_root=None, runner=Non
     """
     factory.operator_terminal()
     factory.require(sys.platform != "win32", "FIRST_SSH_UNLOCK_REQUIRES_REVIEWED_MAC_STATION")
-    factory.require(isinstance(web_password, str) and bool(web_password) and len(web_password) <= 256, "FACTORY_WEB_PASSWORD_REQUIRED")
     identity = detect(home, config, router_id)
     factory.require(identity.get("initialized") is not False, "COMPLETE_XIAOMI_INITIAL_SETUP_FIRST")
     context = factory.workspace_unit(home, config, router_id)
     factory.require(not context["unit"].get("initial_attempt"), "PREVIOUS_FLASH_ATTEMPT_REQUIRES_REVIEW")
     route = network.audit(context["target"])
+    if _ssh_banner(route):
+        fingerprint = _ssh_fingerprint(route)
+        known = _known_unlock(context, identity, fingerprint)
+        factory.require(network.audit(context["target"]) == route, "LOCAL_ROUTE_CHANGED")
+        return {"enabled": True, "root_password": "root" if known else None, "password_required": not known,
+                "factory_identity": identity, "observed_fingerprint": fingerprint}
+    web_password = web_password() if callable(web_password) else web_password
+    factory.require(isinstance(web_password, str) and bool(web_password) and len(web_password) <= 256, "FACTORY_WEB_PASSWORD_REQUIRED")
     root = (Path(tool_root) if tool_root else Path(__file__).resolve().parents[2] / "firmware" / "artifacts/tools" / ("xmir-patcher-" + XMIR_COMMIT))
     source, python = verify_xmir(root)
     # Check that the audited address can host the one short-lived callback.
@@ -218,11 +331,12 @@ def enable_ssh(home, config, router_id, web_password, tool_root=None, runner=Non
         _run_private([str(python), "-c", XMIR_CHILD], cwd=work, payload=payload, timeout=240, env=environment, runner=runner)
     payload = None
     factory.require(network.audit(context["target"]) == route, "LOCAL_ROUTE_CHANGED_AFTER_SSH_UNLOCK")
-    # This confirms only TCP availability. Pinning/authentication/SoC/table/own
-    # backup checks are separate and mandatory before any firmware upload.
-    try:
-        with socket.create_connection((route["target"], 22), timeout=5, source_address=(route["source_ip"], 0)):
-            pass
-    except OSError:
-        raise StationError("SSH_UNLOCK_NOT_CONFIRMED") from None
-    return {"enabled": True, "root_password": "root", "factory_identity": identity}
+    factory.require(_ssh_banner(route), "SSH_UNLOCK_NOT_CONFIRMED")
+    fingerprint = _ssh_fingerprint(route)
+    factory.require(network.audit(context["target"]) == route, "LOCAL_ROUTE_CHANGED_AFTER_SSH_UNLOCK")
+    record_unlock(context, identity, fingerprint)
+    # This records only this reviewed helper's known temporary password mode.
+    # Explicit host-key trust, authentication, SoC/layout and own-backup checks
+    # are still separate mandatory stages before a firmware upload.
+    return {"enabled": True, "root_password": "root", "password_required": False,
+            "factory_identity": identity, "observed_fingerprint": fingerprint}

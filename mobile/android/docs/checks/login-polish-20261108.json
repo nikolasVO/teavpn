@@ -1,0 +1,16 @@
+{
+  "verified_at": "2026-11-08T17:59:52.716764+00:00",
+  "version": "0.2.2",
+  "version_code": 4,
+  "apk": "mobile/android/artifacts/teavpn-0.2.2-website-debug.apk",
+  "sha256": "638dcdaa7f560fca20cbc52deb839f14fdedc0e1df7245dde83f8063e20a1392",
+  "assemble": "passed",
+  "lint": "passed",
+  "emulator_installed": true,
+  "login_visible": true,
+  "back_button_absent": true,
+  "technical_note_absent": true,
+  "screenshot": "login-0.2.2.png",
+  "native_email_login_checked": true,
+  "test_account_has_vpn_access": false
+}

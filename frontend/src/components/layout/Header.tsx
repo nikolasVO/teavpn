@@ -7,6 +7,7 @@ export const NAV_LINKS = [
   {to:'/',label:'Главная',id:'home'},
   {to:'/tariffs',label:'VPN-подписки',id:'tariffs'},
   {to:'/routers',label:'Роутеры',id:'routers'},
+  {to:'/apps',label:'Приложения',id:'apps'},
   {to:'/connect',label:'Как подключить',id:'connect'},
   {to:'/help',label:'Поддержка',id:'help'},
 ];

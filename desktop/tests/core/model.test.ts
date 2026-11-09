@@ -190,14 +190,20 @@ test('auth sibling switches stay one level deep and recovery returns to login', 
 test('tab switches clear details rather than inserting another root screen', () => {
   const { store } = fixture();
   store.enterDemo(); store.navigate('subscription'); store.navigate('devices');
-  assert.equal(store.getSnapshot().activeTab, 'subscription');
+  assert.equal(store.getSnapshot().activeTab, 'settings');
   store.back(); assert.equal(store.getSnapshot().route, 'subscription');
   store.navigate('demo'); store.navigate('home');
   assert.deepEqual(store.getSnapshot().history, []);
   store.back(); assert.equal(store.getSnapshot().route, 'home');
   store.navigate('settings'); store.navigate('appearance'); store.navigate('help');
-  assert.equal(store.getSnapshot().activeTab, 'help');
+  assert.equal(store.getSnapshot().activeTab, 'settings');
+  assert.deepEqual(store.getSnapshot().history, ['settings', 'appearance']);
+  store.navigate('router');
+  assert.equal(store.getSnapshot().activeTab, 'router');
   assert.deepEqual(store.getSnapshot().history, []);
+  store.navigate('home'); store.navigate('servers');
+  assert.equal(store.getSnapshot().activeTab, 'home');
+  store.back(); assert.equal(store.getSnapshot().route, 'home');
   store.dispose();
 });
 
