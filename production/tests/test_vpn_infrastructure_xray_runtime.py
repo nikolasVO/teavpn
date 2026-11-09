@@ -123,9 +123,11 @@ def test_real_encrypted_fixed_relay_never_uses_available_legacy_balancer(tmp_pat
         # A controlled loopback backend stands in for the public Internet only in
         # this test fixture. Input destination remains public through private ACLs.
         core_a['outbounds'][-1]['settings']['redirect'] = f'127.0.0.1:{backend_a}'
+        core_a['outbounds'][-1]['settings']['finalRules'] = [{'action':'allow','ip':['127.0.0.1/32'],'port':str(backend_a)}]
         inbound_b['settings']['clients'] = [{'id':transit,'email':transit}]
         core_b = {'log':{'loglevel':'none'},'inbounds':[inbound_b],
-                  'outbounds':[{'protocol':'freedom','settings':{'redirect':f'127.0.0.1:{backend_b}'}}]}
+                  'outbounds':[{'protocol':'freedom','settings':{'redirect':f'127.0.0.1:{backend_b}',
+                    'finalRules':[{'action':'allow','ip':['127.0.0.1/32'],'port':str(backend_b)}]}}]}
         exit_a = start_core(stack,tmp_path,'exit-a',core_a,port_a)
         start_core(stack,tmp_path,'exit-b',core_b,port_b)
         def transit_outbound(node):

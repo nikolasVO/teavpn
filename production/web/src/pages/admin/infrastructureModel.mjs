@@ -71,6 +71,7 @@ export function measurementFor(overview, scope, targetId) {
   return list(overview?.metrics?.measurements).filter(item => item.scope === scope && item.target_id === targetId).sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))[0] || null;
 }
 export function serverPayload(form) {
+  for (const endpoint of list(form.endpoints)) if (endpoint.secret_ref && !/^vault:[A-Za-z0-9_-]{1,180}$/.test(endpoint.secret_ref)) throw new Error("Use a vault: encrypted secret reference.");
   const allowed = new Set(["protocol","host","port","server_name","path","xhttp_host","alpn","fingerprint","spider_x","awg_version","public_key","short_id","template_tag","secret_ref"]);
   return { name: form.name.trim(), country_code: validateCountry(form.country_code), region: form.region || "", provider: form.provider || "", asn: form.asn === "" || form.asn == null ? null : Number(form.asn), roles: form.roles, protocols: form.protocols, endpoints: list(form.endpoints).map(endpoint => Object.fromEntries(Object.entries(endpoint).filter(([key, value]) => allowed.has(key) && (key !== "template_tag" || value) && (key !== "secret_ref" || (value && /^vault:[A-Za-z0-9_-]{1,180}$/.test(value)))))), status: form.status, maintenance: form.maintenance, priority: Number(form.priority), fallback_server_ids: form.fallback_server_ids || [] };
 }

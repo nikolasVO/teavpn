@@ -296,7 +296,7 @@ async def test_native_and_router_use_existing_entitlement_before_policy(db, monk
     db.database.orders.update_one({"id": "paid"}, {"$set": {"is_lifetime": True}})
     await db.servers.insert_one({"id": "tea-de", "status": "active", "country_code": "DE", "country": "Germany"})
     device = {"id": "router", "user_id": "owner", "xray_client_id": "slot"}
-    session = {"id": "phone", "platform": "android"}
+    session = {"id": "phone", "platform": "android", "expires_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()}
     async def authenticated(*_):
         return session
     monkeypatch.setattr(mobile_account, "require_session", authenticated)

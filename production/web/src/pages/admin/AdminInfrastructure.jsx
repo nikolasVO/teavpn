@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, ArrowRight, Edit3, History, Layers, Loader2, Network, Plus, RefreshCw, Server, ShieldCheck, Trash2, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { API, useAdminAuth } from "../../App";
@@ -19,7 +19,7 @@ const emptyRoute = () => ({ name: "", kind: "direct", entry_node_id: "", exit_no
 
 function Note({ children, error = false }) { return children ? <div className={`infra-note${error ? " infra-error" : ""}`} role={error ? "alert" : undefined}><AlertTriangle size={17}/><span>{children}</span></div> : null; }
 function Pill({ value, children }) { return <span className={`infra-pill infra-${value}`}>{children || STATUS[value] || value || "—"}</span>; }
-function Field({ label: title, hint, children }) { return <div className="infra-field"><label><span>{title}</span>{children}</label>{hint && <small>{hint}</small>}</div>; }
+function Field({ label: title, hint, children }) { const generatedId = useId(), id = children.props.id || generatedId; return <div className="infra-field"><label htmlFor={id}>{title}</label>{cloneElement(children, { id })}{hint && <small>{hint}</small>}</div>; }
 function Check({ children, checked, onChange, disabled }) { return <label className="infra-check"><input type="checkbox" checked={!!checked} onChange={event => onChange(event.target.checked)} disabled={disabled}/><span>{children}</span></label>; }
 function Empty({ children }) { return <div className="infra-empty"><Layers size={25}/><p>{children}</p></div>; }
 function Section({ title, subtitle, action, children }) { return <section className="infra-section"><div className="infra-section-title"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action}</div>{children}</section>; }
