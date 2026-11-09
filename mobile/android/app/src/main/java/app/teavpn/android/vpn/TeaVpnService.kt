@@ -47,7 +47,8 @@ class TeaVpnService : VpnService() {
     private val probeSocket = AtomicReference<Socket?>()
     private var renewalJob: Job? = null
     // Managed routes explicitly request fail-closed behavior. Legacy profiles
-    // keep their previous lifecycle. Android lockdown also covers process death.
+    // keep their previous lifecycle. This guard lasts while the service owns
+    // the TUN; process-death lockdown requires a separate always-on lifecycle.
     private var killSwitch = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

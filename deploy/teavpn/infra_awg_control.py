@@ -140,7 +140,7 @@ def dispatch(request):
     public_key, preshared = _key(peer['peer_public_key']), _key(peer['peer_preshared_key'])
     import ipaddress
     allowed = [str(ipaddress.ip_network(value, strict=True)) for value in peer['allowed_ips']]
-    if not allowed or any(ipaddress.ip_network(value).prefixlen not in (32,128) for value in allowed):
+    if not allowed or any(ipaddress.ip_network(value).prefixlen != ipaddress.ip_network(value).max_prefixlen for value in allowed):
         raise ValueError('Only explicit host peer allocations are permitted')
     if any(item['public_key'] == public_key or set(item['allowed_ips']) & set(allowed) for item in peers):
         raise ValueError('Peer or address allocation already exists')

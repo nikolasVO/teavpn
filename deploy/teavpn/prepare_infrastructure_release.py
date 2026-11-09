@@ -127,6 +127,11 @@ NODE_PATCHES=[
         '        route_bindings = read_manifest() if bindings is None else bindings\n'
         "        config = apply_bindings(config, route_bindings, {c['uuid'] for c in active(clients)})\n"
         '    return config\n'),
+    Patch('node_control.py','sync','    sync_hysteria(clients)\n',
+        '    sync_hysteria(clients)\n'
+        "    if Path('/etc/teavpn/infra-awg-peers.json').exists():\n"
+        '        from infra_awg_control import sync_entitlements\n'
+        '        sync_entitlements(clients)\n'),
 ]
 
 
@@ -217,6 +222,8 @@ def collect_payload(repository,sidecar,sidecar_manifest):
                 raise ValueError('Unsafe operator unit')
             selected['operator/systemd/'+name]=path
     files=safe_tree(sidecar)
+    if sidecar_manifest.is_symlink() or not sidecar_manifest.is_file():
+        raise ValueError('Sidecar manifest must be a regular file')
     manifest=json.loads(sidecar_manifest.read_text())
     if manifest.get('deployment')!='isolated-sidecar' or manifest.get('route')!='/admin/infrastructure/':
         raise ValueError('Expected isolated infrastructure sidecar manifest')
@@ -240,6 +247,8 @@ def prepare(current,output,repository=ROOT,sidecar=None,sidecar_manifest=None,cu
     if current==output or current in output.parents or output in current.parents:
         raise ValueError('Candidate output must be separate from current release')
     current_files=safe_tree(current)
+    if 'api/services/client_template.json' not in current_files:
+        raise ValueError('Current release lacks its existing legacy subscription template')
     sidecar=Path(sidecar) if sidecar else repository/'production/web/build-infrastructure/payload'
     sidecar_manifest=Path(sidecar_manifest) if sidecar_manifest else repository/'production/web/build-infrastructure/build-manifest.json'
     payload=collect_payload(repository,sidecar,sidecar_manifest)

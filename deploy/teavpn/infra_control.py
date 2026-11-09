@@ -19,7 +19,7 @@ from uuid import uuid4
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'production' / 'api'))
 sys.path.insert(0, '/opt/teavpn/current/api')
 from infra_bindings import validate_binding
-from services.vpn_infrastructure.protocols import AWG, compile_outbound, generate_awg_peer, endpoint_for, validate_awg_parameters
+from services.vpn_infrastructure.protocols import AWG, compile_awg_config, compile_outbound, generate_awg_peer, endpoint_for, validate_awg_parameters
 from services.vpn_infrastructure.registry import route_digest
 from services.vpn_infrastructure.secrets import put_secret, load_secret
 from services.subscriptions import eligible
@@ -37,6 +37,14 @@ def private_json(path, value):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, 'w') as stream:
         json.dump(value, stream, indent=2)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def private_text(path, value):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd,'w') as stream:
+        stream.write(value)
         stream.flush()
         os.fsync(stream.fileno())
 
@@ -90,7 +98,11 @@ async def prepare(db, args):
                 'header_key_digest': hashlib.sha256(__import__('base64').b64decode(parameters['HeaderProtectionKey'])).hexdigest(),
                 'requirements': ['dedicated interface', 'peer expiry timer', 'kill switch', 'DNS/IPv6 firewall', 'kernel ABI attestation']}
         private_json(args.output_dir / 'awg-peer.json', {'action':'install','peer':plan})
-        files = ['awg-peer.json']
+        # Experimental private operator artifact for the required external
+        # handshake/egress trial. Pending credentials cannot be issued by API.
+        private_text(args.output_dir / 'client-awaiting-verification.conf',
+                     compile_awg_config(entry,peer,parameters,runtime_verified=True))
+        files = ['awg-peer.json','client-awaiting-verification.conf']
     else:
         credential = {'uuid': str(uuid4()), 'transit_uuid': str(uuid4())}
         if not args.entry_config or not args.entry_inbound_tag:
@@ -123,9 +135,43 @@ async def prepare(db, args):
             'next_step': 'Install exit then entry using the node helper; verify authenticated egress before activation'}
 
 
+async def revoke(db, args):
+    if not args.previous_plan_dir:
+        raise ValueError('Previous private plan directory is required to revoke node credentials')
+    route = await db.vpn_infra_routes.find_one({'id':args.route_id},{'_id':0})
+    if not route:
+        raise ValueError('Route not found')
+    outputs = []
+    if route['entry_protocol'] == AWG:
+        original = json.loads(root_file(args.previous_plan_dir/'awg-peer.json').read_text())['peer']
+        if original['route_id'] != args.route_id or original['profile_id'] != args.profile_id:
+            raise ValueError('Previous AWG plan does not match the requested route/profile')
+        private_json(args.output_dir/'awg-revoke.json',{'action':'revoke','public_key':original['peer_public_key']})
+        outputs.append('awg-revoke.json')
+    else:
+        for role, snapshot in (('entry',args.entry_config),('exit',args.exit_config)):
+            original_path = args.previous_plan_dir/(role+'-install.json')
+            if not original_path.exists() and role == 'exit' and route['kind']=='direct':
+                continue
+            original = json.loads(root_file(original_path).read_text())['binding']
+            if original['route_id'] != args.route_id or original['profile_id'] != args.profile_id or not snapshot:
+                raise ValueError('Matching node plan and current configuration snapshot are required')
+            name = role+'-revoke.json'
+            private_json(args.output_dir/name,{'action':'revoke','binding_id':original['id'],
+                'expected_config_sha256':hashlib.sha256(root_file(snapshot).read_bytes()).hexdigest()})
+            outputs.append(name)
+    receipts = await db.vpn_infra_credentials.find({'route_id':args.route_id,'profile_id':args.profile_id},{'_id':0}).to_list(1000)
+    for receipt in receipts:
+        await db.vpn_infra_credentials.update_one({'route_id':receipt['route_id'],'profile_id':receipt['profile_id'],
+            'config_digest':receipt['config_digest']},{'$set':{'status':'revoked','revoked_at':datetime.now(timezone.utc).isoformat()}})
+        await db.vpn_infra_secrets.update_one({'id':receipt['secret_ref']},{'$set':{'revoked':True}})
+    return {'status':'distribution_revoked','node_revocation_pending':True,'plans':outputs,
+            'next_step':'Apply each revocation plan on the corresponding node; cached keys remain valid until removed or expired'}
+
+
 async def main_async():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['prepare'])
+    parser.add_argument('action', choices=['prepare','revoke'])
     parser.add_argument('route_id')
     parser.add_argument('profile_id')
     parser.add_argument('--output-dir', type=Path, required=True)
@@ -133,6 +179,7 @@ async def main_async():
     parser.add_argument('--exit-config')
     parser.add_argument('--entry-inbound-tag')
     parser.add_argument('--exit-inbound-tag')
+    parser.add_argument('--previous-plan-dir',type=Path)
     parser.add_argument('--awg-address', action='append')
     parser.add_argument('--awg-dns', action='append')
     parser.add_argument('--hours', type=int, choices=range(1,25), default=24)
@@ -149,7 +196,8 @@ async def main_async():
     from motor.motor_asyncio import AsyncIOMotorClient
     client = AsyncIOMotorClient(credentials['uri'], serverSelectionTimeoutMS=5000)
     try:
-        print(json.dumps(await prepare(client[credentials['database']], args)))
+        operation = prepare if args.action == 'prepare' else revoke
+        print(json.dumps(await operation(client[credentials['database']], args)))
     finally:
         client.close()
 
