@@ -1,8 +1,11 @@
 # PINNED_RU_STRICT: локальная реализация и проверка, 13.11.2026
 
-Доступная часть этапа 1 реализована в рабочей копии. **Полная приёмка этапа 1
-не пройдена; production-ready статус не присвоен.** Production, реальные
-роутеры и действующие ключи не изменялись. Публикации, push и OTA не было.
+Доступная часть этапа 1 реализована. **Полная приёмка этапа 1
+не пройдена; production-ready статус strict не присвоен.** Первоначальная
+локальная приёмка не изменяла production. Затем по отдельной инструкции
+владельца код отправлен в Git и опубликован на серверах с выключенным strict:
+[отчёт выпуска](DEPLOYMENT_2026-11-13_PINNED_RU.md).
+Реальные роутеры, APK/OTA и действующие ключи не изменялись.
 Этапы 2 и 3 не реализованы; все 50 браузерных профилей имеют UNVERIFIED.
 
 Исходный commit: `b5e3ef17c57fadfa1d6330b8329f915d1b8b206e`.
@@ -166,7 +169,7 @@ Xray source: `a4a3dff5b20c2faae567b742c172c7b95e75c083`;
 libXray source: `7fe8528063e54343af8ba9a37431afc56000de21`.
 Seed file SHA256:
 `ab13a349064108873a9bc3fe733b7eb32e1dd0429c1bf8cc31e6db9cf912d1f4`.
-Website debug APK SHA256:
+Website debug APK первоначального instrumentation-прогона SHA256:
 `ef5f9aa24a3975065ae8996df04c421ea3bcda0bcdb12f4757d63e12ddd93109`.
 
 ## Выполненные проверки
@@ -174,14 +177,14 @@ Website debug APK SHA256:
 | Проверка | Результат |
 |---|---|
 | Целевые backend, delivery, policy, accounting, relay, mobile/router API, country release | 130 passed |
-| Android JVM, весь websiteDebug набор | 65 passed |
-| Android native instrumentation, финальный APK | 2 passed: native version/load и FakeDNS UDP |
-| Android managed-core failure / сохранение TUN | 1 passed на финальном APK; endpoint GUARDED_REQUESTS=0 |
+| Android JVM, весь websiteDebug набор после review | 69 passed |
+| Android native instrumentation, APK до повторного review | 2 passed: native version/load и FakeDNS UDP |
+| Android managed-core failure / сохранение TUN | 1 passed на APK до review; endpoint GUARDED_REQUESTS=0 |
 | Router runtime + build | 780 passed, 855 subtests passed, 7 skipped |
 | Router UI | TypeScript + Vite build passed |
 | Real Xray 26.10.21 | 2 passed, финальная версия TCP/UDP fixtures |
 | Real Xray 26.10.31 | 2 passed, включая TCP/UDP fixtures |
-| Полный backend набор | 957 passed, 4 failed, 25 errors, 5 skipped |
+| Полный backend набор после review | 988 passed, 4 failed, 25 errors, 5 skipped |
 
 Real-core fixture поднимает TLS/VLESS client → gateway → RU_A/RU_B,
 отдельный исправный FOREIGN endpoint и обычный legacy-профиль. Контролируемые
@@ -208,6 +211,8 @@ disconnect endpoint снова доступен, его GUARDED_REQUESTS=0. Те
 managed kill-switch, а не подписанный strict enrollment и не системный
 lockdown. Это не проверка смерти процесса. Созданный AVD и host fixture
 остановлены по завершении; существующий пользовательский AVD не изменялся.
+Последующий узкий patch статусов проверен 69 JVM-тестами; instrumentation
+после него повторно не запускалась, новый APK не публиковался.
 
 Полный backend сейчас не зелёный. 17 setup errors и 3 failures относятся
 к ожидаемым старыми тестами canonical tags, отсутствующим в текущем
