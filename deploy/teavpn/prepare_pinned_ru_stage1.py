@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'production/api'))
 from services.pinned_ru.compiler import compile_gateway
 from services.pinned_ru.delivery import CAPABILITIES
-from services.pinned_ru.policy import MODE, canonical_bytes, mandatory_domains
+from services.pinned_ru.policy import MODE, MIN_CLIENT_VERSION, MIN_ROUTER_VERSION, canonical_bytes, mandatory_domains
 
 CRITICAL = ['core.py', 'engine.py', 'worker.py', 'pinned_ru.py', 'pinned_ru_domains.txt',
             'controller.uc', 'xray-gate.uc', 'xray-launch', 'firewall-hook']
@@ -40,7 +40,7 @@ def prepare(output, *, public_key=None, key_id=None, snapshot=None, manifest=Non
     (output/'router/usr/lib/teavpn/pinned_ru_contract.json').write_bytes(canonical_bytes(contract))
     policy = {'schema_version': 1, 'policy_version': 1, 'issued_at': datetime.now(timezone.utc).isoformat(),
         'mode': MODE, 'mandatory_domains': mandatory_domains(), 'min_safe_policy_schema': 1,
-        'min_safe_client_version': 5, 'min_safe_router_version': '0.1.0', 'capabilities': CAPABILITIES}
+        'min_safe_client_version': MIN_CLIENT_VERSION, 'min_safe_router_version': MIN_ROUTER_VERSION, 'capabilities': CAPABILITIES}
     (output/'policy-template.json').write_bytes(canonical_bytes(policy))
     anchors = {}
     if public_key:

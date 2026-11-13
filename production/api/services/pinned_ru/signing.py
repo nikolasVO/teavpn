@@ -34,10 +34,13 @@ def decode(value):
         raise PolicyError('invalid_policy_encoding') from None
 
 
-def transport_binding(outbound, country):
+def transport_binding(outbound, country, routing_scope='all_public_ru_safe'):
+    if routing_scope not in ('all_public_ru_safe', 'pinned_ru_split'):
+        raise PolicyError('invalid_routing_scope')
     try:
         peer = outbound['settings']['vnext'][0]
         return {'endpoint_host': peer['address'], 'endpoint_port': peer['port'], 'selected_country': country,
+                'routing_scope': routing_scope,
                 'credential_sha256': hashlib.sha256(peer['users'][0]['id'].encode()).hexdigest()}
     except (KeyError, IndexError, TypeError, AttributeError):
         raise PolicyError('invalid_policy_transport') from None

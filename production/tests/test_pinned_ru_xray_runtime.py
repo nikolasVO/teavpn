@@ -86,7 +86,10 @@ def test_stock_fakedns_reuses_address_after_restart_and_eviction(tmp_path):
         assert old in reassigned
 
 
-def test_actual_vless_path_ru_failover_and_no_foreign_fallback(tmp_path):
+@pytest.mark.parametrize('split', [False, True])
+def test_actual_vless_path_ru_failover_and_no_foreign_fallback(tmp_path, split):
+    if split and 'teavpn-persistent-fakedns-v1' not in subprocess.check_output([XRAY, 'version'], text=True):
+        pytest.skip('split requires the actual persistent FakeDNS core')
     with ExitStack() as stack:
         received = {'RU_A': [], 'RU_B': [], 'FOREIGN': []}
         def endpoint(label):
@@ -138,6 +141,12 @@ def test_actual_vless_path_ru_failover_and_no_foreign_fallback(tmp_path):
                 {'protocol': 'freedom', 'settings': {'redirect': '127.0.0.1:'+str(targets[target]),
                     'finalRules': [{'action': 'allow', 'ip': ['127.0.0.1/32'], 'port': str(targets[target])}]}}]}, listen)
         m = manifest(); m['egresses'][1]['outbound'] = outbound(remote_port)
+        if split:
+            m.update(routing_scope='pinned_ru_split', domain_context='persistent-fakedns-v1')
+            m['foreign_egresses'] = [{'id': 'de', 'role': 'SELECTED_FOREIGN_EGRESS', 'country_code': 'DE',
+                'approved': True, 'approved_exit_ips': ['1.1.1.1'], 'observed_exit_ip': '1.1.1.1',
+                'health': {'status': 'UP', 'last_success_at': 100}, 'transit_accounting': 'infrastructure',
+                'outbound': outbound(foreign_port)}]
         start(stack, tmp_path, 'legacy-gateway', {'inbounds': [inbound('legacy', legacy_port)],
             'outbounds': [outbound(foreign_port)]}, legacy_port)
         base = {'log': {'loglevel': 'warning'}, 'inbounds': [inbound('strict', gateway_port)],
@@ -160,6 +169,15 @@ def test_actual_vless_path_ru_failover_and_no_foreign_fallback(tmp_path):
         gateway_process = gateway('gateway-a')
         dns_port, client_port = port(), port()
         client_config = socks_client(dns_port, client_port, outbound(gateway_port, credential(OWNER, 'DE')))
+        if split:
+            import importlib.util
+            initializer_path = Path(__file__).resolve().parents[2]/'shared/network/persistent-fakedns/init_state.py'
+            spec = importlib.util.spec_from_file_location('pinned_ru_fixture_init', initializer_path)
+            initializer = importlib.util.module_from_spec(spec); spec.loader.exec_module(initializer)
+            allocator = tmp_path/'allocator'; initializer.provision(allocator, [('198.18.0.0/15', 65535)])
+            client_config['env'] = {'TEAVPN_FAKEDNS_STATE_DIR': str(allocator),
+                'TEAVPN_FAKEDNS_MANDATORY_DOMAINS': json.dumps(m['policy']['mandatory_domains']),
+                'TEAVPN_FAKEDNS_SAFE_RU_ONLY': ''}
         client_process = start(stack, tmp_path, 'client', client_config, client_port)
         legacy_socks = port()
         start(stack, tmp_path, 'legacy-client', {'inbounds': [{'protocol': 'socks', 'listen': '127.0.0.1', 'port': legacy_socks}],
@@ -187,6 +205,18 @@ def test_actual_vless_path_ru_failover_and_no_foreign_fallback(tmp_path):
         assert json.loads(request('8.8.8.8').stdout)['egress'] == 'RU_A'  # UNKNOWN
         assert request('198.19.255.254').returncode != 0  # no mapping
         assert not received['FOREIGN']
+        if split:
+            foreign_fake = dns_query(dns_port, 'foreign.example')
+            assert json.loads(request(foreign_fake, host='foreign.example').stdout)['egress'] == 'FOREIGN'
+            before = len(received['FOREIGN'])
+            assert request(foreign_fake, host='ozon.ru').returncode != 0
+            assert len(received['FOREIGN']) == before
+            with pytest.raises(socket.timeout): udp_request(foreign_fake)
+            client_process.terminate(); client_process.wait(timeout=5)
+            client_process = start(stack, tmp_path, 'client-restarted', client_config, client_port)
+            assert request(fake, host='ozon.ru').returncode != 0
+            assert dns_query(dns_port, 'ozon.ru') == fake
+            assert json.loads(request(fake, host='ozon.ru').stdout)['egress'] == 'RU_A'
         stats = subprocess.run([XRAY, 'api', 'statsquery', '-s', '127.0.0.1:'+str(stats_port)], capture_output=True, text=True, timeout=5, check=True)
         from traffic_collector import parse_stats
         measured = parse_stats(json.loads(stats.stdout))

@@ -264,9 +264,22 @@ def hysteria_stats():
 
 
 def sync(clients):
+    strict_status = {}
+    if Path('/etc/teavpn/pinned-ru-runtime.json').exists():
+        # Publish entitlements before acquiring the strict gateway lock. Its
+        # health timer reads this file under that lock and cannot resurrect a
+        # centrally revoked credential from an earlier argument snapshot.
+        MANIFEST.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        atomic_json(MANIFEST, clients)
+        try:
+            from pinned_ru_gateway import sync as sync_strict
+            strict_status = {'strict_ready': sync_strict(clients)['ready']}
+        except Exception as error:
+            # Continue revoking expired legacy users even if strict failed shut.
+            strict_status = {'strict_ready': False, 'strict_error': type(error).__name__}
     recovered = recover_routing_update()
     if recovered:
-        return {**recovered, 'clients': len(active(clients))}
+        return {**recovered, 'clients': len(active(clients)), **strict_status}
     current = json.loads(CONFIG.read_text())
     updated = candidate(current, clients)
     MANIFEST.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -354,9 +367,19 @@ def dispatch(request):
     if action == 'health':
         return {name:subprocess.run(['systemctl','is-active',name],capture_output=True,text=True,timeout=5).stdout.strip() for name in ['xray','nginx','hysteria-server','teavpn-expiry.timer']}
     if action == 'stats':
+        strict = None
+        strict_error = None
+        if Path('/etc/teavpn/pinned-ru-runtime.json').exists():
+            try:
+                from pinned_ru_stats import sample
+                strict = sample()
+            except Exception as error:
+                strict_error = type(error).__name__
         r = subprocess.run(['/usr/local/bin/xray','api','statsquery','-s','127.0.0.1:10085'],capture_output=True,text=True,timeout=10,check=True)
         generation = subprocess.run(['systemctl','show','xray','-p','InvocationID','--value'],capture_output=True,text=True,timeout=5,check=True).stdout.strip()
-        return {'generation':generation,'xray':json.loads(r.stdout),'hysteria':hysteria_stats(),'sampled_ns':time.time_ns()}
+        return {'generation':generation,'xray':json.loads(r.stdout),'hysteria':hysteria_stats(),'sampled_ns':time.time_ns(),
+                **({'pinned_ru': strict} if strict else {}),
+                **({'pinned_ru_error': strict_error} if strict_error else {})}
     if action == 'info':
         public=Path('/etc/teavpn/xray-public.json')
         keys=json.loads(public.read_text()) if public.exists() else dict(line.strip().split('=',1) for line in Path('/root/xray-keys.txt').read_text().splitlines() if '=' in line)

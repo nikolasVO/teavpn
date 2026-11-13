@@ -107,8 +107,10 @@ def test_sidecar_tampering_rejected_even_when_legacy_bundle_exists(current,tmp_p
 def test_operator_patch_preserves_unrelated_live_functions_and_missing_manifest_noop(current,tmp_path):
     source=(ROOT/'deploy/teavpn/node_control.py').read_text()
     for patch in reversed(release.NODE_PATCHES):
-        assert source.count(patch.after)==1
-        source=source.replace(patch.after,patch.before,1)
+        forms=[(before,after) for before,after in release.patch_forms(patch) if source.count(after)==1]
+        assert len(forms)==1
+        before,after=forms[0]
+        source=source.replace(after,before,1)
     source+='\n\ndef live_operator_extension():\n    return "keep exact live helper extension"\n'
     node=write(tmp_path,'node_control.py',source)
     output=tmp_path/'operator-release'

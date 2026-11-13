@@ -13,6 +13,7 @@ from uuid import UUID
 
 
 XRAY_PROTOCOLS = frozenset({'vless_xhttp_tls', 'vless_reality'})
+TEMPLATE = Path(__file__).resolve().parents[1] / 'client_template.json'
 AWG = 'amneziawg_3_1'
 PROTOCOLS = {
     'vless_xhttp_tls': {'name': 'VLESS + XHTTP + TLS', 'engine': 'xray', 'transport': 'tcp',
@@ -88,8 +89,7 @@ def _key(value, *, urlsafe=False):
 
 
 def _template_outbound(tag):
-    template = Path(__file__).resolve().parents[1] / 'client_template.json'
-    document = json.loads(template.read_text().replace('__UUID__', '00000000-0000-4000-8000-000000000001'))
+    document = json.loads(TEMPLATE.read_text().replace('__UUID__', '00000000-0000-4000-8000-000000000001'))
     found = [item for item in document['outbounds'] if item.get('tag') == tag]
     if len(found) != 1 or found[0].get('protocol') != 'vless':
         raise ProtocolError('Unknown canonical Xray template tag')

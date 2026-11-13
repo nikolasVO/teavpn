@@ -58,9 +58,20 @@ class Database:
 
 
 @pytest.fixture
-def db(monkeypatch):
+def db(monkeypatch, legacy_canonical_template):
     monkeypatch.setenv("TEAVPN_ROUTING_POLICIES", "true")
     monkeypatch.setenv("VPN_INFRA_SECRET_KEY", base64.b64encode(b"k" * 32).decode())
+    # Subscription delivery now publishes Happ country choices. The publication
+    # receipt is disposable and separate from the historical canonical snapshot
+    # used to exercise the administrator-owned direct-route resolver.
+    from services import mobile_profiles
+    publication = {"schema_version": 1, "enabled": True, "entries": [
+        {"name": name, "host": host, "port": 443, "server_name": "teavpn.cc",
+         "path": mobile_profiles.MOBILE_PATH, "enabled": True, "ready": True,
+         "certificate_expires_at": "2099-01-01T00:00:00+00:00",
+         "countries": list(mobile_profiles.COUNTRIES)}
+        for name, host in mobile_profiles.INGRESSES.items()]}
+    monkeypatch.setattr(mobile_profiles, "read_entries", lambda: mobile_profiles.validate_manifest(publication))
     database = Database()
     database.database.users.insert_many([{"id": "owner", "status": "active"}, {"id": "other", "status": "active"}])
     database.database.orders.insert_one({"id": "paid", "user_id": "owner", "status": "delivered", "settled_at": "2026-01-01", "plan_id": "max"})
@@ -78,7 +89,8 @@ def db(monkeypatch):
 
 def profile(owner="owner", identity="slot"):
     return {"id": identity, "uuid": "cb84953b-685d-4847-a65d-29e90159d352", "user_id": owner,
-            "status": "active", "order_id": "paid", "sub_token": "synthetic-subscription", "ownership": "purchase"}
+            "status": "active", "order_id": "paid", "sub_token": "synthetic-subscription", "ownership": "purchase",
+            "relay_ingress_ready": ["RU3", "RU4"]}
 
 
 def route(identity="direct-de", **changes):
@@ -106,22 +118,26 @@ async def test_disabled_switch_never_reads_new_collections(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_unassigned_profile_and_all_legacy_transports_remain_unchanged(db):
+async def test_unassigned_profile_keeps_canonical_routes_and_current_subscription(db):
     assert await resolve(db) is None
     client = profile()
     await db.xray_clients.insert_one(client)
     legacy = build_config(client)
     response = await subscription_response(db, client["sub_token"], "json")
-    assert json.loads(response.body) == legacy
+    from services.mobile_profiles import build_mobile_config
+    assert json.loads(response.body) == build_mobile_config(client, legacy)
+    assert build_config(client) == legacy
     assert legacy["routing"]["balancers"][0]["strategy"]["type"] == "leastPing"
-    assert {"proxy-xhttp-ru1", "proxy-reality-ru1", "proxy-xhttp-ru2", "proxy-reality-ru2"} <= {o["tag"] for o in legacy["outbounds"]}
+    assert {"proxy-ru3-de", "proxy-ru4-de", "proxy-ru3-nl", "proxy-ru4-nl"} <= {o["tag"] for o in legacy["outbounds"]}
 
 
 @pytest.mark.asyncio
 async def test_country_assignment_preserves_existing_direct_transport(db):
     assign(db)
     result = await resolve(db)
-    canonical = next(o for o in build_config(profile())["outbounds"] if o["tag"] == "proxy-xhttp-de")
+    from services.vpn_infrastructure.protocols import compile_outbound
+    canonical = compile_outbound(db.database.vpn_infra_servers.find_one({"id": "de"}),
+                                 "vless_xhttp_tls", profile()["uuid"])
     canonical["tag"] = "proxy"
     assert result.outbound == canonical
     assert result.entry["id"] == result.exit["id"] == "de"
@@ -282,10 +298,11 @@ async def test_customer_cannot_supply_server_protocol_or_route():
 async def test_flag_rollback_restores_legacy_output(db, monkeypatch):
     client = profile()
     await db.xray_clients.insert_one(client)
+    unassigned = json.loads((await subscription_response(db, client["sub_token"], "json")).body)
     assign(db)
     assert "balancers" not in json.loads((await subscription_response(db, client["sub_token"], "json")).body)["routing"]
     monkeypatch.setenv("TEAVPN_ROUTING_POLICIES", "false")
-    assert json.loads((await subscription_response(db, client["sub_token"], "json")).body) == build_config(client)
+    assert json.loads((await subscription_response(db, client["sub_token"], "json")).body) == unassigned
 
 
 @pytest.mark.asyncio
@@ -307,8 +324,14 @@ async def test_native_and_router_use_existing_entitlement_before_policy(db, monk
     assign(db)
     managed_router = await router_devices.device_config(db, device, "DE")
     managed_android = await mobile_account.vpn_config(db, {"sub": "owner"}, {"country": "DE"})
-    assert legacy_router["outbound"]["settings"] == managed_router["outbound"]["settings"]
-    assert legacy_android["config"]["outbounds"][0] == managed_android["config"]["outbounds"][0]
+    # Current legacy delivery is a country-scoped RU3/RU4 relay. An explicit
+    # administrator assignment changes the transport to its pinned direct DE
+    # endpoint while retaining the authorized owner and entitlement checks.
+    from services.relay_routing import scoped_uuid
+    assert legacy_router["outbound"]["settings"]["vnext"][0]["users"][0]["id"] == scoped_uuid(client["uuid"], "DE")
+    assert legacy_android["config"]["outbounds"][0]["settings"] == legacy_router["outbound"]["settings"]
+    assert managed_router["outbound"]["settings"]["vnext"][0]["users"][0]["id"] == client["uuid"]
+    assert managed_android["config"]["outbounds"][0] == managed_router["outbound"]
     assert managed_android["config"]["teavpn"] == {"kill_switch": True}
     assert not any(key in managed_android for key in ["route_id", "entry_node_id", "exit_node_id", "protocol"])
     # Native and router checks still enforce a revoked entitlement with an assignment present.
@@ -320,10 +343,12 @@ async def test_native_and_router_use_existing_entitlement_before_policy(db, monk
 
 
 @pytest.mark.asyncio
-async def test_router_runtime_accepts_relay_credential_without_direct_dns_fallback(db):
+async def test_router_runtime_accepts_relay_credential_without_direct_dns_fallback(db, monkeypatch):
     import importlib.util
     from pathlib import Path
     core_path = Path(__file__).resolve().parents[2] / "routers/firmware/package/files/usr/lib/teavpn/core.py"
+    # The deployed router loads sibling runtime modules from this directory.
+    monkeypatch.syspath_prepend(str(core_path.parent))
     spec = importlib.util.spec_from_file_location("infrastructure_router_runtime", core_path)
     core = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(core)

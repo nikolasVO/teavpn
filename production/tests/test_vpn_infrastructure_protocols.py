@@ -54,7 +54,7 @@ def test_reality_reuses_supported_xray_core_and_vision():
     assert value['streamSettings']['realitySettings']['publicKey'] == key
 
 
-def test_canonical_tag_cannot_override_host_or_change_protocol():
+def test_canonical_tag_cannot_override_host_or_change_protocol(legacy_canonical_template):
     node = server(template_tag='proxy-xhttp-de', host='')
     value = compile_outbound(node, 'vless_xhttp_tls', CLIENT)
     assert value['settings']['vnext'][0]['users'][0]['id'] == CLIENT

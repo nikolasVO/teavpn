@@ -34,6 +34,7 @@ def test_provider_payment_must_match_frozen_amount_currency_order_token_and_type
 
 
 def test_canonical_exports_have_only_real_transports_and_no_direct_proxy_fallback():
+    from services.relay_routing import country_for_tag, scoped_uuid
     c=client();cfg=build_config(c)
     balancer=cfg['routing']['balancers'][0]
     bytag={o['tag']:o for o in cfg['outbounds']}
@@ -42,7 +43,9 @@ def test_canonical_exports_have_only_real_transports_and_no_direct_proxy_fallbac
     assert cfg['routing']['rules'][-1]['balancerTag']==balancer['tag']
     for outbound in bytag.values():
         if outbound['protocol']!='vless':continue
-        assert outbound['settings']['vnext'][0]['users'][0]['id']==c['uuid']
+        country = country_for_tag(outbound['tag'])
+        expected = scoped_uuid(c['uuid'], country) if country else c['uuid']
+        assert outbound['settings']['vnext'][0]['users'][0]['id']==expected
         stream=outbound['streamSettings']
         if stream['network']=='xhttp':assert stream['xhttpSettings']['path']=='/exchange/'
         if stream['security']=='reality':assert stream['realitySettings']['serverName']!='www.google.com'

@@ -18,10 +18,10 @@ import time
 
 try:
     from pinned_ru.compiler import compile_gateway
-    from pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, seed
+    from pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, service_groups
 except ImportError:
     from services.pinned_ru.compiler import compile_gateway
-    from services.pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, seed
+    from services.pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, service_groups
 
 
 def read_root(path):
@@ -82,7 +82,8 @@ def main():
         connection = MongoClient(credentials['uri'], serverSelectionTimeoutMS=3000, socketTimeoutMS=3000)
         try:
             assignments = updated['pinned_ru'].setdefault('assignments', {})
-            groups = [s['id'] for s in seed()['services']] + ['UNKNOWN']
+            groups = [s['id'] for s in service_groups(updated['pinned_ru']['policy'],
+                       updated['pinned_ru'].get('approved_dependencies'))] + ['UNKNOWN']
             for profile in updated['pinned_ru']['profiles']:
                 for group in groups:
                     name = profile['subscription_id'] + '|' + group

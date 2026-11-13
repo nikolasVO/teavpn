@@ -4,7 +4,7 @@ import hashlib
 import re
 from uuid import UUID, uuid5
 from .policy import (FAKE_NETWORKS, MODE, PolicyError, canonical_bytes, choose_egress,
-                     mandatory_domains, seed, validate_policy, canonical_domain, service_for)
+                     mandatory_domains, validate_policy, service_groups, public_ip)
 
 PREFIX = 'pinned-ru-'
 
@@ -53,11 +53,14 @@ def compile_gateway(config, manifest, active_owner_ids, *, now=None):
     tags = set()
     identities = []
     assignments = deepcopy(manifest.get('assignments', {}))
+    routing_scope = manifest.get('routing_scope', 'all_public_ru_safe')
     if manifest.get('verified_foreign_domains'):
-        # Stock FakeDNS can recycle an address after LRU eviction/restart; an
-        # existence check cannot prove the origin of an old browser cache entry.
-        # A boolean operator checkbox cannot manufacture missing provenance.
         raise PolicyError('strict_split_domain_provenance_not_supported')
+    if routing_scope not in ('all_public_ru_safe', 'pinned_ru_split'):
+        raise PolicyError('invalid_routing_scope')
+    if routing_scope == 'pinned_ru_split' and manifest.get('domain_context') != 'persistent-fakedns-v1':
+        raise PolicyError('persistent_domain_context_required')
+    groups = service_groups(policy, manifest.get('approved_dependencies')) + [{'id': 'UNKNOWN', 'domains': []}]
     strict_rules = []
     egresses = manifest.get('egresses', [])
     if len({n.get('id') for n in egresses}) != len(egresses):
@@ -81,12 +84,41 @@ def compile_gateway(config, manifest, active_owner_ids, *, now=None):
             stream = outbound.get('streamSettings', {})
             if (outbound.get('protocol') != 'vless' or stream.get('security') not in ('tls', 'reality')
                     or stream.get('tlsSettings', {}).get('allowInsecure')
+                    or stream.get('tlsSettings', {}).get('allowInsecureIfPinnedPeerCertificate')
                     or outbound.get('proxySettings') or outbound.get('sendThrough')):
                 raise PolicyError('remote_ru_requires_encrypted_vless')
         else:
             raise PolicyError('foreign_egress_in_ru_pool')
         outbound['tag'] = tag
         new_outbounds.append(outbound)
+    foreign_tags = {}
+    if routing_scope == 'pinned_ru_split':
+        for node in manifest.get('foreign_egresses', []):
+            country = node.get('country_code', '')
+            if not re.fullmatch(r'[A-Z]{2}', country) or country == 'RU' or country in foreign_tags:
+                raise PolicyError('invalid_foreign_country')
+            if (node.get('role') != 'SELECTED_FOREIGN_EGRESS' or node.get('approved') is not True
+                    or node.get('transit_accounting') != 'infrastructure'):
+                raise PolicyError('unapproved_foreign_egress')
+            measured = public_ip(node.get('observed_exit_ip'))
+            if measured not in {public_ip(ip) for ip in node.get('approved_exit_ips', [])}:
+                raise PolicyError('foreign_egress_ip_mismatch')
+            # A selected country never falls back to a different foreign exit.
+            health = node.get('health', {})
+            healthy = (not node.get('admin_deny') and not node.get('maintenance')
+                       and health.get('status') == 'UP' and health.get('last_success_at')
+                       and health.get('consecutive_failures', 0) < health.get('failure_threshold', 3))
+            outbound = deepcopy(node.get('outbound', {}))
+            stream = outbound.get('streamSettings', {})
+            if (outbound.get('protocol') != 'vless' or stream.get('security') not in ('tls', 'reality')
+                    or stream.get('tlsSettings', {}).get('allowInsecure')
+                    or stream.get('tlsSettings', {}).get('allowInsecureIfPinnedPeerCertificate')
+                    or outbound.get('proxySettings') or outbound.get('sendThrough')):
+                raise PolicyError('foreign_requires_encrypted_vless')
+            tag = PREFIX + 'foreign-' + country.lower()
+            outbound['tag'] = tag
+            new_outbounds.append(outbound)
+            foreign_tags[country] = tag if healthy else 'block'
     for tag in strict_inbounds:
         inbound = inbound_by_tag.get(tag, {})
         if inbound.get('protocol') != 'vless':
@@ -114,7 +146,6 @@ def compile_gateway(config, manifest, active_owner_ids, *, now=None):
             # IPv6 is explicitly unsupported in v1 until a measured approved v6
             # egress exists. Raw stale FakeIP and private addresses fail closed.
             strict_rules.append({**scope, 'ip': FAKE_NETWORKS + ['::/0'], 'outboundTag': 'block'})
-            groups = seed()['services'] + [{'id': 'UNKNOWN', 'domains': []}]
             for group in groups:
                 key = profile['subscription_id'] + '|' + group['id']
                 choice = choose_egress(egresses, profile['subscription_id'], group['id'],
@@ -125,13 +156,17 @@ def compile_gateway(config, manifest, active_owner_ids, *, now=None):
                     domains = list(group['domains'])
                     # Include approved additions only, never aliases discovered
                     # incidentally in page resources.
-                    domains += [canonical_domain(d) for d in manifest.get('approved_dependencies', {}).get(group['id'], [])]
                     selected_node = next((n for n in egresses if egress_tags[n['id']] == target), {})
                     if target != 'block' and selected_node.get('supports_udp') is not True:
                         strict_rules.append({**scope, 'domain': ['domain:' + d for d in domains],
                                              'network': 'udp', 'outboundTag': 'block'})
                     strict_rules.append({**scope, 'domain': ['domain:' + d for d in domains], 'outboundTag': target})
                 else:
+                    if routing_scope == 'pinned_ru_split':
+                        # Only a restored domain reaches this rule. Raw IPs,
+                        # unknown destinations and stale FakeIPs stay RU/BLOCK.
+                        strict_rules.append({**scope, 'domain': ['regexp:.'],
+                            'outboundTag': foreign_tags.get(country, 'block')})
                     if target != 'block':
                         node = next(n for n in egresses if egress_tags[n['id']] == target)
                         if node.get('supports_udp') is not True:

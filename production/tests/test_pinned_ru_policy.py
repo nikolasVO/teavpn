@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def policy(version=1):
     return {'schema_version': 1, 'policy_version': version, 'mode': p.MODE,
         'issued_at': datetime.now(timezone.utc).isoformat(), 'mandatory_domains': p.mandatory_domains(),
-        'min_safe_policy_schema': 1, 'min_safe_client_version': 5, 'min_safe_router_version': '0.1.0',
-        'capabilities': ['pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1']}
+        'min_safe_policy_schema': 1, 'min_safe_client_version': 6, 'min_safe_router_version': '0.2.0',
+        'capabilities': list(p.CAPABILITIES)}
 
 
 def remote_outbound():
@@ -194,3 +194,36 @@ def test_shared_assignment_survives_ingress_change_and_denial_overrides_it():
     assert second['egress_id'] == 'a' and second['action'] == 'RU_REMOTE_EGRESS'
     a['admin_deny'] = True
     assert resolve(collection, [a, b], 'subscription1', 'ozon-ru', now=90001, local_id='b')['egress_id'] == 'b'
+
+
+def test_split_keeps_every_signed_domain_before_exact_selected_foreign_and_unknown():
+    m = manifest()
+    m.update(routing_scope='pinned_ru_split', domain_context='persistent-fakedns-v1')
+    m['policy']['mandatory_domains'] += ['extra.example', 'api.ozon.ru']
+    m['foreign_egresses'] = [{**node('de', '1.1.1.1'), 'country_code': 'DE', 'role': 'SELECTED_FOREIGN_EGRESS'}]
+    config, assignments = compile_gateway(base(), m, {OWNER}, now=101)
+    rules = [r for r in config['routing']['rules'] if r.get('user') == [email(OWNER, 'DE')]]
+    foreign_index = next(i for i, r in enumerate(rules) if r.get('domain') == ['regexp:.'])
+    assert rules[foreign_index]['outboundTag'] == 'pinned-ru-foreign-de'
+    for domain in m['policy']['mandatory_domains']:
+        assert any('domain:'+domain in r.get('domain', []) and r['outboundTag'] == 'pinned-ru-a'
+                   for r in rules[:foreign_index])
+    assert rules[foreign_index+1]['outboundTag'] == 'pinned-ru-a'
+    assert 'subscription1|policy-' in '\n'.join(assignments)
+    m['foreign_egresses'][0]['health']['status'] = 'NODE_DOWN'
+    down, _ = compile_gateway(base(), m, {OWNER}, now=101)
+    assert next(r for r in down['routing']['rules'] if r.get('domain') == ['regexp:.'])['outboundTag'] == 'block'
+    m['egresses'][0]['health']['status'] = 'NODE_DOWN'
+    m['egresses'][1]['health']['status'] = 'NODE_DOWN'
+    m['foreign_egresses'][0]['health']['status'] = 'UP'
+    blocked, _ = compile_gateway(base(), m, {OWNER}, now=101)
+    assert next(r for r in blocked['routing']['rules'] if r.get('domain') == ['regexp:.'])['outboundTag'] == 'pinned-ru-foreign-de'
+    assert all(r['outboundTag'] == 'block' for r in blocked['routing']['rules']
+               if any(d.startswith('domain:') for d in r.get('domain', [])) and r.get('user'))
+
+
+def test_unsigned_dependencies_and_unverified_split_are_rejected():
+    m = manifest(); m['approved_dependencies'] = {'ozon-ru': ['extra.example']}
+    with pytest.raises(p.PolicyError, match='dependency_not_in_signed_policy'): compile_gateway(base(), m, {OWNER})
+    m.pop('approved_dependencies'); m['routing_scope'] = 'pinned_ru_split'
+    with pytest.raises(p.PolicyError, match='persistent_domain_context_required'): compile_gateway(base(), m, {OWNER})

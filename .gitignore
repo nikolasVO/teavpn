@@ -4,6 +4,7 @@
 !.env.example
 !**/.env.example
 *.pem
+!routers/firmware/package/files/etc/teavpn/policy-keys/teavpn-policy-20261113.pem
 *.key
 *.sec
 *.p12
@@ -38,6 +39,7 @@ xcuserdata/
 *.xcuserstate
 *.apk
 *.aab
+*.aar
 *.ipa
 
 # Python and editors

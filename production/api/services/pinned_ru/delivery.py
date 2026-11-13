@@ -6,13 +6,10 @@ from pathlib import Path
 import stat
 from fastapi import HTTPException
 from .compiler import credential
-from .policy import PolicyError, canonical_bytes, validate_policy
+from .policy import CAPABILITIES, PolicyError, canonical_bytes, validate_policy
 from .signing import sign, transport_binding
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal, Optional
-
-CAPABILITIES = ['pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1']
-
 
 class ApplicationReport(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
@@ -79,7 +76,9 @@ async def deliver(db, client, platform, country, *, capabilities=None, client_ve
         if (receipt.get('policy_sha256') != digest or receipt.get('applied_policy_version') != policy['policy_version']
                 or not receipt.get('old_connections_reset_at') or receipt.get('source') != 'operator_verified'
                 or receipt.get('domain_restoration_verified') is not True
-                or receipt.get('routing_scope') != 'all_public_ru_safe'):
+                or receipt.get('routing_scope') not in ('all_public_ru_safe', 'pinned_ru_split')
+                or (receipt.get('routing_scope') == 'pinned_ru_split'
+                    and receipt.get('domain_context') != 'persistent-fakedns-v1')):
             fail('pinned_ru_gateway_not_verified')
         outbound = deepcopy(route['outbound'])
         peer = outbound['settings']['vnext'][0]
@@ -88,18 +87,19 @@ async def deliver(db, client, platform, country, *, capabilities=None, client_ve
         if stream.get('security') == 'reality':
             peer['users'][0]['flow'] = 'xtls-rprx-vision'
         if (outbound.get('protocol') != 'vless' or stream.get('security') not in ('tls', 'reality')
-                or stream.get('tlsSettings', {}).get('allowInsecure')):
+                or stream.get('tlsSettings', {}).get('allowInsecure')
+                or stream.get('tlsSettings', {}).get('allowInsecureIfPinnedPeerCertificate')):
             raise PolicyError('unsafe_strict_transport')
-        envelope = sign(policy, transport_binding(outbound, country), private_key(),
+        envelope = sign(policy, transport_binding(outbound, country, receipt['routing_scope']), private_key(),
                         os.environ.get('TEAVPN_PINNED_RU_KEY_ID', ''))
         return {'outbound': outbound, 'pinned_ru': envelope, 'mode': policy['mode'],
                 'published_policy_version': policy['policy_version'], 'capabilities': CAPABILITIES,
                 'min_safe_client_version': policy['min_safe_client_version'],
                 'min_safe_router_version': policy['min_safe_router_version'],
                 'min_safe_policy_schema': policy['min_safe_policy_schema'],
-                'routing_scope': 'all_public_ru_safe',
+                'routing_scope': receipt['routing_scope'],
                 'policy_application_status': 'published_not_applied'}
-    except (KeyError, TypeError, ValueError, OSError):
+    except (KeyError, IndexError, TypeError, ValueError, OSError):
         fail('pinned_ru_configuration_unavailable')
 
 

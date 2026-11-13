@@ -62,6 +62,26 @@ async def test_transit_is_not_charged_and_replayed_snapshots_do_not_double_bill(
     assert not any(r.get('node') == 'transit' for r in db.xray_traffic_daily.rows)
 
 
+@pytest.mark.asyncio
+async def test_dedicated_process_has_independent_billable_generation_and_transit_is_excluded(monkeypatch):
+    db = SimpleNamespace(xray_clients=Collection([{'uuid': OWNER, 'name': 'fixture', 'traffic_used_bytes': 0}]),
+        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection())
+    async def transaction(db, operation): return await operation(None)
+    monkeypatch.setattr(collector, 'transaction', transaction)
+    current = {'entry': sample(10, 20), 'exit': sample(0, 0)}
+    current['entry']['pinned_ru'] = sample(100, 200, generation='strict-process-1')
+    current['exit']['pinned_ru'] = sample(100, 200, generation='transit-process-1', billable=False)
+    monkeypatch.setattr(collector, 'control', lambda action: deepcopy(current))
+    await collector.collect_traffic(db)
+    await collector.collect_traffic(db)
+    assert db.xray_clients.rows[0]['traffic_used_bytes'] == 330
+    assert {row['node'] for row in db.traffic_snapshots.rows} == {'entry', 'exit', 'entry-PINNED'}
+    # Same config after a core restart has a new process generation.
+    current['entry']['pinned_ru'] = sample(1, 2, generation='strict-process-2', sampled=2)
+    await collector.collect_traffic(db)
+    assert db.xray_clients.rows[0]['traffic_used_bytes'] == 333
+
+
 def test_recovery_must_preserve_all_components_and_seed():
     safe = {c: {'policy_schema': 1, 'mandatory_seed_sha256': seed_digest(),
                 'preserves_ru_or_block': True, 'tested': True} for c in COMPONENTS}

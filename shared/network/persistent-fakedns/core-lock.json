@@ -1,0 +1,47 @@
+{
+  "extension": "teavpn-persistent-fakedns-v1",
+  "go": "go1.27.4",
+  "android_ndk": "27.2.12479018",
+  "gomobile": "v0.0.0-20261011034528-197770444867",
+  "upstream": {
+    "xray26.10.21": {
+      "commit": "1b1647cd9ddf0abc34b981d4611fc03bcac1ca74",
+      "archive_sha256": "44ef4874529a03848c90f1fdcfb763350fbc5f1de741ec90e0024d651df25650"
+    },
+    "xray26.10.31": {
+      "commit": "a4a3dff5b20c2faae567b742c172c7b95e75c083",
+      "archive_sha256": "be44f95d497ad4ba6e9d1dcfbbd71e8e51f812aff077d4c15c9947eff5e3046a"
+    },
+    "libxray26.10.31": {
+      "commit": "7fe8528063e54343af8ba9a37431afc56000de21",
+      "archive_sha256": "d8e76d90b9b49b742c37de67d6f84a09fde2af2507a9ba0a2a9ef085a8c829c2"
+    }
+  },
+  "artifacts": {
+    "xray-teavpn-26.10.21": "1ed94a9825fc72e37586d3cf5f67878b3a20e52817e56f0b7eb88f9dd3d864c6",
+    "xray-teavpn-26.10.21-linux-arm64": "f4cd119a271d7d618771c053e36ee9320e590540df1722989993a2b8fe85c8ef",
+    "xray-teavpn-26.10.21-linux-mipsle": "4504425773b24d82520b0f16114f7955cf39e462216ab69ca4774c83444fd328",
+    "xray-teavpn-26.10.31": "b10a109a70f25b4c85a77d257d4b5117d9b47ceb7fd457b8ecb873c9cc671ae1",
+    "xray-teavpn-26.10.31-linux-amd64": "8f84d449fefa2085fa03b0d83934a85aa380f806c7bdb519da069e688307e3ee"
+  },
+  "android": {
+    "aar_sha256": "f742dfd1bc89d5a6dec06f6d0803d991b2aa92b299499889cbbbf00c834b5dff",
+    "aar_size": 52939720,
+    "native_libraries": {
+      "jni/armeabi-v7a/libgojni.so": "51c5173ca31b72660f8ed9bfd68fefa71e993c05b9f447884b403634faa2deaa",
+      "jni/arm64-v8a/libgojni.so": "8ba542d3e63bada10bbd9347b9f4f0463f63e52aaae6c4bee6294d2d0e25ef99",
+      "jni/x86/libgojni.so": "78a21e57e9d99505156db2a829ceac5eb27dbe296828eff86d54241a6b2414fc",
+      "jni/x86_64/libgojni.so": "13c3a8a600547d348f0981738c5ea2f4befb87dd616312f34f00fded36eb69c7"
+    },
+    "zip_dates": [
+      [
+        1980,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  }
+}

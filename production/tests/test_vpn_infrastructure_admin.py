@@ -221,7 +221,7 @@ async def test_server_maintenance_and_retirement_allowed_without_legacy_mutation
     assert retired['status']=='retired' and database.users.documents==original_users
 
 @pytest.mark.asyncio
-async def test_template_cannot_relabel_ru_bridge_as_foreign_direct(database):
+async def test_template_cannot_relabel_ru_bridge_as_foreign_direct(database, legacy_canonical_template):
     body=node();body['endpoints']=[{'protocol':'vless_xhttp_tls','template_tag':'proxy-xhttp-ru1'}]
     with pytest.raises(HTTPException,match='country'):
         await registry.save(database,ADMIN,'vpn_infra_servers',body)
@@ -286,7 +286,7 @@ async def test_device_assignment_cannot_hide_incompatible_platform_filter(databa
             'exit_country':'DE','route_id':direct['id'],'client_type':'openwrt'})
 
 @pytest.mark.asyncio
-async def test_managed_canonical_physical_snapshot_survives_unrelated_server_edit(database,monkeypatch):
+async def test_managed_canonical_physical_snapshot_survives_unrelated_server_edit(database,monkeypatch,legacy_canonical_template):
     from services.vpn_infrastructure import protocols
     body=node();body['endpoints']=[{'protocol':'vless_xhttp_tls','template_tag':'proxy-xhttp-de'}]
     created=await registry.save(database,ADMIN,'vpn_infra_servers',body)

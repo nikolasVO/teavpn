@@ -15,6 +15,9 @@ NODE_TIMEOUT = 3
 NODE_FAILURES = 3
 ASSIGNMENT_TTL = 86400
 MAX_BYTES = 262144
+CAPABILITIES = ['pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1', 'persistent-fakedns-v1']
+MIN_CLIENT_VERSION = 6
+MIN_ROUTER_VERSION = '0.2.0'
 
 
 class PolicyError(ValueError):
@@ -56,6 +59,42 @@ def service_for(domain, services=None):
     return max(matches)[1] if matches else None
 
 
+def service_groups(policy, approved_dependencies=None):
+    """Every signed addition participates in routing and shared assignment.
+
+    A dependency must also be in the signed client list: otherwise the client
+    cannot apply its protocol guard using the same domain classification.
+    """
+    validate_policy(policy)
+    groups = deepcopy(seed()['services'])
+    by_id = {group['id']: group for group in groups}
+    assigned = {domain: group['id'] for group in groups for domain in group['domains']}
+    signed = set(policy['mandatory_domains'])
+    for identity, domains in (approved_dependencies or {}).items():
+        if identity not in by_id:
+            raise PolicyError('unknown_dependency_service')
+        for domain in domains:
+            domain = canonical_domain(domain)
+            if domain not in signed:
+                raise PolicyError('dependency_not_in_signed_policy')
+            existing = assigned.get(domain) or service_for(domain)
+            if existing and existing != identity:
+                raise PolicyError('dependency_service_conflict')
+            assigned[domain] = identity
+            by_id[identity]['domains'].append(domain)
+    for domain in policy['mandatory_domains']:
+        if any(domain in group['domains'] for group in groups):
+            continue
+        identity = service_for(domain)
+        if identity:
+            by_id[identity]['domains'].append(domain)
+        else:
+            groups.append({'id': 'policy-' + hashlib.sha256(domain.encode()).hexdigest()[:24], 'domains': [domain]})
+    for group in groups:
+        group['domains'] = sorted(set(group['domains']), key=lambda d: (-len(d), d))
+    return sorted(groups, key=lambda g: (-max(map(len, g['domains'])), g['id']))
+
+
 def canonical_bytes(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode()
 
@@ -79,12 +118,14 @@ def validate_policy(value):
         raise PolicyError('mandatory_seed_removed')
     if any(d != n for d, n in zip(domains, normalized)):
         raise PolicyError('policy_domains_not_canonical')
-    if type(value.get('min_safe_client_version')) is not int or value['min_safe_client_version'] < 5:
+    if type(value.get('min_safe_client_version')) is not int or value['min_safe_client_version'] < MIN_CLIENT_VERSION:
         raise PolicyError('unsafe_client_version')
     if not re.fullmatch(r'\d+\.\d+\.\d+', value.get('min_safe_router_version', '')):
         raise PolicyError('invalid_router_version')
+    if tuple(map(int, value['min_safe_router_version'].split('.'))) < tuple(map(int, MIN_ROUTER_VERSION.split('.'))):
+        raise PolicyError('unsafe_router_version')
     if (not isinstance(value.get('capabilities'), list) or set(value['capabilities']) !=
-            {'pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1'}):
+            set(CAPABILITIES)):
         raise PolicyError('missing_domain_capability')
     from datetime import datetime
     try:

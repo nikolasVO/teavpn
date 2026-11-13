@@ -31,6 +31,7 @@ class Patch:
     before:str
     after:str
     marker:str|None=None
+    alternatives:tuple[tuple[str,str],...]=()
 
 PATCHES=[
     Patch('api/services/router_devices.py','device_state',
@@ -89,7 +90,7 @@ PATCHES=[
     Patch('api/services/subscriptions.py','subscription_response',
         '    info=f"upload={int(client.get(\'traffic_up_bytes\',0))}; download={int(client.get(\'traffic_down_bytes\',0))}"\n',
         '    from services.vpn_infrastructure.distribution import managed_config\n'
-        "    managed = await managed_config(db, client, country=country, config_format='awg' if format=='awg' else 'xray')\n"
+        "    managed = await managed_config(db, client, country=None if format=='mobile' else country, config_format='awg' if format=='awg' else 'xray')\n"
         '    info=f"upload={int(client.get(\'traffic_up_bytes\',0))}; download={int(client.get(\'traffic_down_bytes\',0))}"\n'),
     Patch('api/services/subscriptions.py','subscription_response',
         "    if format=='json':return Response(json.dumps(build_config(client),ensure_ascii=False),media_type='application/json',headers=headers)\n"
@@ -171,6 +172,24 @@ NODE_PATCHES=[replace(patch,marker=marker) for patch,marker in zip(NODE_PATCHES,
     "'changed':True,'clients':len(active(clients)),**awg_status",
 ],strict=True)]
 
+# The current relay hook follows the optional infrastructure binding hook.
+# Audit its exact text as a second form, preserving its position and contents.
+NODE_RELAY_TAIL=(
+    "    if role.get('mode') in ('ingress', 'exit'):\n"
+    '        from relay_routing import apply_relay\n'
+    '        config = apply_relay(config, active(clients), role)\n'
+    "    if role.get('mode') == 'ingress':\n"
+    '        config = prepare_routing_api(config)\n'
+)
+NODE_PATCHES=[replace(patch, alternatives=((NODE_RELAY_TAIL+patch.before,
+    patch.after.removesuffix(patch.before)+NODE_RELAY_TAIL+patch.before),))
+    if patch.function=='candidate' and patch.before=='    return config\n' else patch
+    for patch in NODE_PATCHES]
+
+
+def patch_forms(patch):
+    return ((patch.before,patch.after),)+patch.alternatives
+
 
 def sha(value):
     return hashlib.sha256(value).hexdigest()
@@ -203,13 +222,18 @@ def patch_text(text,patch):
         start=sum(map(len,lines[:node.lineno-1]));end=sum(map(len,lines[:node.end_lineno]))
     segment=text[start:end]
     # The old anchor can be a substring of the new block; check full new first.
-    if segment.count(patch.after)==1:
+    forms=patch_forms(patch)
+    if any(segment.count(after)==1 for before,after in forms):
         return text,'already_present'
     if patch.marker and patch.marker in segment:
         raise ValueError('Unknown partially installed hook: '+patch.path+':'+str(patch.function))
-    if segment.count(patch.before)!=1 or patch.after in segment:
+    matches=[(before,after) for before,after in forms if segment.count(before)==1]
+    if not matches or any(after in segment for before,after in forms):
         raise ValueError('Unknown or ambiguous audited hook: '+patch.path+':'+str(patch.function))
-    segment=segment.replace(patch.before,patch.after,1)
+    # A reviewed longer form includes surrounding live hooks that must retain
+    # their order. Prefer it when the shorter anchor is also a substring.
+    before,after=max(matches,key=lambda form:len(form[0]))
+    segment=segment.replace(before,after,1)
     result=text[:start]+segment+text[end:]
     ast.parse(result)
     return result,'added'
