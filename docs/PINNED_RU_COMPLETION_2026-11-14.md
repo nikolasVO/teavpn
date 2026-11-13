@@ -6,6 +6,13 @@
 собственным проверенным расширением. Старый отчёт сохраняет историю первого
 выпуска и не описывает текущее состояние кода.
 
+Изменённые файлы завершения доступны в
+[Git diff после первого внедрения](https://github.com/nikolasVO/teavpn/compare/91c14f3...77f5605).
+Основные группы: `production/api/services/pinned_ru/` и `traffic_collector.py`,
+отдельные `deploy/teavpn/pinned_ru_{runtime,stats,gateway,probe}.py`,
+`shared/network/persistent-fakedns/`, Android `vpn/PinnedRu*` и `PhoneVpn*`,
+router `usr/lib/teavpn/`, сборка образа и регрессионные проверки.
+
 ## Маршрут и поддерживаемая конфигурация
 
 Обязательный домен: управляемый TUN/bridge → восстановленный FakeDNS-домен
@@ -41,7 +48,7 @@
 | --- | --- | --- |
 | Android | 0.2.4, versionCode 6; Xray 26.10.31 с `teavpn-persistent-fakedns-v1` | API 35 emulator, настоящие VpnService/TUN/always-on/lockdown; физические телефоны не проверялись |
 | Роутер | runtime 0.2.0; AX3000T RD23 / OpenWrt 25.12.6; Xray 26.10.21 с тем же расширением | Физический роутер, отдельные network namespaces; действующая сеть и прошивка сохранены |
-| Gateway | Отдельный процесс Xray 26.10.31 с расширением | Реальные RU3/RU4/DE, отдельные порты, настоящие TLS-VLESS и StatsService |
+| Gateway | Отдельный процесс Xray 26.10.31 с расширением | Реальные RU3/RU4, защищённые DE/NL/PL, отдельные порты, настоящие TLS-VLESS и StatsService |
 | MongoDB | Существующий replica set 7.0.35 | Настоящие majority transactions и CAS в новой одноразовой БД |
 
 Все четыре capabilities обязательны: `pinned-ru-strict-v1`,
@@ -207,12 +214,88 @@ Root helper bundle включает также совместимые `harden_xr
 Файлы устанавливаются с root-only резервной копией; операция не включает
 descriptor/unit, enrollment или перезапуск действующего Xray.
 
+Финальный bundle `77f5605bfb1957ff894d0c362473148d6d86e720`:
+19 helper files установлены на 7/7 узлов. На RU3/RU4 дополнительно установлен
+native amd64 core с SHA `8f84d449fefa2085fa03b0d83934a85aa380f806c7bdb519da069e688307e3ee`.
+На VPN5 canonical candidate совпал с текущей конфигурацией и прошёл stock
+Xray `-test`; импорты после установки прошли без API namespace. Конфигурации,
+wrappers и PID действующего Xray сохранились. Резервные копии:
+`/var/backups/teavpn/node-helper-releases/77f5605bfb1957ff894d0c362473148d6d86e720`.
+Read-only controller → remote stats прошёл на primary и standby: по 5 healthy.
+Отчёт `completion-deploy/completion-helper-release.json`, `passed=true`.
+
 Первый actual probe обнаружил непригодный для этих RU-хостов IP-echo:
 `api.ipify.org` вернул обоим чужой `46.17.102.31`, тогда как независимый
 TLS Cloudflare trace подтвердил ожидаемые адреса и RU. Неверный IP не добавлен
 в allowlist. Проверка через `https://checkip.amazonaws.com/` дала точные
 `193.106.175.39` и `193.106.175.37` за 376/462 мс с тем же TLS и лимитом 3 с.
 Отрицательный ipify результат сохранён отдельно от успешного AWS receipt.
+После финального auth fix AWS probes повторены: RU3 365,73 мс, RU4 369,88 мс,
+точные ожидаемые IP. Blackhole при `NO_PROXY=*` и изменённом `.curlrc`
+корректно отклонён на обоих RU; временных процессов и файлов не осталось.
+
+## Постоянные шлюзы без пользовательской миграции
+
+На RU3/RU4 развёрнут отдельный контур с тем же закреплённым native SHA.
+Действующие legacy конфигурации, процессы и пользовательские ключи сохранены.
+`teavpn-pinned-ru-gateway.service` на обоих узлах запущен и включён в автозапуск;
+финальные base/manifest, descriptor, binary SHA и применённое поколение сверены.
+Независимое read-only наблюдение после enable подтвердило также inode
+работающего binary, его cgroup/command, порядок firewall rules и неизменность
+байтов legacy config, PID и entitlement. Receipt:
+`permanent-0customers/private/peer-final-readonly.json`, `passed=true`.
+
+| Узел | Вход отдельного процесса | Область и учёт | Финальные профили |
+| --- | --- | --- | --- |
+| RU3 | Публичный TLS-VLESS `193.106.175.39:9443` | `pinned_ru_split`, `accounting=ingress` | 0 |
+| RU4 | TLS-VLESS `10.76.0.7:9443` через `teavpn-mgmt` | `all_public_ru_safe`, `accounting=infrastructure` | 1 существующий служебный владелец |
+
+RU4 допускает RU3 `10.76.0.6` и локальную проверку; собственное правило DROP
+закрывает этот порт остальным источникам до общих разрешений WireGuard.
+StatsService обоих процессов слушает только `127.0.0.1:10086`. Служебный
+владелец проверен как активный `is_service`, без платных заказов и enrollment.
+TLS SNI обоих входов — `teavpn.cc`, используются существующие действующие
+сертификаты. Native binary закреплён по полному SHA выше и установлен отдельно
+как `/usr/local/bin/xray-teavpn-26.10.31-persistent-v1`.
+Для зарубежных выходов повторно использованы существующие защищённые
+VLESS DE `45.129.242.244`, NL `144.31.24.103`, PL `191.101.184.78`;
+их legacy конфигурации и ключи не менялись. Каждый наблюдаемый IP проверен
+настоящим TLS-запросом через соответствующий outbound.
+
+Финальный сетевой прогон отдельного постоянного контура прошёл:
+50 обязательных корней и `api.ozon.ru` → RU3; остальные контролируемые
+назначения → выбранные DE/NL/PL. Отказ локального RU3 переключил новые
+подключения на RU4 за 50,71 с. Отказ обоих RU дал BLOCK за 45,01 с,
+при этом зарубежные маршруты продолжали работать. После снятия отказов
+проверены согласованные manifest/application/process generation и успешный
+новый RU-запрос. Это измерение контролируемого сценария, не универсальный SLA.
+
+После canary публичный RU3 возвращён к 0 профилей; все три временные
+country-credentials отклоняются на публичном входе. RU4 сохраняет только
+служебный транзитный профиль. Временные DNS hosts, fault rules и DE endpoint
+удалены. Этот контур имеет один подготовленный клиентский ingress RU3;
+дополнительные клиентские ingresses требуют отдельной настройки общей
+Mongo coordination, descriptor и проверки применения политики.
+
+Штатный минутный collector сохранил пять поколений `RU3-PINNED`.
+Независимое majority-чтение подтвердило достаточные `sampled_ns` и точные
+нижние границы обоих счётчиков каждого поколения. Затем установленный
+root controller выполнил обычный `stats RU3` с ACK: все четыре проверяемые
+квитанции отсутствуют, spool RU3/RU4 пуст. RU4 отдаёт `billable=false`,
+`RU4-PINNED` snapshots в Mongo отсутствуют; квота служебного владельца
+не изменилась, его customer daily records отсутствуют. Проверка не создавала
+платных заказов, enrollment или ручных Mongo-записей. Модель списания для
+обычного пользователя отдельно проверена настоящими транзакциями в
+изолированной БД выше. Отчёт:
+`completion-deploy/production-strict-accounting-proof.json`, `passed=true`.
+
+Private backup обоих шлюзов:
+`/var/backups/teavpn/pinned-ru-zero-e57ce98f8fb6a4fe`.
+Финальный сетевой отчёт:
+`permanent-0customers/private/application-report.json`.
+Предыдущие попытки и owned rollback сохранены отдельно, включая formatting-only
+CAS, исправленное наблюдение mid-reconcile generation и транспортный сбой
+без установленной причины. Финальный сетевой прогон прошёл без transport retry.
 
 ## Выпуск, включение и восстановление
 

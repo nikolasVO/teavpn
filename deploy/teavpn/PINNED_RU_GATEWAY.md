@@ -1,4 +1,4 @@
-Dedicated gateway monitor — подготовленный operator template, 14 ноября 2026.
+Dedicated gateway monitor — инструкция оператора, 14 ноября 2026.
 
 `pinned_ru_gateway.py --serve` постоянно проверяет отдельный strict runtime.
 Он читает root descriptor `/etc/teavpn/pinned-ru-runtime.json`, актуальный
@@ -73,6 +73,7 @@ Gap содержит последнюю ошибку для operator review и �
 закрывает последний доверенный runtime directory и повторяет проверку;
 невалидный новый path никогда не используется для остановки чужого процесса.
 
-Установка/enable/start допускаются только отдельным operator действием после
-проверки descriptor, dependency preflight и dedicated canary. Эти изменения
-готовят source/template; unit и descriptor на серверах не устанавливались.
+Установка/enable/start выполняются отдельным operator действием после
+проверки descriptor, dependency preflight и dedicated canary. Проверенное
+состояние установленных RU3/RU4 и результаты внедрения приведены в
+[отчёте о завершении](../../docs/PINNED_RU_COMPLETION_2026-11-14.md).
