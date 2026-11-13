@@ -80,10 +80,11 @@ def _probe_direct(outbound, target, *, scratch=None, binary='/usr/local/bin/xray
             curl_config = '\n'.join([
                 'silent', 'show-error', 'fail', f'max-time = {timeout_seconds}', f'connect-timeout = {min(5, timeout_seconds)}', 'max-redirs = 0',
                 'max-filesize = 1024', 'proto = "=https"',
+                'noproxy = ""',
                 f'proxy = "socks5h://127.0.0.1:{port}"', f'proxy-user = "{username}:{password}"',
                 'url = ' + json.dumps(target['url']),
                 f'connect-to = "{url.hostname}:443:{connect_address}:443"', ''])
-            response = subprocess.run(['/usr/bin/curl','--config','-'], input=curl_config, text=True,
+            response = subprocess.run(['/usr/bin/curl','--disable','--config','-'], input=curl_config, text=True,
                                       capture_output=True, timeout=timeout_seconds + 2, check=True)
             measured_ip = str(ipaddress.ip_address(response.stdout.strip()))
             if measured_ip not in expected:

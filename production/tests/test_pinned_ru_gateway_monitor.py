@@ -3,6 +3,7 @@ import ast
 from contextlib import contextmanager
 import fcntl
 import importlib.util
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -296,3 +297,28 @@ def test_real_probe_worker_deadline_kills_only_own_group_and_removes_private_scr
     finally:
         unrelated.terminate()
         unrelated.wait(timeout=5)
+
+
+@pytest.mark.skipif(not os.environ.get('TEAVPN_TEST_PUBLIC_PROBE') or not os.environ.get('XRAY_TEST_BINARY'),
+    reason='Explicit public HTTPS probe and actual native binary required')
+def test_actual_authenticated_probe_ignores_no_proxy_and_user_curlrc(tmp_path, monkeypatch):
+    import pinned_ru_probe as probe
+    target_url = 'https://api.ipify.org/'
+    direct = subprocess.run(['/usr/bin/curl', '--disable', '--noproxy', '*', '--fail',
+        '--silent', '--show-error', '--max-time', '5', target_url],
+        capture_output=True, text=True, timeout=6, check=True)
+    expected = str(ipaddress.ip_address(direct.stdout.strip()))
+    # An invalid user option would make even the healthy proxy fail unless
+    # --disable is the first curl option. NO_PROXY=* would bypass blackhole.
+    (tmp_path/'.curlrc').write_text('teavpn-test-invalid-curl-option\n')
+    monkeypatch.setenv('CURL_HOME', str(tmp_path))
+    monkeypatch.setenv('NO_PROXY', '*')
+    monkeypatch.setenv('no_proxy', '*')
+    target = {'url': target_url, 'expected_egress_ips': [expected]}
+    binary = os.environ['XRAY_TEST_BINARY']
+    receipt = probe.probe_xray({'protocol': 'freedom', 'settings': {}}, target,
+                               binary=binary, timeout_seconds=3)
+    assert receipt['measured_exit_ip'] == expected
+    with pytest.raises(ValueError):
+        probe.probe_xray({'protocol': 'blackhole', 'settings': {}}, target,
+                         binary=binary, timeout_seconds=3)

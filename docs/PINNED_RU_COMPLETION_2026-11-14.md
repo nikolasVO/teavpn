@@ -84,6 +84,10 @@ Native allocator использует неизменяемый append-only жу�
   общий Mongo deadline, зависшие DNS/core и cleanup orphan. Настоящий Linux
   deadline smoke завершил зависшие DNS/core за 1,013/1,003 с при лимите 1 с,
   сохранив чужой процесс и удалив собственный scratch.
+- Дополнительные 26 проверок probe/infra protocols прошли после устранения
+  обхода SOCKS через `NO_PROXY` и `~/.curlrc`: curl запускается с `--disable`
+  и явным пустым `noproxy`. Настоящий blackhole outbound остаётся недоступным
+  даже при такой конфигурации окружения; TLS/allowlist/deadline не ослаблены.
 - Полный router/build набор: 785 passed, 855 subtests, 7 skips из-за отсутствия
   локального ucode. TypeScript/Vite firmware UI собран.
 - Android: 72 JVM; 6 native instrumentation; ещё 3 smoke после добавления
@@ -202,6 +206,13 @@ Root helper bundle включает также совместимые `harden_xr
 замены файлов и проверка импортов после неё дополняют CAS и rollback.
 Файлы устанавливаются с root-only резервной копией; операция не включает
 descriptor/unit, enrollment или перезапуск действующего Xray.
+
+Первый actual probe обнаружил непригодный для этих RU-хостов IP-echo:
+`api.ipify.org` вернул обоим чужой `46.17.102.31`, тогда как независимый
+TLS Cloudflare trace подтвердил ожидаемые адреса и RU. Неверный IP не добавлен
+в allowlist. Проверка через `https://checkip.amazonaws.com/` дала точные
+`193.106.175.39` и `193.106.175.37` за 376/462 мс с тем же TLS и лимитом 3 с.
+Отрицательный ipify результат сохранён отдельно от успешного AWS receipt.
 
 ## Выпуск, включение и восстановление
 
