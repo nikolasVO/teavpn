@@ -24,7 +24,7 @@ def put(root, name, contents):
 
 def manifest(payload):
     files = {path.relative_to(payload).as_posix(): deploy.digest(path)
-             for path in (payload / 'api').rglob('*') if path.is_file()}
+             for path in payload.rglob('*') if path.is_file() and path != payload / 'manifest.json'}
     put(payload, 'manifest.json', json.dumps({'schema_version': 1, 'files': files}))
 
 
@@ -216,3 +216,54 @@ def test_live_checks_detect_removed_methods_and_auth_cache_regressions(host, mon
     monkeypatch.setattr(deploy, 'request', response)
     with pytest.raises(RuntimeError, match='disappeared|Authentication'):
         CHECK_API('http://127.0.0.1:18019', {'/api/existing': ['get', 'post']})
+
+
+def add_sidecar(payload):
+    put(payload, 'web/admin/routers/assets/router-fleet-AB123456.js', '// reviewed fleet UI\n')
+    put(payload, 'web/admin/routers/assets/router-fleet-CD123456.css', 'body { color: green }\n')
+    put(payload, 'web/admin/routers/index.html', '<!doctype html><link rel="stylesheet" '
+        'href="/admin/routers/assets/router-fleet-CD123456.css"><script '
+        'src="/admin/routers/assets/router-fleet-AB123456.js"></script><div id="root"></div>')
+    manifest(payload)
+
+
+def test_complete_sidecar_publishes_while_preserving_existing_spa_and_old_assets(host):
+    add_sidecar(host['payload'])
+    put(host['previous'], 'web/admin/routers/index.html', '<body>previous fleet UI</body>')
+    old_asset = put(host['previous'], 'web/admin/routers/assets/router-fleet-OLD12345.js', '// existing asset\n')
+    old_hash = deploy.digest(old_asset)
+    metadata = prepared(host)
+    deploy.activate(metadata['tag'])
+    target = host['current'].resolve()
+    assert (target / deploy.WEB_INDEX).read_bytes() == (host['payload'] / deploy.WEB_INDEX).read_bytes()
+    assert deploy.digest(target / 'web/admin/routers/assets/router-fleet-OLD12345.js') == old_hash
+    assert (target / 'web/index.html').read_text() == '<body>unchanged live billing SPA</body>'
+    assert (target / 'web/assets/old.js').read_text() == '// previous immutable asset'
+    assert (target / 'web/downloads').is_symlink()
+
+
+@pytest.mark.parametrize('attack', ['missing_asset', 'wrong_reference', 'extra_web_path', 'second_js'])
+def test_optional_sidecar_cannot_publish_partial_or_unreviewed_web_content(host, attack):
+    payload = host['payload']
+    add_sidecar(payload)
+    if attack == 'missing_asset':
+        (payload / 'web/admin/routers/assets/router-fleet-AB123456.js').unlink()
+    elif attack == 'wrong_reference':
+        index = payload / deploy.WEB_INDEX
+        index.write_text(index.read_text().replace('AB123456.js', 'UNLISTED.js'))
+    elif attack == 'extra_web_path':
+        put(payload, 'web/index.html', '<body>unreviewed main SPA overwrite</body>')
+    else:
+        put(payload, 'web/admin/routers/assets/router-fleet-EF123456.js', '// second JS\n')
+    manifest(payload)
+    with pytest.raises(ValueError, match='sidecar'):
+        deploy.validate_payload(payload)
+
+
+def test_sidecar_cannot_replace_existing_immutable_asset_with_different_bytes(host):
+    add_sidecar(host['payload'])
+    original = put(host['previous'], 'web/admin/routers/assets/router-fleet-AB123456.js', '// older different bytes\n')
+    with pytest.raises(ValueError, match='named router asset'):
+        prepared(host)
+    assert original.read_text() == '// older different bytes\n'
+    assert host['current'].resolve() == host['previous']

@@ -69,7 +69,7 @@ def prepare(output, *, public_key=None, key_id=None, snapshot=None, manifest=Non
     report = {'baseline_commit': 'b5e3ef17c57fadfa1d6330b8329f915d1b8b206e', 'mode': MODE,
         'routing_scope': 'all_public_ru_safe', 'strict_split_supported': False, 'production_ready': False,
         'trust_anchor_prepared': bool(anchors), 'core_config_validated': checked, 'activated': False,
-        'required_owner_actions': ['approved_measured_RU_egresses', 'dedicated_strict_inbound', 'disable_router_flow_offload',
+        'required_owner_actions': ['approved_measured_RU_egresses', 'dedicated_strict_process_and_inbound', 'disable_router_flow_offload',
             'owner_signing_and_trust_anchor_build', 'lockdown_device_tests', 'single_accounting_integration', 'pilot_approval']}
     (output/'preparation.json').write_text(json.dumps(report, indent=2)+'\n')
     return report

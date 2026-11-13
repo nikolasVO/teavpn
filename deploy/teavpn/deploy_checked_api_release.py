@@ -3,12 +3,14 @@
 
 Run as root on either application host. The payload is manifest.json plus api/;
 manifest format: {"schema_version": 1, "files": {"api/server.py": "<sha256>", ...}}.
+An optional complete router admin sidecar may accompany the API tree.
 No database restore, environment rewrite, public DNS change or VPN restart occurs.
 """
 import argparse
 from datetime import datetime, timezone
 import fcntl
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -34,6 +36,9 @@ PORT = 18019
 BASE = 'http://127.0.0.1:8001'
 METHODS = {'get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'}
 JSON_FILES = {'api/services/client_template.json', 'api/services/pinned_ru/seed.json'}
+WEB_INDEX = 'web/admin/routers/index.html'
+WEB_ASSET = re.compile(r'web/admin/routers/assets/router-fleet-[A-Z0-9]{8}\.(?:js|css)')
+WEB_DIRS = {'web', 'web/admin', 'web/admin/routers', 'web/admin/routers/assets'}
 REQUIRED = {'api/server.py', 'api/routes/__init__.py', 'api/core/config.py',
             'api/core/dependencies.py', 'api/services/subscriptions.py'}
 TAG = re.compile(r'3\.1\.0-checked-api-\d{8}T\d{6}Z-[0-9a-f]{8}')
@@ -85,7 +90,7 @@ def validate_payload(payload):
     for directory, dirs, _ in os.walk(payload, followlinks=False):
         for name in dirs:
             path = (Path(directory) / name).relative_to(payload)
-            if (path.parts[0] != 'api' or any(part.startswith('.') or part.lower() in
+            if ((path.parts[0] != 'api' and path.as_posix() not in WEB_DIRS) or any(part.startswith('.') or part.lower() in
                     {'private', 'secrets', 'artifacts', 'credentials', '__pycache__'} for part in path.parts)):
                 raise ValueError('Unexpected payload directory')
     actual = tree(payload)
@@ -103,18 +108,42 @@ def validate_payload(payload):
     files = manifest['files']
     if actual.keys() != files.keys() | {'manifest.json'}:
         raise ValueError('Payload files differ from manifest')
+    web_files = {name for name in files if name.startswith('web/')}
+    if web_files:
+        assets = web_files - {WEB_INDEX}
+        if (WEB_INDEX not in web_files or len(assets) != 2
+                or any(not WEB_ASSET.fullmatch(name) for name in assets)
+                or {PurePosixPath(name).suffix for name in assets} != {'.js', '.css'}):
+            raise ValueError('Router sidecar requires exactly its index, one JS and one CSS asset')
+        if (payload / WEB_INDEX).stat().st_size > 4000000:
+            raise ValueError('Router sidecar index too large')
+
+        class References(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.urls = []
+
+            def handle_starttag(self, tag, attrs):
+                self.urls.extend(value for name, value in attrs if name in {'src', 'href'})
+
+        references = References()
+        references.feed((payload / WEB_INDEX).read_text())
+        expected_urls = {'/' + name.removeprefix('web/') for name in assets}
+        if len(references.urls) != 2 or set(references.urls) != expected_urls:
+            raise ValueError('Router sidecar index must reference exactly its reviewed JS and CSS')
     for name, expected in files.items():
         path = PurePosixPath(name)
+        allowed_api = bool(path.parts) and path.parts[0] == 'api' and (path.suffix == '.py' or name in JSON_FILES)
+        allowed_web = name == WEB_INDEX or WEB_ASSET.fullmatch(name) is not None
         if (not isinstance(expected, str) or not re.fullmatch(r'[0-9a-f]{64}', expected)
                 or path.is_absolute() or path.as_posix() != name or '..' in path.parts
-                or len(path.parts) < 2 or path.parts[0] != 'api'
+                or len(path.parts) < 2 or not (allowed_api or allowed_web)
                 or any(part.startswith('.') or part.lower() in {'private', 'secrets', 'artifacts', 'credentials'}
                        for part in path.parts)
                 or not re.fullmatch(r'[A-Za-z0-9_./-]+', name)
-                or not (path.suffix == '.py' or name in JSON_FILES)
                 or actual[name]['sha256'] != expected
                 or (payload / name).stat().st_size > 4000000):
-            raise ValueError('Unsafe or mismatched API payload path: ' + name)
+            raise ValueError('Unsafe or mismatched payload path: ' + name)
     return {'files': files, 'manifest_sha256': digest(manifest_path)}
 
 
@@ -297,6 +326,9 @@ def prepare(payload, expected, commit):
     shutil.copytree(previous, target, symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     for relative in receipt['files']:
         path = destination(target, relative)
+        if (WEB_ASSET.fullmatch(relative) and path.exists()
+                and digest(path) != receipt['files'][relative]):
+            raise ValueError('An existing named router asset cannot be overwritten')
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(payload / relative, path)
         path.chmod(0o644)

@@ -16,8 +16,12 @@ from pathlib import Path
 import stat
 import time
 
-from services.pinned_ru.compiler import compile_gateway
-from services.pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, seed
+try:
+    from pinned_ru.compiler import compile_gateway
+    from pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, seed
+except ImportError:
+    from services.pinned_ru.compiler import compile_gateway
+    from services.pinned_ru.policy import NODE_INTERVAL, NODE_TIMEOUT, observe_node, seed
 
 
 def read_root(path):
@@ -70,7 +74,10 @@ def main():
     if args.coordinate or args.apply:
         from pymongo import MongoClient
         from pymongo.errors import PyMongoError
-        from services.pinned_ru.assignments import resolve
+        try:
+            from pinned_ru.assignments import resolve
+        except ImportError:
+            from services.pinned_ru.assignments import resolve
         credentials = read_root('/etc/teavpn/mongo-operator.json')
         connection = MongoClient(credentials['uri'], serverSelectionTimeoutMS=3000, socketTimeoutMS=3000)
         try:
