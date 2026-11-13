@@ -71,6 +71,10 @@ Native allocator использует неизменяемый append-only жу�
 - Финальный backend: 1044 passed, 16 skipped, без failures и setup errors;
   установлен настоящий проверяемый Xray. Из skips 14 относятся к отдельным
   Linux/root runtime-тестам, которые выполняются на сервере.
+- Две оставшиеся build-specific проверки дополнительно прошли с точным
+  upstream Xray 26.3.27: live routing update без обрыва TCP/обхода в пустом
+  окне rules и внутренний DNS через authenticated relay exit. Отчёт:
+  `backend-legacy-26.3.27-final.xml`, 2 passed.
 - На Linux от root отдельно прошли 15/15 runtime/accounting regressions:
   настоящий PID/start/argv и владелец StatsService listener, отказ при занятом
   чужом порте без остановки чужого процесса, readiness после fork/exec,
@@ -191,6 +195,13 @@ Service-identity canary: RU public 18/18; LV overlay сначала 17/18 из-�
 literal-IP и DNS/exit IP. Первоначальный результат и retry сохранены в
 `completion-deploy/final-api-smoke.json`; конфигурации и Mongo receipts
 при проверке не менялись.
+
+Root helper bundle включает также совместимые `harden_xray.py` и
+`infra_bindings.py`: зависимость от `prepare_routing_api` нельзя оставлять
+на старой версии одного из узлов. Проверка подготовленного комплекта до
+замены файлов и проверка импортов после неё дополняют CAS и rollback.
+Файлы устанавливаются с root-only резервной копией; операция не включает
+descriptor/unit, enrollment или перезапуск действующего Xray.
 
 ## Выпуск, включение и восстановление
 
