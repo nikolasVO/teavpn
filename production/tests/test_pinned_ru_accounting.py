@@ -82,6 +82,55 @@ async def test_dedicated_process_has_independent_billable_generation_and_transit
     assert db.xray_clients.rows[0]['traffic_used_bytes'] == 333
 
 
+@pytest.mark.asyncio
+async def test_drained_final_sample_replays_once_without_a_live_legacy_core(monkeypatch):
+    db = SimpleNamespace(xray_clients=Collection([{'uuid': OWNER, 'name': 'fixture', 'traffic_used_bytes': 0}]),
+        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection())
+    async def transaction(db, operation): return await operation(None)
+    monkeypatch.setattr(collector, 'transaction', transaction)
+    current = {'entry': sample(10, 20)}
+    current['entry']['pinned_ru'] = sample(100, 200, generation='strict-1', sampled=1)
+    monkeypatch.setattr(collector, 'control', lambda action: deepcopy(current))
+    await collector.collect_traffic(db)
+    drained = sample(110, 220, generation='strict-1', sampled=2)
+    current = {'entry': {'pinned_ru': {**sample(9, 11, generation='strict-2', sampled=3), 'drained': [drained]}}}
+    await collector.collect_traffic(db)
+    await collector.collect_traffic(db)
+    assert db.xray_clients.rows[0]['traffic_used_bytes'] == 380
+    current['entry']['pinned_ru'] = {'drained': [drained]}
+    await collector.collect_traffic(db)
+    assert db.xray_clients.rows[0]['traffic_used_bytes'] == 380
+
+
+def test_drained_snapshot_ack_requires_committed_mongo_watermark(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]/'deploy/teavpn'))
+    import xray_control as controller
+    import pinned_ru_stats
+    committed = False
+    persisted_bytes = 299
+    acknowledgments = []
+    class Snapshots:
+        def find_one(self, query):
+            assert query == {'_id': 'entry-PINNED:strict-1', 'sampled_ns': {'$gte': 7}}
+            return {'sampled_ns': 7, 'counters': {OWNER[:8]: {'up': 100, 'down': persisted_bytes-100}}} if committed else None
+    class Connection:
+        def __getitem__(self, name): return SimpleNamespace(traffic_snapshots=Snapshots())
+        def close(self): pass
+    monkeypatch.setattr(controller, 'MongoClient', lambda *args, **kw: Connection())
+    monkeypatch.setattr(pinned_ru_stats, 'private_json', lambda path: {'uri': 'mongodb://fixture', 'database': 'test'})
+    monkeypatch.setattr(controller, 'remote', lambda node, request, **kw: acknowledgments.append(request))
+    drained = {**sample(100, 200, generation='strict-1', sampled=7), 'spool_id': 'a'*64}
+    result = {'entry': {'pinned_ru': {'drained': [drained]}}}
+    controller.acknowledge_strict_snapshots(result, [('entry', {'name': 'entry'})])
+    assert not acknowledgments
+    committed = True
+    controller.acknowledge_strict_snapshots(result, [('entry', {'name': 'entry'})])
+    assert not acknowledgments  # timestamp alone cannot ACK missing bytes
+    persisted_bytes = 300
+    controller.acknowledge_strict_snapshots(result, [('entry', {'name': 'entry'})])
+    assert acknowledgments == [{'action': 'strict_stats_ack', 'spool_ids': ['a'*64]}]
+
+
 def test_recovery_must_preserve_all_components_and_seed():
     safe = {c: {'policy_schema': 1, 'mandatory_seed_sha256': seed_digest(),
                 'preserves_ru_or_block': True, 'tested': True} for c in COMPONENTS}

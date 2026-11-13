@@ -23,14 +23,15 @@ def deltas(current,previous):
 
 async def collect_traffic(db):
     nodes=await asyncio.to_thread(control,'stats')
-    nodes={name:sample for name,sample in nodes.items()
-           if sample.get('billable',True) and 'generation' in sample and 'xray' in sample}
-    samples=[(node,sample['generation'],parse_stats(sample['xray']),sample['sampled_ns']) for node,sample in nodes.items()]
+    nodes={name:sample for name,sample in nodes.items() if sample.get('billable',True)}
+    samples=[(node,sample['generation'],parse_stats(sample['xray']),sample['sampled_ns'])
+             for node,sample in nodes.items() if 'generation' in sample and 'xray' in sample]
     samples += [(node+'-HY2',sample['hysteria']['generation'],sample['hysteria']['counters'],sample['sampled_ns']) for node,sample in nodes.items() if sample.get('hysteria')]
     # Dedicated strict inbounds have their own lifetime/counter generation.
     # Infrastructure-only egress samples never enter a customer's quota.
     samples += [(node+'-PINNED', strict['generation'], parse_stats(strict['xray']), strict['sampled_ns'])
-                for node, sample in nodes.items() for strict in [sample.get('pinned_ru', {})]
+                for node, sample in nodes.items() for current in [sample.get('pinned_ru', {})]
+                for strict in [*current.get('drained', []), current]
                 if strict.get('billable') is True and 'generation' in strict and 'xray' in strict]
     for node,generation,current,sampled_ns in samples:
         snapshot_id=node+':'+generation;now=datetime.now(timezone.utc);day=now.strftime('%Y-%m-%d')

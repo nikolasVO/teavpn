@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Primary root helper. API receives no SSH keys, root credentials or arbitrary commands."""
 import fcntl, json, os, subprocess, sys
+import re
 from contextlib import nullcontext
 from pathlib import Path
 from pymongo import MongoClient
@@ -25,6 +26,52 @@ def selected_nodes(nodes, registry, selected):
     """
     retired = set(registry.get('retired_hosts', []))
     return [n for n in nodes if selected != 'all' or n['host'] not in retired]
+
+
+def acknowledge_strict_snapshots(result, targets):
+    """Delete a drained counter only after Mongo proves it was committed.
+
+    A lost ACK repeats the same cumulative generation on the next read. The
+    collector's transaction and sampled_ns check make that replay idempotent.
+    """
+    pending = [(name, value.get('pinned_ru', {}).get('drained', [])) for name, value in result.items()]
+    if not any(samples for _, samples in pending):
+        return
+    from pinned_ru_stats import private_json
+    credentials = private_json('/etc/teavpn/mongo-operator.json')
+    connection = MongoClient(credentials['uri'], serverSelectionTimeoutMS=3000, socketTimeoutMS=3000)
+    try:
+        collection = connection[credentials['database']].traffic_snapshots
+        by_name = dict(targets)
+        for name, samples in pending:
+            confirmed = []
+            for sample in samples[:64]:
+                identity = sample.get('spool_id', '')
+                if (not isinstance(identity, str) or not re.fullmatch(r'[0-9a-f]{64}', identity)
+                        or not isinstance(sample.get('generation'), str) or type(sample.get('sampled_ns')) is not int):
+                    raise ValueError('Invalid strict accounting spool')
+                receipt = collection.find_one({'_id': name+'-PINNED:'+sample['generation'],
+                    'sampled_ns': {'$gte': sample['sampled_ns']}})
+                expected = {}
+                for counter in sample.get('xray', {}).get('stat', []):
+                    parts = counter.get('name', '').split('>>>')
+                    if len(parts) != 4 or parts[0] != 'user' or parts[3] not in ('uplink', 'downlink'):
+                        continue
+                    key = parts[1].split('_')[0][:8]
+                    row = expected.setdefault(key, {'up': 0, 'down': 0})
+                    row['up' if parts[3] == 'uplink' else 'down'] += max(0, int(counter.get('value', 0)))
+                counters = (receipt or {}).get('counters', {})
+                if receipt and all(counters.get(key, {}).get(direction, 0) >= value
+                                   for key, row in expected.items() for direction, value in row.items()):
+                    confirmed.append(identity)
+            if confirmed:
+                request = {'action': 'strict_stats_ack', 'spool_ids': confirmed}
+                if by_name[name] is None:
+                    dispatch(request)
+                else:
+                    remote(by_name[name], request, timeout=10)
+    finally:
+        connection.close()
 
 
 def main():
@@ -83,6 +130,12 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
             if action == 'stats':
                 result[name]['billable'] = node.get('accounting', True) if node else settings.get('accounting', True)
         except Exception as e: result[name] = {'ready':False,'error':type(e).__name__}; failed=True
+    if action == 'stats':
+        try:
+            acknowledge_strict_snapshots(result, targets)
+        except Exception:
+            # Return counters even when ACK/Mongo is unavailable; retain spool.
+            pass
     if action == 'sync' and selected == 'all' and settings.get('ingress_nodes'):
         ready = [name for name in settings['ingress_nodes'] if result.get(name, {}).get('ready')]
         result['_quorum'] = {'ready': bool(ready), 'ingress_ready': ready,
