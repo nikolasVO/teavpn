@@ -55,6 +55,25 @@ import app.teavpn.android.vpn.PhoneVpnStatus
             else->t("Подключение не защищено","Connection is not protected")
         },Modifier.fillMaxWidth(),color=tea.muted,textAlign=TextAlign.Center,fontSize=13.sp)
         Gap(22)
+        if (phone.strictMode) {
+            InfoCard(t("Строгий российский маршрут", "Strict Russian routing"), t(
+                "В текущем тестовом режиме весь публичный трафик использует российский выход или блокируется. Разделение по зарубежной стране пока недоступно. Системная блокировка без VPN: ",
+                "In this test mode all public traffic uses a Russian exit or is blocked. Foreign split routing is unavailable. System VPN lockdown: ") +
+                if (phone.systemLockdown) t("включена", "enabled") else t("не подтверждена", "not confirmed"))
+            Gap(12)
+        }
+        if (phone.errorCode == "pinned_lockdown_required") {
+            InfoCard(t("Включите защиту Android", "Enable Android protection"), t(
+                "В системных настройках VPN включите «Постоянная VPN» и «Блокировать соединения без VPN» для TeaVPN. Строгий режим требует Android 10 или новее.",
+                "Enable Always-on VPN and Block connections without VPN for TeaVPN in system settings. Strict mode requires Android 10 or newer."), warning = true)
+            Gap(12)
+        }
+        if (phone.errorCode == "pinned_policy_rejected") {
+            InfoCard(t("Политика маршрута отклонена", "Routing policy rejected"), t(
+                "Не удалось проверить обязательный российский маршрут. Подключение заблокировано; обновите TeaVPN или обратитесь в поддержку.",
+                "The mandatory Russian routing policy could not be verified. Connection is blocked; update TeaVPN or contact support."), warning = true)
+            Gap(12)
+        }
         val server=state.snapshot?.servers?.firstOrNull{it.countryCode==state.selectedCountry}
         TeaRow(server?.countryName ?: t("Выберите регион","Choose a region"),"",flag=server?.countryCode?.lowercase()?.let{"flag_$it"},onClick={navigate("servers")})
         Gap(14)

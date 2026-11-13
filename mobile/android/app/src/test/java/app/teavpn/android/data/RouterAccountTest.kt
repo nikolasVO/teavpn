@@ -42,6 +42,25 @@ class RouterAccountTest {
         assertEquals(key, calls.single().second!!.getString("idempotency_key"))
         try { api.router(alpha.token, "../admin"); fail("Unsafe route") } catch (_: IllegalArgumentException) { }
     }
+    @Test fun lanUsesOwnerCommandWithoutParametersAndParsesObservedNetworks() = runBlocking {
+        val api = RouterApi(object : RouterTransport {
+            override suspend fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
+                assertEquals("/api/router/v1/account/routers/rd23-1/commands", path)
+                assertEquals("lan_vpn_enable", body!!.getString("action"))
+                assertEquals(0, body.getJSONObject("parameters").length())
+                return JSONObject("""{"command":{"id":"lan-job","action":"lan_vpn_enable","status":"queued"}}""")
+            }
+        })
+        api.command(alpha.token, "rd23-1", "lan_vpn_enable", null, UUID.randomUUID().toString())
+        val json = JSONObject("""{"id":"rd23-1","name":"Home","model":"RD23","online":true,"management_available":true,"enabled":false,"connected":false,"bypass_domains":[],"networks":{"split_configured":true,"ssid_2g":"tea_2.4","ssid_5g":"tea_5","ssid_vpn":"teavpn_5","lan_vpn":false},"can_set_lan_vpn":true}""")
+        val parsed = RouterApi.parseRouter(json)
+        assertTrue(parsed.canSetLanVpn)
+        assertEquals(false, parsed.networks!!.lanVpn)
+        assertEquals("teavpn_5", parsed.networks!!.ssidVpn)
+        json.remove("networks"); json.remove("can_set_lan_vpn")
+        assertNull(RouterApi.parseRouter(json).networks)
+        assertFalse(RouterApi.parseRouter(json).canSetLanVpn)
+    }
     @Test fun terminalOutcomesRemainDistinct() {
         listOf("succeeded", "failed", "unknown", "expired", "cancelled").forEach {
             val value = RouterApi.parseCommand(JSONObject().put("id", "one").put("action", "vpn_enable").put("status", it))
@@ -53,7 +72,7 @@ class RouterAccountTest {
     @Test fun transportNeverFollowsCredentialRedirectsOrDisplaysServerBody() = runBlocking {
         val response = FakeConnection(302, "secret backend debug body")
         val api = HttpsRouterTransport { url ->
-            assertEquals("https://vpntea.store/api/test", url.toString()); response
+            assertEquals("https://teavpn.cc/api/test", url.toString()); response
         }
         try { api.request("GET", "/api/test", alpha.token); fail("Followed redirect") }
         catch (error: RouterApiException) { assertEquals("SERVER_UNAVAILABLE", error.code); assertFalse(error.message!!.contains("secret")) }
@@ -338,7 +357,7 @@ class RouterAccountTest {
             command(token, id, "set_country", null, key)
         override suspend fun commandStatus(token: String, id: String, commandId: String) = statusBlock()
     }
-    private class FakeConnection(private val status: Int, private val body: String) : HttpURLConnection(URL("https://vpntea.store/api/test")) {
+    private class FakeConnection(private val status: Int, private val body: String) : HttpURLConnection(URL("https://teavpn.cc/api/test")) {
         var closed = false
         var streamRead = false
         override fun disconnect() { closed = true }

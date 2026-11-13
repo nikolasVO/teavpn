@@ -49,74 +49,8 @@ def bundle(build: Path, output: Path, release: str, domain: str) -> dict:
 
 
 def nginx(domain: str) -> str:
-    return r'''# Managed by TeaVPN terminal deploy. Public Xray/443 is intentionally unchanged.
-map $http_origin $teavpn_terminal_origin {
-    default $http_origin;
-    "https://__DOMAIN__" "https://vpntea.store";
-}
-server {
-    listen 80;
-    listen [::]:80;
-    server_name __DOMAIN__ www.__DOMAIN__;
-    location ^~ /.well-known/acme-challenge/ {
-        root /var/www/acme;
-        default_type text/plain;
-        try_files $uri =404;
-    }
-    location / { return 308 https://__DOMAIN__$request_uri; }
-}
-server {
-    listen 127.0.0.1:8443 ssl http2;
-    server_name www.__DOMAIN__;
-    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    return 308 https://__DOMAIN__$request_uri;
-}
-server {
-    listen 127.0.0.1:8443 ssl http2;
-    server_name __DOMAIN__;
-    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    root /var/www/teavpn-terminal/current;
-    index index.html;
-    client_max_body_size 1m;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
-    location ^~ /api/ {
-        proxy_pass https://vpntea.store;
-        proxy_http_version 1.1;
-        proxy_ssl_server_name on;
-        proxy_ssl_name vpntea.store;
-        proxy_ssl_verify on;
-        proxy_ssl_verify_depth 4;
-        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-        proxy_set_header Host vpntea.store;
-        proxy_set_header Authorization $http_authorization;
-        proxy_set_header Origin $teavpn_terminal_origin;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header Connection "";
-        proxy_redirect off;
-        proxy_cache off;
-        proxy_read_timeout 60s;
-        add_header Cache-Control "no-store" always;
-    }
-    location /static/ {
-        try_files $uri =404;
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-        add_header X-Content-Type-Options nosniff always;
-    }
-    location = /release.json { add_header Cache-Control "no-store"; }
-    location = /index.html { add_header Cache-Control "no-cache"; }
-    location ~ /\. { deny all; }
-    location / { try_files $uri $uri/ /index.html; add_header Cache-Control "no-cache"; }
-}
-'''.replace("__DOMAIN__", domain)
+    from migrate_site_domain import nginx as render_nginx
+    return render_nginx(domain, ("vpn-free.org",) if domain == "teavpn.cc" else ())
 
 
 def remote_script(domain: str, release: str, archive_sha: str) -> str:
@@ -202,7 +136,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=Path("frontend/build"))
     parser.add_argument("--host", default="201.24.50.167")
-    parser.add_argument("--domain", default="vpn-free.org")
+    parser.add_argument("--domain", default="teavpn.cc")
     parser.add_argument("--jump-host", help="Optional owned SSH jump host when the direct route is unavailable")
     parser.add_argument("--ssh-key", type=Path, default=Path.home() / ".ssh/id_ed25519")
     parser.add_argument("--known-hosts", type=Path, required=True)

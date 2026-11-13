@@ -17,7 +17,7 @@ from datetime import datetime
 
 CONFIG = Path("/etc/teavpn")
 RUN = Path("/tmp/teavpn")
-DEFAULT_SETTINGS = {"enabled": False, "country": None, "bypass_domains": []}
+DEFAULT_SETTINGS = {"enabled": False, "country": None, "bypass_domains": [], "allow_vpn_direct": False}
 
 
 class Error(Exception):
@@ -153,6 +153,8 @@ def cloud(path, payload=None, token=None, method=None):
 
 
 def local_vpn_state():
+    import pinned_ru
+    strict_status = pinned_ru.public_status()
     config = settings()
     device = read_json(CONFIG / "device.json", {})
     cached = read_json(RUN / "cloud.json", {})
@@ -167,25 +169,37 @@ def local_vpn_state():
                        verificationUriComplete=device.get("verification_uri_complete"),
                        expiresAt=datetime.fromtimestamp(device["expires_at"]).astimezone().isoformat(), interval=5)
     subscription = cached.get("subscription", {})
-    expired = subscription.get("expires_at") and timestamp(subscription["expires_at"]) <= time.time()
+    expiry = timestamp(subscription.get("expires_at"))
+    expired = bool(subscription.get("expires_at") and expiry and expiry <= time.time())
+    invalid_expiry = bool(subscription.get("expires_at") and not expiry)
     status = "unknown"
-    if subscription.get("status") == "unpaid" or expired:
+    if subscription.get("status") == "unpaid" or expired or cached.get("access_rejected") in ("revoked", "denied"):
         status = "unpaid"
-    elif subscription.get("status") == "active":
+    elif subscription.get("status") == "active" and not invalid_expiry:
         status = {"max_forever": "lifetime", "max_12m": "annual"}.get(subscription.get("plan_code"), "active")
     return {
         "enabled": bool(config["enabled"]),
+        "directAllowed": bool(config.get("allow_vpn_direct") and not config["enabled"] and not strict_status.get('enrolled')),
         "connected": bool(config["enabled"] and runtime.get("connected") and runtime.get("checked_at", 0) > time.time() - 45),
         "error": runtime.get("error"), "selectedCountry": config["country"],
         "countries": [{"id": c["code"], "name": c["name"]} for c in cached.get("countries", [])],
-        "subscription": {"status": status, "label": "MAX не оплачен" if expired else subscription.get("label"),
+        "subscription": {"status": status, "label": subscription.get("label"), "expired": bool(expired),
                          "expiresAt": subscription.get("expires_at"), "paymentUrl": defaults()["website_url"]},
         "pairing": pairing, "bypassDomains": config["bypass_domains"],
+        "strictPolicy": strict_status,
+        "bypassCompatibility": 'retained_inactive_in_strict_mode' if strict_status.get('enrolled') else 'active',
     }
 
 
 def xray_config(remote, bypass):
     """Accept a bounded canonical VLESS outbound, never a complete cloud routing config."""
+    import pinned_ru
+    strict = pinned_ru.enrolled(remote)
+    if strict:
+        try:
+            strict_policy = pinned_ru.verify(remote)
+        except (ValueError, OSError):
+            raise Error('Не удалось проверить обязательную политику российского маршрута', 503) from None
     if remote.get("version") != 1 or timestamp(remote.get("valid_until")) <= time.time():
         raise Error("Конфигурация VPN истекла", 403)
     if timestamp(remote["valid_until"]) > time.time() + 960:
@@ -208,7 +222,8 @@ def xray_config(remote, bypass):
         stream = outbound["streamSettings"]
         if outbound["protocol"] != "vless" or stream["network"] not in ("tcp", "raw", "xhttp"):
             raise ValueError()
-        if stream["security"] not in ("tls", "reality") or stream.get("tlsSettings", {}).get("allowInsecure"):
+        if (stream["security"] not in ("tls", "reality") or stream.get("tlsSettings", {}).get("allowInsecure")
+                or stream.get("tlsSettings", {}).get("allowInsecureIfPinnedPeerCertificate")):
             raise ValueError()
     except (KeyError, IndexError, TypeError, ValueError, Error):
         raise Error("Сервис вернул неподдерживаемую конфигурацию VPN", 503) from None
@@ -218,10 +233,10 @@ def xray_config(remote, bypass):
     outbound["streamSettings"].pop("sockopt", None)
     rules = [{"type": "field", "inboundTag": ["transparent"], "port": "53", "outboundTag": "dns-out"},
              {"type": "field", "inboundTag": ["dns-internal", "probe"], "outboundTag": "proxy"}]
-    if bypass:
+    if bypass and not strict:
         rules.append({"type": "field", "domain": ["domain:" + domain_name(d) for d in bypass], "outboundTag": "direct"})
     rules.append({"type": "field", "network": "tcp,udp", "outboundTag": "proxy"})
-    return {
+    result = {
         "log": {"loglevel": "warning"},
         "dns": {"tag": "dns-internal", "queryStrategy": "UseIPv4", "servers": ["https://1.1.1.1/dns-query"]},
         "inbounds": [
@@ -236,6 +251,10 @@ def xray_config(remote, bypass):
                       {"tag": "dns-out", "protocol": "dns", "settings": {}}],
         "routing": {"domainStrategy": "AsIs", "rules": rules},
     }
+    if strict:
+        result['remarks'] = 'PINNED_RU_STRICT policy ' + str(strict_policy['policy_version'])
+        return pinned_ru.configure(result)
+    return result
 
 
 def lan_device():
@@ -244,3 +263,30 @@ def lan_device():
     if not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,15}", name):
         raise Error("Неподдерживаемый LAN-интерфейс", 503)
     return name
+
+
+def vpn_device():
+    """Only the VPN SSID is captured after migration; retain legacy LAN routing."""
+    # uci-defaults and the VPN service run before rpcd exposes ubus UCI.
+    section = command(["uci", "-q", "get", "network.teavpn"], check=False)
+    if section.returncode or section.stdout.strip() != "interface":
+        return lan_device()
+    device = command(["uci", "-q", "get", "network.teavpn.device"], check=False)
+    name = device.stdout.strip() if not device.returncode else "br-teavpn"
+    if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,15}", name):
+        raise Error("Неподдерживаемый VPN-интерфейс", 503)
+    return name
+
+
+def vpn_guard_enabled(config=None):
+    import pinned_ru
+    if pinned_ru.enrolled():
+        return True
+    config = config if config is not None else settings()
+    if config["enabled"]:
+        return True
+    if config.get("allow_vpn_direct"):
+        return False
+    # An unpaired split VPN network must not silently become an ordinary SSID.
+    # Existing installations without a dedicated network keep their old switch.
+    return vpn_device() != lan_device()

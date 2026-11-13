@@ -71,6 +71,17 @@ def verify(directory, lock):
     if packed != {item['path']: item['sha256'] for item in overlay}:
         raise ValueError('Final packed payload was not fully verified')
     overlay_map = {item['path']: item for item in overlay}
+    # Old releases can have entirely self-consistent hashes while predating
+    # the current runtime. The manual pilot reflash also uses this verifier.
+    if not set(build.REQUIRED_OVERLAY).issubset(overlay_map):
+        raise ValueError('Secure final image lacks current required runtime files')
+    for name in build.REQUIRED_EXECUTABLES:
+        try:
+            mode = int(overlay_map[name]['mode'], 8)
+        except (KeyError, TypeError, ValueError):
+            raise ValueError('Secure runtime entry point has invalid permissions: ' + name) from None
+        if mode != 0o755:
+            raise ValueError('Secure runtime entry point must be executable: ' + name)
     bootstrap = {item['path']: item for item in proof['bootstrap_manifest']}
     if set(bootstrap) != set(wifi_profile.BOOTSTRAP_FILES):
         raise ValueError('Initial bootstrap is incomplete')
@@ -139,7 +150,7 @@ def build_pair(args, lock):
     inputs.mkdir()
     output.mkdir()
     staged = inputs / 'staged-overlay'
-    build.stage_overlay(FIRMWARE / 'package/files', FIRMWARE / 'ui/dist', staged, lock['source_date_epoch'])
+    build.stage_overlay(FIRMWARE / 'package/files', FIRMWARE / 'ui/dist', staged, lock['source_date_epoch'], getattr(args, 'native_bundle', None))
     wifi_profile.merge_overlay(directory, staged)
     wifi_profile.overlay_directories(staged)
     manifest = [{'path': str(path), 'sha256': build.sha256(staged / path),
@@ -214,6 +225,7 @@ def main():
     parser.add_argument('--profile', type=Path)
     parser.add_argument('--verify-release', type=Path)
     parser.add_argument('--work-volume', default='teavpn-openwrt-25.12.6-filogic')
+    parser.add_argument('--native-bundle', type=Path, help='Verified teavpnd bundle for this build')
     args = parser.parse_args()
     try:
         lock = build.validate_lock(build.read_json(build.LOCK_PATH))

@@ -48,7 +48,7 @@
 	<key>TEAConfiguration</key>
 	<dict>
 		<key>WebsiteURL</key>
-		<string>https://vpntea.store</string>
+		<string>https://teavpn.cc</string>
 		<key>APIBaseURL</key>
 		<string></string>
 		<key>CheckoutURL</key>

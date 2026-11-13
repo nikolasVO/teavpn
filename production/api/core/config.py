@@ -6,7 +6,7 @@ import os
 
 # Telegram Bot
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "")
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://teavpn.cc").rstrip("/")
 
 # JWT Settings
 from .security import jwt_secret

@@ -33,6 +33,8 @@ import libXray.LibXray
 import org.json.JSONObject
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.URL
+import java.net.HttpURLConnection
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -40,7 +42,7 @@ import javax.net.ssl.SSLSocketFactory
 /** Native Xray TUN. A successful core start alone never means "connected". */
 class TeaVpnService : VpnService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var tun: ParcelFileDescriptor? = null
+    @Volatile private var tun: ParcelFileDescriptor? = null
     private var running = false
     @Volatile private var currentId = -1L
     private var controller: DialerController? = null
@@ -49,7 +51,11 @@ class TeaVpnService : VpnService() {
     // Managed routes explicitly request fail-closed behavior. Legacy profiles
     // keep their previous lifecycle. This guard lasts while the service owns
     // the TUN; process-death lockdown requires a separate always-on lifecycle.
-    private var killSwitch = false
+    @Volatile private var killSwitch = false
+    private var guardReady = false
+    private var boundGuardNetwork: Network? = null
+    private var managedRetries = 0
+    private var strictActive = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getLongExtra(EXTRA_GENERATION, -1L) ?: -1L
@@ -58,23 +64,34 @@ class TeaVpnService : VpnService() {
             return START_NOT_STICKY
         }
         if (intent?.action != ACTION_START || !PhoneVpnManager.isCurrent(id)) {
-            stopSelf(startId)
+            // A delayed old START must not destroy a newer/retained TUN.
+            if (activeService !== this || tun == null) stopSelf(startId)
             return START_NOT_STICKY
         }
         foreground("Подключение VPN…")
         scope.launch {
             coreLock.withLock {
                 val request = PhoneVpnManager.take(id) ?: return@withLock
-                val requestedKillSwitch = runCatching {
-                    JSONObject(request.config).optJSONObject("teavpn")?.optBoolean("kill_switch", false) == true
+                val store = PinnedRuStore(this@TeaVpnService)
+                val requestedKillSwitch = store.enrolled() || runCatching {
+                    val metadata = JSONObject(request.config).optJSONObject("teavpn")
+                    metadata?.has("pinned_ru") == true || metadata?.optBoolean("kill_switch", false) == true
                 }.getOrDefault(false)
-                activeService?.shutdown(keepTun = activeService === this@TeaVpnService && killSwitch && requestedKillSwitch)
+                activeService?.shutdown(keepTun = activeService === this@TeaVpnService && (killSwitch || requestedKillSwitch),
+                    startBlocker = false)
                 killSwitch = requestedKillSwitch
                 currentId = id
                 activeService = this@TeaVpnService
+                var receivedPolicy: PinnedRuPolicy.Verified? = null
                 try {
                     if (PhoneVpnManager.leaseExpired(id)) throw VpnFailure("access_expired")
                     if (prepare(this@TeaVpnService) != null) throw VpnFailure("permission_required")
+                    val strictPolicy = try { store.verify(request.config) }
+                        catch (_: Exception) { throw VpnFailure("pinned_policy_rejected") }
+                    receivedPolicy = strictPolicy
+                    strictActive = strictPolicy != null
+                    if (strictActive && (Build.VERSION.SDK_INT < 29 || !isAlwaysOn || !isLockdownEnabled))
+                        throw VpnFailure("pinned_lockdown_required")
                     Seq.setContext(applicationContext)
                     controller = object : DialerController {
                         override fun protectFd(fd: Long): Boolean = fd in 0..Int.MAX_VALUE.toLong() && protect(fd.toInt())
@@ -93,26 +110,37 @@ class TeaVpnService : VpnService() {
                         }.establish() ?: throw VpnFailure("tun_establish_failed")
                     tun = nextTun
                     runCatching { previousTun?.close() }
-                    val config = PhoneVpnConfig.prepare(request.config, tun!!.fd)
+                    val config = PhoneVpnConfig.prepare(request.config, tun!!.fd, strictVerified = strictPolicy != null)
                     invoke("runXray", JSONObject().put("xrayJson", config))
                     running = true
                     if (!coreRunning()) throw VpnFailure("core_stopped")
-                    if (!PhoneVpnManager.isCurrent(id)) { shutdown(); return@withLock }
+                    if (!PhoneVpnManager.isCurrent(id)) { shutdown(keepTun = killSwitch); return@withLock }
                     // This Java HTTPS socket is deliberately NOT protected/excluded. It can
                     // return only after traffic has travelled through the native TUN and node.
                     if (!probe(id)) throw VpnFailure("tunnel_unreachable")
                     if (PhoneVpnManager.leaseExpired(id)) throw VpnFailure("access_expired")
-                    if (!PhoneVpnManager.isCurrent(id)) { shutdown(); return@withLock }
+                    if (!PhoneVpnManager.isCurrent(id)) { shutdown(keepTun = killSwitch); return@withLock }
+                    strictPolicy?.let { store.applied(it) }
                     PhoneVpnManager.update(id, PhoneVpnState(PhoneVpnStatus.CONNECTED,
-                        startedAtMillis = SystemClock.elapsedRealtime()))
+                        startedAtMillis = SystemClock.elapsedRealtime(), strictMode = strictActive,
+                        systemLockdown = strictActive && Build.VERSION.SDK_INT >= 29 && isAlwaysOn && isLockdownEnabled,
+                        appliedPolicyVersion = strictPolicy?.version, receivedPolicyVersion = strictPolicy?.version,
+                        oldConnectionsResetAtMillis = if (strictActive) System.currentTimeMillis() else null,
+                        policyApplicationStatus = if (strictActive) "applied" else null))
+                    managedRetries = 0
                     foreground("VPN подключён")
-                    monitor(id)
+                    monitor(id, request.leaseProvider)
                     request.leaseProvider?.let { renewalJob = renew(id, it) }
                 } catch (failure: Throwable) {
                     shutdown(keepTun = killSwitch)
-                    PhoneVpnManager.update(id, PhoneVpnState(PhoneVpnStatus.ERROR,
-                        (failure as? VpnFailure)?.code ?: "core_start_failed"))
-                    if (killSwitch && tun != null) foreground("VPN недоступен: интернет заблокирован")
+                    PhoneVpnManager.updateFailure(id,
+                        (failure as? VpnFailure)?.code ?: "core_start_failed", strictEnrolled = store.enrolled(),
+                        lockdown = store.enrolled() && Build.VERSION.SDK_INT >= 29 && isAlwaysOn && isLockdownEnabled,
+                        receivedVersion = receivedPolicy?.version ?: PhoneVpnManager.state.value.receivedPolicyVersion)
+                    if (killSwitch && tun != null) {
+                        foregroundGuard()
+                        request.leaseProvider?.let { renewalJob = retryManaged(id, it) }
+                    }
                     else stopSelf(startId)
                 }
             }
@@ -121,23 +149,70 @@ class TeaVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun monitor(id: Long) = scope.launch {
+    /** Reconnect only with a newly authenticated server-resolved configuration. */
+    private fun retryManaged(id: Long, provider: suspend () -> PhoneVpnLease) = scope.launch {
+        while (isActive && PhoneVpnManager.isCurrent(id) && !PhoneVpnManager.leaseExpired(id)) {
+            val backoff = (5L * (1L shl managedRetries.coerceAtMost(6))).coerceAtMost(300L)
+            managedRetries = (managedRetries + 1).coerceAtMost(7)
+            delay(backoff * 1000)
+            if (!PhoneVpnManager.isCurrent(id) || PhoneVpnManager.leaseExpired(id)) return@launch
+            try {
+                val lease = provider()
+                ensureActive()
+                if (!PhoneVpnManager.isCurrent(id)) return@launch
+                // No client-side server list or latency balancer. This remains
+                // the primary or an administrator-authorized server fallback.
+                PhoneVpnManager.start(this@TeaVpnService, lease.configJson, lease.expiresAt, provider)
+                return@launch
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                if (failure is PhoneVpnLeaseFailure && failure.terminal) {
+                    PhoneVpnManager.updateFailure(id, "access_revoked")
+                    return@launch
+                }
+            }
+        }
+    }
+
+    private fun monitor(id: Long, provider: (suspend () -> PhoneVpnLease)?) = scope.launch {
+        var probeTicks = 0
+        var failedProbes = 0
         while (isActive && PhoneVpnManager.isCurrent(id)) {
             delay(5_000)
             coreLock.withLock {
                 if (!PhoneVpnManager.isCurrent(id) || !running) return@withLock
+                if (strictActive && (Build.VERSION.SDK_INT < 29 || !isAlwaysOn || !isLockdownEnabled)) {
+                    shutdown(keepTun = true)
+                    PhoneVpnManager.updateFailure(id, "pinned_lockdown_required", strictEnrolled = true, lockdown = false)
+                    foregroundGuard()
+                    return@withLock
+                }
                 if (PhoneVpnManager.leaseExpired(id)) {
                     shutdown(keepTun = killSwitch)
-                    PhoneVpnManager.update(id, PhoneVpnState(PhoneVpnStatus.ERROR, "access_expired"))
-                    if (killSwitch && tun != null) foreground("VPN недоступен: интернет заблокирован")
+                    PhoneVpnManager.updateFailure(id, "access_expired")
+                    if (killSwitch && tun != null) foregroundGuard()
                     else stopSelf()
                     return@withLock
                 }
                 if (!runCatching { coreRunning() }.getOrDefault(false)) {
                     shutdown(keepTun = killSwitch)
-                    PhoneVpnManager.update(id, PhoneVpnState(PhoneVpnStatus.ERROR, "core_stopped"))
-                    if (killSwitch && tun != null) foreground("VPN недоступен: интернет заблокирован")
+                    PhoneVpnManager.updateFailure(id, "core_stopped")
+                    if (killSwitch && tun != null) {
+                        foregroundGuard()
+                        provider?.let { renewalJob = retryManaged(id, it) }
+                    }
                     else stopSelf()
+                    return@withLock
+                }
+                if (killSwitch && ++probeTicks >= 6) {
+                    probeTicks = 0
+                    failedProbes = if (probe(id)) 0 else failedProbes + 1
+                    if (failedProbes >= 2) {
+                        shutdown(keepTun = true)
+                        PhoneVpnManager.updateFailure(id, "tunnel_unreachable")
+                        foregroundGuard()
+                        provider?.let { renewalJob = retryManaged(id, it) }
+                    }
                 }
             }
         }
@@ -167,8 +242,8 @@ class TeaVpnService : VpnService() {
                     coreLock.withLock {
                         if (!PhoneVpnManager.isCurrent(id)) return@withLock
                         shutdown(keepTun = killSwitch)
-                        PhoneVpnManager.update(id, PhoneVpnState(PhoneVpnStatus.ERROR, "access_revoked"))
-                        if (killSwitch && tun != null) foreground("VPN недоступен: интернет заблокирован")
+                        PhoneVpnManager.updateFailure(id, "access_revoked")
+                        if (killSwitch && tun != null) foregroundGuard()
                         else stopSelf()
                     }
                     return@launch
@@ -243,10 +318,17 @@ class TeaVpnService : VpnService() {
     }.getOrDefault(false)
 
     /** Stop native worker before closing the app-owned fd. Native TUN owns its duplicate. */
-    private fun shutdown(keepTun: Boolean = false) {
+    private fun shutdown(keepTun: Boolean = false, startBlocker: Boolean = keepTun) {
+        guardReady = false
         renewalJob?.cancel()
         renewalJob = null
         val ownsCore = activeService === this
+        if (ownsCore && boundGuardNetwork != null) {
+            // Real Xray dialers must use their protected underlying sockets,
+            // rather than inheriting the failed-state process VPN binding.
+            runCatching { getSystemService(ConnectivityManager::class.java).bindProcessToNetwork(null) }
+            boundGuardNetwork = null
+        }
         if (ownsCore) runCatching { invoke("stopXray") }
         running = false
         if (ownsCore) {
@@ -258,9 +340,34 @@ class TeaVpnService : VpnService() {
         if (!keepTun) {
             runCatching { tun?.close() }
             tun = null
+        } else if (ownsCore && startBlocker) {
+            // Drain packets into a local blackhole instead of leaving a queued
+            // TUN backlog that could outlive the failed transport. This worker
+            // has no outbound socket or DNS resolver and is never CONNECTED.
+            tun?.let { descriptor -> guardReady = runCatching {
+                invoke("runXray", JSONObject().put("xrayJson", PhoneVpnConfig.blocking(descriptor.fd)))
+                coreRunning() && bindGuardNetwork()
+            }.getOrDefault(false) }
         }
         controller = null
         if (ownsCore && !keepTun) activeService = null
+    }
+
+    private fun bindGuardNetwork(): Boolean {
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        val deadline = SystemClock.elapsedRealtime() + 1_500
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val network = connectivity.allNetworks.firstOrNull { candidate ->
+                connectivity.getNetworkCapabilities(candidate)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true &&
+                    connectivity.getLinkProperties(candidate)?.linkAddresses?.any { it.address.hostAddress == "172.19.0.1" } == true
+            }
+            if (network != null && connectivity.bindProcessToNetwork(network)) {
+                boundGuardNetwork = network
+                return true
+            }
+            Thread.sleep(25)
+        }
+        return false
     }
 
     override fun onRevoke() {
@@ -297,6 +404,9 @@ class TeaVpnService : VpnService() {
         else startForeground(NOTIFICATION_ID, notification)
     }
 
+    private fun foregroundGuard() = foreground(if (guardReady) "VPN недоступен: интернет заблокирован"
+        else "VPN недоступен: проверьте защиту подключения")
+
     private class VpnFailure(val code: String) : RuntimeException()
     companion object {
         internal const val ACTION_START = "app.teavpn.android.vpn.START"
@@ -304,9 +414,54 @@ class TeaVpnService : VpnService() {
         internal const val EXTRA_GENERATION = "generation"
         private const val CHANNEL = "teavpn_tunnel"
         private const val NOTIFICATION_ID = 7301
-        private const val PROBE_HOST = "vpntea.store"
+        private const val PROBE_HOST = "teavpn.cc"
         private val coreLock = Mutex()
-        private var activeService: TeaVpnService? = null
+        @Volatile private var activeService: TeaVpnService? = null
+        internal fun guardProtected(): Boolean = activeService?.guardReady == true
+        internal fun openControlConnection(url: URL): HttpURLConnection {
+            val service = activeService
+            if (service != null && service.killSwitch && ControlPlaneEndpoint.allowed(url)) {
+                val connectivity = service.getSystemService(ConnectivityManager::class.java)
+                val network = connectivity.allNetworks.mapNotNull { candidate ->
+                    val capabilities = connectivity.getNetworkCapabilities(candidate)
+                    if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+                        !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) candidate to capabilities else null
+                }.sortedByDescending { (_, capabilities) -> capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) }
+                    .firstOrNull()?.first
+                // The VPN owner may explicitly bind this one HTTPS control
+                // request to WAN. User sockets, DNS and arbitrary URLs cannot.
+                if (network != null) return network.openConnection(url) as HttpURLConnection
+            }
+            return url.openConnection() as HttpURLConnection
+        }
+        /** The OS binds a live VpnService; stopService alone need not destroy it. */
+        internal fun disconnect() {
+            val service = activeService ?: return
+            val targetId = service.currentId
+            service.scope.launch {
+                coreLock.withLock {
+                    if (activeService !== service || service.currentId != targetId) return@withLock
+                    service.shutdown()
+                    PhoneVpnManager.serviceStopped(targetId)
+                    service.stopSelf()
+                }
+            }
+        }
+        /** Rejected rotations revoke the worker while keeping the existing guard. */
+        internal fun blockManagedTraffic(code: String): Boolean {
+            val service = activeService ?: return false
+            if (!service.killSwitch) return false
+            service.scope.launch {
+                coreLock.withLock {
+                    if (activeService !== service || !service.killSwitch) return@withLock
+                    service.shutdown(keepTun = true)
+                    PhoneVpnManager.updateFailure(service.currentId, code)
+                    if (service.tun != null) service.foregroundGuard()
+                    else service.stopSelf()
+                }
+            }
+            return true
+        }
         private val denyController = object : DialerController {
             override fun protectFd(fd: Long) = false
         }

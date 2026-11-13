@@ -71,7 +71,7 @@ import java.time.format.DateTimeFormatter
                 })
             Gap(16)
             TeaTextButton(t("Регистрация и восстановление доступа на сайте", "Registration and account recovery on the website"),
-                onClick = { ExternalLinks.open(context, "https://vpntea.store") })
+                onClick = { ExternalLinks.open(context, "https://teavpn.cc") })
         }
         state.issue?.let { Gap(16); LiveErrorCard(it) }
         session.message?.let { Gap(16); LiveErrorCard(it) }
@@ -102,7 +102,7 @@ import java.time.format.DateTimeFormatter
         } ?: InfoCard(t("Данные ещё не получены", "Account data has not loaded"), t("Обновите состояние подписки.", "Refresh the subscription status."))
         Gap(16); TeaButton(t("Обновить статус", "Refresh status"), outlined = true, busy = state.loading, onClick = vm.account::refresh)
         if (IntegrationConfig.externalPurchaseAllowed) {
-            Gap(12); TeaButton(t("Личный кабинет на сайте", "Account on the website"), onClick = { ExternalLinks.open(context, "https://vpntea.store") })
+            Gap(12); TeaButton(t("Личный кабинет на сайте", "Account on the website"), onClick = { ExternalLinks.open(context, "https://teavpn.cc") })
         }
         state.issue?.let { Gap(12); LiveErrorCard(it) }
     }
@@ -163,7 +163,7 @@ import java.time.format.DateTimeFormatter
             "Главная управляет VPN этого телефона. Раздел «Роутер» управляет домашней сетью независимо от VPN телефона.",
             "Home controls this phone's VPN. Router controls your home network independently."))
         Gap(16); TeaButton(t("Инструкции на сайте", "Website instructions"), outlined = true,
-            onClick = { ExternalLinks.open(context, "https://vpntea.store/instructions") })
+            onClick = { ExternalLinks.open(context, "https://teavpn.cc/instructions") })
     }
 }
 

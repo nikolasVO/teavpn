@@ -31,7 +31,7 @@ PROFILE = {'version': 1, 'profile_id': '0123456789abcdef', 'ssid': 'TeaVPN-Setup
 PROFILE_PATH = Path('/etc/teavpn/bootstrap.json')
 MARKER = Path('/etc/teavpn/bootstrap-applied')
 ROOT_MARKER = Path('/etc/teavpn/bootstrap-root-applied')
-TRACKED = ['/etc/shadow', '/etc/config/network', '/etc/config/dhcp', '/etc/config/wireless']
+TRACKED = ['/etc/shadow', '/etc/config/network', '/etc/config/dhcp', '/etc/config/wireless', '/etc/config/firewall']
 TRACE = Path('/tmp/bootstrap-smoke-order')
 
 
@@ -73,12 +73,13 @@ def fixture(both_bands=True, open_legacy=False, profile=True, stale_protected=Fa
     Path('/etc/shadow').chmod(0o600)
     Path('/etc/config/network').write_text("config interface 'lan'\n option proto 'static'\n option device 'br-lan'\n option ipaddr '192.168.1.1'\n option netmask '255.255.255.0'\n")
     Path('/etc/config/dhcp').write_text("config dhcp 'lan'\n option interface 'lan'\n option ignore '0'\n")
+    Path('/etc/config/firewall').write_text("config zone 'lan'\n option name 'lan'\n list network 'lan'\n option input 'ACCEPT'\n option output 'ACCEPT'\n option forward 'ACCEPT'\n")
     wireless = "config wifi-device 'radio0'\n option type 'mac80211'\n option band '2g'\n option disabled '" + ('0' if open_legacy else '1') + "'\n"
     if both_bands:
         wireless += "config wifi-device 'radio1'\n option type 'mac80211'\n option band '5g'\n option disabled '" + ('0' if open_legacy else '1') + "'\n"
     wireless += "config wifi-iface 'legacy_ap'\n option device 'radio0'\n option mode 'ap'\n option network 'lan'\n option encryption 'none'\n option ssid 'Synthetic-Legacy-AP'\n option disabled '" + ('0' if open_legacy else '1') + "'\n"
     if stale_protected:
-        for name, radio in [('teavpn_setup_2g', 'radio0'), ('teavpn_setup_5g', 'radio1')]:
+        for name, radio in [('teavpn_setup_2g', 'radio0'), ('teavpn_setup_5g', 'radio1'), ('teavpn_direct_5g', 'radio1')]:
             wireless += ("config wifi-iface '" + name + "'\n option device '" + radio + "'\n option mode 'ap'\n"
                          " option network 'lan'\n option encryption 'psk2+ccmp'\n option key 'Synthetic-Stale-Key'\n"
                          " option ieee80211w '2'\n option disabled '1'\n")
@@ -123,9 +124,12 @@ def first_boot(stale_protected=False):
     require(uci_get('dhcp.lan.ignore') == '0', 'LAN DHCP is disabled')
     for radio in ('radio0', 'radio1'):
         require(uci_get('wireless.' + radio + '.disabled') == '0', 'Expected radio stayed disabled')
-    for name in ('teavpn_setup_2g', 'teavpn_setup_5g'):
+    for name, ssid, network, radio in (('teavpn_setup_2g', 'tea_2.4', 'lan', 'radio0'),
+                                       ('teavpn_setup_5g', PROFILE['ssid'], 'teavpn', 'radio1'),
+                                       ('teavpn_direct_5g', 'tea_5', 'lan', 'radio1')):
         prefix = 'wireless.' + name + '.'
-        require(uci_get(prefix + 'ssid') == PROFILE['ssid'], 'SSID mismatch between bands')
+        require(uci_get(prefix + 'ssid') == ssid, 'SSID differs from its VPN/direct role')
+        require(uci_get(prefix + 'device') == radio, 'AP is attached to the wrong band')
         if PROFILE['psk']:
             require(uci_get(prefix + 'key') == PROFILE['psk'], 'PSK mismatch between bands')
             require(uci_get(prefix + 'encryption') == 'psk2+ccmp', 'AP does not require WPA2 CCMP')
@@ -134,8 +138,17 @@ def first_boot(stale_protected=False):
             for option in ('key', 'ieee80211w'):
                 absent = subprocess.run([REAL_UCI, '-q', 'get', prefix + option], capture_output=True, timeout=5)
                 require(absent.returncode != 0 and not absent.stdout, 'Open AP retained a WPA key or PMF option')
-        require(uci_get(prefix + 'network') == 'lan', 'AP is not attached to LAN')
+        require(uci_get(prefix + 'network') == network, 'AP is not attached to its VPN/direct network')
         require(uci_get(prefix + 'disabled') == '0', 'Protected AP stayed disabled')
+    require(uci_get('network.teavpn.device') == 'br-teavpn', 'VPN bridge missing')
+    require(uci_get('network.teavpn.ipaddr') == '192.168.33.1', 'VPN subnet missing')
+    require(uci_get('network.teavpn_bridge.ipv6') == '0', 'VPN bridge permits unguarded IPv6')
+    require(uci_get('dhcp.teavpn.interface') == 'teavpn', 'VPN DHCP interface missing')
+    require(uci_get('dhcp.teavpn.dhcp_option') == '6,192.168.33.1', 'VPN clients have the wrong DNS gateway')
+    require(uci_get('firewall.teavpn_zone.network') == 'teavpn', 'VPN firewall zone missing')
+    require(uci_get('firewall.teavpn_zone.forward') == 'REJECT', 'Initial VPN AP must remain local-only')
+    forwarding = subprocess.run([REAL_UCI, '-q', 'get', 'firewall.teavpn_wan'], capture_output=True, timeout=5)
+    require(forwarding.returncode != 0, 'Initial installer exposes unguarded VPN forwarding')
     require(uci_get('wireless.legacy_ap.disabled') == '1', 'Legacy open AP survived bootstrap')
     for path in (PROFILE_PATH, ROOT_MARKER, MARKER):
         require(path.stat().st_mode & 0o777 == 0o600, 'Private bootstrap file permission is not 0600')
@@ -164,6 +177,7 @@ def full_marker_preserves_user_changes():
     update_root(SYNTHETIC_HASH.replace('TestFixtureSalt', 'UserChangedSalt'))
     command([REAL_UCI, 'set', 'wireless.teavpn_setup_2g.ssid=UserChangedSSID'])
     command([REAL_UCI, 'set', 'wireless.teavpn_setup_5g.ssid=UserChangedSSID'])
+    command([REAL_UCI, 'set', 'wireless.teavpn_direct_5g.ssid=UserChangedDirectSSID'])
     command([REAL_UCI, 'set', 'wireless.teavpn_setup_2g.key=UserChangedKey-NotDeviceSecret'])
     command([REAL_UCI, 'commit', 'wireless'])
     before = {path: Path(path).read_bytes() for path in TRACKED}

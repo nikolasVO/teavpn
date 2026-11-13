@@ -13,10 +13,13 @@ public struct AccountRouter: Codable, Identifiable, Equatable, Sendable {
     public let observedAt: String?
     public let countries: [RouterCountry]
     public let canSetCountry: Bool?
+    public let networks: RouterNetworks?
+    public let canSetLanVpn: Bool?
     enum CodingKeys: String, CodingKey {
         case id, name, model, online, enabled, connected, country, countries
         case managementAvailable = "management_available", bypassDomains = "bypass_domains", observedAt = "observed_at"
         case canSetCountry = "can_set_country"
+        case networks, canSetLanVpn = "can_set_lan_vpn"
     }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -32,8 +35,20 @@ public struct AccountRouter: Codable, Identifiable, Equatable, Sendable {
         observedAt = try values.decodeIfPresent(String.self, forKey: .observedAt)
         countries = try values.decodeIfPresent([RouterCountry].self, forKey: .countries) ?? []
         canSetCountry = try values.decodeIfPresent(Bool.self, forKey: .canSetCountry)
+        networks = try values.decodeIfPresent(RouterNetworks.self, forKey: .networks)
+        canSetLanVpn = try values.decodeIfPresent(Bool.self, forKey: .canSetLanVpn)
     }
     public var canControl: Bool { online && managementAvailable && observedAt != nil }
+}
+public struct RouterNetworks: Codable, Equatable, Sendable {
+    public let splitConfigured: Bool
+    public let ssid2g: String
+    public let ssid5g: String
+    public let ssidVpn: String
+    public let lanVpn: Bool?
+    enum CodingKeys: String, CodingKey {
+        case splitConfigured = "split_configured", ssid2g = "ssid_2g", ssid5g = "ssid_5g", ssidVpn = "ssid_vpn", lanVpn = "lan_vpn"
+    }
 }
 public struct RouterCountry: Codable, Equatable, Sendable { public let id: String; public let name: String }
 public struct RouterCommand: Codable, Equatable, Identifiable, Sendable {
@@ -60,7 +75,7 @@ public enum RouterCommandState: Equatable, Sendable {
         }
     }
 }
-public enum RouterAction: String, Codable, Sendable { case vpnEnable = "vpn_enable", vpnDisable = "vpn_disable", bypassAdd = "bypass_add", bypassRemove = "bypass_remove", setCountry = "set_country" }
+public enum RouterAction: String, Codable, Sendable { case vpnEnable = "vpn_enable", vpnDisable = "vpn_disable", bypassAdd = "bypass_add", bypassRemove = "bypass_remove", setCountry = "set_country", lanVpnEnable = "lan_vpn_enable", lanVpnDisable = "lan_vpn_disable" }
 public struct RouterLogin: Codable, Sendable {
     public let token: String
     public let user: User
@@ -129,7 +144,7 @@ final class RouterRedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Se
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 }
 public final class RouterHTTPClient: RouterAPI, @unchecked Sendable {
-    public static let origin = URL(string: "https://vpntea.store")!
+    public static let origin = URL(string: "https://teavpn.cc")!
     private let session: URLSession
     private let guardDelegate: RouterRedirectGuard
     public init() {

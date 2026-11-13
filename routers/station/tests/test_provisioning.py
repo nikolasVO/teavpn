@@ -61,7 +61,7 @@ class Panel:
     def request(self, method, path, body=None):
         self.operations.append((method, path, body))
         if path == "vpn":
-            return {"enabled": False, "pairing": {"paired": False}}
+            return {"enabled": body.get("enabled", False), "pairing": {"paired": False}}
         if path == "pair":
             return {"userCode": "ABCD-1234"}
     def state(self):
@@ -129,6 +129,7 @@ class ProvisioningTests(unittest.TestCase):
         result = finalize_account(AccountPlan(), "panel", cloud=cloud, panel=panel)
         self.assertEqual(cloud.operations, [])
         self.assertEqual(result, {"mode": "unbound", "paired": False, "vpn_enabled": False})
+        self.assertEqual(panel.operations[1], ("POST", "vpn", {"enabled": False, "allowDirect": False}))
         self.assertEqual(panel.operations[-1], "logout")
         self.assertIsNone(cloud.token)
 
@@ -141,7 +142,7 @@ class ProvisioningTests(unittest.TestCase):
         result = finalize_account(self.plan(), "panel", cloud=Cloud([{"id": "slot-one"}, {"id": "slot-two"}]),
                                   panel=Panel(), choose_client=lambda slots: "slot-two")
         self.assertTrue(result["paired"])
-        self.assertFalse(result["vpn_enabled"])
+        self.assertTrue(result["vpn_enabled"])
 
     def test_new_unpaid_account_can_bind_without_enabling_vpn(self):
         plan = AccountPlan(mode="new", email="new@example.org", password="private-account-password", name="New Owner",
@@ -152,6 +153,28 @@ class ProvisioningTests(unittest.TestCase):
         self.assertEqual(result["subscription"]["status"], "unpaid")
         self.assertTrue(result["account_created"])
         self.assertFalse(result["vpn_enabled"])
+        self.assertEqual(panel.operations[1], ("POST", "vpn", {"enabled": False, "allowDirect": False}))
+        self.assertNotIn(("POST", "vpn", {"enabled": True}), panel.operations)
+
+    def test_verified_paid_access_enables_vpn_after_pairing_for_each_supported_status(self):
+        for status in ("active", "annual", "lifetime"):
+            with self.subTest(status=status):
+                cloud, panel = Cloud(), Panel(status=status)
+                result = finalize_account(self.plan(), "panel", cloud=cloud, panel=panel)
+                self.assertTrue(result["vpn_enabled"])
+                self.assertEqual(panel.operations[-2], ("POST", "vpn", {"enabled": True}))
+                self.assertEqual(panel.operations[-1], "logout")
+
+    def test_failed_activation_does_not_report_a_finished_vpn_setup(self):
+        panel = Panel()
+        original = panel.request
+        def request(method, path, body=None):
+            value = original(method, path, body)
+            return {**value, "enabled": False} if path == "vpn" else value
+        panel.request = request
+        with self.assertRaisesRegex(StationError, "VPN_ON_NOT_CONFIRMED"):
+            finalize_account(self.plan(), "panel", cloud=Cloud(), panel=panel)
+        self.assertEqual(panel.operations[-1], "logout")
 
     def test_new_account_checks_server_catalog_before_issuing_grant(self):
         plan = AccountPlan(mode="new", email="new@example.org", password="private-account-password", name="New Owner",
@@ -193,7 +216,7 @@ class ProvisioningTests(unittest.TestCase):
         panel = Panel()
         state = {"enabled": False, "pairing": {"paired": True, "deviceId": "12345678-1234-4234-8234-123456789abc"},
                  "subscription": {"status": "annual"}}
-        panel.request = lambda *args: state
+        panel.request = lambda method, path, body=None: {**state, "enabled": (body or {}).get("enabled", False)}
         panel.state = lambda: state
         cloud = Cloud()
         result = finalize_account(self.plan(), "panel", cloud=cloud, panel=panel)

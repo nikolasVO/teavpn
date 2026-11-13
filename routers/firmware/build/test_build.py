@@ -69,7 +69,7 @@ class OverlayTests(unittest.TestCase):
             path.write_text("{}" if relative.endswith(".json") else "#!/bin/sh\n")
             path.chmod(0o644 if relative.endswith(".json") else 0o755)
         module = self.runtime / "usr/lib/teavpn/runtime.py"
-        module.parent.mkdir(parents=True)
+        module.parent.mkdir(parents=True, exist_ok=True)
         module.write_text("# runtime module\n")
         (self.ui / "index.html").write_text('<script src="./assets/app.js"></script>')
         (self.ui / "assets").mkdir()
@@ -89,8 +89,18 @@ class OverlayTests(unittest.TestCase):
         b = build.stage_overlay(self.runtime, self.ui, second, epoch)
         self.assertEqual(a, b)
         self.assertEqual((first / "etc/init.d/teavpn").stat().st_mode & 0o777, 0o755)
+        self.assertEqual((first / "etc/hotplug.d/iface/95-teavpn-dhcp-recheck").stat().st_mode & 0o777, 0o755)
         self.assertEqual(int((first / "www/teavpn/index.html").stat().st_mtime), epoch)
         self.assertFalse((first / "etc/config/network").exists())
+
+    def test_factory_overlay_requires_executable_wan_dhcp_recovery_hook(self):
+        hook = self.runtime / "etc/hotplug.d/iface/95-teavpn-dhcp-recheck"
+        hook.chmod(0o644)
+        with self.assertRaisesRegex(ValueError, "executable"):
+            build.stage_overlay(self.runtime, self.ui, self.root / "bad-mode", 1)
+        hook.unlink()
+        with self.assertRaisesRegex(ValueError, "missing"):
+            build.stage_overlay(self.runtime, self.ui, self.root / "missing-hook", 1)
 
     def test_secret_files_and_symlinks_are_rejected_before_copy(self):
         for name in (".env", "private.key"):
@@ -136,7 +146,9 @@ class ReleaseVerificationTests(unittest.TestCase):
                     member = tarfile.TarInfo("sysupgrade-" + lock["profile"] + "/" + name)
                     member.size = 4
                     archive.addfile(member, io.BytesIO(b"test"))
-            overlay = [{"path": "www/teavpn/index.html", "sha256": "a" * 64}]
+            overlay = [{"path": name, "sha256": "a" * 64,
+                        "mode": "0755" if name in build.REQUIRED_EXECUTABLES else "0644"}
+                       for name in (*build.REQUIRED_OVERLAY, "www/teavpn/index.html")]
             build.write_json(root / "overlay-manifest.json", overlay)
             build.write_json(root / "payload-verified.json", overlay)
             build.write_json(root / "firmware-metadata.json", {"supported_devices": [lock["supported_device"]], "version": {"version": lock["release"], "target": lock["target"]}})

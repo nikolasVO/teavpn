@@ -1,0 +1,137 @@
+{
+  "checked_at": "2026-11-13T10:23:26.913220+00:00",
+  "source": "193.106.175.36",
+  "encrypted_receiver": "62.192.174.21",
+  "backup": {
+    "created_at": "20261113T101724Z",
+    "archive": "teavpn-20261113T101724Z.tar.age",
+    "sha256": "2aae67301d9edaeaaddf31e21d05b93850623727af6d222426283cc21828f998",
+    "bytes": 40703880,
+    "restore_verified": true,
+    "offsite_verified": true,
+    "offsite_identity": "62.192.174.21",
+    "restored_counts": {
+      "users": 26,
+      "admins": 3,
+      "orders": 8,
+      "certificates": 10,
+      "xray_clients": 24,
+      "wallet_ledger": 0,
+      "payment_receipts": 0
+    },
+    "releases": {
+      "release": "/opt/teavpn/releases/3.1.0-ru-ha-20261113",
+      "terminal": "/var/www/teavpn-terminal/releases/ru-ha-20261113",
+      "downloads": "Excluded immutable public builds; replicated on both application hosts"
+    },
+    "old_backup_timer_disabled": true,
+    "owner_recovery_key_matches_recipient": true,
+    "source_seed_hosts": [
+      "mongo-ru.teavpn.internal:27017",
+      "mongo-nl.teavpn.internal:27017",
+      "mongo-ru-ingress.teavpn.internal:27017"
+    ],
+    "daily_timer_enabled": true,
+    "final_new_topology_backup": true,
+    "final_post_hotfix_backup": true,
+    "published_assets_in_archive": {
+      "passed": true,
+      "archives": {
+        "release.tar.gz": {
+          "main.0312975c175a.js": {
+            "archive_sha256": "0312975c175a03bc9eeeb94d4ce70a0da51cb322c5b4cfa9c9d28a02a816d416",
+            "matches_active_release": true
+          },
+          "bridge-b1b1ad56f2367628.js": {
+            "archive_sha256": "b1b1ad56f23676284d0e768ed9e05a25b9f4845f78e8a4b204fcc312cd48be01",
+            "matches_active_release": true
+          },
+          "admin-telegram-9ec974c5a942a405.js": {
+            "archive_sha256": "9ec974c5a942a40560bef63393eb047491f1c5cc6846df74d2ac024ece9910e2",
+            "matches_active_release": true
+          }
+        },
+        "terminal.tar.gz": {
+          "main.80ed4509f6b4.js": {
+            "archive_sha256": "80ed4509f6b459fd1b10694c203576a4ea3a37996cff18c6e6182162f74927f1",
+            "matches_active_release": true
+          }
+        }
+      }
+    },
+    "backend_hotfixes_in_archive": {
+      "all_13_backend_hotfix_files_match": true,
+      "backend_file_count": 13,
+      "encrypted_config_archive_contains_current_env": true,
+      "passed": true
+    },
+    "freshness_and_offsite_checks": {
+      "primary": {
+        "complete": true,
+        "source_seed_hosts": [
+          "mongo-ru.teavpn.internal:27017",
+          "mongo-nl.teavpn.internal:27017",
+          "mongo-ru-ingress.teavpn.internal:27017"
+        ],
+        "service": {
+          "ExecMainStartTimestamp": "Fri 2026-11-13 13:17:23 MSK",
+          "ExecMainExitTimestamp": "Fri 2026-11-13 13:23:18 MSK",
+          "ExecMainStatus": "0",
+          "ActiveState": "inactive",
+          "SubState": "dead"
+        },
+        "archive_sha256_verified": true,
+        "archive_mode": "0o600",
+        "archive_mtime": "2026-11-13T10:19:36.867372+00:00",
+        "receipt_mtime": "2026-11-13T10:23:17.934082+00:00",
+        "timer_enabled": true,
+        "decryption_key_on_server": false,
+        "disk_free_gib": 12.27
+      },
+      "standby": {
+        "archive_sha256_verified": true,
+        "bytes": 40703880,
+        "decryption_key_on_server": false,
+        "retention_timer_enabled": true,
+        "disk_free_gib": 5.81
+      }
+    }
+  },
+  "history": {
+    "passed": true,
+    "historical_archives": 22,
+    "bytes": 872727459,
+    "source_checksums_verified": true,
+    "destination_checksums_verified": true,
+    "destination": "62.192.174.21",
+    "decryption_key_remains_owner_only": true,
+    "temporary_migration_identity_removed": true
+  },
+  "hosts": {
+    "193.106.175.36": {
+      "teavpn-backup.timer": "active",
+      "teavpn-backup-retention.timer": "inactive",
+      "decryption_key_on_server": false,
+      "disk_free_gib": 12.27
+    },
+    "62.192.174.21": {
+      "teavpn-backup.timer": "inactive",
+      "teavpn-backup-retention.timer": "active",
+      "decryption_key_on_server": false,
+      "disk_free_gib": 5.81,
+      "writer_key_count": 1,
+      "old_source_authorization_present": false
+    },
+    "31.130.128.100": {
+      "teavpn-backup.timer": "inactive",
+      "teavpn-backup-retention.timer": "inactive",
+      "decryption_key_on_server": false,
+      "disk_free_gib": 25.88
+    }
+  },
+  "focused_tests_passed": 6,
+  "owner_key_on_mac_only": true,
+  "immutable_downloads_excluded": true,
+  "final_new_topology_backup": true,
+  "final_post_hotfix_backup": true
+}

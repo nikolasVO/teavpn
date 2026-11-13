@@ -138,6 +138,25 @@ class CoreTests(unittest.TestCase):
         core.write_json(self.run / "cloud.json", {"subscription": {"status": "active", "plan_code": "max_12m", "expires_at": "2020-01-01T00:00:00Z"}})
         self.assertEqual(core.local_vpn_state()["subscription"]["status"], "unpaid")
 
+    def test_expired_access_preserves_its_label_and_pairing(self):
+        core.write_json(self.config / "device.json", {"access_token": "synthetic-private-token"})
+        core.write_json(self.run / "cloud.json", {"subscription": {"status": "active", "label": "Тестовый доступ",
+                                                                 "expires_at": "2020-01-01T00:00:00Z"}})
+        state = core.local_vpn_state()
+        self.assertTrue(state["subscription"]["expired"])
+        self.assertEqual(state["subscription"]["label"], "Тестовый доступ")
+        self.assertTrue(state["pairing"]["paired"])
+
+    def test_vpn_interface_is_read_before_rpcd_without_falling_back_to_lan(self):
+        def command(args, **kwargs):
+            value = "interface\n" if args[-1] == "network.teavpn" else "br-teavpn\n"
+            return SimpleNamespace(returncode=0, stdout=value)
+        with patch.object(core, "command", side_effect=command), patch.object(core, "lan_device") as lan:
+            self.assertEqual(core.vpn_device(), "br-teavpn")
+            lan.assert_not_called()
+        with patch.object(core, "command", return_value=SimpleNamespace(returncode=1, stdout="")), patch.object(core, "lan_device", return_value="br-lan"):
+            self.assertEqual(core.vpn_device(), "br-lan")
+
     def test_no_device_token_or_code_disclosed_to_ui(self):
         core.write_json(self.config / "device.json", {"access_token": "SECRET_ACCESS", "device_code": "SECRET_DEVICE",
                                                         "user_code": "1234-ABCD", "expires_at": core.time.time() + 60})

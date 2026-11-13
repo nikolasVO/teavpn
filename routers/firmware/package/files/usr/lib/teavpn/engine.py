@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""procd-supervised Xray controller; desired state and live health stay distinct."""
+"""VPN configuration/firewall helpers and legacy controller entry point."""
 import hashlib
 import json
 import os
@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import core
 from core import CONFIG, RUN, Error, cloud, command, lock, read_json, settings, timestamp, write_json
@@ -26,43 +27,172 @@ def parent_death_signal(parent_pid):
         os._exit(127)
 
 
-def nft_rules(interface, intercept=True):
+def nft_rules(interface, intercept=True, lease_seconds=None, portal=None, garden=None, garden_seconds=0, strict=False):
     if not __import__("re").fullmatch(r"[a-zA-Z0-9_.:-]{1,15}", interface):
         raise Error("Некорректный LAN-интерфейс")
     lan = json.dumps(interface)
+    local_return = ('fib daddr type local tcp dport { 22, 80, 443 } return' if strict else f'ip daddr {PRIVATE} return')
     transport = f"meta mark set {MARK} tproxy ip to :12345 accept" if intercept else "drop"
+    live_set = ""
+    capture_lan = lan
+    expired_dns = ""
+    expired_transport = ""
+    replies_guard = ""
+    portal = portal or {}
+    supported = portal.get("supported") is True
+    captive = supported and portal.get("enabled") is True
+    if captive:
+        intercept = False
+        transport = "drop"
+    portal_sets, portal_nat, portal_dns, portal_http, garden_capture, garden_forward = "", "", "", "", "", ""
+    if intercept and lease_seconds is not None:
+        if (not isinstance(lease_seconds, (int, float)) or isinstance(lease_seconds, bool)
+                or not 0 < lease_seconds <= 960):
+            raise Error("Некорректный срок защиты VPN", 503)
+        milliseconds = max(1, int(lease_seconds * 1000))
+        live_set = (" set live_vpn { type ifname; flags timeout; elements = { " + lan
+                    + " timeout " + str(milliseconds) + "ms }; }\n")
+        capture_lan = "@live_vpn"
+        expired_dns = f"  iifname {lan} meta nfproto ipv4 meta l4proto {{ tcp, udp }} th dport 53 drop\n"
+        expired_transport = f"  iifname {lan} meta nfproto ipv4 meta l4proto {{ tcp, udp }} drop\n"
+    if supported and (captive or (intercept and lease_seconds is not None)):
+        live_return = "  iifname @live_vpn return\n" if intercept else ""
+        dns_redirect = (f"  iifname {lan} meta nfproto ipv4 udp dport 53 redirect to :53\n"
+                        f"  iifname {lan} meta nfproto ipv4 tcp dport 53 redirect to :53\n") if not strict else ""
+        portal_nat = f""" chain portal_nat {{
+  type nat hook prerouting priority -101; policy accept;
+{live_return}{dns_redirect}  iifname {lan} fib daddr type local return
+  iifname {lan} meta nfproto ipv4 tcp dport 80 redirect to :2080
+ }}
+"""
+        # Only DNS redirected by our NAT chain is local during captivity. Paid
+        # VPN DNS still uses Xray while the live lease set contains the bridge.
+        if not strict:
+            portal_dns = f"  iifname {lan} meta nfproto ipv4 ct status dnat fib daddr type local meta l4proto {{ tcp, udp }} th dport 53 return\n"
+        else:
+            # A local portal may remain available without forwarding client
+            # DNS through the router's ordinary WAN resolver.
+            portal_http = f"  iifname {lan} meta nfproto ipv4 ct status dnat fib daddr type local tcp dport 2080 return\n"
+    if captive and not strict:
+        import ipaddress
+        addresses = []
+        for raw in (garden or [])[:32]:
+            try:
+                address = ipaddress.IPv4Address(raw)
+                if not address.is_global or address.is_multicast:
+                    raise ValueError()
+            except (ValueError, TypeError):
+                raise Error("Некорректный адрес сайта продления", 503) from None
+            addresses.append(str(address))
+        if addresses and (not isinstance(garden_seconds, (int, float)) or isinstance(garden_seconds, bool)
+                          or not 0 < garden_seconds <= 900):
+            raise Error("Некорректный срок доступа к сайту продления", 503)
+        elements = (" elements = { " + ", ".join(value + " timeout " + str(max(1, int(garden_seconds * 1000))) + "ms" for value in sorted(set(addresses))) + " };") if addresses else ""
+        portal_sets = " set portal_web_v4 { type ipv4_addr; flags timeout;" + elements + " }\n"
+        garden_capture = f"  iifname {lan} ip daddr @portal_web_v4 tcp dport 443 return\n"
+        garden_forward = garden_capture
+    dns_capture = f"  iifname {capture_lan} meta nfproto ipv4 meta l4proto {{ tcp, udp }} th dport 53 {transport}\n"
+    if portal_dns and intercept:
+        # Conntrack retains a captive DNS DNAT binding after renewal. Capture
+        # live VPN DNS first, including those old bindings, so only an expired
+        # lease may use the local resolver. Xray routes port 53 to dns-out.
+        portal_dns = dns_capture + portal_dns
+        dns_capture = ""
+    if not intercept or lease_seconds is not None:
+        active_replies = "  oifname @live_vpn return\n" if intercept else ""
+        # Xray's transparent responses are locally generated OUTPUT packets,
+        # so the forwarding guard alone cannot cut an existing download.
+        replies_guard = f""" chain lease_replies {{
+  type filter hook output priority -151; policy accept;
+{active_replies}  oifname {lan} fib saddr type local return
+  oifname {lan} meta nfproto {{ ipv4, ipv6 }} counter drop
+ }}
+"""
+    # Linux executes the shared NAT hook at -100, regardless of the nft NAT
+    # chain's relative lookup priority. Capture must follow actual DNAT: doing
+    # TPROXY first assigns Xray's socket even after a portal redirect, and an
+    # unpaid drop first would prevent HTTP/DNS from ever reaching the portal.
+    # Device restrictions still run earlier at -152.
     return f"""table inet teavpn {{
+{live_set}{portal_sets}\
+{portal_nat}\
  chain capture {{
-  type filter hook prerouting priority -151; policy accept;
+  type filter hook prerouting priority -99; policy accept;
   iifname {lan} meta nfproto ipv6 meta l4proto {{ tcp, udp }} th dport 53 drop
-  iifname {lan} meta nfproto ipv4 meta l4proto {{ tcp, udp }} th dport 53 {transport}
-  iifname {lan} meta nfproto ipv4 ip daddr {PRIVATE} return
-  iifname {lan} meta nfproto ipv4 meta l4proto {{ tcp, udp }} {transport}
+{portal_dns}\
+{portal_http}\
+{dns_capture}\
+{expired_dns}\
+  iifname {lan} meta nfproto ipv4 {local_return}
+{garden_capture}\
+  iifname {capture_lan} meta nfproto ipv4 meta l4proto {{ tcp, udp }} {transport}
+{expired_transport}\
  }}
  chain guard {{
   type filter hook forward priority -10; policy accept;
   iifname {lan} meta nfproto ipv6 counter drop
-  iifname {lan} meta nfproto ipv4 ip daddr {PRIVATE} return
+  iifname {lan} meta nfproto ipv4 {local_return}
+{garden_forward}\
   iifname {lan} counter drop
  }}
+{replies_guard}\
 }}
 """
 
 
-def firewall(enabled, intercept=True):
+def firewall(enabled, intercept=True, lease_until=None, portal=None):
+    import pinned_ru
+    if not enabled and pinned_ru.enrolled():
+        enabled, intercept, lease_until = True, False, None
     with lock("firewall"):
-        return _firewall(enabled, intercept)
+        active = _firewall(enabled, intercept, lease_until, portal)
+        # Explicit API/hotplug guards also update this receipt. A transient
+        # worker must not trust its earlier cached mode after an external write.
+        write_json(RUN / "firewall-state.json", {"generation": core.uuid.uuid4().hex,
+                   "enabled": bool(enabled), "intercept": bool(active),
+                   "leaseUntil": lease_until if active else None})
+        return active
 
 
-def _firewall(enabled, intercept=True):
+def strict_preflight(root=Path('/')):
+    release = (root/'etc/openwrt_release').read_text()
+    if not __import__('re').search(r"DISTRIB_RELEASE=['\"]25\.12\.6['\"]", release):
+        raise Error('Эта сборка OpenWrt не проверена для строгого режима', 503)
+    version = command(['xray', 'version']).stdout
+    if not __import__('re').search(r'Xray 26\.10\.(21|31)\b', version):
+        raise Error('Эта версия Xray не проверена для строгого режима', 503)
+    ruleset = json.loads(command(['nft', '-j', 'list', 'ruleset']).stdout)
+    if any('flowtable' in entry for entry in ruleset.get('nftables', [])):
+        raise Error('Строгий режим требует предварительного отключения flow offload на тестовом роутере', 503)
+
+
+def _firewall(enabled, intercept=True, lease_until=None, portal=None):
     exists = command(["nft", "list", "table", "inet", "teavpn"], check=False).returncode == 0
     if not enabled:
         if exists:
             command(["nft", "delete", "table", "inet", "teavpn"])
         command(["ip", "rule", "del", "priority", PRIORITY, "fwmark", MARK + "/0xffff", "lookup", TABLE], check=False)
         command(["ip", "route", "flush", "table", TABLE], check=False)
-        return
-    rules = nft_rules(core.lan_device(), intercept)
+        return False
+    remaining = None
+    if intercept and lease_until is not None:
+        remaining = lease_until - time.time()
+        if remaining <= 0:
+            intercept = False
+            remaining = None
+    import portal as subscription_portal
+    descriptor = subscription_portal.intent() if portal is None else dict(portal)
+    interface = core.vpn_device()
+    descriptor["supported"] = interface != core.lan_device()
+    if descriptor.get("enabled") and descriptor["supported"]:
+        intercept, remaining = False, None
+    addresses = subscription_portal.garden_ipv4() if descriptor.get("enabled") and descriptor["supported"] else []
+    garden_seconds = subscription_portal.garden_timeout() if addresses else 0
+    if garden_seconds <= 0:
+        addresses = []
+    import pinned_ru
+    strict = pinned_ru.enrolled()
+    rules = nft_rules(interface, intercept, remaining, descriptor, addresses, garden_seconds, strict=strict)
     prefix = "delete table inet teavpn\n" if exists else ""
     # nft applies an entire batch atomically; never flush fw4 or unrelated rules.
     command(["nft", "-c", "-f", "-"], data=prefix + rules)
@@ -73,6 +203,7 @@ def _firewall(enabled, intercept=True):
         if not any(str(rule.get("priority")) == PRIORITY and str(rule.get("table")) == TABLE
                    and rule.get("fwmark") in (MARK, int(MARK, 16)) for rule in json.loads(present)):
             command(["ip", "rule", "add", "priority", PRIORITY, "fwmark", MARK + "/0xffff", "lookup", TABLE])
+    return bool(intercept)
 
 
 def poll_cloud():
@@ -105,9 +236,14 @@ def poll_cloud():
         return cached.get("error")
     try:
         state = cloud("/state", token=device["access_token"])
-        state["refresh_at"] = now + 300
+        state.pop("access_rejected", None)
         if not isinstance(state.get("countries"), list) or not isinstance(state.get("subscription"), dict):
             raise Error("Некорректный ответ TeaVPN", 503)
+        subscription = state["subscription"]
+        paid = subscription.get("status") == "active" and not (subscription.get("expires_at") and timestamp(subscription["expires_at"]) <= now)
+        state["refresh_at"] = now + (300 if paid else 30)
+        if paid and subscription.get("expires_at"):
+            state["refresh_at"] = min(state["refresh_at"], timestamp(subscription["expires_at"]))
         with lock():
             if read_json(CONFIG / "device.json", {}).get("access_token") != device["access_token"]:
                 return None
@@ -120,7 +256,17 @@ def poll_cloud():
                 (RUN / "lease.json").unlink(missing_ok=True)
             write_json(RUN / "cloud.json", state)
         if config["enabled"] and config["country"] and state["subscription"].get("status") == "active":
-            lease = cloud("/config?country=" + config["country"], token=device["access_token"])
+            import pinned_ru
+            lease = cloud("/config?country=" + config["country"] + '&router_version=0.1.0&capabilities='
+                          + ','.join(pinned_ru.CAPABILITIES), token=device["access_token"])
+            if pinned_ru.enrolled():
+                try:
+                    policy = pinned_ru.public_status()
+                    report = {key: policy.get(key) for key in ('received_policy_version', 'applied_policy_version',
+                              'policy_application_status', 'old_connections_reset_at')}
+                    cloud('/policy-status', report, token=device['access_token'])
+                except core.Error:
+                    pass  # Reporting cannot remove the last trusted route.
             core.xray_config(lease, config["bypass_domains"])
             with lock():
                 if read_json(CONFIG / "device.json", {}).get("access_token") != device["access_token"]:
@@ -136,6 +282,7 @@ def poll_cloud():
                 return None
             if exc.status in (401, 403):
                 (RUN / "lease.json").unlink(missing_ok=True)
+                cached["access_rejected"] = "revoked" if exc.status == 401 else "denied"
             cached["refresh_at"] = now + 30
             cached["error"] = str(exc)
             write_json(RUN / "cloud.json", cached)
@@ -163,7 +310,9 @@ class Engine:
         self.fingerprint = None
 
     def protect(self, enabled, intercept=False):
-        mode = (enabled, intercept)
+        # A live migration must replace an old br-lan guard even if the desired
+        # enabled/intercept state has not changed.
+        mode = (enabled, intercept, core.vpn_device() if enabled else None)
         exists = command(["nft", "list", "table", "inet", "teavpn"], check=False).returncode == 0
         if self.firewall_mode != mode or exists != enabled:
             firewall(enabled, intercept)
@@ -179,8 +328,10 @@ class Engine:
         config = settings()
         if not config["enabled"]:
             self.stop_xray()
-            self.protect(False)
-            write_json(RUN / "status.json", {"connected": False, "checked_at": time.time(), "error": self.error})
+            guarded = core.vpn_guard_enabled(config)
+            self.protect(guarded)
+            write_json(RUN / "status.json", {"connected": False, "checked_at": time.time(),
+                                             "error": self.error or ("Сеть VPN защищена: подключите подписку и включите VPN. Обычный интернет доступен в tea_5 и tea_2.4." if guarded else None)})
             return
         # Block direct forwarding before any network request, config validation or restart.
         if self.firewall_mode is None:
@@ -190,7 +341,7 @@ class Engine:
             self.stop_xray()
             self.protect(True, False)
             write_json(RUN / "status.json", {"connected": False, "checked_at": time.time(),
-                                              "error": self.error or "VPN недоступен. Доступ в интернет защищён от обхода VPN; выключите VPN для прямого подключения."})
+                                              "error": self.error or "VPN недоступен. Подключитесь к обычной сети Wi-Fi или выключите VPN для прямого доступа."})
             return
         rendered = core.xray_config(lease, config["bypass_domains"])
         fingerprint = hashlib.sha256(json.dumps(rendered, sort_keys=True).encode()).hexdigest()
@@ -202,8 +353,16 @@ class Engine:
         if self.fingerprint != fingerprint and time.time() >= self.retry_at:
             self.protect(True, False)
             write_json(RUN / "xray.json", rendered)
-            command(["xray", "run", "-test", "-config", str(RUN / "xray.json")], timeout=15)
+            # Validation constructs another Xray runtime. On 256 MB routers,
+            # stop the old process under the guard before allocating that one.
             self.stop_xray()
+            try:
+                command(["xray", "run", "-test", "-config", str(RUN / "xray.json")], timeout=15)
+            except Error:
+                # A rejected config keeps the guard and no stale fingerprint;
+                # retry without repeatedly allocating a validator every loop.
+                self.retry_at = time.time() + 5
+                raise
             parent_pid = os.getpid()
             self.process = subprocess.Popen(["xray", "run", "-config", str(RUN / "xray.json")],
                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -227,32 +386,19 @@ class Engine:
 def main():
     core.private_dir(RUN)
     if "--firewall" in sys.argv:
-        # Separate lock: the daemon holds 'engine' for its entire lifetime.
-        # TPROXY + forward guard is safe even while the listener is restarting.
+        # fw4 invokes this bounded helper, never another resident controller.
         with lock():
-            firewall(settings()["enabled"], intercept=True)
+            config = settings()
+            lease = read_json(RUN / "lease.json", {})
+            deadline = timestamp(lease.get("valid_until"))
+            active = bool(config["enabled"] and lease.get("country") == config["country"]
+                          and deadline > time.time())
+            firewall(core.vpn_guard_enabled(config), intercept=active,
+                     lease_until=deadline if active else None)
         return
-    with lock("engine"):
-        running = [True]
-        signal.signal(signal.SIGTERM, lambda *_: running.__setitem__(0, False))
-        signal.signal(signal.SIGINT, lambda *_: running.__setitem__(0, False))
-        engine = Engine()
-        try:
-            while running[0]:
-                try:
-                    # Install startup kill switch before contacting the cloud.
-                    engine.reconcile()
-                    engine.error = poll_cloud()
-                    engine.reconcile()
-                except Error as exc:
-                    engine.error = str(exc)
-                    write_json(RUN / "status.json", {"connected": False, "checked_at": time.time(), "error": str(exc)})
-                time.sleep(2)
-        finally:
-            with lock():
-                engine.stop_xray()
-                # Desired enabled state retains its guard across restart or a crash.
-                firewall(settings()["enabled"], intercept=False)
+    # Old operator commands remain compatible without bringing back a second
+    # Python daemon or spawning an Xray child outside its own procd service.
+    command(["/etc/init.d/teavpn", "start"])
 
 
 if __name__ == "__main__":

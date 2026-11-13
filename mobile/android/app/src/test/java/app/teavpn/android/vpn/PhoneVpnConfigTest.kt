@@ -6,6 +6,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PhoneVpnConfigTest {
+    @Test fun guardRuntimeHasOnlyLocalPacketSink() {
+        val value = JSONObject(PhoneVpnConfig.blocking(42))
+        assertEquals("42", value.getJSONObject("env").getString("xray.tun.fd"))
+        assertEquals("tun", value.getJSONArray("inbounds").getJSONObject(0).getString("protocol"))
+        val outbounds = value.getJSONArray("outbounds")
+        assertEquals(1, outbounds.length())
+        assertEquals("blackhole", outbounds.getJSONObject(0).getString("protocol"))
+        assertFalse(value.has("dns"))
+    }
+    @Test fun enforcementChangeRequiresRenewalRestartEvenForSameNode() {
+        val legacy = source()
+        val managed = JSONObject(legacy.toString()).put("teavpn", JSONObject().put("kill_switch", true))
+        assertEquals(PhoneVpnConfig.prepare(legacy.toString(), 42), PhoneVpnConfig.prepare(managed.toString(), 42))
+        assertNotEquals(PhoneVpnConfig.fingerprint(legacy.toString()), PhoneVpnConfig.fingerprint(managed.toString()))
+        managed.getJSONObject("teavpn").put("kill_switch", false)
+        assertEquals(PhoneVpnConfig.fingerprint(legacy.toString()), PhoneVpnConfig.fingerprint(managed.toString()))
+    }
     private fun source(): JSONObject = JSONObject().put("outbounds", JSONArray().put(JSONObject()
         .put("tag", "proxy").put("protocol", "vless")
         .put("settings", JSONObject().put("vnext", JSONArray().put(JSONObject()

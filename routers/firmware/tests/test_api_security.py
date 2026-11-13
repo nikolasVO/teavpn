@@ -29,6 +29,8 @@ class ApiSecurityTests(unittest.TestCase):
         self.bus = self.stack.enter_context(patch.object(api, "ubus", side_effect=AssertionError("Unexpected ubus call")))
         self.cloud = self.stack.enter_context(patch.object(core, "cloud", side_effect=AssertionError("Unexpected cloud call")))
         self.guard = self.stack.enter_context(patch.object(engine, "firewall", side_effect=AssertionError("Unexpected firewall update")))
+        self.stack.enter_context(patch.object(core, "vpn_device", return_value="br-lan"))
+        self.stack.enter_context(patch.object(core, "lan_device", return_value="br-lan"))
         core.write_json(self.config / "defaults.json", {
             "website_url": "https://vpntea.store", "model": "Xiaomi AX3000T RD23", "version": "test",
         })
@@ -65,7 +67,7 @@ class ApiSecurityTests(unittest.TestCase):
         core.write_json(self.config / "settings.json", full)
         with self.assertRaises(core.Error):
             api.update_bypass("bypass_add", {"domain": "new.example.org"})
-        self.assertEqual(core.settings(), full)
+        self.assertEqual(core.settings(), {**core.DEFAULT_SETTINGS, **full})
 
     def test_origin_checks_allow_same_origin_private_ipv4_ipv6_and_known_router_name(self):
         for host, address in (("192.168.1.1", "192.168.1.7"), ("[fd00::1]", "fd00::2"), ("miwifi.com", "192.168.31.5")):
@@ -192,7 +194,7 @@ class ApiSecurityTests(unittest.TestCase):
     def test_vpn_off_restores_direct_routing_without_a_running_supervisor_after_persisting_false(self):
         self.prepare_paired_router()
 
-        def clear_guard(enabled):
+        def clear_guard(enabled, intercept=False):
             self.assertFalse(enabled)
             self.assertFalse(core.settings()["enabled"], "Persist desired off state before removing protection")
             self.assertEqual(core.read_json(self.config / "device.json")["access_token"], "synthetic-private-router-token")
@@ -227,6 +229,27 @@ class ApiSecurityTests(unittest.TestCase):
                 api.update_wan(payload)
         self.commands.assert_not_called()
 
+    def test_wan_configuration_rechecks_dhcp_only_after_network_reload_succeeds(self):
+        events = []
+        def applied(config, changes, reload_args):
+            self.assertEqual(config, "network")
+            self.assertEqual(reload_args, ["ubus", "call", "network", "reload"])
+            self.assertEqual(dict(changes)["wan.proto"], "pppoe")
+            self.assertTrue(all(key.startswith("wan.") for key, value in changes))
+            events.append("network-reloaded")
+        with (patch.object(api, "apply_uci", side_effect=applied),
+              patch("networking.recheck_dhcp", side_effect=lambda: events.append("dhcp-reprobed"))):
+            result = api.update_wan({"mode": "pppoe", "username": "Synthetic-provider", "password": "Synthetic-password"})
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(events, ["network-reloaded", "dhcp-reprobed"])
+
+    def test_failed_wan_change_does_not_recheck_dhcp_or_override_conflict_protection(self):
+        with (patch.object(api, "apply_uci", side_effect=core.Error("Synthetic reload failure", 503)),
+              patch("networking.recheck_dhcp") as recheck):
+            with self.assertRaises(core.Error):
+                api.update_wan({"mode": "dhcp"})
+        recheck.assert_not_called()
+
     def test_pairing_rejects_an_external_verification_website(self):
         self.cloud.side_effect = None
         self.cloud.return_value = {
@@ -257,7 +280,7 @@ class ApiSecurityTests(unittest.TestCase):
 
         self.cloud.side_effect = acknowledged_revoke
 
-        def clear_guard(enabled):
+        def clear_guard(enabled, intercept=False):
             self.assertFalse(enabled)
             self.assertFalse(core.settings()["enabled"])
             self.assertEqual(core.read_json(self.config / "device.json"), {})
@@ -271,7 +294,7 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertFalse(state["enabled"])
         self.assertFalse(state["pairing"]["paired"])
         self.assertIsNone(state["selectedCountry"])
-        self.guard.assert_called_once_with(False)
+        self.guard.assert_called_once_with(False, intercept=False)
         for filename in ("cloud.json", "lease.json", "status.json", "pair-poll.json"):
             self.assertFalse((self.run / filename).exists())
 
@@ -301,7 +324,47 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertFalse(state["pairing"]["paired"])
         self.assertIsNone(state["selectedCountry"])
         self.assertFalse((self.run / "lease.json").exists())
-        self.guard.assert_called_once_with(False)
+        self.guard.assert_called_once_with(False, intercept=False)
+
+    def test_unpair_on_split_network_retains_protection_only_for_vpn_ssid(self):
+        self.prepare_paired_router()
+        self.cloud.side_effect = None
+        self.guard.side_effect = None
+        with patch.object(api, "authenticated", return_value=True), patch.object(core, "vpn_device", return_value="br-teavpn"):
+            api.handle({**self.environment, "PATH_INFO": "/unpair"}, {})
+        self.assertFalse(core.settings()["allow_vpn_direct"])
+        self.guard.assert_called_once_with(True, intercept=False)
+
+    def test_explicit_off_is_the_only_disabled_state_allowing_direct_vpn_network(self):
+        self.guard.side_effect = None
+        self.assertFalse(core.local_vpn_state()["directAllowed"])
+        state = api.update_vpn({"enabled": False})
+        self.assertTrue(state["directAllowed"])
+        self.assertTrue(core.settings()["allow_vpn_direct"])
+
+    def test_installer_can_stop_vpn_without_allowing_an_unpaired_vpn_network_direct_access(self):
+        self.guard.side_effect = None
+        with patch.object(core, "vpn_device", return_value="br-teavpn"):
+            state = api.update_vpn({"enabled": False, "allowDirect": False})
+        self.assertFalse(state["directAllowed"])
+        self.guard.assert_called_once_with(True, intercept=False)
+
+    def test_invalid_allow_direct_intent_cannot_reach_settings_or_firewall(self):
+        for payload in ({"enabled": False, "allowDirect": "false"}, {"enabled": True, "allowDirect": True}, {"allowDirect": False}):
+            with self.subTest(payload=payload), self.assertRaises(core.Error):
+                api.update_vpn(payload)
+        self.guard.assert_not_called()
+        self.assertFalse((self.config / "settings.json").exists())
+
+    def test_split_migration_requires_authenticated_root_and_csrf(self):
+        with patch("networking.ensure_split_networks", return_value={"ok": True, "splitConfigured": True}) as ensure:
+            with patch.object(api, "authenticated", return_value=False), self.assertRaises(core.Error):
+                api.handle({**self.environment, "PATH_INFO": "/wifi/ensure"}, {})
+            ensure.assert_not_called()
+            with patch.object(api, "authenticated", return_value=True):
+                state, _ = api.handle({**self.environment, "PATH_INFO": "/wifi/ensure"}, {})
+            self.assertTrue(state["splitConfigured"])
+            ensure.assert_called_once_with()
 
 
 if __name__ == "__main__":

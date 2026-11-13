@@ -1,0 +1,12 @@
+#!/bin/sh
+[ ! -f /etc/teavpn/ota/maintenance ] && [ ! -f /etc/teavpn/ota/recovery-blocked ] || exit 0
+# Rebind the device rules when a local bridge or its upstream returns.
+case "$INTERFACE:$ACTION" in
+    lan:ifup|teavpn:ifup|wan:ifup) ;;
+    lan:ifupdate|teavpn:ifupdate)
+        [ "${IFUPDATE_ADDRESSES:-0}" = 1 ] || [ "${IFUPDATE_PREFIXES:-0}" = 1 ] || exit 0
+        ;;
+    *) exit 0 ;;
+esac
+[ -s /etc/teavpn/devices.json ] || exit 0
+/usr/bin/python3 /usr/lib/teavpn/devices.py --firewall

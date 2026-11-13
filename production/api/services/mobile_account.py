@@ -105,10 +105,13 @@ class TelegramConfirm(StrictBody):
 class VPNConfig(StrictBody):
     profile_id: Optional[str] = Field(default=None, max_length=96, pattern=r"^[A-Za-z0-9_-]+$")
     country: str = Field(pattern=r"^[A-Z]{2}$")
+    client_version: Optional[int] = Field(default=None, ge=1)
+    capabilities: list[str] = Field(default_factory=list, max_length=16)
 
 
 class DeviceHeartbeat(StrictBody):
     vpn_connected: Optional[bool] = None
+    policy_application: Optional[dict] = None
 
 
 async def ensure_indexes(db):
@@ -691,6 +694,11 @@ async def vpn_config(db, payload, data):
     if assigned is None and body.country not in countries:
         fail(422, "Страна сейчас недоступна")
     outbound = copy.deepcopy(assigned.outbound if assigned else countries[body.country]["outbounds"][0])
+    from services.pinned_ru.delivery import deliver as strict_delivery
+    strict = await strict_delivery(db, client, session.get('platform', 'android'), body.country,
+                                  capabilities=body.capabilities, client_version=body.client_version)
+    if strict:
+        outbound = strict['outbound']
     outbound["tag"] = "proxy"
     config = {"log": {"loglevel": "warning"}, "inbounds": [],
         "dns": {"queryStrategy": "UseIPv4", "servers": ["https://1.1.1.1/dns-query"]},
@@ -704,6 +712,9 @@ async def vpn_config(db, payload, data):
     if client.get("expires_at"):
         deadlines.append(router_devices.timestamp(client["expires_at"]))
     expires = min(value for value in deadlines if value is not None)
+    if strict:
+        config['teavpn'] = {key: value for key, value in strict.items() if key != 'outbound'}
+        config['teavpn'].update(kill_switch=True, selected_country=body.country)
     await validate_session(db, payload)
     await db.mobile_sessions.update_one({"id": session["id"], "status": "active"},
         {"$set": {"profile_id": client["id"], "country": body.country, "last_seen_at": now().isoformat()}})
@@ -728,4 +739,7 @@ async def device_heartbeat(db, payload, data):
     changed = await db.mobile_sessions.update_one({"id": session["id"], "status": "active"}, {"$set": values})
     if not changed.matched_count:
         fail(401, "Сессия устройства отозвана")
+    if body.policy_application is not None:
+        from services.pinned_ru.delivery import record_application
+        await record_application(db, session['id'], session.get('platform', 'android'), body.policy_application)
     return {"accepted": True}

@@ -51,14 +51,24 @@ struct RouterScreen: View {
                 .accessibilityIdentifier("router.country")
             MenuRow(title: model.t("Исключения", "Exclusions"), subtitle: model.t("Сайты без VPN", "Sites without VPN"), icon: "external") { model.navigate(.routerExceptions) }
                 .accessibilityIdentifier("router.exceptions")
-            HStack(spacing: 14) {
-                Image(systemName: "wifi").font(.system(size: 23, weight: .light)).foregroundStyle(c.muted).frame(width: 27)
-                VStack(alignment: .leading, spacing: 5) {
-                    TeaText("Wi-Fi", size: 15).foregroundStyle(c.text)
-                    TeaText(model.t("Управление недоступно", "Control unavailable"), size: 12).foregroundStyle(c.muted)
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                TeaText("[ — ]", size: 13).foregroundStyle(c.muted)
-            }.padding(16).terminalBorder().accessibilityElement(children: .combine).accessibilityIdentifier("router.wifi.unavailable")
+            if let networks = router.networks, networks.splitConfigured {
+                VStack(alignment: .leading, spacing: 12) {
+                    TeaText(model.t("СЕТИ РОУТЕРА", "ROUTER NETWORKS"), size: 12).foregroundStyle(c.muted)
+                    TeaText(networks.ssidVpn + model.t(" · 5 ГГц · через VPN", " · 5 GHz · via VPN"), size: 14).foregroundStyle(c.text)
+                    TeaText(networks.ssid5g + model.t(" · 5 ГГц · без VPN", " · 5 GHz · direct"), size: 14).foregroundStyle(c.text)
+                    TeaText(networks.ssid2g + model.t(" · 2,4 ГГц · без VPN", " · 2.4 GHz · direct"), size: 14).foregroundStyle(c.text)
+                    TeaText(model.t("Две обычные сети работают независимо от VPN и подписки.", "The two direct networks work independently of VPN and subscription."), size: 12).foregroundStyle(c.muted)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(16).terminalBorder().accessibilityIdentifier("router.networks")
+            } else {
+                InfoCard(title: model.t("Нет данных о сетях", "Network data unavailable"), message: model.t("Обновите прошивку и состояние роутера, чтобы увидеть три сети.", "Update the firmware and refresh router status to see all three networks."))
+            }
+            if let lanVpn = router.networks?.lanVpn {
+                PreferenceToggle(title: model.t("LAN через VPN", "LAN via VPN"), subtitle: model.t("Все проводные LAN-порты", "All wired LAN ports"), isOn: Binding(get: { lanVpn }, set: { account.submit($0 ? .lanVpnEnable : .lanVpnDisable) }))
+                    .disabled(!account.canMutate || router.canSetLanVpn != true).accessibilityIdentifier("router.lan")
+                TeaText(model.t("После переключения переподключите LAN-устройства для получения нового IP. Режим VPN использует состояние и подписку VPN роутера.", "After switching, reconnect wired devices to obtain a new IP. VPN mode follows the router VPN state and subscription."), size: 12).foregroundStyle(c.muted)
+            } else {
+                TeaText(model.t("Проводной LAN: режим пока недоступен", "Wired LAN: mode unavailable"), size: 12).foregroundStyle(c.muted)
+            }
             if !router.managementAvailable {
                 InfoCard(title: model.t("Управление недоступно", "Control unavailable"), message: model.t("Роутер нужно подключить к сервису TeaVPN. Обратитесь в поддержку.", "Enroll this router in TeaVPN remote management. Contact support."), warning: true)
             }
@@ -71,8 +81,8 @@ struct RouterScreen: View {
     private func vpnSubtitle(_ router: AccountRouter) -> String {
         if account.busy || account.hasPendingCommand { return model.t("Ожидаем подтверждение…", "Waiting for confirmation…") }
         if !router.online { return model.t("Последнее известное состояние", "Last known state") }
-        if router.enabled && router.connected { return model.t("Трафик всей сети · подключён", "Whole network · connected") }
+        if router.enabled && router.connected { return model.t("VPN Wi-Fi и LAN в режиме VPN · подключён", "VPN Wi-Fi and LAN in VPN mode · connected") }
         if router.enabled { return model.t("Соединение ещё не подтверждено", "Connection not confirmed yet") }
-        return model.t("Трафик всей сети · выключен", "Whole network · off")
+        return model.t("VPN Wi-Fi и LAN в режиме VPN · выключен", "VPN Wi-Fi and LAN in VPN mode · off")
     }
 }

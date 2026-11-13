@@ -1,0 +1,111 @@
+{
+  "checked_at": "2026-11-13T13:10:48.268982+00:00",
+  "status": "fixed_and_deployed",
+  "incident": {
+    "date": "2026-11-13",
+    "affected_ingress": "193.106.175.39",
+    "disruptive_restarts_moscow": [
+      "15:47:09",
+      "15:56:57"
+    ],
+    "cause": "Automatic exact-domain RU fallback changes restarted the entire Xray process, terminating established sessions.",
+    "account_expiry_or_traffic_limit_triggered": false
+  },
+  "fix": {
+    "method": "Loopback RoutingService with validated full ordered routing rules; exact fallback-domain changes only.",
+    "initial_setup": "One controlled restart per ingress; subscriber identities and subscription URLs preserved.",
+    "source_sha256": {
+      "deploy/teavpn/node_control.py": "de96fbc92a0af8ca2a337ef924b2e0697e33a63af17fda17a3c835332913562e",
+      "deploy/teavpn/harden_xray.py": "27e5cbcc779efd6baac6d893eff1e70b24ba1425cb4c5ee790cd9a73dfdc0dac"
+    },
+    "rollback": "Previous routing restored on ambiguous/failed updates; emergency restart bounded to one attempt.",
+    "new_requests_during_upstream_nonatomic_reload": "Fail closed using the process blackhole default."
+  },
+  "live_ingress_checks": {
+    "193.106.175.39": {
+      "services": {
+        "xray": "active",
+        "teavpn-ru-fallback.timer": "active",
+        "teavpn-expiry.timer": "active"
+      },
+      "automatic_fallback_enabled": true,
+      "runtime_matches_disk": true,
+      "no_restart_after_initial_enable": true,
+      "hot_apply_and_revert_passed": true,
+      "persistent_tls": {
+        "passed": true,
+        "sample_count": 76,
+        "elapsed_seconds": 80.577,
+        "observed_phases": [
+          "applied",
+          "initial",
+          "reverted"
+        ],
+        "certificate_verified": true,
+        "automatic_reconnection_allowed": false
+      },
+      "pending_update": false,
+      "test_policy_removed": true
+    },
+    "193.106.175.37": {
+      "services": {
+        "xray": "active",
+        "teavpn-ru-fallback.timer": "active",
+        "teavpn-expiry.timer": "active"
+      },
+      "automatic_fallback_enabled": true,
+      "runtime_matches_disk": true,
+      "no_restart_after_initial_enable": true,
+      "hot_apply_and_revert_passed": true,
+      "persistent_tls": {
+        "passed": true,
+        "sample_count": 76,
+        "elapsed_seconds": 80.674,
+        "observed_phases": [
+          "applied",
+          "initial",
+          "reverted"
+        ],
+        "certificate_verified": true,
+        "automatic_reconnection_allowed": false
+      },
+      "pending_update": false,
+      "test_policy_removed": true
+    }
+  },
+  "customer_checks": {
+    "accounts": 2,
+    "lifetime": true,
+    "traffic_unlimited": true,
+    "authenticated_routes_verified": 12,
+    "public_subscription_and_happ_json_valid": true
+  },
+  "physical_network_happ_check": {
+    "checked_at": "2026-11-13T12:59:40.161405+00:00",
+    "core": "Happ bundled Xray 26.9.9",
+    "interface": "en0",
+    "routes_verified": 6,
+    "all_up": true,
+    "app_settings_changed": false
+  },
+  "isolated_production_core": {
+    "version": "Xray 26.3.27 d2758a0 go1.26.1 linux/amd64",
+    "checks": {
+      "hot_update": true,
+      "same_process": true,
+      "existing_tcp_preserved": true,
+      "private_target_blocked": true,
+      "empty_rules_default_blocked": true,
+      "complete_runtime_rules_verified": true
+    }
+  },
+  "targeted_tests": {
+    "passed": 47,
+    "skipped": 1,
+    "skip_reason": "Local opt-in real-core test; equivalent real-core proof executed separately on production version."
+  },
+  "limitations": [
+    "The upstream router rebuild is non-atomic; a new connection during replacement may briefly be denied.",
+    "Established TCP continuity was verified; every client device and access network was not individually tested."
+  ]
+}

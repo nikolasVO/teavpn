@@ -43,11 +43,12 @@ async def create_payment_endpoint(data:PaymentCreate,current_user:dict=Depends(g
         return {'success':True,'payment_url':order['payment_url'],'order_id':order['id'],'quote':q}
     if (datetime.now(timezone.utc)-datetime.fromisoformat(q['created_at'])).total_seconds()>900:raise HTTPException(409,'Quote expired; create a new order')
     if not is_configured():raise HTTPException(503,'Payment provider is unavailable')
+    from services.router_devices import site_url
+    url=site_url()
     lock=await db.orders.update_one({'id':order['id'],'status':'pending','payment_state':{'$exists':False}}, {'$set':{'payment_state':'creating'}})
     if not lock.modified_count:raise HTTPException(409,'Payment creation is in progress or requires reconciliation')
-    url=os.environ.get('WEBAPP_URL','https://vpntea.store').rstrip('/')
     user=await db.users.find_one({'id':current_user['sub']})
-    email=data.customer_email or (user or {}).get('email') or 'customer@vpntea.store'
+    email=data.customer_email or (user or {}).get('email') or 'customer@teavpn.cc'
     payload={'product':'VPN TEA subscription','amount':q['provider_minor'],'currency':q['provider_currency'],'orderNumber':order['id'],'extraReturnParam':order['id'],'callbackUrl':url+'/api/payment/oxypay-webhook','redirectSuccessUrl':url+'/success/'+urlquote(order['id'],safe=''),'redirectFailUrl':url+'/payment/fail','locale':'ru','customer':{'email':email}}
     try:
         async with httpx.AsyncClient(timeout=30) as client:
@@ -81,5 +82,6 @@ async def oxypay_webhook(request:Request,background_tasks:BackgroundTasks):
 
 @router.get('/callback')
 async def payment_callback(order:str | None=None,status:str | None=None,token:str | None=None):
-    url=os.environ.get('WEBAPP_URL','https://vpntea.store').rstrip('/')
+    from services.router_devices import site_url
+    url=site_url()
     return RedirectResponse(url+'/success/'+urlquote(order,safe='') if order else url)

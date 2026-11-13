@@ -112,5 +112,14 @@ async def unpair_device(device: dict = Depends(current_device)):
 
 
 @router.get("/config")
-async def config(country: str = Query(pattern=r"^[A-Z]{2}$"), device: dict = Depends(current_device)):
-    return await service.device_config(get_db(), device, country)
+async def config(country: str = Query(pattern=r"^[A-Z]{2}$"), device: dict = Depends(current_device),
+                 capabilities: str = Query(default='', max_length=512), router_version: str = Query(default='', max_length=32)):
+    return await service.device_config(get_db(), device, country, capabilities=capabilities.split(','), router_version=router_version)
+
+
+from services.pinned_ru.delivery import ApplicationReport, record_application
+
+
+@router.post('/policy-status')
+async def policy_status(body: ApplicationReport, device: dict = Depends(current_device)):
+    return await record_application(get_db(), device['id'], 'openwrt', body.model_dump())

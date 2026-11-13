@@ -17,7 +17,7 @@ TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 
 # WebApp URL - will be set from server.py
-WEBAPP_URL = os.environ.get('WEBAPP_URL', '')
+WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://teavpn.cc').rstrip('/')
 
 
 async def set_webhook(webhook_url: str) -> Dict[str, Any]:
@@ -354,6 +354,7 @@ async def handle_invitation_code(chat_id: int, telegram_id: str, first_name: str
 
 async def handle_xray_new(chat_id: int, telegram_id: str, first_name: str, db):
     from services.subscriptions import eligible
+    from services.router_devices import site_url
     from services.customer_identity import find_telegram_customer
     user = await find_telegram_customer(db, telegram_id)
     clients=await db.xray_clients.find({'user_id':user['id'] if user else '__none__'},{'_id':0}).to_list(100)
@@ -364,7 +365,7 @@ async def handle_xray_new(chat_id: int, telegram_id: str, first_name: str, db):
         await send_message(chat_id,'Активный VPN-доступ не найден. Оформите подписку или активируйте приглашение в личном кабинете.',reply_markup=get_main_menu_keyboard())
         return
     for c in available:
-        await send_message(chat_id,'Подписка VPN TEA: https://vpntea.store/api/sub/'+c['sub_token'])
+        await send_message(chat_id,'Подписка VPN TEA: '+site_url()+'/api/sub/'+c['sub_token'])
 
 
 async def handle_xray_status(chat_id: int, telegram_id: str, db):

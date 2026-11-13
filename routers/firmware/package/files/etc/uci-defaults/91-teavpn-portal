@@ -1,0 +1,18 @@
+#!/bin/sh
+# A separate native uhttpd instance serves only the public notice and its API.
+uci -q batch <<'UCI'
+set uhttpd.teavpn_portal=uhttpd
+set uhttpd.teavpn_portal.listen_http='0.0.0.0:2080'
+set uhttpd.teavpn_portal.home='/www/teavpn-portal'
+set uhttpd.teavpn_portal.cgi_prefix='/cgi-bin'
+set uhttpd.teavpn_portal.index_page='cgi-bin/teavpn-captive-redirect'
+set uhttpd.teavpn_portal.error_page='/cgi-bin/teavpn-captive-redirect'
+set uhttpd.teavpn_portal.max_requests='2'
+set uhttpd.teavpn_portal.max_connections='16'
+set uhttpd.teavpn_portal.script_timeout='5'
+set uhttpd.teavpn_portal.network_timeout='5'
+set uhttpd.teavpn_portal.http_keepalive='0'
+set uhttpd.teavpn_portal.no_dirlists='1'
+set uhttpd.teavpn_portal.rfc1918_filter='0'
+commit uhttpd
+UCI

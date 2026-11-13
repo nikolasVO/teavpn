@@ -20,7 +20,7 @@ async def migrate(db):
     await db.vpn_infra_routes.create_index([('exit_country',1),('status',1)])
     await db.vpn_infra_audit.create_index([('created_at',-1),('id',1)])
     await db.vpn_infra_previews.create_index('purge_at',expireAfterSeconds=0)
-    await db.vpn_infra_readiness.create_index([('route_id',1),('config_digest',1)])
+    await db.vpn_infra_readiness.create_index([('route_id',1),('config_digest',1)],unique=True)
     await db.vpn_infra_usage.create_index('expires_at',expireAfterSeconds=0)
     await db.vpn_infra_usage.create_index([('route_id',1),('issued_at',-1)])
     await db.vpn_infra_health.create_index([('scope',1),('target_id',1)],unique=True)

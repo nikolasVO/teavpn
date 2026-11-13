@@ -6,10 +6,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials
+from fastapi.responses import FileResponse
 from starlette.exceptions import HTTPException
 
 from core.dependencies import get_admin_user, get_db, security
 from services import router_fleet as service
+from services import router_ota as ota
 
 
 class NoStoreRoute(APIRoute):
@@ -70,6 +72,31 @@ async def jobs(admin: dict = Depends(get_admin_user), router_id: Optional[str] =
 @admin_router.post("/jobs")
 async def create_jobs(body: service.JobInput, admin: dict = Depends(get_admin_user)):
     return await service.create_jobs(get_db(), admin, body.model_dump())
+
+
+@admin_router.get("/ota/releases")
+async def ota_releases(admin: dict = Depends(get_admin_user)):
+    return await ota.list_releases(get_db())
+
+
+@admin_router.post("/ota/releases")
+async def ota_register(body: ota.RegisterInput, admin: dict = Depends(get_admin_user)):
+    return await ota.register_release(get_db(), admin, body.model_dump())
+
+
+@admin_router.get("/ota/campaigns")
+async def ota_campaigns(admin: dict = Depends(get_admin_user)):
+    return await ota.list_campaigns(get_db())
+
+
+@admin_router.post("/ota/campaigns")
+async def ota_create_campaign(body: ota.CampaignInput, admin: dict = Depends(get_admin_user)):
+    return await ota.create_campaign(get_db(), admin, body.model_dump())
+
+
+@admin_router.post("/ota/campaigns/{campaign_id}/pause")
+async def ota_pause(campaign_id: str, admin: dict = Depends(get_admin_user)):
+    return await ota.pause_campaign(get_db(), admin, campaign_id)
 
 
 @admin_router.get("/audit")
@@ -135,6 +162,27 @@ async def claim(agent: dict = Depends(current_agent)):
 @agent_router.post("/jobs/{job_id}/result")
 async def result(job_id: str, body: service.ResultInput, agent: dict = Depends(current_agent)):
     return await service.report_result(get_db(), agent, job_id, body.model_dump())
+
+
+@agent_router.get("/ota/offer")
+async def ota_offer(agent: dict = Depends(current_agent)):
+    return await ota.offer(get_db(), agent)
+
+
+@agent_router.get("/ota/releases/{release_id}/manifest")
+async def ota_manifest(release_id: str, agent: dict = Depends(current_agent)):
+    return await ota.manifest_envelope(get_db(), agent, release_id)
+
+
+@agent_router.get("/ota/releases/{release_id}/files/{index}")
+async def ota_file(release_id: str, index: int, agent: dict = Depends(current_agent)):
+    path, checksum = await ota.payload_file(get_db(), agent, release_id, index)
+    return FileResponse(path, media_type="application/octet-stream", headers={"ETag": '"' + checksum + '"', "X-Content-Type-Options": "nosniff"})
+
+
+@agent_router.post("/ota/report")
+async def ota_report(body: ota.ReportInput, agent: dict = Depends(current_agent)):
+    return await ota.report(get_db(), agent, body.model_dump())
 
 
 @agent_router.post("/revoke")

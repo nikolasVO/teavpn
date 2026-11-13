@@ -1,0 +1,25 @@
+{
+  "staging_renewal_success": true,
+  "tested_lineages": [
+    "teavpn.cc",
+    "vpn-free.org",
+    "vpntea.store"
+  ],
+  "active_lineages": [
+    "teavpn.cc",
+    "vpn-free.org"
+  ],
+  "legacy_vpntea_store_retired": true,
+  "issuer": "193.106.175.36",
+  "standby": "62.192.174.21",
+  "distribution_path": "10.76.0.2 -> 10.76.0.3 restricted SSH",
+  "old_issuer_renewals_and_replication_disabled": true,
+  "public_and_private_acme_probes": 30,
+  "certificate_wrong_hostname_rejected": true,
+  "verified_at": "2026-11-13",
+  "challenge_path": "/.well-known/acme-challenge/",
+  "renewal_service": "teavpn-certbot.service",
+  "renewal_timer": "teavpn-certbot.timer",
+  "distribution_timer": "teavpn-tls-replicate.timer",
+  "nginx_acme_legacy_upstreams_remaining": false
+}

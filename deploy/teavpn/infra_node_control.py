@@ -18,6 +18,7 @@ from harden_xray import harden
 
 CONFIG = Path('/usr/local/etc/xray/config.json')
 LEGACY = Path('/etc/teavpn/clients.json')
+PENDING = Path('/etc/teavpn/infra-restart-pending.json')
 
 
 def metrics():
@@ -26,10 +27,20 @@ def metrics():
     for line in Path('/proc/meminfo').read_text().splitlines():
         key, value = line.split(':', 1)
         memory[key] = int(value.split()[0]) * 1024
+    interface_file = Path('/etc/teavpn/infra-metrics-interfaces.json')
+    selected = []
+    if interface_file.exists():
+        import stat
+        st = interface_file.lstat()
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != 0 or st.st_mode & 0o077 or st.st_size > 4096:
+            raise ValueError('Metric interface selection must be a root-only regular file')
+        selected = json.loads(interface_file.read_text())
+        if not isinstance(selected,list) or len(selected)>32 or any(not isinstance(value,str) or not value or len(value)>15 for value in selected):
+            raise ValueError('Invalid metric interface selection')
     interfaces = []
     for line in Path('/proc/net/dev').read_text().splitlines()[2:]:
         interface, counters = line.split(':', 1)
-        if interface.strip() == 'lo':
+        if interface.strip() not in selected:
             continue
         values = counters.split()
         interfaces.append((int(values[0]), int(values[8])))
@@ -38,7 +49,8 @@ def metrics():
             'observed_at': __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),
             'metrics': {'ram_total_bytes': memory['MemTotal'],
                         'ram_used_bytes': memory['MemTotal'] - memory.get('MemAvailable', memory.get('MemFree', 0)),
-                        'rx_bytes': sum(item[0] for item in interfaces), 'tx_bytes': sum(item[1] for item in interfaces),
+                        'rx_bytes': sum(item[0] for item in interfaces) if interfaces else None,
+                        'tx_bytes': sum(item[1] for item in interfaces) if interfaces else None,
                         'cpu_percent': None, 'active_connections': None,
                         'rx_bytes_per_second': None, 'tx_bytes_per_second': None},
             'cpu_ticks': {'total': sum(cpu), 'idle': sum(cpu[3:5])},
@@ -66,7 +78,7 @@ def install(request):
         raise ValueError('Unsupported infrastructure operation')
     if os.geteuid() != 0:
         raise PermissionError('Root operator required')
-    if CONFIG.is_symlink() or MANIFEST.is_symlink() or LEGACY.is_symlink():
+    if CONFIG.is_symlink() or MANIFEST.is_symlink() or LEGACY.is_symlink() or PENDING.is_symlink():
         raise ValueError('Symlinked service state is prohibited')
     import hashlib
     old_config = CONFIG.read_bytes()
@@ -108,19 +120,24 @@ def install(request):
             destination.write_bytes(data)
             destination.chmod(0o600)
         # Shared lock with entitlement writer ensures no mixed snapshots.
+        _atomic(PENDING, {'expected_config_sha256': hashlib.sha256(json.dumps(updated).encode()).hexdigest()})
         _atomic(MANIFEST, bindings)
         os.replace(name, CONFIG)
         CONFIG.chmod(0o600)
         try:
             subprocess.run(['systemctl','restart','xray'], capture_output=True, timeout=30, check=True)
             subprocess.run(['systemctl','is-active','--quiet','xray'], capture_output=True, timeout=5, check=True)
+            PENDING.unlink(missing_ok=True)
         except Exception:
             _atomic(CONFIG, json.loads(old_config))
             if old_manifest is not None:
                 _atomic(MANIFEST, json.loads(old_manifest))
             else:
                 MANIFEST.unlink(missing_ok=True)
-            subprocess.run(['systemctl','restart','xray'], capture_output=True, timeout=30)
+            restored = subprocess.run(['systemctl','restart','xray'], capture_output=True, timeout=30)
+            alive = subprocess.run(['systemctl','is-active','--quiet','xray'], capture_output=True, timeout=5)
+            if restored.returncode == 0 and alive.returncode == 0:
+                PENDING.unlink(missing_ok=True)
             raise RuntimeError('Route installation failed; previous configuration restored') from None
         for path in sorted(backup.glob('*.json'), key=lambda p: p.stat().st_mtime)[:-60]:
             path.unlink()

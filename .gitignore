@@ -5,6 +5,7 @@
 !**/.env.example
 *.pem
 *.key
+*.sec
 *.p12
 *.p8
 *.jks
@@ -14,6 +15,7 @@
 **/keystore.properties
 **/credentials.json
 **/*token.json
+**/ACCESS.txt
 
 # Native and web build products
 node_modules/

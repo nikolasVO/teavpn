@@ -111,9 +111,11 @@ async def toggle_auto_renew(cert_id: str, enabled: bool, current_user: dict = De
 @router.get('/user/vpn-access')
 async def user_vpn_access(current_user: dict = Depends(get_current_user)):
     from services.subscriptions import eligible
+    from services.router_devices import site_url
+    base_url = site_url()
     clients=await get_db().xray_clients.find({'user_id':current_user['sub']},{'_id':0}).to_list(1000)
     result=[]
     for c in clients:
         allowed=eligible(c)
-        result.append({'id':c['id'],'name':c.get('name','VPN'),'status':c['status'] if allowed else 'unavailable','expires_at':c.get('expires_at'),'traffic_used_bytes':c.get('traffic_used_bytes',0),'traffic_limit_gb':c.get('traffic_limit_gb'),'subscription_url':'https://vpntea.store/api/sub/'+c['sub_token'] if allowed else None,'config_url':'https://vpntea.store/api/sub/'+c['sub_token']+'/full-config' if allowed else None})
+        result.append({'id':c['id'],'name':c.get('name','VPN'),'status':c['status'] if allowed else 'unavailable','expires_at':c.get('expires_at'),'traffic_used_bytes':c.get('traffic_used_bytes',0),'traffic_limit_gb':c.get('traffic_limit_gb'),'subscription_url':base_url+'/api/sub/'+c['sub_token'] if allowed else None,'config_url':base_url+'/api/sub/'+c['sub_token']+'/full-config' if allowed else None})
     return result

@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted TeaVPN backup with isolated restore verification
+After=network-online.target mongod.service wg-quick@teavpn-mgmt.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/opt/teavpn/venv-3.1.0/bin/python /usr/local/lib/teavpn/backup.py
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=1G

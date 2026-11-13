@@ -31,6 +31,8 @@ SERVER_TAGS = {
     "tea-nl-main": ("proxy-xhttp-tw", "proxy-reality-main"),
     "tea-nl": ("proxy-xhttp", "proxy-reality-nl"),
     "tea-de": ("proxy-xhttp-de", "proxy-reality-de"),
+    "tea-ee": ("proxy-reality-ee",),
+    "tea-nl2": ("proxy-reality-nl2",),
 }
 # tea-ru1/tea-ru2 are ingress bridges which forward to other countries. Their
 # physical ingress location must never be advertised as a router exit country.
@@ -57,7 +59,7 @@ def timestamp(value):
 
 
 def site_url():
-    value = os.environ.get("WEBAPP_URL", "https://vpntea.store").rstrip("/")
+    value = os.environ.get("WEBAPP_URL", "https://teavpn.cc").rstrip("/")
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
         fail(503, "Router account website is unavailable")
@@ -479,6 +481,24 @@ async def country_outbounds(db, config):
                  if entry.get("protocol") == "vless" and entry.get("streamSettings", {}).get("network") in ("xhttp", "tcp")}
     servers = await db.servers.find({"status": "active"}, {"_id": 0, "id": 1, "country_code": 1, "country": 1}).to_list(100)
     countries = {}
+    from services.relay_routing import country_for_tag, rank_outbounds
+    relay = [entry for entry in canonical.values() if country_for_tag(entry['tag'])]
+    if relay:
+        for server in servers:
+            code = server.get('country_code', '')
+            available = [entry for entry in relay if country_for_tag(entry['tag']) == code]
+            if available and code not in countries:
+                try:
+                    ranked = await rank_outbounds(db, available)
+                except HTTPException as error:
+                    if error.status_code != 503:
+                        raise
+                    # One unreachable country must not prevent clients from
+                    # receiving healthy routes to the remaining countries.
+                    continue
+                countries[code] = {'code': code, 'name': server.get('country') or code,
+                                   'outbounds': ranked}
+        return countries
     for server in servers:
         code = server.get("country_code", "")
         if not re.fullmatch(r"[A-Z]{2}", code):
@@ -501,7 +521,7 @@ async def device_state(db, device):
             "refresh_after": 300}
 
 
-async def device_config(db, device, country):
+async def device_config(db, device, country, *, capabilities=None, router_version=None):
     client, subscription = await entitlement(db, device)
     if not client:
         fail(403, "An active paid VPN subscription is required")
@@ -512,8 +532,13 @@ async def device_config(db, device, country):
     if assigned is None and country not in countries:
         fail(422, "Selected country is unavailable")
     now = utcnow()
+    from services.pinned_ru.delivery import deliver as strict_delivery
+    strict = await strict_delivery(db, client, 'openwrt', country, capabilities=capabilities, router_version=router_version)
     valid_until = min(now + timedelta(seconds=CONFIG_SECONDS), timestamp(client.get("expires_at")) or datetime.max.replace(tzinfo=timezone.utc))
-    return {"version": 1, "country": country,
+    result = {"version": 1, "country": country,
             "outbound": copy.deepcopy(assigned.outbound if assigned else countries[country]["outbounds"][0]),
             "dns": copy.deepcopy(config.get("dns", {})), "valid_until": valid_until.isoformat(),
             "refresh_after": 300, "subscription": subscription}
+    if strict:
+        result.update(strict)
+    return result

@@ -22,6 +22,9 @@ import unicodedata
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = HERE.parent / 'artifacts/private-wifi'
+DEFAULT_VPN_SSID = 'teavpn_5'
+DIRECT_5G_SSID = 'tea_5'
+DIRECT_2G_SSID = 'tea_2.4'
 PROFILE_FIELDS = {'version', 'profile_id', 'ssid', 'psk', 'root_password_hash', 'lan_ip', 'country'}
 BOOTSTRAP_FILES = {
     'etc/uci-defaults/95-teavpn-secure-wifi': 0o755,
@@ -134,7 +137,7 @@ def create_profile(root=DEFAULT_ROOT, country='RU', hasher=root_hash, *, ssid=No
     password = root_password if root_password is not None else secrets.token_urlsafe(24)
     profile = validate_profile({
         'version': 1, 'profile_id': identifier,
-        'ssid': ssid if ssid is not None else 'TeaVPN-Setup-' + identifier[:8],
+        'ssid': ssid if ssid is not None else DEFAULT_VPN_SSID,
         'psk': psk if psk is not None else secrets.token_urlsafe(24),
         'root_password_hash': hasher(password),
         'lan_ip': '192.168.32.1', 'country': country,
@@ -148,9 +151,15 @@ def create_profile(root=DEFAULT_ROOT, country='RU', hasher=root_hash, *, ssid=No
     write_private(directory / 'ACCESS.txt',
                   'TeaVPN — личные данные первого подключения\n\n'
                   'Сеть Wi-Fi: ' + profile['ssid'] + '\n'
+                  '5 ГГц с VPN: ' + profile['ssid'] + '\n'
+                  '5 ГГц без VPN: ' + DIRECT_5G_SSID + '\n'
+                  '2,4 ГГц без VPN: ' + DIRECT_2G_SSID + '\n'
                   'Защита Wi-Fi: ' + ('WPA2 AES' if profile['psk'] else 'открытая сеть (без пароля)') + '\n'
                   'Пароль Wi-Fi: ' + (profile['psk'] or 'не требуется') + '\n'
                   'Панель TeaVPN: http://192.168.32.1/teavpn/\n'
+                  'Панель из сети с VPN: http://192.168.33.1/teavpn/\n'
+                  'Для установки подключайся к ' + DIRECT_5G_SSID + ' или ' + DIRECT_2G_SSID + '.\n'
+                  'Обычные сети дают интернет без подписки; VPN включается в панели.\n'
                   'Промежуточный OpenWrt (SSH): 192.168.32.1\n'
                   'Логин панели / SSH: root\n'
                   'Пароль панели / SSH: ' + password + '\n\n'
@@ -231,7 +240,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
     parser.add_argument('--country', choices=['RU'], default='RU')
-    parser.add_argument('--ssid', help='Custom network name; passwords are never command-line arguments')
+    parser.add_argument('--ssid', help='Custom 5 GHz VPN network name (default: teavpn_5); passwords are never command-line arguments')
     parser.add_argument('--ask-passwords', action='store_true',
                         help='Ask for the Wi-Fi and panel passwords without displaying them')
     parser.add_argument('--open-wifi', action='store_true', help='Explicitly create an open network without a Wi-Fi password')

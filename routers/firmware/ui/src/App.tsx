@@ -1,7 +1,9 @@
 import { DotGlobe, DotRouter, TeaMark } from './TerminalArt';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, ApiError, isDemo, normalizeDomain, type Bootstrap, type RouterStatus, type VpnState, type WifiSecurity, type WifiUpdate } from './api';
+import { api, ApiError, isDemo, normalizeDomain, type Bootstrap, type Device, type DeviceUpdate, type DeviceWifi, type RouterStatus, type VpnState, type WifiSecurity, type WifiUpdate } from './api';
 import Advanced from './Advanced';
+import UpdateSettings from './UpdateSettings';
+import LanSettings from './LanSettings';
 
 type Tab = 'status' | 'devices' | 'settings' | 'advanced' | 'vpn';
 const tabs: { id: Tab; label: string }[] = [
@@ -34,6 +36,7 @@ function formatDate(value?: string | null) {
   return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 function subscriptionLabel(vpn: VpnState) {
+  if (vpn.subscription.expired) return 'Срок доступа истёк';
   return ({ lifetime: 'MAX навсегда', annual: 'MAX 12 месяцев', unpaid: 'MAX не оплачен', active: vpn.subscription.label ?? 'MAX активен', unknown: 'Подписка не определена' })[vpn.subscription.status];
 }
 function safeTeaUrl(raw?: string): string {
@@ -56,7 +59,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [live, setLive] = useState(false);
   const [pending, setPending] = useState(false);
-  const busy = useRef(false), generation = useRef(0), readSequence = useRef(0), mounted = useRef(true);
+  const busy = useRef(false), reading = useRef(false), generation = useRef(0), readSequence = useRef(0), mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
   const handleError = useCallback((cause: unknown) => {
     if (!mounted.current) return;
@@ -67,16 +70,20 @@ export function App() {
     }
   }, []);
   const load = useCallback(async () => {
-    if (busy.current) return;
+    if (busy.current || reading.current) return;
+    reading.current = true;
     const epoch = generation.current, sequence = ++readSequence.current;
     try {
-      const [nextStatus, nextVpn] = await Promise.all([api.status(), api.vpn()]);
+      // Drain both reads before another poll, including when one fails early.
+      const [nextStatus, nextVpn] = await Promise.allSettled([api.status(), api.vpn()]);
+      if (nextStatus.status === 'rejected') throw nextStatus.reason;
+      if (nextVpn.status === 'rejected') throw nextVpn.reason;
       if (!mounted.current || epoch !== generation.current || sequence !== readSequence.current || busy.current) return;
-      setStatus(nextStatus); setVpn(nextVpn); setLive(true); setError('');
+      setStatus(nextStatus.value); setVpn(nextVpn.value); setLive(true); setError('');
     } catch (cause) {
       if (epoch !== generation.current || sequence !== readSequence.current || !mounted.current) return;
       setLive(false); handleError(cause);
-    } finally { if (mounted.current && epoch === generation.current) setLoading(false); }
+    } finally { reading.current = false; if (mounted.current && epoch === generation.current) setLoading(false); }
   }, [handleError]);
   const initialize = useCallback(async () => {
     setLoading(true); setError('');
@@ -118,17 +125,20 @@ export function App() {
       {bootstrap?.authenticated && <>
         {!live && <div className="connection-note"><span className="status-dot warning"/>{loading ? 'Получаем состояние роутера…' : 'Состояние подключения неизвестно. Управление доступно после восстановления связи.'}</div>}
         {tab === 'status' && <Dashboard status={status} vpn={vpn} live={live} onTab={setTab}/>}
-        {tab === 'devices' && <Devices status={status} live={live}/>}
-        {tab === 'vpn' && <VpnPage vpn={vpn} live={live} pending={pending}
+        {tab === 'devices' && <Devices status={status} live={live} pending={pending} error={error}
+          save={values => mutate(() => api.updateDevice(values), result => setStatus(current => current ? { ...current, devices: result.devices } : current), 'Настройки устройства сохранены.')}/>}
+        {tab === 'vpn' && <VpnPage vpn={vpn} wifi={status?.wifi} live={live} pending={pending}
           update={patch => mutate(() => api.updateVpn(patch), setVpn)}
           pair={() => mutate(api.pair, pairing => setVpn(current => current ? { ...current, pairing } : current))}
           unpair={() => mutate(api.unpair, setVpn, 'Роутер отвязан от аккаунта TeaVPN.')}
           add={domain => mutate(() => api.addBypass(domain), setVpn, 'Сайт добавлен в исключения.')}
           remove={domain => mutate(() => api.removeBypass(domain), setVpn, 'Сайт удалён из исключений.')}/>
         }
-        {tab === 'settings' && <Settings status={status} disabled={!ready}
+        {tab === 'settings' && <Settings key={String(status?.wifi.splitConfigured)} status={status} disabled={!ready}
           saveWifi={values => mutate(() => api.wifi(values), () => {}, 'Настройки Wi-Fi применены. При изменении сети подключитесь к ней заново.')}
+          ensureWifi={() => mutate(async () => { await api.ensureWifi(); return api.status(); }, setStatus, 'Три сети настроены. Подключитесь к нужной сети заново.')}
           saveWan={values => mutate(() => api.wan(values), () => {}, 'Настройки интернета применены. Подключение обновляется.')}/>}
+        {tab === 'settings' && <div className="settings-grid update-settings-grid"><LanSettings disabled={!ready}/><UpdateSettings disabled={!ready} action={mutate} onError={handleError}/></div>}
         {tab === 'advanced' && <Advanced status={status} disabled={!ready} theme={theme} action={mutate} onError={handleError}/>}
       </>}
     </main>
@@ -152,33 +162,109 @@ function Login({ setup, pending, onSubmit }: { setup: boolean; pending: boolean;
   </form><p className="auth-footnote"><Icon name="lock" size={14}/> Пароль используется только для входа в роутер</p></section>;
 }
 function Dashboard({ status, vpn, live, onTab }: { status: RouterStatus | null; vpn: VpnState | null; live: boolean; onTab: (tab: Tab) => void }) {
-  const online = live && status?.router.online;
+  const wanKnown = status?.router.wanKnown !== false;
+  const online = live && wanKnown && status?.router.online;
   return <>
-    <div className="page-heading"><div><h1>Состояние сети</h1><p>Всё о вашем домашнем подключении</p></div><span className={`pill ${online ? 'good' : 'neutral'}`}><span className="status-dot"/>{live ? online ? 'Интернет подключён' : 'Нет интернета' : 'Нет данных'}</span></div>
+    <div className="page-heading"><div><h1>Состояние сети</h1><p>Всё о вашем домашнем подключении</p></div><span className={`pill ${online ? 'good' : 'neutral'}`}><span className="status-dot"/>{live ? !wanKnown ? 'Статус WAN недоступен' : online ? status?.router.internetVerified ? 'Интернет подключён' : 'WAN подключён' : 'Нет подключения WAN' : 'Нет данных'}</span></div>
+    {live && status?.router.wanError && <div className="inline-warning" role="alert">{status.router.wanError}</div>}
     <section className={`network-card ${!live ? 'stale' : ''}`}>
-      <div className="network-graph"><div className="network-node"><span className="network-icon terminal-network-globe"><DotGlobe /></span><b>Интернет</b><span>{live ? status?.router.wanIp ?? 'Нет IP-адреса' : 'Ожидаем подключение'}</span></div>
+      <div className="network-graph"><div className="network-node"><span className="network-icon terminal-network-globe"><DotGlobe /></span><b>Интернет</b><span>{live ? !wanKnown ? 'Нет данных об адресе' : status?.router.wanIp ?? 'Нет IP-адреса' : 'Ожидаем подключение'}</span></div>
         <div className={`network-line ${online ? 'online' : ''}`}><span/><span/><span/></div>
         <div className="network-node router-node"><span className="network-icon terminal-network-router"><DotRouter /></span><b>Xiaomi AX3000T</b><span>{live ? 'Ваш роутер' : 'Статус неизвестен'}</span></div>
         <div className={`network-line ${live ? 'online' : ''}`}><span/><span/><span/></div>
         <button className="network-node device-node" onClick={() => onTab('devices')}><span className="network-icon"><Icon name="laptop" size={55}/></span><b>{live ? `${status?.devices.length ?? 0} устройства` : 'Устройства'}</b><span>Посмотреть список <Icon name="arrow" size={12}/></span></button>
       </div>
-      <div className="network-bottom"><span><Icon name="wifi" size={18}/>{status?.wifi.ssid2g ?? 'Wi-Fi'}</span><span>{status?.wifi.ssid5g ?? 'Wi-Fi 5 ГГц'}</span><button className="text-button" onClick={() => onTab('settings')}>Настроить Wi-Fi <Icon name="arrow" size={13}/></button></div>
+      <Traffic status={status} live={live}/>
+      <div className="network-bottom"><span><Icon name="wifi" size={18}/>{status?.wifi.splitConfigured ? 'Три сети Wi-Fi' : 'Wi-Fi'}</span><button className="text-button" onClick={() => onTab('settings')}>Настроить Wi-Fi <Icon name="arrow" size={13}/></button></div>
+      <div className="wifi-network-list" aria-label="Сети Wi-Fi">
+        {status?.wifi.splitConfigured && <div><b>{status.wifi.ssidVpn5g}</b><span>5 ГГц · с VPN</span><span className="wifi-network-state">{!live ? 'Нет данных' : vpn?.connected ? 'VPN подключён' : vpn?.enabled ? 'VPN не подключён' : vpn?.directAllowed ? 'VPN выключен · напрямую' : 'VPN выключен'}</span></div>}
+        <div><b>{status?.wifi.ssid5g ?? '—'}</b><span>5 ГГц{status?.wifi.splitConfigured ? ' · без VPN' : ''}</span></div>
+        <div><b>{status?.wifi.ssid2g ?? '—'}</b><span>2,4 ГГц{status?.wifi.splitConfigured ? ' · без VPN' : ''}</span></div>
+      </div>
     </section>
-    <div className="overview-grid"><section className="card vpn-overview"><div className="card-heading"><h2><Icon name="shield"/>TeaVPN</h2><span className={`pill ${live && vpn?.connected ? 'good' : 'neutral'}`}>{live ? vpn?.connected ? 'Подключён' : vpn?.enabled ? 'Подключается' : 'Выключен' : 'Нет данных'}</span></div><p>Одно подключение для всех устройств дома.</p><div className="vpn-overview-bottom"><div><span className="eyebrow">ПОДПИСКА</span><b>{vpn ? subscriptionLabel(vpn) : 'Ожидаем данные'}</b></div><button className="button outline" onClick={() => onTab('vpn')}>Управлять VPN <Icon name="arrow" size={15}/></button></div></section>
-      <section className="card router-info"><div className="card-heading"><h2>Информация о роутере</h2><span className="tiny-label">RD23</span></div><dl><div><dt>Модель</dt><dd>AX3000T</dd></div><div><dt>Версия прошивки</dt><dd>{status?.router.firmware ?? '—'}</dd></div><div><dt>Время работы</dt><dd>{live && status ? formatUptime(status.router.uptime) : '—'}</dd></div></dl></section></div>
+    <div className="overview-grid"><section className="card vpn-overview"><div className="card-heading"><h2><Icon name="shield"/>TeaVPN</h2><span className={`pill ${live && vpn?.connected ? 'good' : 'neutral'}`}>{live ? vpn?.connected ? 'Подключён' : vpn?.enabled ? 'Подключается' : 'Выключен' : 'Нет данных'}</span></div><p>{status?.wifi.splitConfigured ? `VPN для сети ${status.wifi.ssidVpn5g}. Сети ${status.wifi.ssid5g} и ${status.wifi.ssid2g} работают напрямую и не зависят от подписки.` : 'Настройте отдельные сети с VPN и обычным интернетом в настройках Wi-Fi.'}</p><div className="vpn-overview-bottom"><div><span className="eyebrow">ПОДПИСКА</span><b>{vpn ? subscriptionLabel(vpn) : 'Ожидаем данные'}</b></div><button className="button outline" onClick={() => onTab('vpn')}>Управлять VPN <Icon name="arrow" size={15}/></button></div></section>
+      <section className="card router-info"><div className="card-heading"><h2>Информация о роутере</h2><span className="tiny-label">RD23</span></div><dl><div><dt>Модель</dt><dd>AX3000T</dd></div><div><dt>Версия прошивки</dt><dd>{status?.router.firmware ?? '—'}</dd></div><div><dt>Время работы</dt><dd>{live && status ? formatUptime(status.router.uptime) : '—'}</dd></div>{status?.router.wanProtocol && <div><dt>Подключение WAN</dt><dd>{status.router.wanProtocol.toUpperCase()}</dd></div>}{status?.router.wanGateway && <div><dt>Шлюз WAN</dt><dd>{status.router.wanGateway}</dd></div>}</dl></section></div>
   </>;
 }
-function Devices({ status, live }: { status: RouterStatus | null; live: boolean }) {
-  return <><div className="page-heading"><div><h1>Подключённые устройства</h1><p>Устройства вашей домашней сети</p></div><span className="count-label">{live ? status?.devices.length ?? 0 : '—'} всего</span></div><section className="card table-card"><table><thead><tr><th>Устройство</th><th>IP-адрес</th><th>MAC-адрес</th><th>Подключение</th></tr></thead><tbody>{live && status?.devices.map(device => <tr key={device.mac}><td><span className="device-icon"><Icon name={/phone|iphone|телефон/i.test(device.name) ? 'phone' : 'laptop'}/></span><b>{device.name || 'Неизвестное устройство'}</b></td><td>{device.ip}</td><td className="mono">{device.mac}</td><td>{device.connection}</td></tr>)}</tbody></table>{(!live || !status?.devices.length) && <div className="empty-state"><Icon name="laptop" size={44}/><p>{live ? 'Подключённых устройств пока нет' : 'Нет актуальных данных об устройствах'}</p></div>}</section></>;
+function Traffic({ status, live }: { status: RouterStatus | null; live: boolean }) {
+  const traffic = status?.router.traffic;
+  const wanKnown = status?.router.wanKnown !== false;
+  const available = live && wanKnown && Boolean(traffic?.available);
+  const seconds = traffic ? Math.max(1, Math.round(traffic.sampleSeconds)) : 60;
+  const caption = available ? `Средняя за ${seconds} с · весь трафик роутера` : live && wanKnown && traffic && status?.router.online ? 'Собираем данные · средняя за 60 с' : 'Данные скорости недоступны';
+  const rate = (value: number | null | undefined) => available && typeof value === 'number' ? value.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—';
+  return <section className="network-traffic" aria-label="Средняя скорость соединения">
+    <div className="traffic-heading"><b>Скорость соединения</b><span>{caption}</span></div>
+    <div className="traffic-measurements">
+      <div><span>↓ Загрузка</span><b data-testid="traffic-download">{rate(traffic?.downloadMbps)} <span>Мбит/с</span></b></div>
+      <div><span>↑ Отдача</span><b data-testid="traffic-upload">{rate(traffic?.uploadMbps)} <span>Мбит/с</span></b></div>
+    </div>
+  </section>;
 }
-function VpnPage({ vpn, live, pending, update, pair, unpair, add, remove }: {
-  vpn: VpnState | null; live: boolean; pending: boolean;
+function Devices({ status, live, pending, error, save }: {
+  status: RouterStatus | null; live: boolean; pending: boolean; error: string; save: (values: DeviceUpdate) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState<Device | null>(null);
+  const ready = live && !pending;
+  return <><div className="page-heading"><div><h1>Подключённые устройства</h1><p>Имена и доступ устройств вашей домашней сети</p></div><span className="count-label">{live ? status?.devices.length ?? 0 : '—'} всего</span></div>
+    <section className="card table-card devices-table"><table><thead><tr><th>Устройство</th><th>IP-адрес</th><th>MAC-адрес</th><th>Подключение</th><th>Доступ</th><th><span className="sr-only">Управление</span></th></tr></thead><tbody>{status?.devices.map(device => {
+      const ips = device.ips?.length ? device.ips : device.ip ? [device.ip] : [];
+      return <tr key={device.mac} data-device-mac={device.mac}>
+        <td data-label="Устройство"><div className="device-name"><span className="device-icon"><Icon name={/phone|iphone|телефон/i.test(device.name) ? 'phone' : 'laptop'}/></span><div><b>{device.name || 'Неизвестное устройство'}</b>{device.isCurrent && <span className="device-caption">Это устройство</span>}</div></div></td>
+        <td data-label="IP-адрес"><div className="device-addresses">{ips.length ? ips.map(ip => <span key={ip}>{ip}</span>) : <span>—</span>}</div></td>
+        <td data-label="MAC-адрес" className="mono">{device.mac}</td>
+        <td data-label="Подключение">{device.online === false ? 'Не в сети' : device.connection || '—'}</td>
+        <td data-label="Доступ"><div className="device-access"><span className={`pill ${device.internetBlocked ? 'blocked' : 'good'}`}>{!live ? 'Нет данных' : device.internetBlocked ? 'Интернет запрещён' : 'Интернет разрешён'}</span>{device.allowedWifi && device.allowedWifi.length < 3 && <span className="device-caption">{device.allowedWifi.length ? `Wi-Fi: ${device.allowedWifi.length} из 3 сетей` : 'Wi-Fi запрещён'}</span>}</div></td>
+        <td className="device-action"><button className="button outline" disabled={!ready} aria-label={`Управлять устройством ${device.name || device.mac}`} onClick={() => setEditing(device)}>Управлять</button></td>
+      </tr>;
+    })}</tbody></table>{!status?.devices.length && <div className="empty-state"><Icon name="laptop" size={44}/><p>{live ? 'Подключённых устройств пока нет' : 'Нет актуальных данных об устройствах'}</p></div>}</section>
+    <p className="helper device-list-note">Сохранённые имена и ограничения действуют для указанного MAC-адреса. При смене частного адреса Wi-Fi устройство появится в списке заново.</p>
+    {editing && status && <DeviceEditor key={editing.mac} device={editing} wifi={status.wifi} ready={ready} pending={pending} serverError={error} save={save} close={() => setEditing(null)}/>}
+  </>;
+}
+function DeviceEditor({ device, wifi, ready, pending, serverError, save, close }: {
+  device: Device; wifi: RouterStatus['wifi']; ready: boolean; pending: boolean; serverError: string;
+  save: (values: DeviceUpdate) => Promise<boolean>; close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [name, setName] = useState(device.name), [internetBlocked, setInternetBlocked] = useState(device.internetBlocked === true);
+  const [allowedWifi, setAllowedWifi] = useState<DeviceWifi[]>(() => device.allowedWifi ?? ['2g', '5g', 'Vpn5g']);
+  const [localError, setLocalError] = useState('');
+  useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setLocalError('');
+    if (!ready) return;
+    const normalized = name.trim();
+    if (normalized.length > 64 || /[\u0000-\u001f\u007f]/.test(normalized)) { setLocalError('Имя должно содержать не более 64 символов без управляющих знаков.'); return; }
+    if (await save({ mac: device.mac, name: normalized, internetBlocked, allowedWifi })) close();
+  }
+  function toggleWifi(suffix: DeviceWifi, checked: boolean) {
+    setAllowedWifi(current => checked ? [...current, suffix] : current.filter(item => item !== suffix));
+  }
+  return <dialog ref={dialog} className="device-dialog" aria-labelledby="device-editor-title" onCancel={event => { event.preventDefault(); if (!pending) close(); }}>
+    <div className="device-dialog-heading"><div><h2 id="device-editor-title">Управление устройством</h2><p className="mono">{device.mac}{device.isCurrent ? ' · Это устройство' : ''}</p></div><button type="button" className="icon-button" aria-label="Закрыть карточку устройства" disabled={pending} onClick={close}><Icon name="close" size={20}/></button></div>
+    <form onSubmit={submit} className="device-form">
+      <div className="device-name-field"><label htmlFor="device-name">Имя устройства<input id="device-name" aria-describedby="device-name-help" value={name} maxLength={64} placeholder="Имя из устройства" autoComplete="off" disabled={!ready} onChange={event => setName(event.target.value)}/></label><p id="device-name-help" className="helper">Пустое поле возвращает имя, которое сообщает устройство.</p></div>
+      <div className="device-internet"><div><b>Доступ в интернет</b><p>{internetBlocked ? 'Запрещён во всех сетях роутера' : 'Разрешён в доступных сетях'}</p></div><button type="button" role="switch" aria-label="Доступ в интернет" aria-checked={!internetBlocked} disabled={!ready} className="switch" onClick={() => setInternetBlocked(current => !current)}><span/></button></div>
+      <p className="helper">Блокировка интернета сохраняет доступ к локальной панели роутера.</p>
+      <fieldset className="device-wifi"><legend>Разрешённые сети Wi-Fi</legend><p className="helper">Устройство сможет подключаться только к отмеченным сетям. Настройка не ограничивает подключение кабелем.</p>
+        {wifiNetworks.filter(network => wifi.splitConfigured || network.suffix !== 'Vpn5g').map(network => <label className="device-wifi-choice" key={network.suffix}><input type="checkbox" checked={allowedWifi.includes(network.suffix)} disabled={!ready || Boolean(device.isCurrent && device.currentWifi === network.suffix)} onChange={event => toggleWifi(network.suffix, event.target.checked)}/><span><b>{wifi[`ssid${network.suffix}`] ?? network.defaultSsid}</b><span>{network.label}{device.isCurrent && device.currentWifi === network.suffix ? ' · ваше подключение' : ''}</span></span></label>)}
+      </fieldset>
+      {device.isCurrent && device.currentWifi && <p className="helper">Для запрета своей текущей сети Wi-Fi откройте панель с другого устройства.</p>}
+      <p className="helper">Если запретить текущую сеть Wi-Fi, устройство будет отключено от неё после сохранения. Панель сохранит ограничения и для устройств не в сети.</p>
+      {(localError || serverError || !ready && !pending) && <p className="field-error" role="alert">{localError || serverError || 'Нет актуальных данных. Дождитесь восстановления связи с роутером.'}</p>}
+      <div className="device-form-actions"><button className="button outline" type="button" disabled={pending} onClick={close}>Отмена</button><button className="button" disabled={!ready}>{pending ? 'Сохраняем…' : 'Сохранить устройство'}</button></div>
+    </form>
+  </dialog>;
+}
+function VpnPage({ vpn, wifi, live, pending, update, pair, unpair, add, remove }: {
+  vpn: VpnState | null; wifi?: RouterStatus['wifi']; live: boolean; pending: boolean;
   update: (patch: { enabled?: boolean; country?: string }) => Promise<boolean>;
   pair: () => Promise<boolean>; unpair: () => Promise<boolean>; add: (domain: string) => Promise<boolean>; remove: (domain: string) => Promise<boolean>;
 }) {
   const [domain, setDomain] = useState(''), [domainError, setDomainError] = useState(''), [confirmUnpair, setConfirmUnpair] = useState(false);
   const ready = live && !pending && vpn !== null;
-  const paid = vpn !== null && ['lifetime', 'annual', 'active'].includes(vpn.subscription.status);
+  const paid = vpn !== null && !vpn.subscription.expired && ['lifetime', 'annual', 'active'].includes(vpn.subscription.status);
   const country = vpn?.countries.find(item => item.id === vpn.selectedCountry);
   const canEnable = Boolean(ready && vpn?.pairing.paired && paid && country);
   const pairCode = vpn?.pairing.userCode ?? vpn?.pairing.code;
@@ -191,85 +277,104 @@ function VpnPage({ vpn, live, pending, update, pair, unpair, add, remove }: {
     if (await add(normalized)) setDomain('');
   }
   return <>
-    <div className="page-heading"><div><h1>TeaVPN</h1><p>Свободный интернет для всей домашней сети</p></div><span className="tea-wordmark"><Icon name="shield" size={19}/> TeaVPN</span></div>
-    <section className="card vpn-control"><div className="vpn-control-icon"><DotGlobe /></div><div className="vpn-control-text"><h2>VPN для всех устройств</h2><p role="status" data-testid="vpn-connection">{!live || !vpn ? 'Состояние неизвестно' : vpn.connected ? `Подключён · ${country?.name ?? 'Сервер TeaVPN'}` : vpn.enabled ? 'Включён · ожидаем подтверждения подключения' : 'VPN выключен'}</p></div><div className="switch-area"><span>{pending ? 'Применяем…' : !live || !vpn ? 'Нет данных' : vpn.enabled ? 'Включён' : 'Выключен'}</span><button role="switch" aria-label="Включить VPN" aria-checked={Boolean(vpn?.enabled)} disabled={vpn?.enabled ? !ready : !canEnable} className="switch" onClick={() => void update({ enabled: !vpn?.enabled })}><span/></button></div></section>
+    <div className="page-heading"><div><h1>TeaVPN</h1><p>{wifi?.splitConfigured ? `Защищённое подключение для сети ${wifi.ssidVpn5g}` : 'VPN-подключение роутера'}</p></div><span className="tea-wordmark"><Icon name="shield" size={19}/> TeaVPN</span></div>
+    <section className="card vpn-control"><div className="vpn-control-icon"><DotGlobe /></div><div className="vpn-control-text"><h2>VPN для сети 5 ГГц</h2><p role="status" data-testid="vpn-connection">{!live || !vpn ? 'Состояние неизвестно' : vpn.connected ? `Подключён · ${country?.name ?? 'Сервер TeaVPN'}` : vpn.enabled ? 'Включён · ожидаем подтверждения подключения' : 'VPN выключен'}</p></div><div className="switch-area"><span>{pending ? 'Применяем…' : !live || !vpn ? 'Нет данных' : vpn.enabled ? 'Включён' : 'Выключен'}</span><button role="switch" aria-label="Включить VPN" aria-checked={Boolean(vpn?.enabled)} disabled={vpn?.enabled ? !ready : !canEnable} className="switch" onClick={() => void update({ enabled: !vpn?.enabled })}><span/></button></div></section>
+    {wifi?.splitConfigured && <p className="helper vpn-network-note">Сети {wifi.ssid5g} (5 ГГц) и {wifi.ssid2g} (2,4 ГГц) используют обычный интернет без VPN. Их работа не зависит от VPN и подписки; необходимо подключение к провайдеру.</p>}
+    {wifi?.splitConfigured && live && vpn && !vpn.enabled && <p className="helper vpn-network-note">{vpn.directAllowed ? `VPN выключен вручную: сеть ${wifi.ssidVpn5g} использует обычный интернет.` : `Для доступа в интернет через сеть ${wifi.ssidVpn5g} привяжите аккаунт и включите VPN. Обычный интернет доступен в двух сетях без VPN.`}</p>}
     {vpn?.error && live && <div className="inline-warning" role="alert">{vpn.error}</div>}
+    {vpn?.strictPolicy?.enrolled && <section className="card" role="status"><h2>Строгий российский маршрут</h2><p>В текущем тестовом режиме весь публичный трафик использует российский выход или блокируется. Разделение по зарубежной стране пока недоступно. Сохранённые исключения «Сайты без VPN» не действуют.</p><p>Политика: {vpn.strictPolicy.applied_policy_version ?? 'ещё не применена'} · {vpn.strictPolicy.policy_application_status ?? 'проверяется'}. Проверка совместимости устройства выполняется отдельно.</p></section>}
     <div className="vpn-grid"><section className="card country-card"><div className="card-heading"><h2>Страна подключения</h2><Icon name="globe" size={21}/></div><p>Выберите, через какую страну выходить в интернет.</p><label className="sr-only" htmlFor="country">Страна VPN</label><div className="country-select"><span className="country-code">{country?.id?.toUpperCase() ?? '--'}</span><select id="country" value={vpn?.selectedCountry ?? ''} disabled={!ready || !vpn?.pairing.paired || !paid || !vpn.countries.length} onChange={event => void update({ country: event.target.value })}>{!vpn?.selectedCountry && <option value="">Выберите страну</option>}{vpn?.countries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div><span className="helper">{vpn?.countries.length ? 'Смена страны применяется к VPN-подключению.' : 'Доступные страны появятся после привязки аккаунта.'}</span></section>
-      <section className="card subscription-card"><div className="card-heading"><h2>Ваша подписка</h2><span className="max-badge">MAX</span></div><strong className="subscription-title">{vpn ? subscriptionLabel(vpn) : 'Состояние неизвестно'}</strong><p>{!vpn || vpn.subscription.status === 'unknown' ? 'Ожидаем данные от аккаунта TeaVPN.' : vpn.subscription.status === 'lifetime' ? 'Пожизненный доступ к TeaVPN.' : vpn.subscription.status === 'unpaid' ? 'Оплатите подписку, чтобы включить VPN.' : formatDate(vpn.subscription.expiresAt) ? `Действует до ${formatDate(vpn.subscription.expiresAt)}` : 'Срок действия доступен в личном кабинете.'}</p><a className={`button ${vpn?.subscription.status === 'unpaid' ? '' : 'outline'}`} href={safeTeaUrl(vpn?.subscription.paymentUrl)} target="_blank" rel="noopener noreferrer">{vpn?.subscription.status === 'unpaid' ? 'Оплатить на сайте TeaVPN' : 'Личный кабинет'} <span aria-hidden="true">↗</span></a></section></div>
+      <section className="card subscription-card"><div className="card-heading"><h2>Ваша подписка</h2><span className="max-badge">MAX</span></div><strong className="subscription-title">{vpn ? subscriptionLabel(vpn) : 'Состояние неизвестно'}</strong><p>{!vpn || vpn.subscription.status === 'unknown' ? 'Ожидаем данные от аккаунта TeaVPN.' : vpn.subscription.expired ? `Срок доступа${formatDate(vpn.subscription.expiresAt) ? ` завершился ${formatDate(vpn.subscription.expiresAt)}` : ' истёк'}. Продлите подписку в личном кабинете. Привязка роутера к аккаунту сохранена.` : vpn.subscription.status === 'lifetime' ? 'Пожизненный доступ к TeaVPN.' : vpn.subscription.status === 'unpaid' ? 'Оплатите подписку, чтобы включить VPN.' : formatDate(vpn.subscription.expiresAt) ? `Действует до ${formatDate(vpn.subscription.expiresAt)}` : 'Срок действия доступен в личном кабинете.'}</p><a className={`button ${vpn?.subscription.status === 'unpaid' ? '' : 'outline'}`} href={safeTeaUrl(vpn?.subscription.paymentUrl)} target="_blank" rel="noopener noreferrer">{vpn?.subscription.expired ? 'Продлить подписку TeaVPN' : vpn?.subscription.status === 'unpaid' ? 'Оплатить на сайте TeaVPN' : 'Личный кабинет'} <span aria-hidden="true">↗</span></a></section></div>
     <section className="card pairing-card"><div><h2>Аккаунт TeaVPN</h2><p>{vpn?.pairing.paired ? 'Роутер привязан к вашему аккаунту.' : 'Привяжите роутер, чтобы загрузить подписку и страны.'}</p></div>{vpn?.pairing.paired ? <>{confirmUnpair ? <div className="unpair-confirm"><span>Отвязать роутер и выключить VPN?</span><button className="text-button danger" disabled={!ready} onClick={() => { void unpair(); setConfirmUnpair(false); }}>Отвязать</button><button className="text-button" disabled={pending} onClick={() => setConfirmUnpair(false)}>Отмена</button></div> : <button className="text-button subtle" disabled={!ready} onClick={() => setConfirmUnpair(true)}>Отвязать роутер</button>}</> : pairCode && !expiredPairing ? <div className="pair-flow"><div><span className="eyebrow">КОД ПОДТВЕРЖДЕНИЯ</span><strong className="pair-code">{pairCode}</strong></div><a className="button outline" href={safeTeaUrl(vpn?.pairing.verificationUriComplete ?? vpn?.pairing.verificationUri)} target="_blank" rel="noopener noreferrer">Подтвердить на сайте ↗</a><span className="helper">После подтверждения данные обновятся автоматически.</span></div> : <button className="button outline" disabled={!ready} onClick={() => void pair()}>{expiredPairing ? 'Получить новый код' : 'Привязать аккаунт'}</button>}</section>
     <section className="card exceptions-card"><div className="card-heading"><div><h2>Сайты без VPN</h2><p>Эти домены и их поддомены будут открываться напрямую. Для остальных сайтов VPN продолжит работать.</p></div><span className="tiny-label">{vpn?.bypassDomains.length ?? 0} правил</span></div><form className="domain-form" onSubmit={addDomain}><label className="sr-only" htmlFor="bypass-domain">Домен без VPN</label><input id="bypass-domain" placeholder="Например, example.com" value={domain} onChange={event => { setDomain(event.target.value); setDomainError(''); }} disabled={!ready} maxLength={253} autoCapitalize="none" autoComplete="off" spellCheck={false}/><button className="button" disabled={!ready || !domain.trim()}>Добавить сайт</button></form>{domainError && <p className="field-error" role="alert">{domainError}</p>}<div className="domains-list">{vpn?.bypassDomains.map(item => <div className="domain-row" key={item}><span className="domain-symbol"><Icon name="globe" size={18}/></span><span>{item}</span><span className="direct-label">Напрямую</span><button className="icon-button" aria-label={`Удалить ${item}`} disabled={!ready} onClick={() => void remove(item)}><Icon name="close" size={17}/></button></div>)}</div>{vpn && !vpn.bypassDomains.length && <p className="empty-domains">Исключений пока нет. Добавьте сайт, которому нужен прямой доступ.</p>}<p className="helper exception-note">Для отдельных страниц внутри сайта правило создать нельзя. Уже открытые соединения могут потребовать перезагрузки страницы.</p></section>
   </>;
 }
-function Settings({ status, disabled, saveWifi, saveWan }: {
+const wifiNetworks = [
+  { suffix: 'Vpn5g', label: '5 ГГц с VPN', defaultSsid: 'teavpn_5' },
+  { suffix: '5g', label: '5 ГГц без VPN', defaultSsid: 'tea_5' },
+  { suffix: '2g', label: '2,4 ГГц без VPN', defaultSsid: 'tea_2.4' },
+] as const;
+type WifiSuffix = typeof wifiNetworks[number]['suffix'];
+type WifiDraft = { ssid: string; security: WifiSecurity; securityEdited: boolean; password: string; passwordRequired: boolean };
+function wifiDrafts(status: RouterStatus | null): Record<WifiSuffix, WifiDraft> {
+  return Object.fromEntries(wifiNetworks.map(({ suffix, defaultSsid }) => [suffix, {
+    ssid: status?.wifi[`ssid${suffix}`] ?? defaultSsid,
+    security: status?.wifi[`security${suffix}`] ?? 'protected', securityEdited: false, password: '',
+    passwordRequired: status?.wifi[`security${suffix}`] === 'open' || status?.wifi[`hasPassword${suffix}`] === false,
+  }])) as Record<WifiSuffix, WifiDraft>;
+}
+function Settings({ status, disabled, saveWifi, ensureWifi, saveWan }: {
   status: RouterStatus | null; disabled: boolean;
-  saveWifi: (values: WifiUpdate) => Promise<boolean>;
+  saveWifi: (values: WifiUpdate) => Promise<boolean>; ensureWifi: () => Promise<boolean>;
   saveWan: (values: { mode: 'dhcp' | 'pppoe'; username?: string; password?: string }) => Promise<boolean>;
 }) {
-  type SecurityChoice = WifiSecurity | 'preserve';
-  const initialSecurity = (): SecurityChoice => {
-    const first = status?.wifi.security2g, second = status?.wifi.security5g;
-    if (first === 'open' && second === 'open') return 'open';
-    if (first === 'open' || second === 'open') return 'preserve';
-    return 'protected';
-  };
-  const needsPassword = () => status?.wifi.security2g === 'open' || status?.wifi.security5g === 'open'
-    || status?.wifi.hasPassword2g === false || status?.wifi.hasPassword5g === false;
-  const [ssid2g, setSsid2g] = useState(status?.wifi.ssid2g ?? ''), [ssid5g, setSsid5g] = useState(status?.wifi.ssid5g ?? '');
-  const [security, setSecurity] = useState<SecurityChoice>(initialSecurity), [securityEdited, setSecurityEdited] = useState(false);
-  const [passwordRequired, setPasswordRequired] = useState(needsPassword);
-  const [wifiPassword, setWifiPassword] = useState(''), [mode, setMode] = useState<'dhcp' | 'pppoe'>('dhcp'), [username, setUsername] = useState(''), [wanPassword, setWanPassword] = useState(''), [error, setError] = useState('');
+  const [networks, setNetworks] = useState(() => wifiDrafts(status));
+  const [mode, setMode] = useState<'dhcp' | 'pppoe'>(status?.router.wanProtocol === 'pppoe' ? 'pppoe' : 'dhcp'), [username, setUsername] = useState(''), [wanPassword, setWanPassword] = useState(''), [error, setError] = useState('');
   const initialized = useRef(Boolean(status));
   useEffect(() => {
-    if (status && !initialized.current) {
-      initialized.current = true;
-      setSsid2g(status.wifi.ssid2g); setSsid5g(status.wifi.ssid5g); setSecurity(initialSecurity());
-    }
-    setPasswordRequired(needsPassword());
-  }, [status?.wifi.security2g, status?.wifi.security5g, status?.wifi.hasPassword2g, status?.wifi.hasPassword5g, Boolean(status)]);
+    if (status && !initialized.current) { initialized.current = true; setNetworks(wifiDrafts(status)); setMode(status.router.wanProtocol === 'pppoe' ? 'pppoe' : 'dhcp'); }
+  }, [status]);
+  const split = status?.wifi.splitConfigured === true;
+  const visibleNetworks = wifiNetworks.filter(network => split || network.suffix !== 'Vpn5g');
+  function editNetwork(suffix: WifiSuffix, patch: Partial<WifiDraft>) {
+    setNetworks(current => ({ ...current, [suffix]: { ...current[suffix], ...patch } })); setError('');
+  }
   async function wifiSubmit(event: FormEvent) {
     event.preventDefault(); setError('');
     const bytes = (value: string) => new TextEncoder().encode(value).length;
-    if (![ssid2g, ssid5g].every(ssid => bytes(ssid) >= 1 && bytes(ssid) <= 32 && !/[\u0000-\u001f\u007f]/.test(ssid))) { setError('Имя каждой сети должно занимать от 1 до 32 байт.'); return; }
-    if (security === 'protected' && ((passwordRequired && !wifiPassword) || (wifiPassword && (!/^[\x20-\x7e]{8,63}$/.test(wifiPassword) || wifiPassword.trim() !== wifiPassword)))) {
-      setError('Пароль Wi-Fi: 8–63 символа латиницей, цифры и знаки, без пробелов по краям.'); return;
+    for (const { suffix, label } of visibleNetworks) {
+      const { ssid, security, password, passwordRequired } = networks[suffix];
+      if (!(bytes(ssid) >= 1 && bytes(ssid) <= 32) || /[\u0000-\u001f\u007f]/.test(ssid)) { setError(`Имя сети ${label}: от 1 до 32 байт без управляющих символов.`); return; }
+      if (security === 'protected' && ((passwordRequired && !password) || (password && (!/^[\x20-\x7e]{8,63}$/.test(password) || password.trim() !== password)))) {
+        setError(`Пароль сети ${label}: 8–63 символа латиницей, цифры и знаки, без пробелов по краям.`); return;
+      }
     }
-    const values: WifiUpdate = { ssid2g, ssid5g,
-      ...(security === 'open' ? { security: 'open' as const } : security === 'protected' && securityEdited ? { security: 'protected' as const } : {}),
-      ...(security === 'protected' && wifiPassword ? { password: wifiPassword } : {}) };
+    if (split && [networks['2g'].ssid, networks['5g'].ssid].includes(networks.Vpn5g.ssid)) {
+      setError('Задайте отдельное имя для сети с VPN, чтобы отличать её от сетей с обычным интернетом.'); return;
+    }
+    const values: WifiUpdate = { ssid2g: networks['2g'].ssid, ssid5g: networks['5g'].ssid, ...(split ? { ssidVpn5g: networks.Vpn5g.ssid } : {}) };
+    for (const { suffix } of visibleNetworks) {
+      const { security, securityEdited, password } = networks[suffix];
+      if (security === 'open' || securityEdited) values[`security${suffix}`] = security;
+      if (security === 'protected' && password) values[`password${suffix}`] = password;
+    }
     if (await saveWifi(values)) {
-      setWifiPassword(''); setSecurityEdited(false);
-      if (security !== 'preserve') setPasswordRequired(security === 'open');
+      setNetworks(current => Object.fromEntries(wifiNetworks.map(({ suffix }) => [suffix, {
+        ...current[suffix], password: '', securityEdited: false, passwordRequired: current[suffix].security === 'open',
+      }])) as Record<WifiSuffix, WifiDraft>);
     }
   }
   return <>
     <div className="page-heading"><div><h1>Настройки сети</h1><p>Wi-Fi и подключение к интернету</p></div></div>
     {error && <p role="alert" className="field-error">{error}</p>}
+    {status?.wifi.splitConfigured === false && <section className="card wifi-setup-card"><h2>Три сети Wi-Fi</h2><p>Создайте teavpn_5 с VPN, tea_5 и tea_2.4 с обычным интернетом. Имена будут заменены на стандартные; после настройки подключитесь к нужной сети заново. Текущая защита Wi-Fi сохранится.</p><button className="button" disabled={disabled} onClick={() => void ensureWifi()}>Настроить три сети</button></section>}
     <div className="settings-grid">
       <section className="card">
         <div className="card-heading"><h2><Icon name="wifi"/>Настройки Wi-Fi</h2></div>
+        {split && <p className="helper">Три сети работают одновременно. VPN и подписка относятся к сети {status.wifi.ssidVpn5g}; две другие сети используют обычный интернет.</p>}
         <form className="settings-form" onSubmit={wifiSubmit}>
-          <label>Имя сети 2,4 ГГц<input value={ssid2g} onChange={event => setSsid2g(event.target.value)} required disabled={disabled}/></label>
-          <label>Имя сети 5 ГГц<input value={ssid5g} onChange={event => setSsid5g(event.target.value)} required disabled={disabled}/></label>
-          <label>Защита Wi-Fi<select value={security} disabled={disabled} onChange={event => {
-            const choice = event.target.value as SecurityChoice;
-            setSecurity(choice); setSecurityEdited(true); setError('');
-            if (choice !== 'protected') setWifiPassword('');
-          }}>
-            {initialSecurity() === 'preserve' && <option value="preserve">Сохранить текущую защиту диапазонов</option>}
-            <option value="protected">Защищённая — с паролем (WPA2)</option>
-            <option value="open">Открытая — без пароля</option>
-          </select></label>
-          {security === 'protected' && <label>Новый пароль Wi-Fi<input type="password" autoComplete="new-password"
-            placeholder={passwordRequired ? 'Не менее 8 символов' : 'Оставьте пустым, чтобы сохранить текущий'}
-            value={wifiPassword} onChange={event => { setWifiPassword(event.target.value); setError(''); }}
-            disabled={disabled} maxLength={63}/></label>}
-          {security === 'open' && <p className="helper">Подключение к этой сети будет без пароля.</p>}
-          {security === 'preserve' && <p className="helper">У диапазонов разная защита. Можно сохранить её или выбрать общий режим для обеих сетей.</p>}
-          <p className="helper">После изменения имени или пароля подключитесь к сети заново.</p>
+          {visibleNetworks.map(({ suffix, label }) => {
+            const network = networks[suffix];
+            const networkLabel = split ? label : label.replace(' без VPN', '');
+            return <fieldset className="wifi-network-editor" disabled={disabled} key={suffix}>
+              <legend>{networkLabel}</legend>
+              <label>Имя сети {networkLabel}<input value={network.ssid} onChange={event => editNetwork(suffix, { ssid: event.target.value })} required/></label>
+              <label>Защита сети {networkLabel}<select value={network.security} onChange={event => {
+                const security = event.target.value as WifiSecurity;
+                editNetwork(suffix, { security, securityEdited: true, ...(security === 'open' ? { password: '' } : {}) });
+              }}><option value="protected">Защищённая — с паролем (WPA2)</option><option value="open">Открытая — без пароля</option></select></label>
+              {network.security === 'protected' && <label>Новый пароль сети {networkLabel}<input type="password" autoComplete="new-password"
+                placeholder={network.passwordRequired ? 'Не менее 8 символов' : 'Оставьте пустым, чтобы сохранить текущий'}
+                value={network.password} onChange={event => editNetwork(suffix, { password: event.target.value })} maxLength={63}/></label>}
+              {network.security === 'open' && <p className="helper">Подключение к этой сети будет без пароля.</p>}
+              {split && <p className="helper">{suffix === 'Vpn5g' ? 'VPN применяется к устройствам, подключённым к этой сети.' : 'Обычный интернет без VPN, независимо от состояния подписки.'}</p>}
+            </fieldset>;
+          })}
+          <p className="helper">После изменения имени или пароля подключитесь к сети заново. Пустой пароль сохраняет текущий пароль соответствующей сети.</p>
           <button className="button" disabled={disabled}>Сохранить Wi-Fi</button>
         </form>
       </section>
-      <section className="card"><div className="card-heading"><h2><Icon name="globe"/>Интернет</h2></div><form className="settings-form" onSubmit={async event => { event.preventDefault(); if (await saveWan({ mode, ...(mode === 'pppoe' ? { username, password: wanPassword } : {}) })) setWanPassword(''); }}><label>Тип подключения<select value={mode} disabled={disabled} onChange={event => setMode(event.target.value as 'dhcp' | 'pppoe')}><option value="dhcp">Динамический IP (DHCP)</option><option value="pppoe">PPPoE</option></select></label>{mode === 'pppoe' && <><label>Логин провайдера<input autoComplete="off" value={username} onChange={event => setUsername(event.target.value)} required disabled={disabled} maxLength={128}/></label><label>Пароль провайдера<input type="password" autoComplete="off" value={wanPassword} onChange={event => setWanPassword(event.target.value)} required disabled={disabled} maxLength={128}/></label></>}<p className="helper">Параметры подключения выдаёт ваш интернет-провайдер.</p><button className="button" disabled={disabled}>Сохранить интернет</button></form></section>
+      <section className="card"><div className="card-heading"><h2><Icon name="globe"/>Интернет</h2></div><form className="settings-form" onSubmit={async event => { event.preventDefault(); if (await saveWan({ mode, ...(mode === 'pppoe' ? { username, password: wanPassword } : {}) })) setWanPassword(''); }}><label>Тип подключения<select value={mode} disabled={disabled} onChange={event => setMode(event.target.value as 'dhcp' | 'pppoe')}><option value="dhcp">Динамический IP (DHCP)</option><option value="pppoe">PPPoE</option></select></label>{mode === 'pppoe' && <><label>Логин провайдера<input autoComplete="off" value={username} onChange={event => setUsername(event.target.value)} required disabled={disabled} maxLength={128}/></label><label>Пароль провайдера<input type="password" autoComplete="off" value={wanPassword} onChange={event => setWanPassword(event.target.value)} required disabled={disabled} maxLength={128}/></label></>}<p className="helper">Кабель от основного роутера обычно использует DHCP. При прямом подключении кабеля провайдера выберите выданные им параметры. Для VLAN, статического IP и других вариантов откройте «Дополнительно».</p><button className="button" disabled={disabled}>Сохранить интернет</button></form></section>
     </div>
   </>;
 }

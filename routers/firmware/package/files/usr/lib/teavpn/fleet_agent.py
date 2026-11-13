@@ -11,9 +11,9 @@ import json
 import os
 from pathlib import Path
 import re
-import signal
 import ssl
 import stat
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -24,10 +24,14 @@ import core
 
 BOARD = "xiaomi,mi-router-ax3000t"
 MODEL = "xiaomi-rd23"
-ACTIONS = ("diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove")
-OWNER_ACTIONS = ("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country")
-CAPABILITIES = (*ACTIONS, "owner_control_v1", "owner_country_v1")
+ACTIONS = ("diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove", "lan_vpn_enable", "lan_vpn_disable")
+OWNER_ACTIONS = ("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country", "lan_vpn_enable", "lan_vpn_disable")
+CAPABILITIES = (*ACTIONS, "owner_control_v1", "owner_country_v1", "owner_networks_v1")
 MAX_REPLY = 131072
+OTA_UPDATER = Path("/usr/libexec/teavpn-ota/updater.py")
+OTA_LAUNCH = Path("/usr/libexec/teavpn-ota/launch")
+OTA_KEYS = Path("/etc/teavpn/ota-keys")
+OTA_CAPABILITY = "runtime_update_v1"
 
 
 class FleetError(Exception):
@@ -47,20 +51,21 @@ def endpoint():
     return urllib.parse.urlunsplit(("https", parsed.netloc, "/api/router/fleet/v1/agent", "", ""))
 
 
-def cloud(path, body, token=None):
-    if not re.fullmatch(r"/(?:enroll|heartbeat|revoke|jobs/claim|jobs/[a-zA-Z0-9_-]{1,96}/result)", path):
+def cloud(path, body, token=None, method="POST"):
+    allowed = r"/(?:enroll|heartbeat|revoke|jobs/claim|jobs/[a-zA-Z0-9_-]{1,96}/result|ota/report)"
+    if not (method == "POST" and re.fullmatch(allowed, path) or method == "GET" and path == "/ota/offer"):
         raise FleetError("invalid_management_endpoint")
     headers = {"Content-Type": "application/json", "Accept": "application/json",
                "User-Agent": "TeaVPN-Fleet-Agent/1"}
     if token:
         headers["Authorization"] = "Bearer " + token
-    data = json.dumps(body, separators=(",", ":")).encode()
-    if len(data) > 32768:
+    data = json.dumps(body, separators=(",", ":")).encode() if method == "POST" else None
+    if data is not None and len(data) > 32768:
         raise FleetError("management_request_too_large")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
                                         urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     try:
-        request = urllib.request.Request(endpoint() + path, data=data, headers=headers, method="POST")
+        request = urllib.request.Request(endpoint() + path, data=data, headers=headers, method=method)
         with opener.open(request, timeout=10) as response:
             raw = response.read(MAX_REPLY + 1)
             if len(raw) > MAX_REPLY:
@@ -127,10 +132,15 @@ def telemetry():
     with core.lock():
         state = core.local_vpn_state()
         device = core.read_json(core.CONFIG / "device.json", {})
+        from networking import network_status
+        try:
+            networks = network_status()
+        except core.Error:
+            networks = None  # Network introspection must not break VPN controls.
     wan = core.ubus("network.interface.wan", "status", check=False)
     memory = dict(line.split(":", 1) for line in read_text("/proc/meminfo").splitlines() if ":" in line)
     ownership = {"owner_device_id": device["id"]} if device.get("id") and device.get("access_token") else {}
-    return {**ownership, "bypass_domains": list(state["bypassDomains"]),
+    return {**ownership, "bypass_domains": list(state["bypassDomains"]), "networks": networks,
             "vpn": {"enabled": state["enabled"], "connected": state["connected"],
                      "country": state.get("selectedCountry")},
             "uptime_seconds": max(0, int(float(read_text("/proc/uptime", "0").split()[0]))),
@@ -146,6 +156,7 @@ def diagnostics():
         "vpn_enabled": state["vpn"]["enabled"], "vpn_connected": state["vpn"]["connected"],
         "country": state["vpn"]["country"], "boot_id": boot_id(),
         "bypass_domains": state["bypass_domains"], "owner_device_id": state.get("owner_device_id"),
+        "networks": state["networks"],
     }.items() if key not in ("name", "platform") and value is not None}
 
 
@@ -156,7 +167,135 @@ def public_status():
             "agent_id": value.get("agent_id") if value else None,
             "router_id": value.get("router_id") if value else None,
             "last_contact_at": runtime.get("last_contact_at"), "error_code": runtime.get("error_code"),
-            "capabilities": list(CAPABILITIES)}
+            "capabilities": capabilities()}
+
+
+def ota_available():
+    """An old image must not advertise an updater it cannot actually execute."""
+    try:
+        return (OTA_UPDATER.is_file() and not OTA_UPDATER.is_symlink()
+                and not OTA_UPDATER.stat().st_mode & 0o022
+                and OTA_LAUNCH.is_file() and not OTA_LAUNCH.is_symlink()
+                and not OTA_LAUNCH.stat().st_mode & 0o022
+                and OTA_KEYS.is_dir() and not OTA_KEYS.is_symlink()
+                and any(path.is_file() and not path.is_symlink() for path in OTA_KEYS.glob("*.pub")))
+    except OSError:
+        return False
+
+
+def capabilities():
+    return [*CAPABILITIES, *([OTA_CAPABILITY] if ota_available() else [])]
+
+
+def validate_update_policy(value):
+    if not isinstance(value, dict) or set(value) != {"mode", "channel", "window_start", "window_end"}:
+        raise FleetError("invalid_update_policy")
+    mode, channel = value["mode"], value["channel"]
+    start, end = value["window_start"], value["window_end"]
+    if (mode not in ("automatic", "notify", "manual") or channel not in ("pilot", "stable")
+            or type(start) is not int or type(end) is not int or not 0 <= start <= 23 or not 0 <= end <= 23):
+        raise FleetError("invalid_update_policy")
+    return {"mode": mode, "channel": channel, "window_start": start, "window_end": end}
+
+
+def update_policy():
+    default = {"mode": "automatic", "channel": "stable", "window_start": 3, "window_end": 5}
+    return validate_update_policy(core.read_json(core.CONFIG / "updates.json", default))
+
+
+def update_window(policy):
+    start, end, hour = policy["window_start"], policy["window_end"], time.localtime().tm_hour
+    return start == end or (start <= hour < end if start < end else hour >= start or hour < end)
+
+
+def ota_cycle(registration, manual=False, expected_release=None):
+    """Only dispatch a fixed trusted installer; no shell or network image URL.
+
+    The detached one-shot installer waits for this transient fleet worker to
+    finish, owns its durable lock, and recovers independently at next boot.
+    Both the automatic cycle and local API hold fleet-enrollment while calling.
+    """
+    if manual and (not isinstance(expected_release, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", expected_release)):
+        raise FleetError("invalid_update_release")
+    if not ota_available():
+        if manual:
+            raise FleetError("update_unavailable")
+        return {"scheduled": False, "reason": "updater_unavailable"}
+    current = credentials()
+    if (not current or current.get("disabled") or not isinstance(registration, dict)
+            or current.get("agent_token") != registration.get("agent_token")):
+        if manual:
+            raise FleetError("update_management_unavailable")
+        return {"scheduled": False, "reason": "management_disabled"}
+    state = core.read_json(core.CONFIG / "ota/state.json", {})
+    if isinstance(state, dict) and all(isinstance(state.get(key), str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", state[key])
+                                       for key in ("campaign_id", "release_id")):
+        names = {"downloading", "verified", "installing", "awaiting_health", "healthy", "rolled_back", "failed", "deferred"}
+        if state.get("state") in names:
+            report = {key: state[key] for key in ("campaign_id", "release_id", "state")}
+            error = state.get("error_code")
+            if isinstance(error, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", error):
+                report["error_code"] = error
+            sequence = state.get("installed_sequence")
+            if type(sequence) is int and 0 <= sequence <= 2147483647:
+                report["installed_sequence"] = sequence
+            if core.read_json(core.RUN / "ota-report.json", {}) != report:
+                try:
+                    cloud("/ota/report", report, registration["agent_token"])
+                except FleetError as exc:
+                    # A retired assignment may reject its delayed receipt. It
+                    # must not block fetching the next authorized release.
+                    if str(exc) not in ("management_http_404", "management_http_409"):
+                        raise
+                core.write_json(core.RUN / "ota-report.json", report)
+    offered = cloud("/ota/offer", None, registration["agent_token"], method="GET").get("offer")
+    if offered is None:
+        (core.RUN / "ota-offer.json").unlink(missing_ok=True)
+        if manual:
+            raise FleetError("update_offer_unavailable")
+        return {"scheduled": False, "reason": "no_offer"}
+    if not isinstance(offered, dict) or any(not isinstance(offered.get(key), str) or
+            not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", offered[key])
+            for key in ("campaign_id", "release_id")) or offered.get("channel") not in ("pilot", "stable"):
+        raise FleetError("invalid_update_offer")
+    core.write_json(core.RUN / "ota-offer.json", {key: offered.get(key) for key in ("release_id", "campaign_id", "channel")})
+    if manual and offered["release_id"] != expected_release:
+        raise FleetError("update_offer_changed")
+    policy = update_policy()
+    result = {"scheduled": False, "release_id": offered["release_id"]}
+    if policy["channel"] != offered["channel"]:
+        if manual:
+            raise FleetError("update_channel_mismatch")
+        return {**result, "reason": "channel_mismatch"}
+    if not manual and (policy["mode"] != "automatic" or not update_window(policy)):
+        return {**result, "reason": "policy_deferred"}
+    if isinstance(state, dict) and state.get("release_id") == offered["release_id"]:
+        if state.get("state") in ("healthy", "failed", "rolled_back"):
+            return {**result, "reason": "already_installed" if state["state"] == "healthy" else "quarantined"}
+        retry = state.get("next_attempt_at", 0)
+        if isinstance(retry, (float, int)) and retry > time.time():
+            return {**result, "reason": "retry_scheduled"}
+    dispatched = core.read_json(core.RUN / "ota-dispatch.json", {})
+    pid = dispatched.get("pid") if isinstance(dispatched, dict) else None
+    if type(pid) is int and pid > 1:
+        # PID reuse is harmless: only an actual fixed installer suppresses work.
+        command = read_text(Path("/proc") / str(pid) / "cmdline").split("\x00")
+        if str(OTA_LAUNCH) in command:
+            return {**result, "reason": "already_running"}
+    current = credentials()
+    if not current or current.get("disabled") or current.get("agent_token") != registration["agent_token"]:
+        if manual:
+            raise FleetError("update_management_unavailable")
+        return {**result, "reason": "management_disabled"}
+    try:
+        child = subprocess.Popen(["/bin/ash", str(OTA_LAUNCH), "--release", offered["release_id"],
+                                  "--campaign", offered["campaign_id"]], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 start_new_session=True, close_fds=True)
+    except OSError:
+        raise FleetError("update_launch_failed") from None
+    core.write_json(core.RUN / "ota-dispatch.json", {"pid": child.pid, "release_id": offered["release_id"]})
+    return {"scheduled": True, "release_id": offered["release_id"]}
 
 
 def enroll(code):
@@ -309,7 +448,12 @@ def _execute(job, registration):
             record(job, "awaiting_reconnect", result)
             core.command(["reboot"], timeout=5)
             return
-        if action in ("vpn_enable", "vpn_disable", "set_country", "bypass_add", "bypass_remove"):
+        if action in ("lan_vpn_enable", "lan_vpn_disable"):
+            from networking import set_lan_vpn
+            mutation_attempted = True
+            set_lan_vpn(action == "lan_vpn_enable", owner_check=lambda: require_owner(job))
+            mutation_returned = True
+        elif action in ("vpn_enable", "vpn_disable", "set_country", "bypass_add", "bypass_remove"):
             import api
             with core.lock():
                 require_owner(job)
@@ -367,31 +511,45 @@ def cycle():
         pass
     info = identity()
     response = cloud("/heartbeat", {"boot_id": boot_id(), "identity": info,
-                     "capabilities": list(CAPABILITIES), "telemetry": telemetry()}, registration["agent_token"])
+                     "capabilities": capabilities(), "telemetry": telemetry()}, registration["agent_token"])
     core.write_json(core.RUN / "fleet-status.json", {"last_contact_at": time.time(), "error_code": None})
     claimed = cloud("/jobs/claim", {}, registration["agent_token"])
     if claimed.get("job") is not None:
         execute(claimed["job"], registration)
+    # A missing/paused release server must not prevent existing typed jobs.
+    try:
+        with core.lock("fleet-enrollment"):
+            ota_cycle(registration)
+    except (FleetError, core.Error, OSError, ValueError):
+        core.write_json(core.RUN / "ota-contact.json", {"error_code": "UPDATE_SERVICE_UNAVAILABLE"})
     return max(10, min(300, int(response.get("poll_after", 30))))
 
 
 def run(once=False):
-    running = [True]
-    signal.signal(signal.SIGTERM, lambda *_: running.__setitem__(0, False))
-    signal.signal(signal.SIGINT, lambda *_: running.__setitem__(0, False))
+    if not once:
+        # This compatibility init entry starts the one ucode controller and
+        # queues its fleet task; it never calls this Python entry point again.
+        core.command(["/etc/init.d/teavpn-fleet", "start"])
+        return
+    def snapshot():
+        with core.lock():
+            cached = core.read_json(core.RUN / "cloud.json", {})
+            return (core.settings(), core.read_json(core.CONFIG / "device.json", {}),
+                    core.read_json(core.RUN / "lease.json", {}), cached.get("refresh_at"))
     with core.lock("fleet-agent"):
-        while running[0]:
-            try:
-                delay = cycle()
-            except (FleetError, core.Error, OSError, ValueError):
-                core.write_json(core.RUN / "fleet-status.json", {"error_code": "MANAGEMENT_UNAVAILABLE"})
-                delay = 30
-            if once:
-                return
-            for _ in range(delay):
-                if not running[0]:
-                    break
-                time.sleep(1)
+        before = snapshot()
+        try:
+            cycle()
+        except (FleetError, core.Error, OSError, ValueError):
+            core.write_json(core.RUN / "fleet-status.json", {"error_code": "MANAGEMENT_UNAVAILABLE"})
+        after = snapshot()
+    if before != after:
+        # The rare manual --once path also needs prompt reconciliation after
+        # a typed job. Reuse the durable notification written by API mutations,
+        # after releasing fleet/state locks; never run another worker inline.
+        import api
+        identity = before[1] != after[1] or before[3] != after[3]
+        api.notify_controller({"REQUEST_METHOD": "POST", "PATH_INFO": "/pair" if identity else "/vpn"})
 
 
 def main():

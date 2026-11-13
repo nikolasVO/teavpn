@@ -1,8 +1,57 @@
 # TeaVPN — ASCII Terminal Edition
 
-Новый интерфейс находится в `frontend/`, домен — `https://vpn-free.org`.
+Новый интерфейс находится в `frontend/`, основной домен — `https://teavpn.cc`.
 Публикация размещает только проверенную статическую сборку на `201.24.50.167`.
 Действующий FastAPI и MongoDB остаются на основном сервере `vpntea.store`.
+
+## Основной домен с 12 ноября 2026
+
+`https://teavpn.cc` обслуживает сайт и same-origin `/api`. HTTP и `www.teavpn.cc`
+перенаправляются на HTTPS без `www`. Прежние `vpn-free.org` и `www.vpn-free.org`
+возвращают постоянный 308 на новый домен с сохранением пути и query string.
+API, WebSocket и неизменяемые `/static/` на старом домене сохранены для клиентов
+и ранее открытых вкладок. Отдельный `vpntea.store` продолжает обслуживать
+существующие API, webhook, подписки и загрузки приложений.
+
+Выпуск `domain-20261112T113245Z` создан из уже опубликованного
+`terminal-20261108-apps-03`, без выпуска локальных доработок. Обновлены URL
+в основном JS bundle, sitemap и robots; изменённый bundle получил новый URL,
+а предыдущий сохранён. Backend `WEBAPP_URL`, CORS и разрешённые Google origins
+согласованы с новым доменом; новые возвраты после оплаты используют `teavpn.cc`.
+Админка, её assets и загрузки доступны через прокси нового домена.
+
+Сертификат `teavpn.cc` включает `www.teavpn.cc`; используется существующее
+webroot-продление и deploy-hook reload nginx. Старый сертификат также сохранён.
+Xray и VPN-слушатели не менялись. MX/TXT Forward Email не менялись.
+На новом домене потребуется войти заново: браузерное хранилище привязано к origin.
+
+Проверено после переключения: 32 внешние HTTP/HTTPS-проверки и 13 браузерных
+проверок Chrome без JavaScript-ошибок. Проверены оба новых и оба прежних имени,
+сохранение пути/query/fragment, API, защита приватных маршрутов, форма входа,
+админка, canonical/robots/sitemap, контрольные суммы старого и нового bundle,
+CORS и реальный URL возврата платёжного callback без создания платежа.
+`certbot renew --cert-name teavpn.cc --dry-run` прошёл успешно.
+Локально прошли 55 pytest-тестов, 14 subtests и 37 frontend-контрактов.
+Отчёты и снимки браузера находятся в исключённом из Git
+`artifacts/domain-migration-20261112/`; секретов и пользовательских сессий в них нет.
+
+Операторский `deploy/teavpn/migrate_site_domain.py` выполняет `prepare`, `activate`
+и `rollback` отдельно на gateway и backend. Подготовка и активация gateway
+выполняются первыми; после проверки HTTPS активируется backend. При откате
+сначала возвращается backend, затем gateway. Приватные резервные копии находятся
+на соответствующих серверах в `/var/backups/teavpn-domain/<tag>-<role>/`.
+Установленный helper: `/usr/local/lib/teavpn/migrate_site_domain.py`.
+
+Следующие команды выполняются от root на соответствующем сервере:
+
+```sh
+python3 /usr/local/lib/teavpn/migrate_site_domain.py backend rollback --tag domain-20261112T113245Z
+python3 /usr/local/lib/teavpn/migrate_site_domain.py gateway rollback --tag domain-20261112T113245Z
+```
+
+Обычный `deploy_terminal_site.py` по умолчанию публикует на `teavpn.cc`
+и сохраняет редирект прежнего домена. Исторические записи ниже содержат
+действовавшие на дату выпуска адреса.
 
 ## Структура и сценарии
 
@@ -229,9 +278,9 @@ Authorization передаётся без cookies. Origin нового сайт�
 видит loopback; сетевую схему ради получения клиентского IP не меняем.
 
 ```sh
-REACT_APP_DATA_PROVIDER=api REACT_APP_VPN_API_URL= REACT_APP_SITE_URL=https://vpn-free.org npx --yes yarn@1.22.22 --cwd frontend build
+REACT_APP_DATA_PROVIDER=api REACT_APP_VPN_API_URL= REACT_APP_SITE_URL=https://teavpn.cc npx --yes yarn@1.22.22 --cwd frontend build
 python3 deploy/teavpn/deploy_terminal_site.py \
-  --build-dir frontend/build --host 201.24.50.167 --domain vpn-free.org \
+  --build-dir frontend/build --host 201.24.50.167 --domain teavpn.cc \
   --known-hosts /path/to/trusted_known_hosts --release terminal-YYYYMMDD-HHMMSS
 ```
 

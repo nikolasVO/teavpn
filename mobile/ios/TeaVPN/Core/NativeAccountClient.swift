@@ -123,7 +123,7 @@ public enum NativeAccountPKCE {
     private static func base64URL(_ data: Data) -> String { data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
     public static func verificationURL(_ value: String) throws -> URL {
         guard value.utf8.count <= 2048, let parts = URLComponents(string: value),
-              parts.scheme == "https", parts.host == "vpntea.store", parts.port == nil,
+              parts.scheme == "https", parts.host == "teavpn.cc", parts.port == nil,
               parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
               parts.percentEncodedPath == parts.path,
               parts.path.range(of: "^/api/mobile/v1/auth/telegram/open/mra_[A-Za-z0-9_-]{24}$", options: .regularExpression) != nil,
@@ -132,7 +132,7 @@ public enum NativeAccountPKCE {
     }
     public static func googleVerificationURL(_ value: String, requestID: String) throws -> URL {
         guard requestID.range(of: "^mga_[A-Za-z0-9_-]{24}$", options: .regularExpression) != nil,
-              value == "https://vpntea.store/app-login/" + requestID,
+              value == "https://teavpn.cc/app-login/" + requestID,
               let url = URL(string: value) else { throw NativeAccountIssue.invalidResponse }
         return url
     }
@@ -172,7 +172,7 @@ public final class NativeAccountHTTPClient: NativeAccountAPI, @unchecked Sendabl
     private func request<T: Decodable>(_ path: String, token: String? = nil, body: [String: String]? = nil) async throws -> T {
         guard path.hasPrefix("/api/mobile/v1/"), !path.contains(".."), !path.contains("?"), !path.contains("#"),
               let url = URL(string: path, relativeTo: RouterHTTPClient.origin)?.absoluteURL,
-              url.scheme == "https", url.host == "vpntea.store", url.port == nil else { throw NativeAccountIssue.invalidResponse }
+              url.scheme == "https", url.host == "teavpn.cc", url.port == nil else { throw NativeAccountIssue.invalidResponse }
         var request = URLRequest(url: url)
         request.httpMethod = body == nil ? "GET" : "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")

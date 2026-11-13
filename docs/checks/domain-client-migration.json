@@ -1,0 +1,45 @@
+{
+  "checked_at": "2026-11-13T10:17:09.807447+00:00",
+  "canonical_site": "https://teavpn.cc",
+  "backend": {
+    "authenticated_customer_links_on_both_api_hosts": true,
+    "retired_legacy_provisioning_disabled": true,
+    "old_google_origin_rejected": true,
+    "telegram_webhook": "https://teavpn.cc/api/mobile/v1/auth/telegram/webhook",
+    "telegram_pending_updates_after_migration": 0,
+    "telegram_test_messages_sent": 0
+  },
+  "android": {
+    "version": "0.2.3",
+    "version_code": 5,
+    "channel": "website_debug_beta",
+    "url": "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+    "bytes": 148314237,
+    "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead",
+    "same_signing_identity_as_previous_website_build": true,
+    "retired_domain_absent_from_dex": true,
+    "targeted_unit_tests_passed": 46,
+    "apk_build_passed": true,
+    "public_apps_page_and_catalog_verified": true,
+    "public_download_head_status": 200
+  },
+  "ios": {
+    "source_urls_migrated": true,
+    "offline_native_account_assertions_passed": 212,
+    "offline_router_assertions_passed": 249,
+    "offline_model_assertions_passed": 39,
+    "ios_device_build_or_distribution_performed": false
+  },
+  "router": {
+    "source_defaults_and_portal_migrated": true,
+    "targeted_python_tests_passed": 118,
+    "targeted_tests_skipped": 2,
+    "skip_reason": "ucode unavailable on local macOS test host",
+    "paired_router_verified": true,
+    "paired_router_receipt": "paired-router-domain-migration.json",
+    "firmware_flashed": false
+  },
+  "shared_backend_and_infrastructure_tests_passed": 235,
+  "new_server_capacity_limits_enforced": false,
+  "capacity_design": "../CONTROL_PLANE_HA.md"
+}

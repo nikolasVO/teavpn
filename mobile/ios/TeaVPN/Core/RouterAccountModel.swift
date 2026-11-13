@@ -144,6 +144,9 @@ public final class RouterAccountModel: ObservableObject {
     }
     public func submit(_ action: RouterAction, domain: String? = nil, country: String? = nil) {
         guard canMutate, let selected, var credential else { return }
+        if action == .lanVpnEnable || action == .lanVpnDisable {
+            guard selected.canSetLanVpn == true, selected.networks?.lanVpn != nil, domain == nil, country == nil else { return }
+        }
         let normalized: String?
         let canonicalCountry: String?
         do {
@@ -261,6 +264,8 @@ public final class RouterAccountModel: ObservableObject {
         case .vpnEnable: return actual.enabled
         case .vpnDisable: return !actual.enabled
         case .setCountry: return actual.country == pending.country
+        case .lanVpnEnable: return actual.networks?.lanVpn == true
+        case .lanVpnDisable: return actual.networks?.lanVpn == false
         case .bypassAdd: return pending.domain.map { actual.bypassDomains.contains($0) } == true
         case .bypassRemove: return pending.domain.map { !actual.bypassDomains.contains($0) } == true
         }

@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "seed_version": 1,
+  "policy": "PINNED_RU",
+  "services": [
+    {
+      "id": "ozon-ru",
+      "domains": [
+        "ozon.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "wildberries-ru",
+      "domains": [
+        "wildberries.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "dns-shop-ru",
+      "domains": [
+        "dns-shop.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "detmir-ru",
+      "domains": [
+        "detmir.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "goldapple-ru",
+      "domains": [
+        "goldapple.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "vseinstrumenti-ru",
+      "domains": [
+        "vseinstrumenti.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "lamoda-ru",
+      "domains": [
+        "lamoda.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "lemanapro-ru",
+      "domains": [
+        "lemanapro.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "megamarket-ru",
+      "domains": [
+        "megamarket.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "avito-ru",
+      "domains": [
+        "avito.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "sberbank-ru",
+      "domains": [
+        "sberbank.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "tbank-ru",
+      "domains": [
+        "tbank.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "alfabank-ru",
+      "domains": [
+        "alfabank.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "vtb-ru",
+      "domains": [
+        "vtb.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "pay-yandex-ru",
+      "domains": [
+        "pay.yandex.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "gosuslugi-ru",
+      "domains": [
+        "gosuslugi.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "nalog-gov-ru",
+      "domains": [
+        "nalog.gov.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "rosreestr-gov-ru",
+      "domains": [
+        "rosreestr.gov.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "mos-ru",
+      "domains": [
+        "mos.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "pochta-ru",
+      "domains": [
+        "pochta.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "mosenergosbyt-ru",
+      "domains": [
+        "mosenergosbyt.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "samokat-ru",
+      "domains": [
+        "samokat.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "vkusvill-ru",
+      "domains": [
+        "vkusvill.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "5ka-ru",
+      "domains": [
+        "5ka.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "perekrestok-ru",
+      "domains": [
+        "perekrestok.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "magnit-ru",
+      "domains": [
+        "magnit.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "dixy-ru",
+      "domains": [
+        "dixy.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "av-ru",
+      "domains": [
+        "av.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "chizhik-club",
+      "domains": [
+        "chizhik.club"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "lavka-yandex-ru",
+      "domains": [
+        "lavka.yandex.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "vkusnoitochka-ru",
+      "domains": [
+        "vkusnoitochka.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "rostics-ru",
+      "domains": [
+        "rostics.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "kinopoisk-ru",
+      "domains": [
+        "kinopoisk.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "ivi-ru",
+      "domains": [
+        "ivi.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "okko-tv",
+      "domains": [
+        "okko.tv"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "wink-ru",
+      "domains": [
+        "wink.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "vkvideo-ru",
+      "domains": [
+        "vkvideo.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "rzd-ru",
+      "domains": [
+        "rzd.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "aeroflot-ru",
+      "domains": [
+        "aeroflot.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "tutu-ru",
+      "domains": [
+        "tutu.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "aviasales-ru",
+      "domains": [
+        "aviasales.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "2gis-ru",
+      "domains": [
+        "2gis.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "taxi-yandex-ru",
+      "domains": [
+        "taxi.yandex.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "hh-ru",
+      "domains": [
+        "hh.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "profi-ru",
+      "domains": [
+        "profi.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "auto-ru",
+      "domains": [
+        "auto.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "cian-ru",
+      "domains": [
+        "cian.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "gismeteo-ru",
+      "domains": [
+        "gismeteo.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "vk-com",
+      "domains": [
+        "vk.com"
+      ],
+      "profile_status": "UNVERIFIED"
+    },
+    {
+      "id": "mail-ru",
+      "domains": [
+        "mail.ru"
+      ],
+      "profile_status": "UNVERIFIED"
+    }
+  ]
+}

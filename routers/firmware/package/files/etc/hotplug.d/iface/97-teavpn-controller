@@ -1,0 +1,10 @@
+#!/bin/sh
+case "$INTERFACE:$ACTION" in
+    lan:ifup|lan:ifdown|teavpn:ifup|teavpn:ifdown|wan:ifup|wan:ifdown) ;;
+    lan:ifupdate|teavpn:ifupdate|wan:ifupdate)
+        [ "${IFUPDATE_ADDRESSES:-0}" = 1 ] || [ "${IFUPDATE_PREFIXES:-0}" = 1 ] || [ "${IFUPDATE_ROUTES:-0}" = 1 ] || exit 0
+        ;;
+    *) exit 0 ;;
+esac
+# Native IPC only. Boot/startup will read desired state if not running yet.
+ubus -t 2 call teavpn changed '{"scope":"network"}' >/dev/null 2>&1 || :

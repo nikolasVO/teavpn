@@ -1,0 +1,29 @@
+{
+  "reachable": true,
+  "host_pin_verified": true,
+  "firmware_flashed": false,
+  "vpn_enabled_preserved": true,
+  "api_url": "https://teavpn.cc/api/router/v1",
+  "website_url": "https://teavpn.cc",
+  "country": "NL",
+  "only_two_default_fields_changed": true,
+  "authenticated_cloud_state": true,
+  "country_profile_ingress": {
+    "DE": "193.106.175.39",
+    "NL": "193.106.175.39",
+    "PL": "193.106.175.39"
+  },
+  "normal_refresh_notified": false,
+  "installed_lease_uses_new_ingress": true,
+  "installed_ingress": "193.106.175.39",
+  "protected_configuration_unchanged": true,
+  "selected_country_preserved": true,
+  "after_refresh_observation": {
+    "api_url": "https://teavpn.cc/api/router/v1",
+    "website_url": "https://teavpn.cc",
+    "country": "NL",
+    "vpn_enabled": true,
+    "automatic_cloud_cache_renewed": true,
+    "vpn_connected": true
+  }
+}

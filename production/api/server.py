@@ -35,7 +35,7 @@ db = client[os.environ['DB_NAME']]
 # Environment variables
 from core.security import jwt_secret
 JWT_SECRET = jwt_secret()
-WEBAPP_URL = os.environ.get('WEBAPP_URL', '')
+WEBAPP_URL = os.environ.get('WEBAPP_URL', 'https://teavpn.cc').rstrip('/')
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 
 # Initialize dependencies with database
@@ -89,6 +89,16 @@ app.add_middleware(
 
 # Include main API router
 app.include_router(api_router)
+
+
+@app.get('/api/ready')
+async def readiness():
+    from services.ha_runtime import BackgroundLeader
+    runtime = getattr(app.state, 'ha_runtime', None) or BackgroundLeader()
+    try:
+        return await runtime.readiness(db)
+    except Exception:
+        raise HTTPException(503, 'Database quorum unavailable') from None
 
 @app.get("/api/sub/{token}/full-config")
 async def full_config_subscription(token: str):
@@ -283,6 +293,8 @@ async def startup_event():
     await ensure_mobile_account_indexes(db)
     from services.google_auth import ensure_indexes as ensure_google_auth_indexes
     await ensure_google_auth_indexes(db)
+    from services.pinned_ru.delivery import ensure_indexes as ensure_pinned_ru_indexes
+    await ensure_pinned_ru_indexes(db)
     from services.vpn_infrastructure.flags import routing_enabled
     if routing_enabled():
         from services.vpn_infrastructure.migration import ensure_indexes as ensure_vpn_infrastructure_indexes
@@ -294,6 +306,11 @@ async def startup_event():
         if not Path(loaded.__file__).resolve().is_relative_to(ROOT_DIR.resolve()):raise RuntimeError('Module loaded outside the active release: '+module_name)
     from services.provisioning import worker
     background_enabled = os.environ.get("TEAVPN_BACKGROUND_JOBS", "true").lower() == "true"
+    if background_enabled and os.environ.get('TEAVPN_HA_ENABLED', '').lower() == 'true':
+        from services.ha_runtime import start_runtime
+        start_runtime(app, db, worker, start_scheduler if SCHEDULER_AVAILABLE else None,
+                      stop_scheduler if SCHEDULER_AVAILABLE else None)
+        return
     if background_enabled: app.state.provisioning_worker = asyncio.create_task(worker(db))
     if SCHEDULER_AVAILABLE and background_enabled:
         try:
@@ -307,6 +324,8 @@ async def startup_event():
 async def shutdown_event():
     """Application shutdown"""
     logger.info("VPN TEA API shutting down...")
+    from services.ha_runtime import stop_runtime
+    await stop_runtime(app)
 
     if SCHEDULER_AVAILABLE:
         try:
@@ -330,4 +349,10 @@ async def shutdown_event():
 @app.get("/api/sub/{token}/happ")
 async def happ_config(token: str):
     from services.subscriptions import subscription_response
-    return await subscription_response(db, token, 'json')
+    return await subscription_response(db, token, 'happ')
+
+
+@app.get("/api/sub/{token}/mobile")
+async def mobile_config_subscription(token: str, country: str = Query(None, pattern='^(NL|DE|PL)$')):
+    from services.subscriptions import subscription_response
+    return await subscription_response(db, token, 'mobile', country=country)

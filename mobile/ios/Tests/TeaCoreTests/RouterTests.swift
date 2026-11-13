@@ -59,7 +59,7 @@ private actor FakeRouterAPI: RouterAPI {
             case .vpnDisable: json["enabled"] = false
             case .bypassAdd: json["bypass_domains"] = value.bypassDomains + (lastDomain.map { [$0] } ?? [])
             case .bypassRemove: json["bypass_domains"] = value.bypassDomains.filter { $0 != lastDomain }
-            case .setCountry: break
+            case .setCountry, .lanVpnEnable, .lanVpnDisable: break
             }
             value = try JSONDecoder().decode(AccountRouter.self, from: JSONSerialization.data(withJSONObject: json))
         }
@@ -94,6 +94,18 @@ final class RouterDomainTests: XCTestCase {
         XCTAssertTrue(router.canControl); XCTAssertFalse(router.enabled)
         XCTAssertEqual(router.countries.first?.id, "NL")
         XCTAssertFalse(sampleRouter(online: false).canControl)
+    }
+    func testThreeNetworksAndLanDecodeWithoutChangingVpnState() throws {
+        var fields = try JSONSerialization.jsonObject(with: Data(routerJSON.utf8)) as! [String: Any]
+        fields["can_set_lan_vpn"] = true
+        fields["networks"] = ["split_configured": true, "ssid_2g": "tea_2.4", "ssid_5g": "tea_5", "ssid_vpn": "teavpn_5", "lan_vpn": true] as [String: Any]
+        let router = try JSONDecoder().decode(AccountRouter.self, from: JSONSerialization.data(withJSONObject: fields))
+        XCTAssertEqual(router.networks?.ssidVpn, "teavpn_5")
+        XCTAssertEqual(router.networks?.lanVpn, true)
+        XCTAssertEqual(router.canSetLanVpn, true)
+        XCTAssertFalse(router.enabled)
+        XCTAssertNil(sampleRouter().networks)
+        XCTAssertNil(sampleRouter().canSetLanVpn)
     }
     func testAbsentObservedSnapshotCannotBeControlled() throws {
         let data = Data(routerJSON.replacingOccurrences(of: "\"observed_at\":\"2026-11-06T12:00:00Z\"", with: "\"observed_at\":null").utf8)
@@ -368,7 +380,7 @@ final class RouterHTTPTests: XCTestCase {
     }
     func testListUsesExactHTTPSOriginAndBearerHeader() async throws {
         RouterURLProtocol.handler = { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://vpntea.store/api/router/v1/account/routers")
+            XCTAssertEqual(request.url?.absoluteString, "https://teavpn.cc/api/router/v1/account/routers")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Cache-Control"), "no-store")
             return (200, Data(("{\"routers\":[" + routerJSON + "]}").utf8))
@@ -399,7 +411,7 @@ final class RouterHTTPTests: XCTestCase {
     func testCountryCommandUsesOnlyCanonicalCountryAndSameNonce() async throws {
         let key = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
         RouterURLProtocol.handler = { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://vpntea.store/api/router/v1/account/routers/router_1/commands")
+            XCTAssertEqual(request.url?.absoluteString, "https://teavpn.cc/api/router/v1/account/routers/router_1/commands")
             let data: Data
             if let body = request.httpBody { data = body }
             else if let stream = request.httpBodyStream {
@@ -427,7 +439,7 @@ final class RouterHTTPTests: XCTestCase {
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
         let delegate = RouterRedirectGuard()
-        let source = URL(string: "https://vpntea.store/api/router/v1/account/routers")!
+        let source = URL(string: "https://teavpn.cc/api/router/v1/account/routers")!
         var redirected = URLRequest(url: URL(string: "https://other.example/steal")!)
         redirected.setValue("Bearer test-token", forHTTPHeaderField: "Authorization")
         let response = HTTPURLResponse(url: source, statusCode: 302, httpVersion: nil, headerFields: ["Location": redirected.url!.absoluteString])!

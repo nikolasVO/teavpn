@@ -25,7 +25,7 @@ public struct IntegrationConfiguration: Sendable {
     public let channel: DistributionChannel
     public let allowDevelopmentWebsiteLink: Bool
     public let demoMode = true
-    public init(websiteURL: String = "https://vpntea.store",
+    public init(websiteURL: String = "https://teavpn.cc",
                 apiBaseURL: String = "", checkoutURL: String = "", supportUsername: String = "",
                 privacyURL: String = "", termsURL: String = "", channel: DistributionChannel = .development,
                 allowDevelopmentWebsiteLink: Bool = true) {

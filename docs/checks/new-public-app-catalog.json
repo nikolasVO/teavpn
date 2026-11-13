@@ -1,0 +1,194 @@
+{
+  "release": "20261113",
+  "android": {
+    "file": "TeaVPN-Android-0.2.3.apk",
+    "version": "0.2.3",
+    "bytes": 148314237,
+    "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead",
+    "mode": "beta"
+  },
+  "hosts": {
+    "193.106.175.36": {
+      "artifacts": {
+        "android": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 148314237,
+          "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead"
+        },
+        "windows": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 158395424,
+          "sha256": "61ad036df8afb8e8cb71ec99a42888d3ec228b00cc80f0849ae3d415486e9bc2"
+        },
+        "macIntel": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 136219586,
+          "sha256": "33c4fe29ebc923bcf8c045deb04bffbd4f935e3e079f60065cfe62ba27c450a8"
+        },
+        "macArm": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 129004849,
+          "sha256": "bfee10a1384a13ae21fcfa22457cb2edf61cf680c02dec66934fa8dba48d57f6"
+        },
+        "linux": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 124007216,
+          "sha256": "08293fef5b656bd367927901092db31ed25fb007a34a783b913420f56f990bbf"
+        },
+        "androidTv": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 10803363,
+          "sha256": "fb74138eb24b85fd8b93cd5d3bd7cc78ab6920087f9f2a5b9ec65892f0c8667c"
+        },
+        "webos": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 102944,
+          "sha256": "e67366fcfdab68df34ef7ac3feeed029d005047e1054bc01fc62a5bef4d2d244"
+        }
+      },
+      "terminal": {
+        "entrypoint": "/static/js/main.80ed4509f6b4.js",
+        "new_android": true,
+        "new_android_sha256": true,
+        "new_release_base": true,
+        "retired_domain_absent": true
+      },
+      "mobile_auth_bridge": {
+        "entrypoint": "/mobile-auth/bridge-b1b1ad56f2367628.js",
+        "canonical_domain": true
+      },
+      "admin_telegram": {
+        "entrypoint": "/admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+        "canonical_domain": true
+      },
+      "passed": true,
+      "old_immutable_asset_preserved": true,
+      "manifest_matches_source": true
+    },
+    "62.192.174.21": {
+      "artifacts": {
+        "android": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 148314237,
+          "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead"
+        },
+        "windows": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 158395424,
+          "sha256": "61ad036df8afb8e8cb71ec99a42888d3ec228b00cc80f0849ae3d415486e9bc2"
+        },
+        "macIntel": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 136219586,
+          "sha256": "33c4fe29ebc923bcf8c045deb04bffbd4f935e3e079f60065cfe62ba27c450a8"
+        },
+        "macArm": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 129004849,
+          "sha256": "bfee10a1384a13ae21fcfa22457cb2edf61cf680c02dec66934fa8dba48d57f6"
+        },
+        "linux": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 124007216,
+          "sha256": "08293fef5b656bd367927901092db31ed25fb007a34a783b913420f56f990bbf"
+        },
+        "androidTv": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 10803363,
+          "sha256": "fb74138eb24b85fd8b93cd5d3bd7cc78ab6920087f9f2a5b9ec65892f0c8667c"
+        },
+        "webos": {
+          "head": true,
+          "https_sha256_verified": true,
+          "bytes": 102944,
+          "sha256": "e67366fcfdab68df34ef7ac3feeed029d005047e1054bc01fc62a5bef4d2d244"
+        }
+      },
+      "terminal": {
+        "entrypoint": "/static/js/main.80ed4509f6b4.js",
+        "new_android": true,
+        "new_android_sha256": true,
+        "new_release_base": true,
+        "retired_domain_absent": true
+      },
+      "mobile_auth_bridge": {
+        "entrypoint": "/mobile-auth/bridge-b1b1ad56f2367628.js",
+        "canonical_domain": true
+      },
+      "admin_telegram": {
+        "entrypoint": "/admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+        "canonical_domain": true
+      },
+      "passed": true,
+      "old_immutable_asset_preserved": true,
+      "manifest_matches_source": true
+    }
+  },
+  "checked_at": "2026-11-13T10:20:48.309731+00:00",
+  "https_checksum_probe_scope": "Full HTTPS GET and SHA-256 through local loopback on each application server; no bulk WAN download",
+  "javascript_syntax": {
+    "passed": true,
+    "assets": [
+      {
+        "asset": "admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+        "syntax_valid": true
+      },
+      {
+        "asset": "mobile-auth/bridge-b1b1ad56f2367628.js",
+        "syntax_valid": true
+      },
+      {
+        "asset": "static/js/main.0312975c175a.js",
+        "syntax_valid": true
+      },
+      {
+        "asset": "static/js/main.80ed4509f6b4.js",
+        "syntax_valid": true
+      }
+    ]
+  },
+  "rendered_public_apps": {
+    "browser": "existing Chromium 1248 headless via built-in Node CDP",
+    "url": "https://teavpn.cc/apps",
+    "tls_verification_disabled": false,
+    "network_vantage": "pinned SSH SOCKS through new DE2",
+    "mac_intel_selector_clicked": true,
+    "rendered_download_links": [
+      "https://teavpn.cc/downloads/apps/20261113/README.txt",
+      "https://teavpn.cc/downloads/apps/20261113/SHA256SUMS",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-TV-0.1.0-demo.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-LG-webOS-0.1.0-demo.ipk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Linux-0.2.1-x64.tar.gz",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Windows-0.2.1-x64.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-Intel.zip"
+    ],
+    "expected_package_links": [
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-TV-0.1.0-demo.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-LG-webOS-0.1.0-demo.ipk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Linux-0.2.1-x64.tar.gz",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Windows-0.2.1-x64.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-Intel.zip"
+    ],
+    "all_seven_rendered_download_links_match": true,
+    "retired_domain_present": false,
+    "passed": true
+  },
+  "passed": true
+}

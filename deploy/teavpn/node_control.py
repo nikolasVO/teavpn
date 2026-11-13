@@ -4,12 +4,17 @@ import copy, fcntl, json, os, re, secrets, subprocess, sys, tempfile, time, uuid
 import yaml
 from pathlib import Path
 from datetime import datetime, timezone
-from harden_xray import harden, PRIVATE_TARGETS
+from harden_xray import harden, PRIVATE_TARGETS, prepare_routing_api
 
 CONFIG = Path('/usr/local/etc/xray/config.json')
 MANIFEST = Path('/etc/teavpn/clients.json')
 ACCESS_LOG = Path('/var/log/xray/access.log')
 DOMAIN_STATE = Path('/etc/teavpn/domains-offset.json')
+RELAY_ROLE = Path('/etc/teavpn/relay-role.json')
+ROUTING_PENDING = Path('/etc/teavpn/routing-update-pending.json')
+XRAY_BACKUPS = Path('/var/backups/teavpn/xray')
+XRAY_BINARY = '/usr/local/bin/xray'
+ROUTING_API = '127.0.0.1:10085'
 ACCESS_LINE = re.compile(r'^(\d{4})/(\d\d)/(\d\d) (\d\d:\d\d:\d\d)\S* from \S+ accepted (?:tcp|udp):(\S+):(\d+) \[[^\]]*\] email: (\S+)')
 IP_HOST = re.compile(r'^[\d.]+$|^\[')
 
@@ -30,6 +35,16 @@ def active(clients, now=None):
 
 
 def candidate(current, clients, bindings=None):
+    role = {}
+    if RELAY_ROLE.exists():
+        from relay_routing import with_auto_domains
+        role = with_auto_domains(json.loads(RELAY_ROLE.read_text()))
+    if (any(str(r.get('ruleTag', '')).startswith('pinned-ru-') for r in current.get('routing', {}).get('rules', []))
+            and role.get('pinned_ru') is None):
+        raise ValueError('Mandatory strict routing cannot be removed by a legacy sync or rollback')
+    if role:
+        from relay_routing import entitled_clients
+        clients = entitled_clients(clients, role)
     config = harden(current)
     for inbound in config.get('inbounds', []):
         if inbound.get('port') in (2053,10085,8080,8081,2084):inbound['listen']='127.0.0.1'
@@ -51,6 +66,11 @@ def candidate(current, clients, bindings=None):
         from infra_bindings import apply_bindings, read_manifest
         route_bindings = read_manifest() if bindings is None else bindings
         config = apply_bindings(config, route_bindings, {c['uuid'] for c in active(clients)})
+    if role.get('mode') in ('ingress', 'exit'):
+        from relay_routing import apply_relay
+        config = apply_relay(config, active(clients), role)
+    if role.get('mode') == 'ingress':
+        config = prepare_routing_api(config)
     return config
 
 
@@ -61,6 +81,143 @@ def atomic_json(target, data):
             json.dump(data,f,indent=2); f.flush(); os.fsync(f.fileno())
         os.replace(name,target)
     finally: Path(name).unlink(missing_ok=True)
+
+
+def _without_tag(rule):
+    return {key: value for key, value in rule.items() if key != 'ruleTag'}
+
+
+def _fallback_rule(rule, country_rules):
+    keys = set(rule) - {'ruleTag'}
+    return (keys == {'type', 'inboundTag', 'user', 'domain', 'outboundTag'}
+            and rule.get('type') == 'field' and rule.get('outboundTag') == 'direct'
+            and bool(rule.get('domain'))
+            and all(isinstance(name, str) and re.fullmatch(r'full:(?=.{1,253}$)(?:[a-z0-9-]+\.)+[a-z]{2,63}', name)
+                    for name in rule['domain'])
+            and any(rule['user'] == item.get('user')
+                    and rule['inboundTag'] == item.get('inboundTag') for item in country_rules))
+
+
+def routing_hot_eligible(current, updated):
+    """Only exact-domain fallback changes can use Xray's non-atomic router API."""
+    if current == updated or {k: v for k, v in current.items() if k != 'routing'} != {k: v for k, v in updated.items() if k != 'routing'}:
+        return False
+    api = current.get('api', {})
+    if api.get('tag') != 'api' or 'RoutingService' not in api.get('services', []):
+        return False
+    if not any(i.get('tag') == 'api-in' and i.get('listen') == '127.0.0.1' and i.get('port') == 10085
+               for i in current.get('inbounds', [])):
+        return False
+    outbounds = current.get('outbounds', [])
+    if not outbounds or outbounds[0].get('tag') != 'block' or outbounds[0].get('protocol') != 'blackhole':
+        return False
+    before, after = current.get('routing', {}), updated.get('routing', {})
+    # AddRule does not update domainStrategy. Balancers and all other options
+    # must remain identical; only the bounded fallback rules may change.
+    if {k: v for k, v in before.items() if k != 'rules'} != {k: v for k, v in after.items() if k != 'rules'}:
+        return False
+    static = []
+    for routing in (before, after):
+        rules = routing.get('rules', [])
+        tags = [rule.get('ruleTag') for rule in rules]
+        if not rules or not all(tags) or len(tags) != len(set(tags)):
+            return False
+        if _without_tag(rules[0]) != {'type': 'field', 'inboundTag': ['api-in'], 'outboundTag': 'api'}:
+            return False
+        guards = [n for n, rule in enumerate(rules)
+                  if _without_tag(rule) == {'type': 'field', 'ip': PRIVATE_TARGETS, 'outboundTag': 'block'}]
+        if len(guards) != 1:
+            return False
+        guard = guards[0]
+        # The only routes before isolation are the API and the fixed panel bridge.
+        if any(rule.get('outboundTag') not in ('api', 'tea-control-443', 'tea-control-80') for rule in rules[:guard]):
+            return False
+        final = _without_tag(rules[-1])
+        inbound_tags = [i['tag'] for i in current.get('inbounds', []) if i.get('protocol') == 'vless']
+        if final != {'type': 'field', 'inboundTag': inbound_tags, 'outboundTag': 'block'}:
+            return False
+        country_rules = [rule for rule in rules if str(rule.get('balancerTag', '')).startswith('tea-country-') and rule.get('user')]
+        if not country_rules:
+            return False
+        dynamic = [rule for rule in rules if _fallback_rule(rule, country_rules)]
+        if any(rules.index(rule) <= guard for rule in dynamic):
+            return False
+        static.append([_without_tag(rule) for rule in rules if rule not in dynamic])
+    return static[0] == static[1]
+
+
+def _routing_command(verb, filename=None):
+    args = [XRAY_BINARY, 'api', verb, '--server=' + ROUTING_API, '--timeout=5']
+    if filename is not None:
+        args.append(str(filename))
+    return subprocess.run(args, capture_output=True, text=True, timeout=8, check=True)
+
+
+def _verify_routing(config):
+    actual = json.loads(_routing_command('lsrules').stdout).get('rules', [])
+    expected = config['routing']['rules']
+    if [(item.get('ruleTag', ''), item.get('tag', '')) for item in actual] != [
+            (item['ruleTag'], item.get('outboundTag', '')) for item in expected]:
+        raise RuntimeError('Xray runtime routing does not match the validated configuration')
+
+
+def _restore_routing(previous, rollback):
+    """Rollback ambiguous RPC outcomes; restart only if API rollback also fails."""
+    atomic_json(CONFIG, previous)
+    try:
+        _routing_command('adrules', rollback)
+        _verify_routing(previous)
+        emergency = False
+    except Exception:
+        pending = json.loads(ROUTING_PENDING.read_text())
+        if pending.get('emergency_restart_attempted'):
+            raise RuntimeError('Routing recovery requires operator inspection; emergency restart was already attempted')
+        # Persist this before the restart so a broken API cannot make every
+        # expiry/controller retry terminate all live tunnels again.
+        atomic_json(ROUTING_PENDING, {**pending, 'emergency_restart_attempted': True})
+        subprocess.run(['systemctl', 'restart', 'xray'], capture_output=True, timeout=30, check=True)
+        subprocess.run(['systemctl', 'is-active', '--quiet', 'xray'], capture_output=True, timeout=5, check=True)
+        _verify_routing(previous)
+        emergency = True
+    ROUTING_PENDING.unlink(missing_ok=True)
+    return emergency
+
+
+def recover_routing_update():
+    if not ROUTING_PENDING.exists():
+        return None
+    previous = json.loads(ROUTING_PENDING.read_text())['previous']
+    fd, filename = tempfile.mkstemp(dir=CONFIG.parent, prefix='.routing-recovery-', suffix='.json')
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(previous, stream)
+        subprocess.run([XRAY_BINARY, 'run', '-test', '-config', filename], capture_output=True, timeout=20, check=True)
+        emergency = _restore_routing(previous, filename)
+        return {'ready': False, 'changed': False, 'routing_update': 'recovered', 'emergency_restart': emergency}
+    finally:
+        Path(filename).unlink(missing_ok=True)
+
+
+def hot_update_routing(current, updated, filename, rollback):
+    # Validate both sides before entering Xray's incremental rebuild. No remove/
+    # append calls are used; one RPC carries the complete ordered rule set.
+    subprocess.run([XRAY_BINARY, 'run', '-test', '-config', str(rollback)], capture_output=True, timeout=20, check=True)
+    try:
+        _verify_routing(current)
+    except Exception as error:
+        return {'ready': False, 'changed': False, 'routing_update': 'unavailable', 'routing_error': type(error).__name__}
+    atomic_json(ROUTING_PENDING, {'previous': current})
+    try:
+        _routing_command('adrules', filename)
+        _verify_routing(updated)
+        os.replace(filename, CONFIG)
+        CONFIG.chmod(0o600)
+        ROUTING_PENDING.unlink(missing_ok=True)
+        return {'ready': True, 'changed': True, 'routing_update': 'hot'}
+    except Exception as error:
+        emergency = _restore_routing(current, rollback)
+        return {'ready': False, 'changed': False, 'routing_update': 'rolled_back',
+                'routing_error': type(error).__name__, 'emergency_restart': emergency}
 
 
 def sync_hysteria(clients):
@@ -107,24 +264,46 @@ def hysteria_stats():
 
 
 def sync(clients):
+    recovered = recover_routing_update()
+    if recovered:
+        return {**recovered, 'clients': len(active(clients))}
     current = json.loads(CONFIG.read_text())
     updated = candidate(current, clients)
     MANIFEST.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     # The manifest is retried by a local timer if a central sync is interrupted.
     atomic_json(MANIFEST, clients)
-    sync_hysteria(clients)
+    role = json.loads(RELAY_ROLE.read_text()) if RELAY_ROLE.exists() else {}
+    if role:
+        from relay_routing import entitled_clients
+        sync_hysteria(entitled_clients(clients, role))
+    else:
+        sync_hysteria(clients)
+    awg_status = {}
     if Path('/etc/teavpn/infra-awg-peers.json').exists():
-        from infra_awg_control import sync_entitlements
-        sync_entitlements(clients)
-    if current == updated: return {'ready':True,'changed':False,'clients':len(active(clients))}
+        try:
+            from infra_awg_control import sync_entitlements
+            sync_entitlements(clients)
+            awg_status = {'awg_ready': True}
+        except Exception as error:
+            # A failed optional peer cleanup must not prevent revoking expired
+            # legacy Xray clients. Report it separately after applying Xray.
+            awg_status = {'awg_ready': False, 'awg_error': type(error).__name__}
+    infrastructure_restart = Path('/etc/teavpn/infra-restart-pending.json')
+    if current == updated and not infrastructure_restart.exists(): return {'ready':awg_status.get('awg_ready',True),'changed':False,'clients':len(active(clients)),**awg_status}
     fd, filename = tempfile.mkstemp(dir=CONFIG.parent, prefix='.candidate-',suffix='.json')
     old = CONFIG.read_bytes()
     try:
         with os.fdopen(fd,'w') as f: json.dump(updated,f)
         test = subprocess.run(['/usr/local/bin/xray','run','-test','-config',filename],capture_output=True,timeout=20)
         if test.returncode: raise RuntimeError('Configuration validation failed')
-        backup = Path('/var/backups/teavpn/xray'); backup.mkdir(mode=0o700,parents=True,exist_ok=True)
+        backup = XRAY_BACKUPS; backup.mkdir(mode=0o700,parents=True,exist_ok=True)
         rollback = backup/(str(time.time_ns())+'.json'); rollback.write_bytes(old); rollback.chmod(0o600)
+        if not infrastructure_restart.exists() and routing_hot_eligible(current, updated):
+            result = hot_update_routing(current, updated, filename, rollback)
+            for saved in sorted(backup.glob('*.json'), key=lambda p: p.stat().st_mtime)[:-30]:
+                saved.unlink()
+            return {**result, 'ready': result['ready'] and awg_status.get('awg_ready', True),
+                    'clients': len(active(clients)), **awg_status}
         os.replace(filename,CONFIG); CONFIG.chmod(0o600)
         r = subprocess.run(['systemctl','restart','xray'],capture_output=True,timeout=30)
         alive = subprocess.run(['systemctl','is-active','--quiet','xray'],capture_output=True,timeout=5)
@@ -132,9 +311,10 @@ def sync(clients):
             CONFIG.write_bytes(old); CONFIG.chmod(0o600)
             subprocess.run(['systemctl','restart','xray'],capture_output=True,timeout=30)
             raise RuntimeError('Node failed to start; previous configuration restored')
+        infrastructure_restart.unlink(missing_ok=True)
         # Bounded configuration history; full daily backups are retained separately.
         for f in sorted(backup.glob('*.json'),key=lambda p:p.stat().st_mtime)[:-30]: f.unlink()
-        return {'ready':True,'changed':True,'clients':len(active(clients))}
+        return {'ready':awg_status.get('awg_ready',True),'changed':True,'clients':len(active(clients)),**awg_status}
     finally: Path(filename).unlink(missing_ok=True)
 
 
@@ -189,7 +369,14 @@ def main():
     req = {'action':'expire'} if sys.argv[1:] == ['--expire'] else json.loads(sys.stdin.read(4000000))
     with open('/run/lock/teavpn-node.lock','w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        try: print(json.dumps(dispatch(req)))
+        try:
+            role = json.loads(RELAY_ROLE.read_text()) if RELAY_ROLE.exists() else {}
+            if req.get('action') == 'sync' and role.get('require_fencing'):
+                from controller_lease import accept_fence
+                target = Path('/etc/teavpn/controller-fence.json')
+                state = json.loads(target.read_text()) if target.exists() else {}
+                atomic_json(target, accept_fence(req, state))
+            print(json.dumps(dispatch(req)))
         except Exception as e:
             print(json.dumps({'ready':False,'error':type(e).__name__}),file=sys.stderr); raise SystemExit(1)
 

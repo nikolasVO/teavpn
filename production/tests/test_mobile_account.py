@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import uuid
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit
 
@@ -28,6 +29,9 @@ VERIFIER = "v" * 64
 @pytest.fixture
 def database(monkeypatch):
     db = Database()
+    from services import subscriptions
+    # Legacy transport assertions use an explicit historical template.
+    monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).with_name('fixtures') / 'legacy_client_template.json')
     for name in ("users", "xray_clients", "orders", "servers", "plans", "router_devices", "router_rate_limits", "router_test_grants", "router_operator_grants"):
         setattr(db, name, OwnerCollection(("id",)))
     db.mobile_sessions = OwnerCollection(("id", "sid_hash", "installation_key"))
@@ -199,6 +203,19 @@ async def test_current_subscription_traffic_excludes_expired_profile_history(dat
     assert response["subscription"]["device_limit"] == 1
     history = next(row for row in response["profiles"] if row["id"] == "expired-profile")
     assert history["status"] == "expired" and history["traffic_used_bytes"] == expired["traffic_used_bytes"]
+
+
+@pytest.mark.asyncio
+async def test_new_estonia_country_builds_a_mobile_reality_profile(database):
+    own = await profile(database)
+    await database.servers.insert_one({"id": "tea-ee", "status": "active", "country_code": "EE", "country": "Estonia"})
+    _, payload = await login(database)
+    response = await mobile.vpn_config(database, payload, {"country": "EE", "profile_id": own["id"]})
+    outbound = response["config"]["outbounds"][0]
+    assert response["country"] == "EE"
+    assert outbound["settings"]["vnext"][0]["address"] == "144.31.178.194"
+    assert outbound["settings"]["vnext"][0]["users"][0]["id"] == own["uuid"]
+    assert outbound["streamSettings"]["security"] == "reality"
 
 
 @pytest.mark.asyncio

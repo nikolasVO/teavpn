@@ -83,6 +83,11 @@ class SecurePairVerificationTests(unittest.TestCase):
                    for name, data in self.bootstrap.items()]
         overlay.append(dict(path='usr/lib/teavpn/core.py', sha256='c' * 64, size=10, mode='0644'))
         overlay.append(dict(path='lib/upgrade/keep.d/teavpn', sha256='d' * 64, size=100, mode='0644'))
+        existing = {item['path'] for item in overlay}
+        for name in build.REQUIRED_OVERLAY:
+            if name not in existing:
+                overlay.append(dict(path=name, sha256=checksum(name.encode()), size=10,
+                                    mode='0755' if name in build.REQUIRED_EXECUTABLES else '0644'))
         self.write_json('overlay-manifest.json', overlay)
         self.write_json('payload-verified.json', [{'path': item['path'], 'sha256': item['sha256']} for item in overlay])
         self.write_json('firmware-metadata.json', {
@@ -315,6 +320,27 @@ class SecurePairVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'packed payload'):
             build_wifi.verify(self.directory, self.lock)
 
+    def test_consistent_old_image_cannot_omit_a_current_runtime_component(self):
+        original = self.read_json('overlay-manifest.json')
+        for name in build.REQUIRED_OVERLAY:
+            with self.subTest(missing=name):
+                def omit(overlay):
+                    overlay[:] = [dict(item) for item in original if item['path'] != name]
+                self.update_overlay(omit)
+                with self.assertRaisesRegex(ValueError, 'current required runtime'):
+                    build_wifi.verify(self.directory, self.lock)
+
+    def test_consistent_image_cannot_install_nonexecutable_runtime_entrypoints(self):
+        original = self.read_json('overlay-manifest.json')
+        for name in build.REQUIRED_EXECUTABLES:
+            with self.subTest(entrypoint=name):
+                def alter(overlay):
+                    overlay[:] = [dict(item) for item in original]
+                    next(item for item in overlay if item['path'] == name)['mode'] = '0644'
+                self.update_overlay(alter)
+                with self.assertRaisesRegex(ValueError, 'must be executable'):
+                    build_wifi.verify(self.directory, self.lock)
+
     def test_initial_bootstrap_proof_cannot_omit_a_required_file(self):
         proof = self.read_json('initial-wifi-proof.json')
         proof['bootstrap_manifest'] = proof['bootstrap_manifest'][1:]
@@ -391,7 +417,7 @@ class FutureBuildPrivacyTests(unittest.TestCase):
                     path.write_text('{}' if name == 'profiles' else 'cached fixture')
                     return path
 
-                def stage(runtime, ui, destination, epoch):
+                def stage(runtime, ui, destination, epoch, native_bundle=None):
                     destination.mkdir()
                     return []
 

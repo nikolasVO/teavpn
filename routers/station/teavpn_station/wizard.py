@@ -18,11 +18,13 @@ import uuid
 
 from . import StationError
 from . import factory, installer_steps as steps, network, private, readiness
-from .provisioning import AccountPlan, SUBSCRIPTIONS, finalize_account, profile_name as validate_profile_name
+from .provisioning import (AccountPlan, SUBSCRIPTIONS, ACTIVE_SUBSCRIPTION_STATUSES,
+                           finalize_account, profile_name as validate_profile_name)
 
 TELEGRAM_TARGET = Path(__file__).resolve().parents[2] / "firmware" / "artifacts" / "install-target-account.json"
 
 ERRORS = {
+    "VPN_ON_NOT_CONFIRMED": "Подписка подтверждена, но включение VPN ещё не подтверждено. Обычный интернет доступен через tea_5 и tea_2.4; повторите проверку этого же сеанса.",
     "FACTORY_RD23_1_0_90_REQUIRED": "Нужен Xiaomi AX3000T RD23 с заводской версией 1.0.90. Другая модель или версия не прошивается этим мастером.",
     "DIRECT_ISOLATED_LAN_REQUIRED": "Подключите компьютер прямо к новому роутеру и выключите VPN на компьютере. Затем запустите мастер ещё раз.",
     "LOCAL_NETWORK_INSPECTION_FAILED": "Не удалось проверить подключение. Подключитесь к новому роутеру и повторите запуск.",
@@ -165,7 +167,9 @@ def card_text(state, credentials, result=None):
     lines = ["TeaVPN — карточка роутера", "", "Статус: " + ("Установка и вход проверены" if completed else "ПОДГОТОВКА — готовность ещё не подтверждена"),
              "Номер устройства: " + state["router_id"], "Модель: Xiaomi AX3000T RD23", "",
              "Сеть Wi-Fi: " + credentials["ssid"], "Пароль Wi-Fi: " + (credentials["psk"] or "без пароля — открытая сеть"),
+             "5 ГГц с VPN: " + credentials["ssid"], "5 ГГц без VPN: tea_5", "2,4 ГГц без VPN: tea_2.4",
              "Панель: http://192.168.32.1/teavpn/", "Логин панели / SSH: root",
+             "Панель из сети с VPN: http://192.168.33.1/teavpn/",
              "Пароль панели / SSH: " + credentials["root_password"], "", "Сайт: https://vpntea.store"]
     if state["account_mode"] == "unbound":
         lines.append("Аккаунт TeaVPN: не привязан")
@@ -199,8 +203,9 @@ def card_text(state, credentials, result=None):
     label = result.get("subscription", {}).get("label")
     if label:
         lines.append("Доступ на роутере: " + str(label))
-    lines.extend(["VPN: выключен после подготовки; включается владельцем в панели при доступном профиле." if state["account_mode"] == "manual" else
-                  "VPN: выключен после подготовки; включается владельцем в панели при доступной подписке.",
+    lines.extend(["VPN: включён для сети " + credentials["ssid"] + "." if result.get("vpn_enabled") is True else
+                  "VPN: доступ ещё не активирован; подключайтесь к tea_5 или tea_2.4 для обычного интернета.",
+                  "Обычный интернет в tea_5 и tea_2.4 работает независимо от VPN-подписки.",
                   "", "Карточка содержит личные пароли. Храните её у владельца устройства.", ""])
     return "\n".join(lines)
 
@@ -249,7 +254,7 @@ class Installer:
         validators = factory.source_module("wifi_profile")
         def setting(label, validator, secret=False, generated=False):
             while True:
-                value = io.secret(label + (" (Enter — сгенерировать)" if generated else "")) if secret else io.ask(label, "TeaVPN-" + router_id[-8:])
+                value = io.secret(label + (" (Enter — сгенерировать)" if generated else "")) if secret else io.ask(label, "teavpn_5")
                 if secret and not value and generated:
                     value = secrets.token_urlsafe(18)
                 try:
@@ -260,7 +265,8 @@ class Installer:
                     return value
                 except ValueError:
                     io.say("Не подходит. Имя Wi-Fi: до 32 байт; пароль Wi-Fi: 8–63 символа, пароль панели: 12–128. Пароли — печатные латинские символы без пробелов по краям.")
-        ssid = setting("Новое имя Wi-Fi", validators.validate_ssid)
+        ssid = setting("Новое имя Wi-Fi с VPN (5 ГГц)", validators.validate_ssid)
+        io.say("Будут также созданы tea_5 (5 ГГц) и tea_2.4 (2,4 ГГц) с обычным интернетом без VPN. Пароль Wi-Fi общий при установке; сети можно перенастроить в панели.")
         wifi_mode = io.choose("Защита Wi-Fi", [("protected", "С паролем — от 8 до 63 символов"),
                                                 ("open", "Без пароля — открытая сеть")])
         psk = setting("Новый пароль Wi-Fi (8–63 символа)", validators.validate_psk, secret=True) if wifi_mode == "protected" else ""
@@ -382,7 +388,7 @@ class Installer:
             self.io.say("Перед продолжением проверим именно этот роутер по его сохранённому ключу и личному профилю.")
         else:
             self.io.say("Роутер перезагружается. Подождите 3–5 минут; питание оставьте подключённым.")
-        self.io.say("После появления сети выберите Wi-Fi «" + credentials["ssid"] + "». " +
+        self.io.say("После появления сети выберите Wi-Fi «tea_5» (5 ГГц) или «tea_2.4» (2,4 ГГц). " +
                     ("Пароль вы задали; он также записан в " + str(self.card) if credentials["psk"] else "Это открытая сеть, пароль не нужен."))
         self.io.pause("Подключитесь к новой сети и дождитесь адреса компьютера 192.168.32.x")
         target = dict(state["config"]["targets"][state["router_id"]], ip="192.168.32.1")
@@ -406,7 +412,7 @@ class Installer:
                     elif details["indirect_route"]:
                         self.io.say("Маршрут к роутеру сейчас не проходит напрямую через выбранное подключение.")
                 if target.get("transport") == "wifi":
-                    self.io.say("В меню Wi-Fi выберите сеть «" + credentials["ssid"] + "» и дождитесь получения адреса 192.168.32.x.")
+                    self.io.say("В меню Wi-Fi выберите «tea_5» или «tea_2.4» и дождитесь получения адреса 192.168.32.x. Сеть «" + credentials["ssid"] + "» использует другой адрес панели: 192.168.33.1.")
                 else:
                     self.io.say("Подключите компьютер кабелем к LAN-порту нового роутера и дождитесь адреса 192.168.32.x.")
                 if self.io.ask("Исправьте подключение и нажмите Enter для повторной проверки. Для выхода введите СТОП"):
@@ -645,8 +651,12 @@ class Installer:
                 options["operator_notify"] = self.operator_notify
         result = self.finalize(plan, credentials["root_password"], **options)
         expected_pairing = plan.mode != "unbound"
+        subscription = result.get("subscription") if isinstance(result, dict) else None
+        expected_vpn = (expected_pairing and isinstance(subscription, dict)
+                        and isinstance(subscription.get("status"), str)
+                        and subscription["status"] in ACTIVE_SUBSCRIPTION_STATUSES)
         if (not isinstance(result, dict) or result.get("paired") is not expected_pairing
-                or result.get("vpn_enabled") is not False or result.get("mode") != plan.mode
+                or result.get("vpn_enabled") is not expected_vpn or result.get("mode") != plan.mode
                 or (plan.mode in ("existing", "new") and result.get("email") != plan.email)
                 or (plan.mode == "manual" and (result.get("profile_name") != plan.profile_name
                     or not state.get("manual_profile_id") or result.get("profile_id") != state["manual_profile_id"]
@@ -658,7 +668,9 @@ class Installer:
         # A missing final card must not be recorded as a completed handoff.
         write_card(self.card, card_text(state, credentials, result))
         self.save(state)
-        self.io.say("\nГотово: прошивка, персональный профиль и вход в панель подтверждены. VPN оставлен выключенным.")
+        self.io.say("\nГотово: прошивка, персональный профиль и вход в панель подтверждены. " +
+                    ("VPN включён для сети «" + credentials["ssid"] + "»." if result["vpn_enabled"] else
+                     "Для обычного интернета подключайтесь к tea_5 или tea_2.4; VPN пока недоступен."))
         self.io.say("Панель: http://192.168.32.1/teavpn/\nКарточка с паролями: " + str(self.card))
         if hasattr(self.io, "reveal"):
             self.io.reveal(self.card)

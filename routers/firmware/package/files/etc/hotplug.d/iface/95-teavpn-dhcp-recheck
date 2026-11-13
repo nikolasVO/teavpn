@@ -1,0 +1,8 @@
+#!/bin/sh
+[ ! -f /etc/teavpn/ota/maintenance ] && [ ! -f /etc/teavpn/ota/recovery-blocked ] || exit 0
+# Recheck a cached LAN DHCP conflict when the upstream connection returns.
+# Route/DNS-only ifupdate events must not repeatedly restart local DNS/DHCP.
+[ "$ACTION" = ifup ] && [ "$INTERFACE" = wan ] || exit 0
+[ -x /usr/bin/python3 ] && [ -f /usr/lib/teavpn/networking.py ] || exit 0
+[ "$(uci -q get network.teavpn)" = interface ] || exit 0
+/usr/bin/python3 /usr/lib/teavpn/networking.py --recheck-dhcp

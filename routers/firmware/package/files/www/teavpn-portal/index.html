@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b09">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Доступ к TeaVPN</title>
+  <style>
+    :root{color-scheme:dark;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:#dce4da;background:#070b09;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:28px 20px}main{width:100%;max-width:500px}header{display:flex;align-items:center;gap:12px;margin-bottom:34px;color:#abc58e;font-size:19px;font-weight:600}svg{flex-shrink:0}section{border:1px solid #354537;border-radius:16px;background:#0c120e;padding:30px}#state-label{font-size:11px;line-height:1.5;letter-spacing:.14em;color:#abc58e;text-transform:uppercase;margin:0 0 17px}h1{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:29px;font-weight:550;line-height:1.2;letter-spacing:-.02em;margin:0 0 18px}p{font-size:14px;line-height:1.7;color:#9ca89b;margin:0 0 22px}.actions{display:grid;gap:12px;margin-top:26px}a,button{font:inherit}.button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:1px solid #abc58e;border-radius:8px;background:#abc58e;color:#111a0d;text-decoration:none;font-size:14px;font-weight:600;text-align:center;padding:12px 15px;cursor:pointer}.button.secondary{background:transparent;color:#c4d2bd;border-color:#354537;font-weight:400}a:focus-visible,button:focus-visible{outline:2px solid #e0f5cb;outline-offset:4px}.note{font-size:12px;line-height:1.65;margin:22px 0 0;color:#879483}.note a{color:#b9cda8;text-decoration-thickness:1px;text-underline-offset:3px}footer{font-size:11px;color:#71806e;line-height:1.8;margin:22px 2px 0}#refresh-status{min-height:1.8em;margin-top:14px;margin-bottom:0;font-size:12px}button:disabled{opacity:.6;cursor:wait}[hidden]{display:none!important}@media(max-width:380px){body{padding:24px 14px}section{padding:24px 20px}h1{font-size:25px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><svg width="30" height="34" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m12 2 9 3.5V13c0 5.5-4 9.5-9 13-5-3.5-9-7.5-9-13V5.5Z"/><path d="m7 13 3.5 3.5L17 10"/></svg>TeaVPN</header>
+  <section aria-labelledby="title">
+    <p id="state-label">Wi-Fi с VPN</p>
+    <h1 id="title">Проверяем доступ к TeaVPN</h1>
+    <p id="message">Получаем состояние подписки с роутера. Страница работает даже без подключения к интернету.</p>
+    <div class="actions">
+      <a id="action" class="button" hidden>Открыть настройки роутера</a>
+      <button id="refresh" class="button secondary" type="button">Проверить ещё раз</button>
+    </div>
+    <p id="refresh-status" role="status" aria-live="polite"></p>
+    <p id="hint" class="note">Для обычного интернета подключитесь к Wi-Fi без VPN — по умолчанию <strong>tea_5</strong> или <strong>tea_2.4</strong>. Эти сети не зависят от подписки.</p>
+    <p id="payment-hint" class="note" hidden>Если сайт оплаты не открывается или для оплаты нужен банк, СБП либо Telegram, подключитесь к Wi-Fi без VPN или мобильному интернету и откройте <a href="https://teavpn.cc" rel="noreferrer">teavpn.cc</a>.</p>
+    <noscript><p class="note">Чтобы проверить подписку, откройте локальную панель роутера по адресу шлюза Wi-Fi и выберите вкладку TeaVPN.</p></noscript>
+  </section>
+  <footer>Настройки аккаунта доступны владельцу роутера в локальной панели.<br>TeaVPN · Управление домашней сетью</footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  if (!/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)\d/.test(location.hostname)) {
+    location.replace('/cgi-bin/teavpn-captive-redirect');
+    return;
+  }
+  var title = document.getElementById('title');
+  var message = document.getElementById('message');
+  var action = document.getElementById('action');
+  var label = document.getElementById('state-label');
+  var refresh = document.getElementById('refresh');
+  var status = document.getElementById('refresh-status');
+  var paymentHint = document.getElementById('payment-hint');
+  var active = false, timer = null;
+  function safeAction(raw) {
+    try {
+      var url = new URL(raw, location.href);
+      if (url.protocol === 'https:' && url.hostname === 'teavpn.cc' && !url.username && !url.password && !url.port) return url.href;
+      if (url.protocol === 'http:' && url.hostname === location.hostname && !url.username && !url.password && !url.port && url.pathname === '/teavpn/' && !url.search && !url.hash) return url.href;
+    } catch (_) {}
+    return null;
+  }
+  function unavailable() {
+    title.textContent = 'Состояние TeaVPN пока недоступно';
+    message.textContent = 'Не удалось получить свежие данные с роутера. Это не означает, что подписка закончилась. Проверьте подключение к Wi-Fi и повторите попытку.';
+    action.textContent = 'Открыть настройки роутера';
+    action.removeAttribute('href');
+    action.hidden = true;
+    paymentHint.hidden = true;
+    label.textContent = 'Wi-Fi с VPN';
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(function () { update(false); }, 10000);
+  }
+  function update(manual) {
+    if (active) return;
+    active = true;
+    refresh.disabled = true;
+    if (manual) status.textContent = 'Проверяем…';
+    var abort = typeof AbortController === 'function' ? new AbortController() : null;
+    var timeout = setTimeout(function () { if (abort) abort.abort(); }, 5000);
+    fetch('/cgi-bin/teavpn-portal/status', {credentials: 'omit', cache: 'no-store', signal: abort ? abort.signal : undefined})
+      .then(function (reply) {
+        if (reply.status === 403) {
+          // An intercepted URL may itself be a private IP address. Only the
+          // native redirect handler knows the actual VPN gateway safely.
+          location.replace('/cgi-bin/teavpn-captive-redirect');
+          var error = new Error('redirecting');
+          error.redirecting = true;
+          throw error;
+        }
+        if (!reply.ok) throw new Error('unavailable');
+        return reply.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data.title !== 'string' || typeof data.message !== 'string' || typeof data.actionLabel !== 'string') throw new Error('invalid');
+        title.textContent = data.title;
+        message.textContent = data.message;
+        action.textContent = data.actionLabel;
+        var href = safeAction(data.actionUrl);
+        action.hidden = !href;
+        if (href) action.href = href;
+        else action.removeAttribute('href');
+        label.textContent = data.ssid ? 'Wi-Fi · ' + data.ssid : 'Wi-Fi с VPN';
+        paymentHint.hidden = ['unpaid', 'expired', 'revoked'].indexOf(data.reason) < 0;
+        status.textContent = data.reason === 'ready' ? 'Доступ восстановлен. Можно вернуться к сайтам.' : manual ? 'Состояние обновлено.' : '';
+      })
+      .catch(function (error) { if (error.redirecting) return; unavailable(); status.textContent = 'Повторим проверку автоматически.'; })
+      .then(function () { clearTimeout(timeout); active = false; refresh.disabled = false; schedule(); });
+  }
+  refresh.addEventListener('click', function () { update(true); });
+  document.addEventListener('visibilitychange', function () { clearTimeout(timer); if (!document.hidden) update(false); });
+  update(false);
+})();
+</script>
+</body>
+</html>

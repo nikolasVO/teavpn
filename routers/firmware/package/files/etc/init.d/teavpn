@@ -4,10 +4,17 @@ START=18
 STOP=89
 
 start_service() {
+    # Recovery is synchronous even for a manual start after an interrupted OTA.
+    if [ -f /usr/libexec/teavpn-ota/updater.py ]; then
+        /usr/bin/python3 /usr/libexec/teavpn-ota/updater.py recover || return 1
+    fi
+    [ ! -f /etc/teavpn/ota/recovery-blocked ] || return 1
     mkdir -p /tmp/teavpn
     chmod 700 /tmp/teavpn /etc/teavpn
     procd_open_instance
-    procd_set_param command /usr/bin/python3 /usr/lib/teavpn/engine.py
+    procd_set_param command /usr/bin/ucode -S /usr/lib/teavpn/controller.uc
+    # Short-lived validators inherit the same Go target as the Xray service.
+    procd_set_param env GOMEMLIMIT=64MiB GOGC=50
     procd_set_param respawn 3600 5 0
     procd_set_param stdout 0
     procd_set_param stderr 1
@@ -19,5 +26,5 @@ service_triggers() {
 }
 
 reload_service() {
-    /usr/bin/python3 /usr/lib/teavpn/engine.py --firewall
+    ubus call teavpn changed '{"scope":"network"}' >/dev/null 2>&1
 }

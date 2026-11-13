@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 XRAY_CONFIG = "/usr/local/etc/xray/config.json"
 XRAY_KEYS = "/root/xray-keys.txt"
 SERVER_IP = os.environ.get("SERVER_IP", "167.17.182.242")
-MAIN_DOMAIN = "tw.vpntea.store"
+MAIN_DOMAIN = "www.cloudflare.com"
 LEGACY_SNI_UNTIL = datetime(2026, 9, 6, tzinfo=timezone.utc)
 
 
@@ -40,7 +40,7 @@ def _load_keys():
 
 def _reload_xray():
     from services.node_control import control
-    control('sync', 'TW')
+    control('sync')
     return True
 
 
@@ -74,21 +74,18 @@ def _get_xray_stats():
 
 def _update_xray_config(clients: list):
     from services.node_control import control
-    control('sync', 'TW')
+    control('sync')
     return True
 
 
-def _generate_vless_link(client_uuid: str, name: str, port: int = 443):
-    keys = _load_keys()
-    pbk = keys.get('PUBLIC_KEY', '')
-    sid = keys.get('SHORT_ID', '')
-    link = 'vless://' + client_uuid + '@' + SERVER_IP + ':' + str(port)
-    link += '?type=tcp&security=reality&flow=xtls-rprx-vision'
-    link += '&pbk=' + pbk
-    link += '&sni=' + MAIN_DOMAIN + '&fp=chrome'
-    link += '&sid=' + sid
-    link += '#' + name
-    return link
+def _generate_vless_link(client_uuid: str, name: str, port: int = 443, client=None):
+    from services.subscriptions import links
+    # Both historical admin fields now export the canonical RU ingress on 443.
+    try:
+        return links(client or {'uuid': client_uuid, 'name': name})[0]
+    except HTTPException:
+        return ''
+
 
 
 class XrayClientCreate(BaseModel):
@@ -108,20 +105,20 @@ async def xray_stats(admin: dict = Depends(get_admin_user)):
     active = await db.xray_clients.count_documents({"status": "active"})
     expired = await db.xray_clients.count_documents({"status": "expired"})
 
-    # Check xray process
-    try:
-        result = subprocess.run(["systemctl", "is-active", "xray"], capture_output=True, text=True, timeout=5)
-        xray_running = result.stdout.strip() == "active"
-    except Exception:
-        xray_running = False
+    from services.node_control import control
+    from services.subscriptions import build_config
+    states = await asyncio.to_thread(control, 'health')
+    xray_running = any(state.get('xray') == 'active' for state in states.values())
+    first = next(o for o in build_config({'uuid': '00000000-0000-4000-8000-000000000000'})['outbounds'] if o['protocol'] == 'vless')
+    ingress_ip = first['settings']['vnext'][0]['address']
 
     return {
         "total_clients": total,
         "active_clients": active,
         "expired_clients": expired,
         "xray_running": xray_running,
-        "server_ip": SERVER_IP,
-        "ports": {"reality_direct": 2053, "reality_443": 443}
+        "server_ip": ingress_ip,
+        "ports": {"reality_443": 443}
     }
 
 
@@ -137,9 +134,9 @@ async def list_clients(admin: dict = Depends(get_admin_user), status: Optional[s
 
     # Add vless links
     for c in clients:
-        c["vless_link_443"] = _generate_vless_link(c["uuid"], c["name"], 443)
-        c["happ_url"] = f"https://vpntea.store/api/sub/{c.get('sub_token', '')}/happ"
-        c["vless_link_direct"] = _generate_vless_link(c["uuid"], c["name"], 2053)
+        c["vless_link_443"] = _generate_vless_link(c["uuid"], c["name"], 443, client=c)
+        c["happ_url"] = f"https://teavpn.cc/api/sub/{c.get('sub_token', '')}/happ"
+        c["vless_link_direct"] = _generate_vless_link(c["uuid"], c["name"], 2053, client=c)
 
     return {"clients": clients, "total": len(clients)}
 
@@ -174,11 +171,12 @@ async def create_client(data: XrayClientCreate, admin: dict = Depends(get_admin_
     await asyncio.to_thread(_sync_remote_servers, all_clients)
 
     await db.xray_clients.update_one({"id":client["id"]},{"$set":{"status":"active","ready_at":datetime.now(timezone.utc).isoformat()}})
+    client = await db.xray_clients.find_one({"id": client["id"]}, {"_id": 0})
     client["status"]="active"
     client.pop("_id", None)
-    client["vless_link_443"] = _generate_vless_link(client_uuid, data.name, 443)
-    client["vless_link_direct"] = _generate_vless_link(client_uuid, data.name, 2053)
-    client["sub_url"] = f"https://vpntea.store/api/sub/{sub_token}"
+    client["vless_link_443"] = _generate_vless_link(client_uuid, data.name, 443, client=client)
+    client["vless_link_direct"] = _generate_vless_link(client_uuid, data.name, 2053, client=client)
+    client["sub_url"] = f"https://teavpn.cc/api/sub/{sub_token}"
 
     return client
 
@@ -263,21 +261,15 @@ async def sync_xray_config(admin: dict = Depends(get_admin_user)):
 
 @router.get("/server-info")
 async def xray_server_info(admin: dict = Depends(get_admin_user)):
-    keys = _load_keys()
-    try:
-        result = subprocess.run(["xray", "version"], capture_output=True, text=True, timeout=5)
-        version = result.stdout.split("\n")[0] if result.returncode == 0 else "unknown"
-    except Exception:
-        version = "unknown"
+    from services.subscriptions import build_config
+    config = build_config({'uuid': '00000000-0000-4000-8000-000000000000'})
+    outbound = next(o for o in config['outbounds'] if o['protocol'] == 'vless')
+    target = outbound['settings']['vnext'][0]
+    reality = outbound['streamSettings']['realitySettings']
+    return {'version': 'Xray 26.3.27', 'server_ip': target['address'],
+            'public_key': reality['publicKey'], 'short_id': reality['shortId'],
+            'ports': {'via_443': 443}, 'camouflage': reality['serverName']}
 
-    return {
-        "version": version,
-        "server_ip": SERVER_IP,
-        "public_key": keys.get(chr(80)+chr(85)+chr(66)+chr(76)+chr(73)+chr(67)+chr(95)+chr(75)+chr(69)+chr(89), ""),
-        "short_id": keys.get("SHORT_ID", ""),
-        "ports": {"direct": 2053, "via_443": 443},
-        "camouflage": "www.google.com"
-    }
 
 
 

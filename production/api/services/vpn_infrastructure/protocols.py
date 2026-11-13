@@ -104,7 +104,9 @@ def validate_endpoint(protocol, endpoint):
             raise ProtocolError('AWG has no Xray template')
         outbound = _template_outbound(endpoint['template_tag'])
         expected = 'tls' if protocol == 'vless_xhttp_tls' else 'reality'
-        if outbound.get('streamSettings', {}).get('security') != expected:
+        stream = outbound.get('streamSettings', {})
+        networks = {'xhttp','splithttp'} if protocol == 'vless_xhttp_tls' else {'tcp','raw'}
+        if stream.get('security') != expected or stream.get('network') not in networks:
             raise ProtocolError('Template transport does not match the protocol')
         # A canonical tag is an immutable reference, never a route to override it.
         if endpoint.get('host') and endpoint['host'] != outbound['settings']['vnext'][0]['address']:
@@ -113,6 +115,8 @@ def validate_endpoint(protocol, endpoint):
     _hostname(endpoint.get('host', endpoint.get('address')))
     if type(endpoint.get('port')) is not int or not 1 <= endpoint['port'] <= 65535:
         raise ProtocolError('Invalid endpoint port')
+    if endpoint.get('fingerprint', 'chrome') not in ('chrome','firefox','safari','ios','android','edge','random','randomized'):
+        raise ProtocolError('Unsupported uTLS fingerprint')
     if protocol == 'vless_xhttp_tls':
         _hostname(endpoint.get('server_name') or endpoint.get('host', endpoint.get('address')))
         path = endpoint.get('path', endpoint.get('xhttp_path', '/'))
@@ -128,8 +132,9 @@ def validate_endpoint(protocol, endpoint):
         short_id = endpoint.get('short_id', endpoint.get('reality_short_id', ''))
         if not isinstance(short_id, str) or not re.fullmatch(r'(?:[0-9a-fA-F]{2}){0,8}', short_id):
             raise ProtocolError('Invalid REALITY short ID')
-        if endpoint.get('fingerprint', 'chrome') not in ('chrome','firefox','safari','ios','android','edge','random','randomized'):
-            raise ProtocolError('Unsupported uTLS fingerprint')
+        spider_x = endpoint.get('spider_x') or '/'
+        if not _text(spider_x,256).startswith('/'):
+            raise ProtocolError('Invalid REALITY spider path')
     else:
         _key(endpoint.get('public_key'))
         if endpoint.get('awg_version') != '3.1' or not endpoint.get('secret_ref'):

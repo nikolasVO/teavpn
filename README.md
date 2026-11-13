@@ -7,7 +7,7 @@
 из [VPN_NEW](https://github.com/Tea82MD/VPN_NEW), нативные Android- и iOS-приложения,
 клиенты для других платформ и инструменты роутеров.
 
-**Новый сайт: https://vpn-free.org. API действующего сервиса: https://vpntea.store.** Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Сайт в `frontend/` переработан в ASCII Terminal Edition: интерактивные 3D-роутеры, подписки MAX/ULTRA, инструкции и кабинет, подключённый к действующему API. [Описание реализации и выпуска](docs/WEBSITE_TERMINAL.md). Первоначальный `backend/` остаётся отдельным стартовым каркасом.
+**Основной сайт: https://teavpn.cc. Прежний https://vpn-free.org перенаправляет на новый домен.** Сайт обращается к API через собственный `/api`; прежний API https://vpntea.store сохранён для совместимости приложений. Backend и интерфейс действующего сервиса находятся в [`production/`](production/README.md). Сайт в `frontend/` переработан в ASCII Terminal Edition: интерактивные 3D-роутеры, подписки MAX/ULTRA, инструкции и кабинет, подключённый к действующему API. [Описание реализации и выпуска](docs/WEBSITE_TERMINAL.md). Первоначальный `backend/` остаётся отдельным стартовым каркасом.
 
 Все исходники опубликованы в `main`. Текущие тестовые сборки и исходники доступны на [странице загрузок](https://vpntea.store/downloads/); фактический общий выпуск описан в [отчёте](routers/firmware/DEPLOYMENT_2026-11-06.md).
 

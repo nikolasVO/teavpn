@@ -86,6 +86,8 @@ async def create_order(data: OrderCreate, current_user: dict = Depends(get_curre
     server = await db.servers.find_one({"id": data.server_id, "status": "active"}, {"_id": 0})
     if not server:
         raise HTTPException(status_code=404, detail="Server not found")
+    if str(server.get('protocol', '')).upper() != 'VLESS':
+        raise HTTPException(409, 'This server does not support current VPN subscriptions')
 
     if server.get("current_clients", 0) >= server["max_clients"]:
         raise HTTPException(status_code=400, detail="Server is full")

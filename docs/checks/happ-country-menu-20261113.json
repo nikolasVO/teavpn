@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-11-13T14:50:48.273508+00:00",
+  "status": "deployed_and_verified",
+  "existing_urls": {
+    "/api/sub/{token}": "Happ JSON array",
+    "/api/sub/{token}/happ": "same Happ JSON array",
+    "/api/sub/{token}/mobile": "same Happ JSON array",
+    "/api/sub/{token}/full-config": "one JSON object matching Auto",
+    "/api/sub/{token}/mobile?country=PL": "array containing only Poland"
+  },
+  "menu": [
+    {
+      "title": "⚡ Автоматически",
+      "routes": 18,
+      "allowed_countries": [
+        "NL",
+        "DE",
+        "PL"
+      ]
+    },
+    {
+      "title": "🇳🇱 Нидерланды",
+      "routes": 6,
+      "allowed_countries": [
+        "NL"
+      ]
+    },
+    {
+      "title": "🇩🇪 Германия",
+      "routes": 6,
+      "allowed_countries": [
+        "DE"
+      ]
+    },
+    {
+      "title": "🇵🇱 Польша",
+      "routes": 6,
+      "allowed_countries": [
+        "PL"
+      ]
+    }
+  ],
+  "behavior": {
+    "old_tokens_unchanged": true,
+    "country_selected_by_user": true,
+    "only_auto_may_select_another_european_country": true,
+    "within_country_transport_and_ingress_failover": true,
+    "visible_titles_contain_no_technical_ru_tags": true,
+    "country_pictures": "Happ built-in SVG flag icons selected by leading emoji",
+    "transport_families": [
+      "XHTTP TLS packet-up",
+      "REALITY max.ru",
+      "REALITY Cloudflare"
+    ],
+    "native_and_router_template_unchanged": true,
+    "lifetime_unlimited_conditions_preserved": true
+  },
+  "deployment": {
+    "api_hosts": [
+      "193.106.175.36",
+      "62.192.174.21"
+    ],
+    "api_startup_and_other_routes_preserved": true,
+    "vpn_node_restarts_for_menu_change": 0,
+    "root_readiness_manifests_preserved": true,
+    "ha_exactly_one_leader": true,
+    "ha_leader": "lv-standby"
+  },
+  "verification": {
+    "focused_tests_passed": 211,
+    "focused_tests_skipped": 0,
+    "existing_accounts_verified": 2,
+    "whole_profiles_bundled_happ_core_validated": 8,
+    "whole_profiles_authenticated": 4,
+    "literal_and_domain_https_requests_passed": 8,
+    "all_poland_entries_unavailable_blocks_requests": true,
+    "poland_failure_did_not_use_other_country_or_direct": true,
+    "canaries": [
+      {
+        "host": "193.106.175.36",
+        "verified_routes": 18,
+        "generic_domain_verified_routes": 18,
+        "probe_transport": "public_ingress"
+      },
+      {
+        "host": "62.192.174.21",
+        "verified_routes": 18,
+        "generic_domain_verified_routes": 18,
+        "probe_transport": "management_overlay"
+      }
+    ]
+  },
+  "limits": {
+    "interactive_happ_gui_import_verified": false,
+    "existing_local_happ_settings_or_tunnel_modified": false,
+    "user_selected_sorting_may_override_provider_order": true,
+    "yaroslavl_mobile_allowlist_sim_verified": false
+  },
+  "operator_sources": [
+    "https://github.com/HappDev/happ_su/blob/main/dev-docs/examples-of-links-and-parameters.md",
+    "https://github.com/HappDev/happ_su/blob/main/dev-docs/emoji.md"
+  ]
+}

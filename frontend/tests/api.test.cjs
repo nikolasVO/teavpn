@@ -336,3 +336,23 @@ test('quote validation rejects malformed amounts and unknown conversion fields; 
   }
   assert.equal(verifiedPaymentUrl('https://pay.example/invoice?token=fixture'), 'https://pay.example/invoice?token=fixture');
 });
+
+test('router networks preserve observed LAN mode and use owner-scoped idempotent commands', async () => {
+  signIn();
+  const networks = { split_configured: true, ssid_2g: 'tea_2.4', ssid_5g: 'tea_5', ssid_vpn: 'teavpn_5', lan_vpn: false };
+  replies.push({ body: { routers: [{ id: 'router-1', name: 'Home', model: 'RD23', online: true, management_available: true,
+    can_set_lan_vpn: true, enabled: false, connected: false, country: 'NL', countries: [], observed_at: future(), networks,
+    private_token: 'must-not-reach-ui' }] } });
+  const api = load('services/routerAccount');
+  const rows = await api.getAccountRouters();
+  assert.deepEqual(rows[0].networks, networks);
+  assert.equal(rows[0].can_set_lan_vpn, true);
+  assert.equal(rows[0].private_token, undefined);
+  const key = crypto.randomUUID();
+  replies.push({ body: { command: { id: 'lan-job', action: 'lan_vpn_enable', status: 'queued' } } });
+  await api.setRouterLan('router-1', 'lan_vpn_enable', key);
+  assert.equal(calls.at(-1).url, '/api/router/v1/account/routers/router-1/commands');
+  assert.deepEqual(calls.at(-1).body, { action: 'lan_vpn_enable', parameters: {}, idempotency_key: key });
+  assert.equal(rows[0].networks.lan_vpn, false);
+  await assert.rejects(() => api.getAccountRouter('../admin'));
+});

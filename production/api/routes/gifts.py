@@ -201,7 +201,8 @@ async def get_gift_message(gift_id: str, current_user: dict = Depends(get_curren
     if gift["status"] != "paid":
         raise HTTPException(status_code=400, detail="Gift not ready for sharing")
 
-    webapp_url = os.environ.get("WEBAPP_URL", "https://vpntea.store")
+    from services.router_devices import site_url
+    webapp_url = site_url()
     claim_url = f"{webapp_url}/gift/{gift['code']}"
 
     share_message = gift["gift_message"] + f"\n\n🔗 Активировать: {claim_url}\n📝 Код: `{gift['code']}`"

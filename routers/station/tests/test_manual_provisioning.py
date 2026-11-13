@@ -76,7 +76,7 @@ class ManualPanel:
                 pairing["deviceId"] = self.device
             if self.pending:
                 pairing["userCode"] = "ABCD-1234"
-            return {"enabled": False, "pairing": pairing}
+            return {"enabled": body.get("enabled", False), "pairing": pairing}
         if path == "pair":
             return {"userCode": "ABCD-1234"}
 
@@ -166,11 +166,11 @@ class ManualProvisioningTests(unittest.TestCase):
         self.assertNotIn("email", result)
         self.assertNotIn("MAX", json.dumps(result))
         self.assertTrue(result["paired"])
-        self.assertFalse(result["vpn_enabled"])
+        self.assertTrue(result["vpn_enabled"])
         self.assertNotIn(ADMIN_SECRET, json.dumps(result))
         self.assertIsNone(cloud.admin_token)
         self.assertEqual(panel.operations[-1], "local-logout")
-        self.assertEqual(panel.operations[1], ("POST", "vpn", {"enabled": False}))
+        self.assertEqual(panel.operations[1], ("POST", "vpn", {"enabled": False, "allowDirect": False}))
 
     def test_profile_name_is_exact_and_a_different_profile_is_never_substituted(self):
         cloud = ManualCloud([dict(profile_metadata()["profiles"][0], name="teafather")])

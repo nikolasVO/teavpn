@@ -1,6 +1,7 @@
 import base64
 from datetime import datetime, timedelta, timezone
 import json
+import hashlib
 from pathlib import Path
 import socket
 import sys
@@ -19,6 +20,9 @@ sys.path.insert(0, str(OPS))
 from infra_bindings import apply_bindings
 from node_control import candidate
 from infra_verify import approved_target
+from infra_awg_attest import validate_evidence
+import infra_awg_control
+import infra_node_control
 
 OWNER = '00000000-0000-4000-8000-000000000001'
 CLIENT = '00000000-0000-4000-8000-000000000002'
@@ -206,3 +210,78 @@ def test_operator_probe_target_cannot_be_arbitrary_url(monkeypatch):
     for url in ('http://probe.example/ip','https://user:password@probe.example/ip','https://probe.example:8443/ip','https://probe.example/ip?url=internal'):
         with pytest.raises(ValueError):
             approved_target({**value, 'url': url})
+
+
+def test_awg_evidence_cannot_enable_native_or_unchecked_leak_protection():
+    moment = datetime.now(timezone.utc)
+    config = 'private operator test config'
+    evidence = {'protocol_version':'3.1','route_id':ROUTE,'profile_id':'profile','config_digest':'a'*64,
+                'server_id':'server','client_type':'third_party','client_engine_version':'amneziawg-tools 3.1.20260812',
+                'peer_public_key':'public-peer','handshake_at':moment.isoformat(),'egress_ip':'8.8.8.8',
+                'configuration_sha256':hashlib.sha256(config.encode()).hexdigest(),
+                'dns_protection':True,'ipv6_protection':True,'kill_switch':True,
+                'kernel_runtime_verified':True,'observed_at':moment.isoformat()}
+    arguments = {'route':{'id':ROUTE,'entry_node_id':'server'},'profile':{'id':'profile'},'digest':'a'*64,
+                 'credential':{'public_key':'public-peer'},'config':config,'expected_egress_ips':['8.8.8.8'],'now':moment}
+    assert validate_evidence(evidence,**arguments)
+    for changes in ({'client_type':'android'},{'kill_switch':False},{'dns_protection':False},
+                    {'ipv6_protection':False},{'kernel_runtime_verified':False},
+                    {'configuration_sha256':'b'*64},{'egress_ip':'1.1.1.1'},
+                    {'handshake_at':(moment-timedelta(minutes=3)).isoformat()}):
+        with pytest.raises(ValueError):
+            validate_evidence({**evidence,**changes},**arguments)
+
+
+def test_awg_node_runtime_requires_actual31_fields_and_current_kernel(monkeypatch):
+    from types import SimpleNamespace
+    key = base64.b64encode(b'x'*32).decode()
+    monkeypatch.setattr(infra_awg_control,'_read',lambda path: {
+        'interface':'awg-tea0','protocol_version':'3.1','kernel_release':__import__('os').uname().release,
+        'firewall_verified_until':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat(),'isolated':True})
+    def command(args,**kwargs):
+        if args[1]=='--version':
+            return SimpleNamespace(stdout='amneziawg-tools v3.1.20260812')
+        return SimpleNamespace(stdout='[Interface]\nHeaderProtectionKey = '+key+'\nS1 = 12\nS2 = 16\nS3 = 20\nS4 = 24\n')
+    monkeypatch.setattr(infra_awg_control.subprocess,'run',command)
+    assert infra_awg_control.runtime()[0]=='awg-tea0'
+    monkeypatch.setattr(infra_awg_control.subprocess,'run',lambda *args,**kwargs: SimpleNamespace(stdout='amneziawg-tools v2.0.2025'))
+    with pytest.raises(ValueError):
+        infra_awg_control.runtime()
+
+
+def test_node_helper_validation_keeps_live_state_and_rolls_back_restart_failure(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import subprocess
+    config_path,legacy_path,manifest_path = tmp_path/'config.json',tmp_path/'clients.json',tmp_path/'bindings.json'
+    original = json.dumps(base_config()).encode()
+    config_path.write_bytes(original)
+    legacy_path.write_text(json.dumps([{'uuid':OWNER,'status':'active'}]))
+    monkeypatch.setattr(infra_node_control,'CONFIG',config_path)
+    monkeypatch.setattr(infra_node_control,'LEGACY',legacy_path)
+    monkeypatch.setattr(infra_node_control,'MANIFEST',manifest_path)
+    monkeypatch.setattr(infra_node_control,'PENDING',tmp_path/'pending.json')
+    monkeypatch.setattr(infra_node_control,'read_manifest',lambda: [])
+    monkeypatch.setattr(infra_node_control.os,'geteuid',lambda:0)
+    real_path = Path
+    monkeypatch.setattr(infra_node_control,'Path',lambda value: tmp_path/'backup' if str(value)=='/var/backups/teavpn/infra' else real_path(value))
+    calls=[]
+    def command(args,**kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(infra_node_control.subprocess,'run',command)
+    request = {'action':'validate','binding':binding(),'expected_config_sha256':hashlib.sha256(original).hexdigest()}
+    assert infra_node_control.install(request)=={'validated':True,'installed':False}
+    assert config_path.read_bytes()==original and not manifest_path.exists()
+    assert not any(args[0]=='systemctl' for args in calls)
+    def fail_restart(args,**kwargs):
+        if args[:2]==['systemctl','restart'] and kwargs.get('check'):
+            raise subprocess.CalledProcessError(1,args)
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(infra_node_control.subprocess,'run',fail_restart)
+    with pytest.raises(RuntimeError,match='previous configuration restored'):
+        infra_node_control.install({**request,'action':'install'})
+    assert json.loads(config_path.read_text())==json.loads(original)
+    assert not manifest_path.exists()
+    assert list((tmp_path/'backup').glob('*-config.json'))
+    with pytest.raises(ValueError,match='changed'):
+        infra_node_control.install({**request,'expected_config_sha256':'b'*64})

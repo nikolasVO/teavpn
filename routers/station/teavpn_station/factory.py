@@ -152,6 +152,13 @@ def verify_release(release, unit, cache_dir=None):
     overlay_map = {item["path"]: item for item in overlay_items}
     packed = json.loads(private_file(release / "payload-verified.json").read_text())
     require({i["path"]: i["sha256"] for i in packed} == {i["path"]: i["sha256"] for i in overlay_items}, "PACKED_PAYLOAD_PROOF_INVALID")
+    # Resuming a unit reuses its immutable release. Self-consistent older
+    # manifests must still contain the protections required by this installer.
+    wan_hook = "etc/hotplug.d/iface/95-teavpn-dhcp-recheck"
+    require(set(build.REQUIRED_OVERLAY) | {wan_hook} <= overlay_map.keys(), "CURRENT_RUNTIME_OVERLAY_REQUIRED")
+    require(overlay_map[wan_hook].get("mode") == "0755", "WAN_DHCP_HOOK_EXECUTABLE_REQUIRED")
+    for name in build.REQUIRED_EXECUTABLES:
+        require(overlay_map.get(name, {}).get("mode") == "0755", "CURRENT_RUNTIME_EXECUTABLE_REQUIRED")
     bootstrap = {i["path"]: i for i in proof.get("bootstrap_manifest", [])}
     require(set(bootstrap) == set(profile_tools.BOOTSTRAP_FILES), "BOOTSTRAP_PROOF_INVALID")
     for name, mode in profile_tools.BOOTSTRAP_FILES.items():

@@ -1,0 +1,37 @@
+#!/bin/sh
+# Stable, short-lived supervisor. A killed/OOM installer must not strand the
+# running router with its controller stopped until someone cycles power.
+# The fleet dispatcher passes only the two validated IDs, never shell commands.
+UPDATER=/usr/libexec/teavpn-ota/updater.py
+MAINTENANCE=/etc/teavpn/ota/maintenance
+BLOCKED=/etc/teavpn/ota/recovery-blocked
+
+recover_runtime() {
+    [ -f "$MAINTENANCE" ] || return 0
+    /usr/bin/python3 "$UPDATER" recover >/dev/null 2>&1 || return 1
+    [ ! -f "$BLOCKED" ] || return 1
+    if [ -x /usr/sbin/teavpnd ] && /etc/init.d/teavpnd enabled >/dev/null 2>&1; then
+        /etc/init.d/teavpnd start >/dev/null 2>&1 || return 1
+    fi
+    /etc/init.d/teavpn start >/dev/null 2>&1
+}
+
+interrupted() {
+    trap - INT TERM HUP
+    kill "$installer_pid" 2>/dev/null || :
+    wait "$installer_pid" 2>/dev/null || :
+    recover_runtime
+    exit 143
+}
+
+# Wait before Python imports ssl/urllib, so the dispatching fleet worker can
+# exit and release its memory first. Sleeping in Python main() is too late.
+sleep 2
+/usr/bin/python3 "$UPDATER" install "$@" &
+installer_pid=$!
+trap interrupted INT TERM HUP
+wait "$installer_pid"
+installer_status=$?
+trap - INT TERM HUP
+recover_runtime || exit 1
+exit "$installer_status"

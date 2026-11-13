@@ -212,7 +212,7 @@ class UserPanel:
             pairing = {"paired": self.paired}
             if self.paired: pairing["deviceId"] = ROUTER
             if self.pending: pairing["userCode"] = "ABCD-1234"
-            return {"enabled": False, "pairing": pairing}
+            return {"enabled": body.get("enabled", False), "pairing": pairing}
         if path == "pair": return {"userCode": "ABCD-1234"}
     def state(self): return {"enabled": False, "pairing": {"paired": True, "deviceId": ROUTER}, "subscription": self.subscription}
     def logout(self): self.operations.append("panel-logout")
@@ -267,7 +267,7 @@ class TelegramFinalizationTests(unittest.TestCase):
         self.assertEqual(result["client_id"], PROFILE)
         self.assertEqual(result["device_id"], ROUTER)
         self.assertNotIn("email", result)
-        self.assertFalse(result["vpn_enabled"])
+        self.assertTrue(result["vpn_enabled"])
         self.assertEqual(result["subscription"], {"status": "lifetime", "label": "MAX навсегда", "expires_at": None})
         self.assertEqual(selected[0]["client_id"], PROFILE)
         self.assertEqual(selected[-1]["device_id"], ROUTER)

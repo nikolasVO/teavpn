@@ -1,0 +1,1625 @@
+{
+  "schema_version": 2,
+  "documented_at": "2026-11-13T10:23:43.289683+00:00",
+  "status": "new_topology_verified_cached_gateway_expiry_scheduled",
+  "selected_server_count": 7,
+  "selected_servers": [
+    {
+      "ip": "193.106.175.36",
+      "roles": [
+        "primary_application",
+        "mongodb"
+      ]
+    },
+    {
+      "ip": "62.192.174.21",
+      "roles": [
+        "standby_application",
+        "encrypted_backups",
+        "dns_observer"
+      ]
+    },
+    {
+      "ip": "193.106.175.39",
+      "roles": [
+        "vpn_ingress_ru3",
+        "temporary_mongodb"
+      ]
+    },
+    {
+      "ip": "193.106.175.37",
+      "roles": [
+        "vpn_ingress_ru4"
+      ]
+    },
+    {
+      "ip": "144.31.24.103",
+      "roles": [
+        "vpn_exit_nl",
+        "mongodb"
+      ]
+    },
+    {
+      "ip": "45.129.242.244",
+      "roles": [
+        "vpn_exit_de",
+        "management_transport"
+      ]
+    },
+    {
+      "ip": "191.101.184.78",
+      "roles": [
+        "vpn_exit_pl"
+      ]
+    }
+  ],
+  "vpn": {
+    "path": [
+      "RU_ingress",
+      "selected_EU_exit",
+      "destination"
+    ],
+    "ingress_ips": [
+      "193.106.175.39",
+      "193.106.175.37"
+    ],
+    "exits": {
+      "NL": "144.31.24.103",
+      "DE": "45.129.242.244",
+      "PL": "191.101.184.78"
+    },
+    "logical_route_count": 6,
+    "final_current_topology_verification": "six_routes_verified_after_database_and_network_retirement",
+    "final_authenticated_canaries": {
+      "193.106.175.36": {
+        "up": true,
+        "healthy_routes": 6,
+        "total_routes": 6,
+        "checked_at": "2026-11-13T09:52:30.117552+00:00",
+        "probe_transport": "public_ingress",
+        "egress_ip_by_route": {
+          "proxy-ru3-nl": "144.31.24.103",
+          "proxy-ru3-de": "45.129.242.244",
+          "proxy-ru3-pl": "191.101.184.78",
+          "proxy-ru4-nl": "144.31.24.103",
+          "proxy-ru4-de": "45.129.242.244",
+          "proxy-ru4-pl": "191.101.184.78"
+        }
+      },
+      "62.192.174.21": {
+        "up": true,
+        "healthy_routes": 6,
+        "total_routes": 6,
+        "checked_at": "2026-11-13T09:52:35.132778+00:00",
+        "probe_transport": "management_overlay",
+        "egress_ip_by_route": {
+          "proxy-ru3-nl": "144.31.24.103",
+          "proxy-ru3-de": "45.129.242.244",
+          "proxy-ru3-pl": "191.101.184.78",
+          "proxy-ru4-nl": "144.31.24.103",
+          "proxy-ru4-de": "45.129.242.244",
+          "proxy-ru4-pl": "191.101.184.78"
+        }
+      }
+    },
+    "authenticated_probes": {
+      "193.106.175.36": {
+        "checked_at": "2026-11-13T09:52:30.117552+00:00",
+        "kind": "authenticated_tunnel",
+        "probe_transport": "public_ingress",
+        "channels": {
+          "proxy-ru3-nl": {
+            "up": true,
+            "latency_ms": 298,
+            "egress_ip": "144.31.24.103"
+          },
+          "proxy-ru3-de": {
+            "up": true,
+            "latency_ms": 437,
+            "egress_ip": "45.129.242.244"
+          },
+          "proxy-ru3-pl": {
+            "up": true,
+            "latency_ms": 351,
+            "egress_ip": "191.101.184.78"
+          },
+          "proxy-ru4-nl": {
+            "up": true,
+            "latency_ms": 277,
+            "egress_ip": "144.31.24.103"
+          },
+          "proxy-ru4-de": {
+            "up": true,
+            "latency_ms": 329,
+            "egress_ip": "45.129.242.244"
+          },
+          "proxy-ru4-pl": {
+            "up": true,
+            "latency_ms": 311,
+            "egress_ip": "191.101.184.78"
+          }
+        },
+        "up": true
+      },
+      "62.192.174.21": {
+        "checked_at": "2026-11-13T09:52:35.132778+00:00",
+        "kind": "authenticated_tunnel",
+        "probe_transport": "management_overlay",
+        "channels": {
+          "proxy-ru3-nl": {
+            "up": true,
+            "latency_ms": 628,
+            "egress_ip": "144.31.24.103"
+          },
+          "proxy-ru3-de": {
+            "up": true,
+            "latency_ms": 603,
+            "egress_ip": "45.129.242.244"
+          },
+          "proxy-ru3-pl": {
+            "up": true,
+            "latency_ms": 792,
+            "egress_ip": "191.101.184.78"
+          },
+          "proxy-ru4-nl": {
+            "up": true,
+            "latency_ms": 636,
+            "egress_ip": "144.31.24.103"
+          },
+          "proxy-ru4-de": {
+            "up": true,
+            "latency_ms": 640,
+            "egress_ip": "45.129.242.244"
+          },
+          "proxy-ru4-pl": {
+            "up": true,
+            "latency_ms": 654,
+            "egress_ip": "191.101.184.78"
+          }
+        },
+        "up": true
+      }
+    },
+    "authenticated_export_verification": {
+      "193.106.175.36": {
+        "same_customer_database": true,
+        "countries": [
+          "DE",
+          "NL",
+          "PL"
+        ],
+        "ru_only_outbounds": 6,
+        "scoped_ids_match": true,
+        "admin_read_endpoints": {
+          "/api/admin/xray/clients": true,
+          "/api/admin/xray/server-info": true,
+          "/api/admin/xray/stats": true
+        }
+      },
+      "62.192.174.21": {
+        "same_customer_database": true,
+        "countries": [
+          "DE",
+          "NL",
+          "PL"
+        ],
+        "ru_only_outbounds": 6,
+        "scoped_ids_match": true,
+        "admin_read_endpoints": {
+          "/api/admin/xray/clients": true,
+          "/api/admin/xray/server-info": true,
+          "/api/admin/xray/stats": true
+        }
+      }
+    },
+    "existing_profiles_require_subscription_refresh": true
+  },
+  "database": {
+    "replica_set": "teavpn-rs",
+    "status": "verified",
+    "synchronized_members": [
+      {
+        "host": "mongo-ru.teavpn.internal:27017",
+        "state": "PRIMARY",
+        "health": 1.0
+      },
+      {
+        "host": "mongo-nl.teavpn.internal:27017",
+        "state": "SECONDARY",
+        "health": 1.0
+      },
+      {
+        "host": "mongo-ru-ingress.teavpn.internal:27017",
+        "state": "SECONDARY",
+        "health": 1.0
+      }
+    ],
+    "majority_write_verified": true,
+    "data_counts_preserved": true,
+    "preserved_counts": {
+      "users": 26,
+      "orders": 8
+    },
+    "old_members_removed": true,
+    "target_voters": [
+      {
+        "host": "mongo-ru.teavpn.internal:27017",
+        "private_ip": "10.76.0.2",
+        "public_ip": "193.106.175.36"
+      },
+      {
+        "host": "mongo-nl.teavpn.internal:27017",
+        "private_ip": "10.76.0.10",
+        "public_ip": "144.31.24.103"
+      },
+      {
+        "host": "mongo-ru-ingress.teavpn.internal:27017",
+        "private_ip": "10.76.0.6",
+        "public_ip": "193.106.175.39"
+      }
+    ],
+    "majority_required": true,
+    "same_provider_voters": [
+      "193.106.175.36",
+      "193.106.175.39"
+    ],
+    "provider_wide_ru_outage_tolerated": false,
+    "dedicated_database_server_available": false,
+    "network_triangle_verified": true,
+    "network_proof_scope": "Transport only; MongoDB sync and failover use their own receipts.",
+    "api_seed_update_and_failover": {
+      "restarted_apis": {
+        "62.192.174.21": {
+          "ok": true,
+          "node_id": "lv-standby",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "193.106.175.36": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        }
+      },
+      "old_mongod_disabled": true,
+      "old_mongod_stopped": true,
+      "old_database_absent": {
+        "majority_write": true,
+        "users": 26,
+        "orders": 8,
+        "members": [
+          {
+            "host": "mongo-ru.teavpn.internal:27017",
+            "state": "SECONDARY",
+            "health": 1.0
+          },
+          {
+            "host": "mongo-nl.teavpn.internal:27017",
+            "state": "PRIMARY",
+            "health": 1.0
+          },
+          {
+            "host": "mongo-ru-ingress.teavpn.internal:27017",
+            "state": "SECONDARY",
+            "health": 1.0
+          }
+        ]
+      },
+      "apis_without_old_database": {
+        "193.106.175.36": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "62.192.174.21": {
+          "ok": true,
+          "node_id": "lv-standby",
+          "leader": true,
+          "generation": 11,
+          "ha_enabled": true
+        }
+      },
+      "nl_database_stopped": {
+        "majority_write": true,
+        "users": 26,
+        "orders": 8,
+        "members": [
+          {
+            "host": "mongo-ru.teavpn.internal:27017",
+            "state": "PRIMARY",
+            "health": 1.0
+          },
+          {
+            "host": "mongo-nl.teavpn.internal:27017",
+            "state": "(not reachable/healthy)",
+            "health": 0.0
+          },
+          {
+            "host": "mongo-ru-ingress.teavpn.internal:27017",
+            "state": "SECONDARY",
+            "health": 1.0
+          }
+        ]
+      },
+      "apis_during_election": {
+        "193.106.175.36": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "62.192.174.21": {
+          "ok": true,
+          "node_id": "lv-standby",
+          "leader": true,
+          "generation": 11,
+          "ha_enabled": true
+        }
+      },
+      "recovered": {
+        "majority_write": true,
+        "users": 26,
+        "orders": 8,
+        "members": [
+          {
+            "host": "mongo-ru.teavpn.internal:27017",
+            "state": "PRIMARY",
+            "health": 1.0
+          },
+          {
+            "host": "mongo-nl.teavpn.internal:27017",
+            "state": "SECONDARY",
+            "health": 1.0
+          },
+          {
+            "host": "mongo-ru-ingress.teavpn.internal:27017",
+            "state": "SECONDARY",
+            "health": 1.0
+          }
+        ]
+      },
+      "apis_recovered": {
+        "193.106.175.36": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "62.192.174.21": {
+          "ok": true,
+          "node_id": "lv-standby",
+          "leader": true,
+          "generation": 11,
+          "ha_enabled": true
+        }
+      },
+      "passed": true
+    }
+  },
+  "public_dns": {
+    "authoritative_records_confirmed": true,
+    "records": [
+      {
+        "name": "teavpn.cc",
+        "type": "A",
+        "value": "193.106.175.36"
+      },
+      {
+        "name": "www.teavpn.cc",
+        "type": "CNAME",
+        "value": "teavpn.cc"
+      },
+      {
+        "name": "vpn-free.org",
+        "type": "A",
+        "value": "193.106.175.36"
+      },
+      {
+        "name": "www.vpn-free.org",
+        "type": "CNAME",
+        "value": "vpn-free.org"
+      }
+    ],
+    "ttl_seconds": 10800,
+    "automatic_public_failover_enabled": false,
+    "njalla_dynamic_keys_present": false,
+    "mail_records_unchanged": true,
+    "legacy_vpntea_store_abandoned": true,
+    "www_cname_aliases_follow_apex": true,
+    "authoritative_probe": {
+      "checked_at": "2026-11-13T09:31:58.891627+00:00",
+      "vantage": "45.129.242.244",
+      "records": [
+        {
+          "name": "teavpn.cc",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "1-you.njalla.no"
+        },
+        {
+          "name": "www.teavpn.cc",
+          "type": "CNAME",
+          "ttl": 10800,
+          "value": "teavpn.cc",
+          "authoritative_server": "1-you.njalla.no"
+        },
+        {
+          "name": "teavpn.cc",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "1-you.njalla.no"
+        },
+        {
+          "name": "vpn-free.org",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "1-you.njalla.no"
+        },
+        {
+          "name": "www.vpn-free.org",
+          "type": "CNAME",
+          "ttl": 10800,
+          "value": "vpn-free.org",
+          "authoritative_server": "1-you.njalla.no"
+        },
+        {
+          "name": "vpn-free.org",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "1-you.njalla.no"
+        },
+        {
+          "name": "teavpn.cc",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "2-can.njalla.in"
+        },
+        {
+          "name": "www.teavpn.cc",
+          "type": "CNAME",
+          "ttl": 10800,
+          "value": "teavpn.cc",
+          "authoritative_server": "2-can.njalla.in"
+        },
+        {
+          "name": "teavpn.cc",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "2-can.njalla.in"
+        },
+        {
+          "name": "vpn-free.org",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "2-can.njalla.in"
+        },
+        {
+          "name": "www.vpn-free.org",
+          "type": "CNAME",
+          "ttl": 10800,
+          "value": "vpn-free.org",
+          "authoritative_server": "2-can.njalla.in"
+        },
+        {
+          "name": "vpn-free.org",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "2-can.njalla.in"
+        },
+        {
+          "name": "teavpn.cc",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "3-get.njalla.fo"
+        },
+        {
+          "name": "www.teavpn.cc",
+          "type": "CNAME",
+          "ttl": 10800,
+          "value": "teavpn.cc",
+          "authoritative_server": "3-get.njalla.fo"
+        },
+        {
+          "name": "teavpn.cc",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "3-get.njalla.fo"
+        },
+        {
+          "name": "vpn-free.org",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "3-get.njalla.fo"
+        },
+        {
+          "name": "www.vpn-free.org",
+          "type": "CNAME",
+          "ttl": 10800,
+          "value": "vpn-free.org",
+          "authoritative_server": "3-get.njalla.fo"
+        },
+        {
+          "name": "vpn-free.org",
+          "type": "A",
+          "ttl": 10800,
+          "value": "193.106.175.36",
+          "authoritative_server": "3-get.njalla.fo"
+        }
+      ],
+      "authority_checks": [
+        {
+          "ns": "1-you.njalla.no",
+          "name": "teavpn.cc",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "1-you.njalla.no",
+          "name": "www.teavpn.cc",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "1-you.njalla.no",
+          "name": "vpn-free.org",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "1-you.njalla.no",
+          "name": "www.vpn-free.org",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "2-can.njalla.in",
+          "name": "teavpn.cc",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "2-can.njalla.in",
+          "name": "www.teavpn.cc",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "2-can.njalla.in",
+          "name": "vpn-free.org",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "2-can.njalla.in",
+          "name": "www.vpn-free.org",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "3-get.njalla.fo",
+          "name": "teavpn.cc",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "3-get.njalla.fo",
+          "name": "www.teavpn.cc",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "3-get.njalla.fo",
+          "name": "vpn-free.org",
+          "authoritative": true,
+          "rcode": 0
+        },
+        {
+          "ns": "3-get.njalla.fo",
+          "name": "www.vpn-free.org",
+          "authoritative": true,
+          "rcode": 0
+        }
+      ],
+      "all_expected_records_present": true,
+      "all_web_names_new_primary": true,
+      "all_responses_authoritative": true
+    }
+  },
+  "tls": {
+    "staging_renewal_success": true,
+    "tested_lineages": [
+      "teavpn.cc",
+      "vpn-free.org",
+      "vpntea.store"
+    ],
+    "active_lineages": [
+      "teavpn.cc",
+      "vpn-free.org"
+    ],
+    "legacy_vpntea_store_retired": true,
+    "issuer": "193.106.175.36",
+    "standby": "62.192.174.21",
+    "distribution_path": "10.76.0.2 -> 10.76.0.3 restricted SSH",
+    "old_issuer_renewals_and_replication_disabled": true,
+    "public_and_private_acme_probes": 30,
+    "certificate_wrong_hostname_rejected": true
+  },
+  "new_management_network": {
+    "verified_at_utc": "2026-11-13T09:49:51.135238+00:00",
+    "passed": true,
+    "new_hosts": [
+      "193.106.175.36",
+      "62.192.174.21",
+      "193.106.175.39",
+      "193.106.175.37",
+      "45.129.242.244",
+      "191.101.184.78",
+      "144.31.24.103"
+    ],
+    "host_checks": {
+      "193.106.175.36": {
+        "wg_present": true,
+        "persistent_mtu_1420": true,
+        "runtime_mtu": 1420,
+        "retired_addresses_absent": true,
+        "retired_runtime_addresses_absent": true,
+        "expiry_timer_enabled": true,
+        "expiry_timer_active": true,
+        "expiry_not_before": "2026-11-13T12:45:00+00:00",
+        "cached_gateway_retired_yet": false,
+        "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+        "retired_db_aliases_absent": true
+      },
+      "62.192.174.21": {
+        "wg_present": true,
+        "persistent_mtu_1420": true,
+        "runtime_mtu": 1420,
+        "retired_addresses_absent": true,
+        "retired_runtime_addresses_absent": true,
+        "expiry_timer_enabled": true,
+        "expiry_timer_active": true,
+        "expiry_not_before": "2026-11-13T12:45:00+00:00",
+        "cached_gateway_retired_yet": false,
+        "retired_db_aliases_absent": true
+      },
+      "193.106.175.39": {
+        "wg_present": true,
+        "persistent_mtu_1420": true,
+        "runtime_mtu": 1420,
+        "retired_addresses_absent": true,
+        "retired_runtime_addresses_absent": true,
+        "expiry_timer_enabled": true,
+        "expiry_timer_active": true,
+        "expiry_not_before": "2026-11-13T12:45:00+00:00",
+        "cached_gateway_retired_yet": false,
+        "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+        "retired_db_aliases_absent": true
+      },
+      "193.106.175.37": {
+        "wg_present": true,
+        "persistent_mtu_1420": true,
+        "runtime_mtu": 1420,
+        "retired_addresses_absent": true,
+        "retired_runtime_addresses_absent": true,
+        "expiry_timer_enabled": true,
+        "expiry_timer_active": true,
+        "expiry_not_before": "2026-11-13T12:45:00+00:00",
+        "cached_gateway_retired_yet": false,
+        "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+        "retired_db_aliases_absent": true
+      },
+      "45.129.242.244": {
+        "wg_present": true,
+        "persistent_mtu_1420": true,
+        "runtime_mtu": 1420,
+        "retired_addresses_absent": true,
+        "retired_runtime_addresses_absent": true,
+        "expiry_timer_enabled": true,
+        "expiry_timer_active": true,
+        "expiry_not_before": "2026-11-13T12:45:00+00:00",
+        "cached_gateway_retired_yet": false,
+        "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+        "retired_db_aliases_absent": true
+      },
+      "191.101.184.78": {
+        "wg_present": false,
+        "retired_db_aliases_absent": true
+      },
+      "144.31.24.103": {
+        "wg_present": true,
+        "persistent_mtu_1420": true,
+        "runtime_mtu": 1420,
+        "retired_addresses_absent": true,
+        "retired_runtime_addresses_absent": true,
+        "expiry_timer_enabled": true,
+        "expiry_timer_active": true,
+        "expiry_not_before": "2026-11-13T12:45:00+00:00",
+        "cached_gateway_retired_yet": false,
+        "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+        "retired_db_aliases_absent": true
+      }
+    },
+    "management_triangle": {
+      "members": {
+        "193.106.175.36": "10.76.0.2",
+        "193.106.175.39": "10.76.0.6",
+        "144.31.24.103": "10.76.0.10"
+      },
+      "ru_pair": "direct WireGuard UDP",
+      "nl_links": "independent TLS at 144.31.24.103:51880 with pinned NL certificate; local UDP127.0.0.1:51881",
+      "de2_hub_required_for_database_triangle": false
+    },
+    "large_stream_verification": {
+      "passed": true,
+      "streams": [
+        {
+          "source": "193.106.175.36",
+          "target": "193.106.175.39",
+          "destination_address": "10.76.0.6",
+          "payload_bytes": 33554432,
+          "sha256": "e09320c5b00b34bb704802136c599a95b3996332ba84d7c7f21112b6231b6bd0",
+          "integrity_passed": true,
+          "seconds": 11.691,
+          "end_to_end_mib_per_second": 2.737,
+          "measurement_includes_local_ssh_transport": true
+        },
+        {
+          "source": "144.31.24.103",
+          "target": "193.106.175.39",
+          "destination_address": "10.76.0.6",
+          "payload_bytes": 33554432,
+          "sha256": "e09320c5b00b34bb704802136c599a95b3996332ba84d7c7f21112b6231b6bd0",
+          "integrity_passed": true,
+          "seconds": 12.25,
+          "end_to_end_mib_per_second": 2.612,
+          "measurement_includes_local_ssh_transport": true
+        }
+      ]
+    },
+    "controller_identity_checks": {
+      "new_primary_and_lv_authenticated_checks": 10,
+      "old_controller_rejected_with_publickey_error": 5,
+      "mac_owner_key_preserved": true
+    },
+    "retired_management_addresses": [
+      "10.76.0.1",
+      "10.76.0.4",
+      "10.76.0.9"
+    ],
+    "cached_old_gateway": {
+      "public_ip": "201.24.50.167",
+      "private_ip": "10.76.0.8",
+      "temporary_cache_bridge_only": true,
+      "retirement_deadline_utc": "2026-11-13T12:45:00+00:00",
+      "retirement_deadline_moscow": "2026-11-13 15:45:00 MSK",
+      "expiry_timer_installed_on_all_six_new_wg_hosts": true,
+      "de2_temporary_allowlist_includes_old_gateway_until_deadline": true
+    },
+    "source_tests": {
+      "file": "production/tests/test_management_transport.py",
+      "passed": 8,
+      "covers": [
+        "invalid TCP frame sizes",
+        "oversized UDP datagram rejection",
+        "valid packet framing",
+        "retirement scope/idempotence",
+        "UTC deadline",
+        "interrupted-runtime reconciliation and allowlist expiry"
+      ]
+    },
+    "final_vpn_canaries_after_database_and_network_retirement": {
+      "193.106.175.36": {
+        "up": true,
+        "healthy_routes": 6,
+        "total_routes": 6,
+        "checked_at": "2026-11-13T09:52:30.117552+00:00",
+        "probe_transport": "public_ingress",
+        "egress_ip_by_route": {
+          "proxy-ru3-nl": "144.31.24.103",
+          "proxy-ru3-de": "45.129.242.244",
+          "proxy-ru3-pl": "191.101.184.78",
+          "proxy-ru4-nl": "144.31.24.103",
+          "proxy-ru4-de": "45.129.242.244",
+          "proxy-ru4-pl": "191.101.184.78"
+        }
+      },
+      "62.192.174.21": {
+        "up": true,
+        "healthy_routes": 6,
+        "total_routes": 6,
+        "checked_at": "2026-11-13T09:52:35.132778+00:00",
+        "probe_transport": "management_overlay",
+        "egress_ip_by_route": {
+          "proxy-ru3-nl": "144.31.24.103",
+          "proxy-ru3-de": "45.129.242.244",
+          "proxy-ru3-pl": "191.101.184.78",
+          "proxy-ru4-nl": "144.31.24.103",
+          "proxy-ru4-de": "45.129.242.244",
+          "proxy-ru4-pl": "191.101.184.78"
+        }
+      }
+    }
+  },
+  "new_ru_site_bridge_api_failover": {
+    "before": {
+      "193.106.175.39": {
+        "ready": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "site_html": true,
+        "tls_verified": true
+      },
+      "193.106.175.37": {
+        "ready": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "site_html": true,
+        "tls_verified": true
+      }
+    },
+    "primary_api_stopped": {
+      "193.106.175.39": {
+        "ready": {
+          "ok": true,
+          "node_id": "lv-standby",
+          "leader": true,
+          "generation": 11,
+          "ha_enabled": true
+        },
+        "site_html": true,
+        "tls_verified": true
+      },
+      "193.106.175.37": {
+        "ready": {
+          "ok": true,
+          "node_id": "lv-standby",
+          "leader": true,
+          "generation": 11,
+          "ha_enabled": true
+        },
+        "site_html": true,
+        "tls_verified": true
+      }
+    },
+    "recovered": {
+      "193.106.175.39": {
+        "ready": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "site_html": true,
+        "tls_verified": true
+      },
+      "193.106.175.37": {
+        "ready": {
+          "ok": true,
+          "node_id": "ru-primary",
+          "leader": false,
+          "generation": null,
+          "ha_enabled": true
+        },
+        "site_html": true,
+        "tls_verified": true
+      }
+    },
+    "passed": true,
+    "public_dns_mutated": false
+  },
+  "published_app_catalog": {
+    "release": "20261113",
+    "android": {
+      "file": "TeaVPN-Android-0.2.3.apk",
+      "version": "0.2.3",
+      "bytes": 148314237,
+      "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead",
+      "mode": "beta"
+    },
+    "hosts": {
+      "193.106.175.36": {
+        "artifacts": {
+          "android": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 148314237,
+            "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead"
+          },
+          "windows": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 158395424,
+            "sha256": "61ad036df8afb8e8cb71ec99a42888d3ec228b00cc80f0849ae3d415486e9bc2"
+          },
+          "macIntel": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 136219586,
+            "sha256": "33c4fe29ebc923bcf8c045deb04bffbd4f935e3e079f60065cfe62ba27c450a8"
+          },
+          "macArm": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 129004849,
+            "sha256": "bfee10a1384a13ae21fcfa22457cb2edf61cf680c02dec66934fa8dba48d57f6"
+          },
+          "linux": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 124007216,
+            "sha256": "08293fef5b656bd367927901092db31ed25fb007a34a783b913420f56f990bbf"
+          },
+          "androidTv": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 10803363,
+            "sha256": "fb74138eb24b85fd8b93cd5d3bd7cc78ab6920087f9f2a5b9ec65892f0c8667c"
+          },
+          "webos": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 102944,
+            "sha256": "e67366fcfdab68df34ef7ac3feeed029d005047e1054bc01fc62a5bef4d2d244"
+          }
+        },
+        "terminal": {
+          "entrypoint": "/static/js/main.80ed4509f6b4.js",
+          "new_android": true,
+          "new_android_sha256": true,
+          "new_release_base": true,
+          "retired_domain_absent": true
+        },
+        "mobile_auth_bridge": {
+          "entrypoint": "/mobile-auth/bridge-b1b1ad56f2367628.js",
+          "canonical_domain": true
+        },
+        "admin_telegram": {
+          "entrypoint": "/admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+          "canonical_domain": true
+        },
+        "passed": true,
+        "old_immutable_asset_preserved": true,
+        "manifest_matches_source": true
+      },
+      "62.192.174.21": {
+        "artifacts": {
+          "android": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 148314237,
+            "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead"
+          },
+          "windows": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 158395424,
+            "sha256": "61ad036df8afb8e8cb71ec99a42888d3ec228b00cc80f0849ae3d415486e9bc2"
+          },
+          "macIntel": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 136219586,
+            "sha256": "33c4fe29ebc923bcf8c045deb04bffbd4f935e3e079f60065cfe62ba27c450a8"
+          },
+          "macArm": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 129004849,
+            "sha256": "bfee10a1384a13ae21fcfa22457cb2edf61cf680c02dec66934fa8dba48d57f6"
+          },
+          "linux": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 124007216,
+            "sha256": "08293fef5b656bd367927901092db31ed25fb007a34a783b913420f56f990bbf"
+          },
+          "androidTv": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 10803363,
+            "sha256": "fb74138eb24b85fd8b93cd5d3bd7cc78ab6920087f9f2a5b9ec65892f0c8667c"
+          },
+          "webos": {
+            "head": true,
+            "https_sha256_verified": true,
+            "bytes": 102944,
+            "sha256": "e67366fcfdab68df34ef7ac3feeed029d005047e1054bc01fc62a5bef4d2d244"
+          }
+        },
+        "terminal": {
+          "entrypoint": "/static/js/main.80ed4509f6b4.js",
+          "new_android": true,
+          "new_android_sha256": true,
+          "new_release_base": true,
+          "retired_domain_absent": true
+        },
+        "mobile_auth_bridge": {
+          "entrypoint": "/mobile-auth/bridge-b1b1ad56f2367628.js",
+          "canonical_domain": true
+        },
+        "admin_telegram": {
+          "entrypoint": "/admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+          "canonical_domain": true
+        },
+        "passed": true,
+        "old_immutable_asset_preserved": true,
+        "manifest_matches_source": true
+      }
+    },
+    "checked_at": "2026-11-13T10:20:48.309731+00:00",
+    "https_checksum_probe_scope": "Full HTTPS GET and SHA-256 through local loopback on each application server; no bulk WAN download",
+    "javascript_syntax": {
+      "passed": true,
+      "assets": [
+        {
+          "asset": "admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+          "syntax_valid": true
+        },
+        {
+          "asset": "mobile-auth/bridge-b1b1ad56f2367628.js",
+          "syntax_valid": true
+        },
+        {
+          "asset": "static/js/main.0312975c175a.js",
+          "syntax_valid": true
+        },
+        {
+          "asset": "static/js/main.80ed4509f6b4.js",
+          "syntax_valid": true
+        }
+      ]
+    },
+    "rendered_public_apps": {
+      "browser": "existing Chromium 1248 headless via built-in Node CDP",
+      "url": "https://teavpn.cc/apps",
+      "tls_verification_disabled": false,
+      "network_vantage": "pinned SSH SOCKS through new DE2",
+      "mac_intel_selector_clicked": true,
+      "rendered_download_links": [
+        "https://teavpn.cc/downloads/apps/20261113/README.txt",
+        "https://teavpn.cc/downloads/apps/20261113/SHA256SUMS",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-TV-0.1.0-demo.apk",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-LG-webOS-0.1.0-demo.ipk",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Linux-0.2.1-x64.tar.gz",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Windows-0.2.1-x64.zip",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-Intel.zip"
+      ],
+      "expected_package_links": [
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-TV-0.1.0-demo.apk",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-LG-webOS-0.1.0-demo.ipk",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Linux-0.2.1-x64.tar.gz",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Windows-0.2.1-x64.zip",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+        "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-Intel.zip"
+      ],
+      "all_seven_rendered_download_links_match": true,
+      "retired_domain_present": false,
+      "passed": true
+    },
+    "passed": true
+  },
+  "active_published_javascript_syntax": {
+    "passed": true,
+    "assets": [
+      {
+        "asset": "admin/telegram/assets/admin-telegram-9ec974c5a942a405.js",
+        "syntax_valid": true
+      },
+      {
+        "asset": "mobile-auth/bridge-b1b1ad56f2367628.js",
+        "syntax_valid": true
+      },
+      {
+        "asset": "static/js/main.0312975c175a.js",
+        "syntax_valid": true
+      },
+      {
+        "asset": "static/js/main.80ed4509f6b4.js",
+        "syntax_valid": true
+      }
+    ]
+  },
+  "public_apps_browser_render": {
+    "browser": "existing Chromium 1248 headless via built-in Node CDP",
+    "url": "https://teavpn.cc/apps",
+    "tls_verification_disabled": false,
+    "network_vantage": "pinned SSH SOCKS through new DE2",
+    "mac_intel_selector_clicked": true,
+    "rendered_download_links": [
+      "https://teavpn.cc/downloads/apps/20261113/README.txt",
+      "https://teavpn.cc/downloads/apps/20261113/SHA256SUMS",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-TV-0.1.0-demo.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-LG-webOS-0.1.0-demo.ipk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Linux-0.2.1-x64.tar.gz",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Windows-0.2.1-x64.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-Intel.zip"
+    ],
+    "expected_package_links": [
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-TV-0.1.0-demo.apk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-LG-webOS-0.1.0-demo.ipk",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Linux-0.2.1-x64.tar.gz",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Windows-0.2.1-x64.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-AppleSilicon.zip",
+      "https://teavpn.cc/downloads/apps/20261113/TeaVPN-macOS-0.2.1-Intel.zip"
+    ],
+    "all_seven_rendered_download_links_match": true,
+    "retired_domain_present": false,
+    "passed": true
+  },
+  "domain_and_client_migration": {
+    "checked_at": "2026-11-13T10:17:09.807447+00:00",
+    "canonical_site": "https://teavpn.cc",
+    "backend": {
+      "authenticated_customer_links_on_both_api_hosts": true,
+      "retired_legacy_provisioning_disabled": true,
+      "old_google_origin_rejected": true,
+      "telegram_webhook": "https://teavpn.cc/api/mobile/v1/auth/telegram/webhook",
+      "telegram_pending_updates_after_migration": 0,
+      "telegram_test_messages_sent": 0
+    },
+    "android": {
+      "version": "0.2.3",
+      "version_code": 5,
+      "channel": "website_debug_beta",
+      "url": "https://teavpn.cc/downloads/apps/20261113/TeaVPN-Android-0.2.3.apk",
+      "bytes": 148314237,
+      "sha256": "f6ecef8a4a10182bad9374405dbb6ca53ce72b12fb6d4153892980dc1e43aead",
+      "same_signing_identity_as_previous_website_build": true,
+      "retired_domain_absent_from_dex": true,
+      "targeted_unit_tests_passed": 46,
+      "apk_build_passed": true,
+      "public_apps_page_and_catalog_verified": true,
+      "public_download_head_status": 200
+    },
+    "ios": {
+      "source_urls_migrated": true,
+      "offline_native_account_assertions_passed": 212,
+      "offline_router_assertions_passed": 249,
+      "offline_model_assertions_passed": 39,
+      "ios_device_build_or_distribution_performed": false
+    },
+    "router": {
+      "source_defaults_and_portal_migrated": true,
+      "targeted_python_tests_passed": 118,
+      "targeted_tests_skipped": 2,
+      "skip_reason": "ucode unavailable on local macOS test host",
+      "paired_router_verified": true,
+      "paired_router_receipt": "paired-router-domain-migration.json",
+      "firmware_flashed": false
+    },
+    "shared_backend_and_infrastructure_tests_passed": 235,
+    "new_server_capacity_limits_enforced": false,
+    "capacity_design": "../CONTROL_PLANE_HA.md"
+  },
+  "paired_router_migration": {
+    "reachable": true,
+    "host_pin_verified": true,
+    "firmware_flashed": false,
+    "vpn_enabled_preserved": true,
+    "api_url": "https://teavpn.cc/api/router/v1",
+    "website_url": "https://teavpn.cc",
+    "country": "NL",
+    "only_two_default_fields_changed": true,
+    "authenticated_cloud_state": true,
+    "country_profile_ingress": {
+      "DE": "193.106.175.39",
+      "NL": "193.106.175.39",
+      "PL": "193.106.175.39"
+    },
+    "normal_refresh_notified": false,
+    "installed_lease_uses_new_ingress": true,
+    "installed_ingress": "193.106.175.39",
+    "protected_configuration_unchanged": true,
+    "selected_country_preserved": true,
+    "after_refresh_observation": {
+      "api_url": "https://teavpn.cc/api/router/v1",
+      "website_url": "https://teavpn.cc",
+      "country": "NL",
+      "vpn_enabled": true,
+      "automatic_cloud_cache_renewed": true,
+      "vpn_connected": true
+    }
+  },
+  "capacity_limits": {
+    "status": "proposal_only_not_enforced",
+    "design": "../CONTROL_PLANE_HA.md"
+  },
+  "backup": {
+    "latest_verified": {
+      "created_at": "20261113T101724Z",
+      "archive": "teavpn-20261113T101724Z.tar.age",
+      "sha256": "2aae67301d9edaeaaddf31e21d05b93850623727af6d222426283cc21828f998",
+      "bytes": 40703880,
+      "restore_verified": true,
+      "offsite_verified": true,
+      "offsite_identity": "62.192.174.21",
+      "restored_counts": {
+        "users": 26,
+        "admins": 3,
+        "orders": 8,
+        "certificates": 10,
+        "xray_clients": 24,
+        "wallet_ledger": 0,
+        "payment_receipts": 0
+      },
+      "releases": {
+        "release": "/opt/teavpn/releases/3.1.0-ru-ha-20261113",
+        "terminal": "/var/www/teavpn-terminal/releases/ru-ha-20261113",
+        "downloads": "Excluded immutable public builds; replicated on both application hosts"
+      },
+      "old_backup_timer_disabled": true,
+      "owner_recovery_key_matches_recipient": true,
+      "source_seed_hosts": [
+        "mongo-ru.teavpn.internal:27017",
+        "mongo-nl.teavpn.internal:27017",
+        "mongo-ru-ingress.teavpn.internal:27017"
+      ],
+      "daily_timer_enabled": true,
+      "final_new_topology_backup": true,
+      "final_post_hotfix_backup": true,
+      "published_assets_in_archive": {
+        "passed": true,
+        "archives": {
+          "release.tar.gz": {
+            "main.0312975c175a.js": {
+              "archive_sha256": "0312975c175a03bc9eeeb94d4ce70a0da51cb322c5b4cfa9c9d28a02a816d416",
+              "matches_active_release": true
+            },
+            "bridge-b1b1ad56f2367628.js": {
+              "archive_sha256": "b1b1ad56f23676284d0e768ed9e05a25b9f4845f78e8a4b204fcc312cd48be01",
+              "matches_active_release": true
+            },
+            "admin-telegram-9ec974c5a942a405.js": {
+              "archive_sha256": "9ec974c5a942a40560bef63393eb047491f1c5cc6846df74d2ac024ece9910e2",
+              "matches_active_release": true
+            }
+          },
+          "terminal.tar.gz": {
+            "main.80ed4509f6b4.js": {
+              "archive_sha256": "80ed4509f6b459fd1b10694c203576a4ea3a37996cff18c6e6182162f74927f1",
+              "matches_active_release": true
+            }
+          }
+        }
+      },
+      "backend_hotfixes_in_archive": {
+        "all_13_backend_hotfix_files_match": true,
+        "backend_file_count": 13,
+        "encrypted_config_archive_contains_current_env": true,
+        "passed": true
+      },
+      "freshness_and_offsite_checks": {
+        "primary": {
+          "complete": true,
+          "source_seed_hosts": [
+            "mongo-ru.teavpn.internal:27017",
+            "mongo-nl.teavpn.internal:27017",
+            "mongo-ru-ingress.teavpn.internal:27017"
+          ],
+          "service": {
+            "ExecMainStartTimestamp": "Fri 2026-11-13 13:17:23 MSK",
+            "ExecMainExitTimestamp": "Fri 2026-11-13 13:23:18 MSK",
+            "ExecMainStatus": "0",
+            "ActiveState": "inactive",
+            "SubState": "dead"
+          },
+          "archive_sha256_verified": true,
+          "archive_mode": "0o600",
+          "archive_mtime": "2026-11-13T10:19:36.867372+00:00",
+          "receipt_mtime": "2026-11-13T10:23:17.934082+00:00",
+          "timer_enabled": true,
+          "decryption_key_on_server": false,
+          "disk_free_gib": 12.27
+        },
+        "standby": {
+          "archive_sha256_verified": true,
+          "bytes": 40703880,
+          "decryption_key_on_server": false,
+          "retention_timer_enabled": true,
+          "disk_free_gib": 5.81
+        }
+      }
+    },
+    "historical_migration": {
+      "passed": true,
+      "historical_archives": 22,
+      "bytes": 872727459,
+      "source_checksums_verified": true,
+      "destination_checksums_verified": true,
+      "destination": "62.192.174.21",
+      "decryption_key_remains_owner_only": true,
+      "temporary_migration_identity_removed": true
+    },
+    "old_application_and_backup_host_dependency": false,
+    "focused_tests_passed": 6
+  },
+  "retirement": {
+    "status": "old_database_vpn_and_management_retired_cached_gateway_expiry_scheduled",
+    "old_mongodb_stopped": true,
+    "old_mongodb_disabled": true,
+    "physical_vps_deletion_performed": false,
+    "selected_for_retirement": [
+      {
+        "ip": "31.130.128.100",
+        "former_role": "application_mongodb_nl_tls"
+      },
+      {
+        "ip": "185.47.174.145",
+        "former_role": "vpn_exit_de"
+      },
+      {
+        "ip": "103.118.208.46",
+        "former_role": "vpn_exit_nl"
+      },
+      {
+        "ip": "201.24.50.167",
+        "former_role": "vpn_ingress_ru1_web_gateway_tls"
+      },
+      {
+        "ip": "201.24.61.175",
+        "former_role": "vpn_ingress_ru2"
+      },
+      {
+        "ip": "144.31.178.194",
+        "former_role": "vpn_exit_ee_mongodb"
+      },
+      {
+        "ip": "72.56.108.126",
+        "former_role": "encrypted_backup_receiver"
+      }
+    ],
+    "old31_backend_and_failover": {
+      "teavpn-failover.timer": {
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "UnitFileState": "disabled"
+      },
+      "teavpn-failover.service": {
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "UnitFileState": "static"
+      },
+      "vpntea-backend.service": {
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "UnitFileState": "disabled"
+      }
+    },
+    "old_vpn_services": {
+      "31.130.128.100": {
+        "old_vpn_stopped": true,
+        "client_credentials_removed": true,
+        "units": {
+          "teavpn-canary.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-expiry.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-canary.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-expiry.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "xray.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          }
+        },
+        "nginx": "active"
+      },
+      "185.47.174.145": {
+        "old_vpn_stopped": true,
+        "client_credentials_removed": true,
+        "units": {
+          "teavpn-expiry.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "hysteria-server.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-expiry.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "xray.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          }
+        },
+        "nginx": "active"
+      },
+      "103.118.208.46": {
+        "old_vpn_stopped": true,
+        "client_credentials_removed": true,
+        "units": {
+          "teavpn-expiry.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "hysteria-server.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-expiry.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "xray.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          }
+        },
+        "nginx": "active"
+      },
+      "201.24.50.167": {
+        "old_vpn_stopped": true,
+        "client_credentials_removed": true,
+        "units": {
+          "teavpn-expiry.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-ru-fallback.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-control-tunnel.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-expiry.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-ru-fallback.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "xray.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          }
+        },
+        "nginx": "active"
+      },
+      "201.24.61.175": {
+        "old_vpn_stopped": true,
+        "client_credentials_removed": true,
+        "units": {
+          "teavpn-expiry.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-ru-fallback.timer": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-control-tunnel.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-expiry.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "teavpn-ru-fallback.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          },
+          "xray.service": {
+            "active": "inactive",
+            "enabled": "masked"
+          }
+        },
+        "nginx": "active"
+      }
+    },
+    "temporary_cached_dns_bridge": {
+      "host": "201.24.50.167",
+      "needed_for_current_authoritative_dns": false,
+      "purpose": "Compatibility for previous three-hour DNS caches only",
+      "public_checks": {
+        "teavpn.cc": {
+          "https_public_bridge": true,
+          "backend": "ru-primary"
+        },
+        "vpn-free.org": {
+          "https_public_redirect": true
+        }
+      },
+      "automatic_service_stop": {
+        "scheduled_utc": "2026-11-13T12:45:00Z",
+        "scheduled_moscow": "2026-11-13T15:45:00+03:00",
+        "timer_enabled": "enabled",
+        "timer_active": "active",
+        "stops": [
+          "nginx",
+          "teavpn-overlay-transport",
+          "wg-quick@teavpn-mgmt"
+        ]
+      },
+      "physical_vps_deletion_scheduled": false
+    }
+  },
+  "historical_component_checks": {
+    "source_checked_at": "2026-11-13T00:03:17.984392+00:00",
+    "scope": "Before old-server retirement; these results do not prove the final topology.",
+    "api_failover_passed": true,
+    "database_failover_passed": true,
+    "vpn_panel_failover_passed": true,
+    "ingress_failover_passed": true,
+    "focused_tests_passed": 46
+  },
+  "focused_tests": {
+    "shared_backend_and_infrastructure_passed": 235,
+    "android_unit_passed": 46,
+    "android_apk_build_passed": true,
+    "ios_offline_assertions": {
+      "native_account": 212,
+      "router": 249,
+      "models": 39
+    },
+    "router_tests_passed": 118,
+    "router_tests_skipped": 2,
+    "router_skip_reason": "ucode unavailable on local macOS test host",
+    "management_transport_tests_passed": 8,
+    "published_link_migration_tests_passed": 2,
+    "confirmed_by_parent_or_component_receipt": true
+  },
+  "pending": [
+    "Njalla Dynamic per-record keys to enable public DNS failover",
+    "Dedicated independent database host",
+    "Existing client subscription refresh and client update where needed",
+    "Cached old gateway service and peer expiry scheduled for 2026-11-13 12:45 UTC"
+  ],
+  "verification_limits": [
+    "No physical host power-off test.",
+    "New database failover and API seed restart were tested; no complete host power-off test.",
+    "Two database voters share the Russian provider; losing that provider loses majority.",
+    "Automatic public DNS failover is disabled until Dynamic records and keys are configured.",
+    "Existing DNS caches can retain previous addresses for up to the prior three-hour TTL.",
+    "Standby ingress canary uses management overlay and does not prove every public client network.",
+    "One exit per country; preserving an unavailable country is not guaranteed."
+  ]
+}

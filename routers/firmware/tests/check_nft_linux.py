@@ -42,6 +42,13 @@ def main():
     for intercept in (False, True):
         run(["nft", "-c", "-f", "-"], engine.nft_rules("br-lan", intercept))
         print("PASS nft -c, intercept=" + str(intercept), flush=True)
+    for captive in (False, True):
+        rules = engine.nft_rules("br-teavpn", intercept=not captive,
+                                 lease_seconds=None if captive else 300,
+                                 portal={"enabled": captive, "supported": True},
+                                 garden=["31.130.128.100"] if captive else [], garden_seconds=300)
+        run(["nft", "-c", "-f", "-"], rules)
+        print("PASS nft -c, subscription portal=" + str(captive), flush=True)
 
     # Independent objects must survive every TeaVPN update and cleanup.
     run(["nft", "-f", "-"], "table inet teavpn_test_sentinel {\n chain keep {\n  type filter hook forward priority 100; policy accept;\n  counter accept\n }\n}\n")
@@ -50,17 +57,18 @@ def main():
     with tempfile.TemporaryDirectory() as temporary:
         engine.RUN = core.RUN = Path(temporary)
         core.lan_device = lambda: "br-lan"
-        engine.firewall(True, intercept=False)
+        core.vpn_device = lambda: "br-teavpn"
+        engine.firewall(True, intercept=False, portal={"enabled": False})
         guard = run(["nft", "list", "table", "inet", "teavpn"])
         assert "tproxy" not in guard and "drop" in guard
         print("PASS install drop guard", flush=True)
-        engine.firewall(True, intercept=True)
+        engine.firewall(True, intercept=True, portal={"enabled": False})
         capture = run(["nft", "list", "table", "inet", "teavpn"])
         assert "tproxy" in capture
         rules = json.loads(run(["ip", "-j", "rule", "show"]))
         assert any(str(rule.get("priority")) == engine.PRIORITY and str(rule.get("table")) == engine.TABLE for rule in rules)
         print("PASS install TPROXY and policy routes", flush=True)
-        engine.firewall(True, intercept=True)
+        engine.firewall(True, intercept=True, portal={"enabled": False})
         rules = json.loads(run(["ip", "-j", "rule", "show"]))
         assert len([rule for rule in rules if str(rule.get("priority")) == engine.PRIORITY]) == 1
         print("PASS idempotent owned rule", flush=True)

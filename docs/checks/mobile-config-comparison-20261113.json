@@ -1,0 +1,99 @@
+{
+  "checked_at": "2026-11-13T13:33:55.326931+00:00",
+  "status": "comparison_and_isolated_prototypes_complete_mobile_verification_pending",
+  "reported_situation": {
+    "city": "Yaroslavl",
+    "third_party_works_on_same_phone_and_sim": true,
+    "mobile_operator": null,
+    "phone_platform": null,
+    "third_party_mobile_egress_independently_verified": false
+  },
+  "current_teavpn": {
+    "ingress_count": 2,
+    "ingress_prefix": "193.106.175.0/24",
+    "ingress_asn": 50465,
+    "provider": "IQHost",
+    "transport": "VLESS over TCP with REALITY and Vision",
+    "sni": "www.cloudflare.com",
+    "fingerprint": "chrome",
+    "logical_country_routes": 6
+  },
+  "provided_config": {
+    "vpn_outbounds": 8,
+    "xhttp_tls_packet_up": 5,
+    "tcp_reality_vision": 3,
+    "reality_sni_includes": [
+      "max.ru"
+    ],
+    "fingerprints": [
+      "firefox",
+      "qq",
+      "safari",
+      "edge"
+    ],
+    "entry_network_examples": [
+      "DDoS-Guard",
+      "Yandex Cloud",
+      "Yandex Cloud CDN",
+      "MegaFon",
+      "MTS Cloud",
+      "Timeweb",
+      "Selectel"
+    ],
+    "entry_network_allowlist_membership_proven": false,
+    "dns_query_strategy": "UseIPv4",
+    "exact_yandex_doh_answers_checked": true,
+    "generic_mtu_or_fragmentation_override_found": false
+  },
+  "isolated_standard_core_verification": {
+    "version": "26.3.27",
+    "normal_least_load_observed_vpn_candidates": 6,
+    "first_and_eighth_vpn_nodes_not_observed": true,
+    "all_failed_checks_fallback_is_direct": true,
+    "outbound_level_fallback_tags_do_not_create_proxy_chain": true,
+    "borrowed_credentials_used": false,
+    "production_configuration_changed": false,
+    "sni_prototype": [
+      {
+        "server_target": "www.cloudflare.com:443",
+        "client_sni": "www.cloudflare.com",
+        "result": "passed"
+      },
+      {
+        "server_target": "www.cloudflare.com:443",
+        "client_sni": "max.ru",
+        "result": "TLS handshake failed"
+      },
+      {
+        "server_target": "max.ru:443",
+        "client_sni": "max.ru",
+        "result": "passed with Firefox and Chrome"
+      }
+    ]
+  },
+  "safe_opt_in_account_trial": {
+    "created": true,
+    "routes": 2,
+    "only_protocol_parameter_change": "fingerprint chrome to firefox",
+    "same_account_and_entitlements": true,
+    "physical_mac_network_passed": true,
+    "mobile_network_verified": false,
+    "trial_checked_at": "2026-11-13T13:32:20.002035+00:00",
+    "credentials_and_links_kept_in_ignored_private_artifacts": true
+  },
+  "implementation_constraints": [
+    "XHTTP requires corresponding server listener and TLS configuration; a client JSON alone does not add it.",
+    "REALITY SNI must be allowed and compatible with the server target; changing only the client SNI is insufficient.",
+    "Preserve authenticated RU-to-EU routing and fail closed when no permitted VPN route exists.",
+    "A reachable entry address on the affected SIM must be verified before claiming allowlist support.",
+    "Validate matching server/client XHTTP parameters; some supplied extra fields are not recognized by the pinned core."
+  ],
+  "primary_sources": [
+    "https://xtls.github.io/en/config/transports/reality.html",
+    "https://github.com/XTLS/Xray-core/discussions/4113",
+    "https://raw.githubusercontent.com/XTLS/Xray-core/v26.3.27/infra/conf/transport_internet.go",
+    "https://raw.githubusercontent.com/XTLS/Xray-core/v26.3.27/app/router/strategy_leastload.go",
+    "https://stat.ripe.net/data/network-info/data.json?resource=193.106.175.39",
+    "https://www.happ.su/main/ru/dev-docs/app-management"
+  ]
+}

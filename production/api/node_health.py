@@ -21,6 +21,8 @@ CHANNELS = [
     {"key": "de-reality", "name": "DE · REALITY", "server": "DE", "location": "Франкфурт", "host": "185.47.174.145", "port": 443, "sni": "de.dostup24online.store", "kind": "tls"},
     {"key": "nl-reality", "name": "NL · REALITY", "server": "NL", "location": "Амстердам", "host": "103.118.208.46", "port": 443, "sni": "dostup24online.store", "kind": "tls"},
     {"key": "tw-reality", "name": "TW · REALITY", "server": "TW", "location": "Амстердам", "host": "31.130.128.100", "port": 443, "sni": "tw.vpntea.store", "kind": "tls"},
+    {"key": "ee-reality", "name": "EE · REALITY", "server": "EE", "location": "Эстония", "host": "144.31.178.194", "port": 443, "sni": "www.cloudflare.com", "kind": "tls"},
+    {"key": "nl2-reality", "name": "NL2 · REALITY", "server": "NL2", "location": "Нидерланды", "host": "144.31.24.103", "port": 443, "sni": "www.cloudflare.com", "kind": "tls"},
     {"key": "nl-hy2", "name": "NL · Hysteria2 (UDP)", "server": "NL", "location": "Амстердам", "kind": "service", "service": "hysteria-server"},
     {"key": "de-hy2", "name": "DE · Hysteria2 (UDP)", "server": "DE", "location": "Франкфурт", "kind": "service", "service": "hysteria-server"},
     {"key": "cdn-ws", "name": "CDN · WebSocket", "server": "TW", "location": "Cloudflare", "host": "cdn.vpntea.store", "port": 8443, "sni": "cdn.vpntea.store", "kind": "tls"},
@@ -58,6 +60,27 @@ def _ssh_services(server: dict):
 
 
 async def _collect() -> list:
+    from services.subscriptions import build_config
+    from services.relay_routing import country_for_tag
+    configuration = build_config({'uuid': '00000000-0000-4000-8000-000000000000'})
+    relay = [o for o in configuration['outbounds'] if country_for_tag(o.get('tag', ''))]
+    if relay:
+        # A valid REALITY camouflage handshake does not prove authenticated forwarding.
+        from pathlib import Path
+        try:
+            receipt = json.loads(Path('/var/lib/teavpn/canary.json').read_text())
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(receipt['checked_at'])).total_seconds()
+        except (OSError, ValueError, KeyError, TypeError):
+            receipt, age = {}, 999999
+        rows = []
+        for outbound in relay:
+            tag = outbound['tag']; country = country_for_tag(tag)
+            state = receipt.get('channels', {}).get(tag, {}) if 0 <= age <= 300 else {}
+            rows.append({'key': tag, 'name': tag.replace('proxy-', '').upper(),
+                         'server': tag.split('-')[1].upper(), 'location': country,
+                         'up': state.get('up') is True, 'latency_ms': state.get('latency_ms'),
+                         'error': None if state.get('up') is True else state.get('error', 'No recent authenticated probe')})
+        return rows
     loop = asyncio.get_running_loop()
     remotes = _remote_servers()
     service_states = {}
@@ -77,6 +100,7 @@ async def _collect() -> list:
         ['proxy-xhttp-ru1', 'proxy-xhttp-ru2', 'proxy-reality-ru1', 'proxy-reality-ru2',
          'proxy-xhttp', 'proxy-xhttp-de', 'proxy-xhttp-tw', 'proxy-reality-main',
          'proxy-reality-de', 'proxy-reality-nl', 'proxy-cdn-ws']))
+    tags.update({'ee-reality': 'proxy-reality-ee', 'nl2-reality': 'proxy-reality-nl2'})
     tls = []
     for channel in CHANNELS:
         if channel['kind'] != 'tls':
@@ -145,6 +169,12 @@ async def run_health_check(db):
 
 async def get_status(db, public: bool = False) -> dict:
     docs = await db.node_health.find({}, {"_id": 0}).to_list(100)
+    from services.subscriptions import build_config
+    from services.relay_routing import country_for_tag
+    published = {o['tag'] for o in build_config({'uuid': '00000000-0000-4000-8000-000000000000'})['outbounds']
+                 if country_for_tag(o.get('tag', ''))}
+    if published:
+        docs = [d for d in docs if d['key'] in published]
     order = {c["key"]: i for i, c in enumerate(CHANNELS)}
     docs.sort(key=lambda d: order.get(d["key"], 99))
     if public:

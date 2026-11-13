@@ -12,36 +12,7 @@ from datetime import datetime, timezone
 logger = logging.getLogger(__name__)
 
 # Server configurations - encrypted passwords should be stored securely
-VPN_SERVERS = {
-    "KZ-1": {
-        "host": "93.188.206.85",
-        "ssh_user": "root",
-        "ssh_password": os.environ.get("VPN_SERVER_KZ1_PASSWORD", ""),
-        "ssh_port": 22,
-        "easyrsa_bin": "/usr/share/easy-rsa/easyrsa",
-        "easyrsa_pki": "/etc/openvpn/easyrsa3/pki",
-        "keys_path": "/etc/openvpn/server/keys",
-        "server_conf": "/etc/openvpn/server/vpn-tcp.conf",
-        "ca_cert_path": "/etc/openvpn/easyrsa3/pki/ca.crt",
-        "server_host": "vpntea.store",
-        "server_port": 50080,
-        "protocol": "tcp"
-    },
-    "DE-1": {
-        "host": "91.217.149.223",
-        "ssh_user": "root",
-        "ssh_password": os.environ.get("VPN_SERVER_DE1_PASSWORD", ""),
-        "ssh_port": 22,
-        "easyrsa_bin": "/usr/share/easy-rsa/easyrsa",
-        "easyrsa_pki": "/etc/openvpn/easyrsa3/pki",
-        "keys_path": "/etc/openvpn/server/keys",
-        "server_conf": "/etc/openvpn/server/vpn-udp.conf",
-        "ca_cert_path": "/etc/openvpn/server/keys/ca.crt",
-        "server_host": "91.217.149.223",
-        "server_port": 50080,
-        "protocol": "udp"
-    }
-}
+VPN_SERVERS = {}  # Retired OpenVPN nodes are never contacted by the current service.
 
 
 def run_ssh_command(server_config: dict, command: str, timeout: int = 120) -> Tuple[bool, str]:

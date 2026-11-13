@@ -33,8 +33,10 @@ def main():
             with urllib.request.urlopen(base+suffix,timeout=15) as response:
                 if response.status!=200:raise RuntimeError('Profile export failed')
                 responses.append(json.load(response))
-        if responses[0]!=responses[1]:raise RuntimeError('Canonical exports differ')
-        outbound=next(o for o in responses[0]['outbounds'] if o['tag']=='proxy-reality-main')
+        if (not isinstance(responses[0],dict) or not isinstance(responses[1],list)
+                or not responses[1] or responses[0]!=responses[1][0]):
+            raise RuntimeError('Happ automatic choice differs from the single-config export')
+        outbound=next(o for o in responses[0]['outbounds'] if o.get('protocol')=='vless')
         result=probe(outbound)
         if not result.get('up'):raise RuntimeError('Freshly provisioned identity cannot pass authenticated traffic')
         checks.append('new_identity_passed_authenticated_tunnel_probe')

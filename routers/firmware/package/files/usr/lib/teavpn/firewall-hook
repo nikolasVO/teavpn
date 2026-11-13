@@ -1,2 +1,8 @@
 #!/bin/sh
-/usr/bin/python3 /usr/lib/teavpn/engine.py --firewall
+[ ! -f /etc/teavpn/ota/maintenance ] && [ ! -f /etc/teavpn/ota/recovery-blocked ] || exit 0
+status=0
+if [ -s /etc/teavpn/devices.json ]; then
+    /usr/bin/python3 /usr/lib/teavpn/devices.py --firewall || status=1
+fi
+/usr/bin/python3 /usr/lib/teavpn/engine.py --firewall || status=1
+exit "$status"

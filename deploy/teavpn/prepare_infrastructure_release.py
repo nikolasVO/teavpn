@@ -8,7 +8,7 @@ release, including its local environment files; do not publish that directory.
 """
 import argparse
 import ast
-from dataclasses import asdict,dataclass
+from dataclasses import asdict,dataclass,replace
 import hashlib
 import json
 import os
@@ -30,6 +30,7 @@ class Patch:
     function:str|None
     before:str
     after:str
+    marker:str|None=None
 
 PATCHES=[
     Patch('api/services/router_devices.py','device_state',
@@ -127,12 +128,48 @@ NODE_PATCHES=[
         '        route_bindings = read_manifest() if bindings is None else bindings\n'
         "        config = apply_bindings(config, route_bindings, {c['uuid'] for c in active(clients)})\n"
         '    return config\n'),
-    Patch('node_control.py','sync','    sync_hysteria(clients)\n',
+    Patch('node_control.py','sync',
+        "    sync_hysteria(clients)\n    if current == updated: return {'ready':True,'changed':False,'clients':len(active(clients))}\n",
         '    sync_hysteria(clients)\n'
+        '    awg_status = {}\n'
         "    if Path('/etc/teavpn/infra-awg-peers.json').exists():\n"
-        '        from infra_awg_control import sync_entitlements\n'
-        '        sync_entitlements(clients)\n'),
+        '        try:\n'
+        '            from infra_awg_control import sync_entitlements\n'
+        '            sync_entitlements(clients)\n'
+        "            awg_status = {'awg_ready': True}\n"
+        '        except Exception as error:\n'
+        '            # A failed optional peer cleanup must not prevent revoking expired\n'
+        '            # legacy Xray clients. Report it separately after applying Xray.\n'
+        "            awg_status = {'awg_ready': False, 'awg_error': type(error).__name__}\n"
+        "    infrastructure_restart = Path('/etc/teavpn/infra-restart-pending.json')\n"
+        "    if current == updated and not infrastructure_restart.exists(): return {'ready':awg_status.get('awg_ready',True),'changed':False,'clients':len(active(clients)),**awg_status}\n"),
+    Patch('node_control.py','sync',
+        '        # Bounded configuration history; full daily backups are retained separately.\n',
+        '        infrastructure_restart.unlink(missing_ok=True)\n'
+        '        # Bounded configuration history; full daily backups are retained separately.\n'),
+    Patch('node_control.py','sync',
+        "        return {'ready':True,'changed':True,'clients':len(active(clients))}\n",
+        "        return {'ready':awg_status.get('awg_ready',True),'changed':True,'clients':len(active(clients)),**awg_status}\n"),
 ]
+
+
+# Detect a partially installed/modified hook before reusing its legacy anchor.
+# This intentionally rejects a semantically similar but unreviewed live hook.
+PATCHES=[replace(patch,marker=marker) for patch,marker in zip(PATCHES,[
+    'from services.vpn_infrastructure.resolver import country_catalog',
+    'assigned = await resolve', 'assigned.outbound',
+    'from services.vpn_infrastructure.resolver import country_catalog',
+    'for country, item in countries.items():', 'assigned = await resolve',
+    'assigned.outbound', 'config["teavpn"]', None, 'config if config is not None',
+    'vless://{user[', None, 'managed = await managed_config', "    if format=='awg':\n",
+    'vpn_configuration_router', 'vpn_infrastructure_router',
+    'api_router.include_router(vpn_infrastructure_router)',
+    'from services.vpn_infrastructure.flags import routing_enabled',
+],strict=True)]
+NODE_PATCHES=[replace(patch,marker=marker) for patch,marker in zip(NODE_PATCHES,[
+    None,'infrastructure_present','awg_status = {}','infrastructure_restart.unlink',
+    "'changed':True,'clients':len(active(clients)),**awg_status",
+],strict=True)]
 
 
 def sha(value):
@@ -168,6 +205,8 @@ def patch_text(text,patch):
     # The old anchor can be a substring of the new block; check full new first.
     if segment.count(patch.after)==1:
         return text,'already_present'
+    if patch.marker and patch.marker in segment:
+        raise ValueError('Unknown partially installed hook: '+patch.path+':'+str(patch.function))
     if segment.count(patch.before)!=1 or patch.after in segment:
         raise ValueError('Unknown or ambiguous audited hook: '+patch.path+':'+str(patch.function))
     segment=segment.replace(patch.before,patch.after,1)
@@ -221,6 +260,11 @@ def collect_payload(repository,sidecar,sidecar_manifest):
             if path.is_symlink() or not path.is_file():
                 raise ValueError('Unsafe operator unit')
             selected['operator/systemd/'+name]=path
+    protocol_doc=repository/'docs/TEAVPN_INFRASTRUCTURE_PROTOCOLS.md'
+    if protocol_doc.exists():
+        if protocol_doc.is_symlink() or not protocol_doc.is_file():
+            raise ValueError('Unsafe operator documentation')
+        selected['operator/docs/TEAVPN_INFRASTRUCTURE_PROTOCOLS.md']=protocol_doc
     files=safe_tree(sidecar)
     if sidecar_manifest.is_symlink() or not sidecar_manifest.is_file():
         raise ValueError('Sidecar manifest must be a regular file')
@@ -244,6 +288,10 @@ def prepare(current,output,repository=ROOT,sidecar=None,sidecar_manifest=None,cu
         raise ValueError('Output path must not already exist')
     if not output.parent.is_dir() or output.parent.is_symlink():
         raise ValueError('Output parent must be an existing real directory')
+    if current.is_symlink():
+        raise ValueError('Current release root cannot be a symlink')
+    current=current.resolve(strict=True)
+    output=output.parent.resolve(strict=True)/output.name
     if current==output or current in output.parents or output in current.parents:
         raise ValueError('Candidate output must be separate from current release')
     current_files=safe_tree(current)

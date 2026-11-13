@@ -19,7 +19,7 @@ import time
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from infra_control import root_file
+from infra_control import root_file, check_template_pin
 from services.vpn_infrastructure.health import record_operator_health
 from services.vpn_infrastructure.protocols import compile_outbound, XRAY_PROTOCOLS
 from services.vpn_infrastructure.registry import route_digest
@@ -44,7 +44,9 @@ def approved_target(document):
     return url, addresses[0], expected
 
 
-def probe_xray(outbound, target, *, binary='/usr/local/bin/xray'):
+def probe_xray(outbound, target, *, binary='/usr/local/bin/xray', timeout_seconds=15):
+    if not 1 <= timeout_seconds <= 30:
+        raise ValueError('Invalid probe timeout')
     url, address, expected = approved_target(target)
     with socket.socket() as reservation:
         reservation.bind(('127.0.0.1', 0))
@@ -78,17 +80,18 @@ def probe_xray(outbound, target, *, binary='/usr/local/bin/xray'):
             connect_address = '[' + address + ']' if ':' in address else address
             # Credentials are supplied on stdin, not process command lines.
             curl_config = '\n'.join([
-                'silent', 'show-error', 'fail', 'max-time = 15', 'connect-timeout = 5', 'max-redirs = 0',
+                'silent', 'show-error', 'fail', f'max-time = {timeout_seconds}', f'connect-timeout = {min(5, timeout_seconds)}', 'max-redirs = 0',
                 'max-filesize = 1024', 'proto = "=https"',
                 f'proxy = "socks5h://127.0.0.1:{port}"', f'proxy-user = "{username}:{password}"',
                 'url = ' + json.dumps(target['url']),
                 f'connect-to = "{url.hostname}:443:{connect_address}:443"', ''])
             response = subprocess.run(['/usr/bin/curl','--config','-'], input=curl_config, text=True,
-                                      capture_output=True, timeout=20, check=True)
+                                      capture_output=True, timeout=timeout_seconds + 2, check=True)
             measured_ip = str(ipaddress.ip_address(response.stdout.strip()))
             if measured_ip not in expected:
                 raise ValueError('Authenticated egress did not match the configured foreign exit')
-            return {'vpn_handshake': True, 'transit': True, 'route_probe_duration_ms': round((time.monotonic() - started) * 1000, 2)}
+            return {'vpn_handshake': True, 'transit': True, 'measured_exit_ip': measured_ip,
+                    'route_probe_duration_ms': round((time.monotonic() - started) * 1000, 2)}
         finally:
             process.terminate()
             try:
@@ -110,6 +113,10 @@ async def verify(db, args):
         raise ValueError('No fresh prepared route credentials')
     credential = await load_secret(db, receipt['secret_ref'], purpose=f"route:{route['id']}:profile:{profile['id']}:digest:{digest}")
     server = await db.vpn_infra_servers.find_one({'id': route['entry_node_id']}, {'_id': 0})
+    check_template_pin(server,route['entry_protocol'])
+    if route.get('transit_protocol'):
+        exit_node = await db.vpn_infra_servers.find_one({'id':route['exit_node_id']},{'_id':0})
+        check_template_pin(exit_node,route['transit_protocol'])
     outbound = compile_outbound(server, route['entry_protocol'], credential['uuid'])
     allowlist = json.loads(root_file('/etc/teavpn/infra-probes.json').read_text())
     target = allowlist[route['id']]
@@ -118,7 +125,7 @@ async def verify(db, args):
         measurement = await asyncio.to_thread(probe_xray, outbound, target)
     except Exception:
         await record_operator_health(db, scope='route', target_id=route['id'], status='unhealthy', metrics={},
-                                     observed_at=moment.isoformat(), error_stage='transit')
+                                     observed_at=moment.isoformat(), error_stage=None)
         raise
     latest_route = await db.vpn_infra_routes.find_one({'id': args.route_id}, {'_id': 0})
     if (not latest_route or latest_route.get('revision') != route.get('revision')

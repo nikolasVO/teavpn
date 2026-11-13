@@ -3,6 +3,7 @@ package app.teavpn.android.vpn
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import java.security.MessageDigest
 
 /** The account API supplies one selected node. Never execute listeners, file paths or env from it. */
 internal object PhoneVpnConfig {
@@ -10,10 +11,37 @@ internal object PhoneVpnConfig {
     const val DNS = "1.1.1.1"
     const val MAX_CONFIG_BYTES = 256 * 1024
 
-    fun prepare(source: String, tunFd: Int): String {
+    /** Local packet sink: no endpoint, resolver, direct outbound or credentials. */
+    fun blocking(tunFd: Int): String {
+        require(tunFd >= 0) { "invalid_tun_fd" }
+        return JSONObject().apply {
+            put("log", JSONObject().put("loglevel", "none").put("access", "none").put("error", "none"))
+            put("env", JSONObject().put("xray.tun.fd", tunFd.toString()))
+            put("inbounds", JSONArray().put(JSONObject().put("protocol", "tun").put("tag", "tea-tun")
+                .put("settings", JSONObject().put("name", "teavpn").put("mtu", MTU))))
+            put("outbounds", JSONArray().put(JSONObject().put("tag", "block").put("protocol", "blackhole")))
+            put("routing", JSONObject().put("domainStrategy", "AsIs").put("rules", JSONArray()))
+        }.toString()
+    }
+
+    fun fingerprint(source: String): String {
+        val guarded = JSONObject(source).optJSONObject("teavpn")?.optBoolean("kill_switch", false) == true
+        // Enforcement changes restart through the safe path even for an
+        // identical transport. Unrelated cloud metadata never enters native code.
+        val metadata = JSONObject(source).optJSONObject("teavpn")
+        val strict = metadata?.has("pinned_ru") == true
+        val value = prepare(source, 0, strictVerified = strict) + "\u0000kill_switch=" + guarded +
+            (metadata?.optJSONObject("pinned_ru")?.optString("payload_b64") ?: "")
+        return MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    fun prepare(source: String, tunFd: Int, strictVerified: Boolean = false): String {
         require(tunFd >= 0) { "invalid_tun_fd" }
         require(source.toByteArray(Charsets.UTF_8).size in 1..MAX_CONFIG_BYTES) { "invalid_config_size" }
         val sourceConfig = JSONObject(source)
+        val strict = sourceConfig.optJSONObject("teavpn")?.has("pinned_ru") == true
+        require(!strict || strictVerified) { "pinned_policy_not_verified" }
         val candidates = sourceConfig.getJSONArray("outbounds")
         require(candidates.length() in 1..3) { "expected_selected_node" }
         val transports = (0 until candidates.length()).map { candidates.getJSONObject(it) }
@@ -46,7 +74,7 @@ internal object PhoneVpnConfig {
         proxy.remove("sendThrough")
         stream.remove("sockopt")
         proxy.put("tag", "tea-proxy")
-        return JSONObject().apply {
+        val runtime = JSONObject().apply {
             put("log", JSONObject().put("loglevel", "none").put("access", "none").put("error", "none"))
             put("env", JSONObject().put("xray.tun.fd", tunFd.toString()))
             put("inbounds", JSONArray().put(JSONObject().apply {
@@ -59,6 +87,19 @@ internal object PhoneVpnConfig {
             put("outbounds", JSONArray().put(proxy))
             // No direct fallback: IPv4, IPv6 and DNS from the Android TUN use this same node.
             put("routing", JSONObject().put("domainStrategy", "AsIs").put("rules", JSONArray()))
-        }.toString()
+        }
+        if (strict) {
+            runtime.put("fakedns", JSONArray().put(JSONObject().put("ipPool", "198.18.0.0/15").put("poolSize", 65535)))
+            runtime.put("dns", JSONObject().put("queryStrategy", "UseIPv4").put("servers", JSONArray().put("fakedns")))
+            runtime.getJSONArray("inbounds").getJSONObject(0).put("sniffing", JSONObject().put("enabled", true)
+                .put("destOverride", JSONArray().put("fakedns")).put("metadataOnly", true).put("routeOnly", false))
+            runtime.getJSONArray("outbounds").put(JSONObject().put("tag", "block").put("protocol", "blackhole"))
+                .put(JSONObject().put("tag", "dns-out").put("protocol", "dns").put("settings", JSONObject().put("nonIPQuery", "drop")))
+            runtime.getJSONObject("routing").put("rules", JSONArray()
+                .put(JSONObject().put("type", "field").put("port", "53").put("outboundTag", "dns-out"))
+                .put(JSONObject().put("type", "field").put("ip", JSONArray(listOf("198.18.0.0/15", "fc00::/18", "::/0"))).put("outboundTag", "block"))
+                .put(JSONObject().put("type", "field").put("network", "tcp,udp").put("outboundTag", "tea-proxy")))
+        }
+        return runtime.toString()
     }
 }

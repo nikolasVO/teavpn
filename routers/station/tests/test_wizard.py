@@ -229,6 +229,16 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(private.read_json(self.home / "new-credentials.json")["psk"], "")
         self.install.assert_not_called()
 
+    def test_default_vpn_ssid_and_card_explain_both_ordinary_wifi_bands(self):
+        original = self.console.ask
+        with patch.object(self.console, "ask", side_effect=lambda text, default="": default if "Новое имя Wi-Fi" in text else original(text, default)):
+            _state, credentials = self.installer.collect()
+        self.assertEqual(credentials["ssid"], "teavpn_5")
+        card = self.installer.card.read_text()
+        for label in ("5 ГГц с VPN: teavpn_5", "5 ГГц без VPN: tea_5", "2,4 ГГц без VPN: tea_2.4",
+                      "http://192.168.33.1/teavpn/", "http://192.168.32.1/teavpn/"):
+            self.assertIn(label, card)
+
     def test_protected_wifi_accepts_exactly_eight_characters_and_does_not_lower_panel_minimum(self):
         answers = iter(["12345678", "12345678", CREDENTIALS["root_password"], CREDENTIALS["root_password"]])
         with patch.object(self.console, "secret", side_effect=lambda _: next(answers)):
@@ -274,7 +284,7 @@ class WizardTests(unittest.TestCase):
             self.assertEqual(account_plan.telegram_id, TELEGRAM_ID)
             self.assertIn("operator_notify", options)
             options["remember_selection"](selected)
-            return {"mode": "operator", **selected, "paired": True, "vpn_enabled": False,
+            return {"mode": "operator", **selected, "paired": True, "vpn_enabled": True,
                     "source": "operator_existing_account", "subscription": {"status": "annual", "label": "MAX 12 мес."}}
         self.finalizer.side_effect = finalize
         state = self.installer.run()
@@ -661,12 +671,12 @@ class WizardTests(unittest.TestCase):
         self.assertIn("Привязка: подтверждена", card)
 
     def manual_result(self):
-        return {"mode": "manual", "paired": True, "vpn_enabled": False, "profile_id": "manual-fixture-one",
+        return {"mode": "manual", "paired": True, "vpn_enabled": True, "profile_id": "manual-fixture-one",
                 "profile_name": "TeaFather", "source": "existing_manual_profile",
                 "subscription": {"status": "active", "label": "Профиль TeaFather"}}
 
     def telegram_result(self):
-        return {"mode": "telegram", "paired": True, "vpn_enabled": False, "telegram_id": TELEGRAM_ID,
+        return {"mode": "telegram", "paired": True, "vpn_enabled": True, "telegram_id": TELEGRAM_ID,
                 "user_id": TELEGRAM_USER, "client_id": TELEGRAM_CLIENT, "device_id": TELEGRAM_DEVICE,
                 "user_name": "Verified Telegram Fixture", "username": "fixture_owner",
                 "subscription": {"status": "lifetime", "label": "MAX навсегда"}}

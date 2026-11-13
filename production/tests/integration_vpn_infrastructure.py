@@ -87,6 +87,8 @@ async def main():
         assert await db.vpn_infra_control.count_documents({'id':migration.MIGRATION_ID})==1
         indexes=await db.vpn_infra_assignments.index_information()
         assert any(index.get('unique') and len(index.get('key',[]))==4 for index in indexes.values())
+        receipt_indexes=await db.vpn_infra_readiness.index_information()
+        assert any(index.get('unique') and index.get('key')==[('route_id',1),('config_digest',1)] for index in receipt_indexes.values())
         checks.append('real_additive_migration_is_idempotent_and_unique_indexes_exist')
         assert await resolver.resolve(db,profile,'DE',device_id='phone',client_type='android') is None
         legacy=build_config(profile)

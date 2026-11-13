@@ -353,3 +353,63 @@ async def test_country_queue_requires_current_access_without_enabling_or_issuing
         await control.create_command(database, "owner-a", device["id"], command("set_country", country="NL"))
     assert error.value.status_code == 403 and not database.router_fleet_jobs.documents
     assert len(database.orders.documents) == len(before)
+
+NETWORKS = {'split_configured': True, 'ssid_2g': 'tea_2.4', 'ssid_5g': 'tea_5', 'ssid_vpn': 'teavpn_5', 'lan_vpn': False}
+
+async def network_linked(db):
+    device, agent, registration = await linked(db)
+    await fleet.heartbeat(db, agent, {'capabilities': sorted(fleet.ROUTER_ACTIONS | {control.OWNER_CAPABILITY, control.OWNER_NETWORKS_CAPABILITY}),
+        'telemetry': {'owner_device_id': device['id'], 'networks': NETWORKS, 'vpn': {'enabled': False, 'connected': False}}})
+    return device, await fleet.authenticate_agent(db, registration['agent_token'])
+
+@pytest.mark.asyncio
+async def test_lan_command_requires_network_capability_and_fresh_owner_report(database):
+    device, agent, _ = await linked(database)
+    assert (await control.get_router(database, 'owner-a', device['id']))['router']['networks'] is None
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, 'owner-a', device['id'], command('lan_vpn_enable'))
+    assert error.value.status_code == 409
+    assert not database.router_fleet_jobs.documents
+
+@pytest.mark.asyncio
+async def test_lan_command_is_idempotent_does_not_fake_state_and_requires_matching_result(database):
+    device, agent = await network_linked(database)
+    state = (await control.get_router(database, 'owner-a', device['id']))['router']
+    assert state['networks'] == NETWORKS and state['can_set_lan_vpn'] is True
+    request = command('lan_vpn_enable')
+    first = await control.create_command(database, 'owner-a', device['id'], request)
+    assert first == await control.create_command(database, 'owner-a', device['id'], request)
+    assert (await control.get_router(database, 'owner-a', device['id']))['router']['networks']['lan_vpn'] is False
+    job = (await fleet.claim_job(database, agent))['job']
+    result = {'owner_device_id': device['id'], 'networks': NETWORKS}
+    with pytest.raises(HTTPException) as error:
+        await fleet.report_result(database, agent, job['id'], {'lease_token': job['lease_token'], 'status': 'succeeded', 'result': result})
+    assert error.value.status_code == 400
+    await fleet.report_result(database, agent, job['id'], {'lease_token': job['lease_token'], 'status': 'succeeded',
+        'result': {**result, 'networks': {**NETWORKS, 'lan_vpn': True}}})
+    observed = (await control.get_router(database, 'owner-a', device['id']))['router']
+    assert observed['networks']['lan_vpn'] is True
+    assert observed['enabled'] is False  # Choosing LAN never enables VPN or grants a subscription.
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change', ['owner', 'stale', 'capability', 'unsupported'])
+async def test_lan_claim_rechecks_current_owner_and_network_support(database, change):
+    device, agent = await network_linked(database)
+    await control.create_command(database, 'owner-a', device['id'], command('lan_vpn_enable'))
+    current = database.router_fleet_agents.documents[0]
+    if change == 'owner': current['telemetry']['owner_device_id'] = 'someone-else'
+    if change == 'stale': current['telemetry_at'] = (NOW - timedelta(minutes=2)).isoformat()
+    if change == 'capability': current['capabilities'].remove(control.OWNER_NETWORKS_CAPABILITY)
+    if change == 'unsupported': current['telemetry']['networks']['lan_vpn'] = None
+    assert (await fleet.claim_job(database, agent))['job'] is None
+    assert database.router_fleet_jobs.documents[0]['status'] == 'cancelled'
+
+@pytest.mark.asyncio
+async def test_lan_mode_is_owner_only_and_accepts_no_parameters(database):
+    device, _ = await network_linked(database)
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, 'owner-b', device['id'], command('lan_vpn_enable'))
+    assert error.value.status_code == 404
+    with pytest.raises(HTTPException) as error:
+        await control.create_command(database, 'owner-a', device['id'], command('lan_vpn_enable', country='NL'))
+    assert error.value.status_code == 400

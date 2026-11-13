@@ -12,5 +12,22 @@ set firewall.teavpn.fw4_compatible='1'
 commit uhttpd
 commit firewall
 EOF
+# The secure profile's 95 hook runs after this one in OpenWrt's S10 boot.
+# Provision credentials first; never enable the public wired image's blank APs.
+if [ -f /etc/teavpn/bootstrap.json ]; then
+    /usr/lib/teavpn/bootstrap.sh || exit 1
+    /usr/bin/python3 /usr/lib/teavpn/networking.py --no-reload || exit 1
+fi
 /etc/init.d/teavpn enable
+if [ -x /etc/init.d/teavpn-ota ]; then
+    /etc/init.d/teavpn-ota enable
+fi
+if [ -x /usr/sbin/teavpnd ]; then
+    /etc/init.d/teavpnd enable
+fi
+# A clean reflash may restore fleet credentials without old /etc/rc.d links.
+# Resume an enrolled router only; new unpaired images keep fleet disabled.
+if [ -s /etc/teavpn/fleet.json ]; then
+    /etc/init.d/teavpn-fleet enable
+fi
 exit 0

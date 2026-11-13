@@ -25,8 +25,8 @@ class NativeAccountTest {
     @Test fun browserHandoffAllowsOnlyApprovedHTTPSOriginsAndOpaqueTelegramStart() {
         val path = "https://t.me/TeaVPNTestBot?startapp=mobile_mra_" + "a".repeat(24)
         assertEquals(path, NativePkce.browserUrl(path))
-        assertEquals("https://vpntea.store/mobile-auth", NativePkce.browserUrl("https://vpntea.store/mobile-auth"))
-        listOf("http://t.me/TeaVPNTestBot", "https://evil.example/steal", "https://vpntea.store@evil.example/x",
+        assertEquals("https://teavpn.cc/mobile-auth", NativePkce.browserUrl("https://teavpn.cc/mobile-auth"))
+        listOf("http://t.me/TeaVPNTestBot", "https://evil.example/steal", "https://teavpn.cc@evil.example/x",
             "https://t.me/TeaVPNTestBot?token=secret", "https://t.me/TeaVPNTestBot?startapp=mobile_mra_" + "a".repeat(24) + "&device_code=secret",
             "https://t.me/TeaVPNTestBot/another?startapp=mobile_mra_" + "a".repeat(24)).forEach {
             try { NativePkce.browserUrl(it); fail("Unsafe browser handoff") } catch (_: IllegalArgumentException) { }
@@ -46,7 +46,7 @@ class NativeAccountTest {
         assertEquals(alpha, result.account); assertEquals("device-alpha", result.deviceId)
     }
     @Test fun googleHandoffKeepsProofsOutOfBrowserAndUsesItsOwnPollingEndpoint() = runBlocking {
-        val id = "mga_" + "g".repeat(24); val url = "https://vpntea.store/app-login/$id"
+        val id = "mga_" + "g".repeat(24); val url = "https://teavpn.cc/app-login/$id"
         val proof = NativePkce.verifier(); var started = false
         val transport = object : RouterTransport {
             override suspend fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
@@ -69,7 +69,7 @@ class NativeAccountTest {
         val pending = api.startGoogle(proof)
         assertTrue(started); assertEquals(NativeLoginProvider.GOOGLE, pending.provider); assertEquals(url, pending.verificationUrl)
         assertEquals(alpha, (api.pollGoogle(pending) as NativeTelegramPoll.Approved).login.account)
-        for (invalid in listOf(url + "?device_code=secret", url + "#proof", url.replace("vpntea.store", "evil.test"), url + "/", "https://vpntea.store/app-login/mra_" + "g".repeat(24))) {
+        for (invalid in listOf(url + "?device_code=secret", url + "#proof", url.replace("teavpn.cc", "evil.test"), url + "/", "https://teavpn.cc/app-login/mra_" + "g".repeat(24))) {
             try { NativePkce.googleBrowserUrl(invalid, id); fail("Untrusted browser URL") } catch (_: IllegalArgumentException) { }
         }
         try { api.pollTelegram(pending); fail("Provider mix-up") } catch (_: IllegalArgumentException) { }
@@ -91,7 +91,7 @@ class NativeAccountTest {
     }
     @Test fun restoredGoogleIntentNeverPollsTelegramAndCancelRejectsLateApproval() = runBlocking {
         val scope = scope(); val gate = CompletableDeferred<Unit>(); val api = FakeApi()
-        val saved = pending().copy(requestId = "mga_" + "g".repeat(24), verificationUrl = "https://vpntea.store/app-login/mga_" + "g".repeat(24), provider = NativeLoginProvider.GOOGLE)
+        val saved = pending().copy(requestId = "mga_" + "g".repeat(24), verificationUrl = "https://teavpn.cc/app-login/mga_" + "g".repeat(24), provider = NativeLoginProvider.GOOGLE)
         val store = LoginStore(saved); val sessionStore = SessionStore(null)
         api.pollBlock = { error("Google request reached Telegram") }
         api.googlePoll = { withContext(NonCancellable) { gate.await(); NativeTelegramPoll.Approved(NativeLogin(alpha, "google-device")) } }
@@ -361,7 +361,7 @@ class NativeAccountTest {
         override suspend fun providers() = NativeAuthProviders(googleEnabled)
         override suspend fun startGoogle(verifier: String): NativePendingTelegram {
             googleStarts++
-            return pending().copy(requestId = "mga_" + "g".repeat(24), verificationUrl = "https://vpntea.store/app-login/mga_" + "g".repeat(24), verifier = verifier, provider = NativeLoginProvider.GOOGLE)
+            return pending().copy(requestId = "mga_" + "g".repeat(24), verificationUrl = "https://teavpn.cc/app-login/mga_" + "g".repeat(24), verifier = verifier, provider = NativeLoginProvider.GOOGLE)
         }
         override suspend fun pollGoogle(pending: NativePendingTelegram) = googlePoll(pending)
         var loginAccount = alpha

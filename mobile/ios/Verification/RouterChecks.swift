@@ -30,6 +30,7 @@ struct RouterChecks {
         domains.testRejectsURLPathsWildcardIPsAndInvalidLabels()
         domains.testUnknownReceiptFailsClosed()
         try domains.testRouterDecodesServerFields()
+        try domains.testThreeNetworksAndLanDecodeWithoutChangingVpnState()
         try domains.testAbsentObservedSnapshotCannotBeControlled()
         domains.testIDsCannotChangeURLPathOrOrigin()
         try domains.testOldServerAndLegacyPendingDecodeWithoutCountrySupport()
@@ -66,6 +67,6 @@ struct RouterChecks {
         await http.testRedirectResponseIsRejectedWithoutInterpretingBody(); http.tearDown()
         await http.testUnknownUnauthorizedAndOversizeResponsesAreSafeErrors(); http.tearDown()
         await http.testHeaderInjectionRejectedBeforeNetwork(); http.tearDown()
-        print("PASS: \(counter.passed) router assertions (38 tests, real Core, offline fixtures; no iOS build).")
+        print("PASS: \(counter.passed) router assertions (39 tests, real Core, offline fixtures; no iOS build).")
     }
 }

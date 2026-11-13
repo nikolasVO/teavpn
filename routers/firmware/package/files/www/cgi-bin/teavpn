@@ -1,5 +1,11 @@
-#!/usr/bin/python3
-import sys
-sys.path.insert(0, "/usr/lib/teavpn")
-from api import main
-main()
+#!/bin/sh
+if [ -f /etc/teavpn/ota/maintenance ] || [ -f /etc/teavpn/ota/recovery-blocked ]; then
+    printf 'Status: 503 Service Unavailable\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nRetry-After: 5\r\n\r\n{"error":"ROUTER_UPDATING"}\n'
+    exit 0
+fi
+case "$REQUEST_METHOD:$PATH_INFO" in
+    GET:/status|GET:/vpn|GET:/updates)
+        exec /usr/bin/ucode -S /usr/lib/teavpn/read-api.uc
+        ;;
+    *) exec /usr/bin/python3 /usr/lib/teavpn/cgi.py ;;
+esac

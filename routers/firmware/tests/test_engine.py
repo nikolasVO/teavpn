@@ -16,6 +16,7 @@ LIB = Path(__file__).resolve().parents[1] / "package/files/usr/lib/teavpn"
 sys.path.insert(0, str(LIB))
 core = importlib.import_module("core")
 engine = importlib.import_module("engine")
+HOST_POPEN = subprocess.Popen
 
 
 class EngineTests(unittest.TestCase):
@@ -35,6 +36,8 @@ class EngineTests(unittest.TestCase):
         self.stack.enter_context(patch.object(core, "command", side_effect=AssertionError("Unexpected core command")))
         self.stack.enter_context(patch.object(core, "cloud", side_effect=AssertionError("Unexpected network request")))
         self.popen = self.stack.enter_context(patch.object(engine.subprocess, "Popen", side_effect=AssertionError("Unexpected process")))
+        self.stack.enter_context(patch.object(core, "vpn_device", return_value="br-lan"))
+        self.stack.enter_context(patch.object(core, "lan_device", return_value="br-lan"))
         self.settings(enabled=True)
         core.write_json(self.config / "defaults.json", {"probe_url": "https://probe.example/204"})
 
@@ -131,21 +134,21 @@ class EngineTests(unittest.TestCase):
             ["ip", "route", "flush", "table", engine.TABLE],
         ])
 
-    def test_startup_installs_kill_switch_before_polling_cloud(self):
-        events, handlers = [], {}
-        real = engine.Engine()
-        self.stack.enter_context(patch.object(real, "protect", side_effect=lambda enabled, intercept=False: events.append(("guard", enabled, intercept))))
-        self.stack.enter_context(patch.object(engine, "Engine", return_value=real))
-        self.stack.enter_context(patch.object(engine, "firewall", side_effect=lambda enabled, intercept=True: events.append(("final", enabled, intercept))))
-        self.stack.enter_context(patch.object(engine.signal, "signal", side_effect=lambda number, handler: handlers.__setitem__(number, handler)))
-        self.stack.enter_context(patch.object(engine.time, "sleep", side_effect=lambda _: handlers[signal.SIGTERM](None, None)))
-        self.stack.enter_context(patch.object(sys, "argv", ["engine.py"]))
-        self.cloud.side_effect = AssertionError("No credential means no network request")
-        with patch.object(engine, "poll_cloud", side_effect=lambda: events.append(("cloud",))):
+    def test_legacy_engine_entrypoint_delegates_without_another_controller_or_xray(self):
+        self.command.side_effect = None
+        self.command.return_value = subprocess.CompletedProcess([], 0, "", "")
+        with (patch.object(sys, "argv", ["engine.py"]),
+              patch.object(engine, "Engine") as controller,
+              patch.object(engine, "poll_cloud") as cloud,
+              patch.object(engine, "firewall") as firewall,
+              patch.object(engine.time, "sleep") as sleep):
             engine.main()
-        first_cloud = events.index(("cloud",))
-        self.assertIn(("guard", True, False), events[:first_cloud])
-        self.assertEqual(events[-1], ("final", True, False), "Stopping the daemon must retain the desired kill switch")
+        self.command.assert_called_once_with(["/etc/init.d/teavpn", "start"])
+        controller.assert_not_called()
+        cloud.assert_not_called()
+        firewall.assert_not_called()
+        sleep.assert_not_called()
+        self.popen.assert_not_called()
 
     def test_expired_lease_stops_xray_and_retains_a_drop_guard(self):
         self.lease(seconds=-1)
@@ -189,6 +192,33 @@ class EngineTests(unittest.TestCase):
         self.cloud.assert_not_called()
         self.popen.assert_not_called()
 
+    def test_unpaired_split_vpn_network_is_protected_without_blocking_direct_lan(self):
+        self.settings(enabled=False)
+        controller, guards = self.controller()
+        with patch.object(core, "vpn_device", return_value="br-teavpn"):
+            controller.reconcile()
+        self.assertEqual(guards, [(True, False)])
+        self.assertIn("tea_5", core.read_json(self.run / "status.json")["error"])
+        rules = engine.nft_rules("br-teavpn", intercept=False)
+        self.assertNotIn('iifname "br-lan"', rules)
+        self.assertIn('iifname "br-teavpn" counter drop', rules)
+
+    def test_explicit_vpn_off_allows_direct_access_on_dedicated_vpn_network(self):
+        self.settings(enabled=False, allow_vpn_direct=True)
+        controller, guards = self.controller()
+        with patch.object(core, "vpn_device", return_value="br-teavpn"):
+            controller.reconcile()
+        self.assertEqual(guards, [(False, False)])
+
+    def test_migration_replaces_existing_all_lan_firewall_even_when_mode_is_unchanged(self):
+        controller = engine.Engine()
+        self.command.side_effect = lambda args, **kwargs: subprocess.CompletedProcess(args, 0, "", "")
+        with patch.object(engine, "firewall") as firewall:
+            controller.protect(True, False)
+            with patch.object(core, "vpn_device", return_value="br-teavpn"):
+                controller.protect(True, False)
+        self.assertEqual(firewall.call_count, 2)
+
     def test_entitlement_rejections_invalidate_existing_lease_immediately(self):
         for status in (401, 403):
             with self.subTest(status=status):
@@ -211,7 +241,8 @@ class EngineTests(unittest.TestCase):
         ]
         self.assertEqual(engine.poll_cloud(), "Подписка истекла")
         self.assertFalse((self.run / "lease.json").exists())
-        self.assertEqual(self.cloud.call_args_list[-1].args, ("/config?country=NL",))
+        self.assertEqual(self.cloud.call_args_list[-1].args[0].split('&')[0], "/config?country=NL")
+        self.assertIn('fakedns-vless-domain-v1', self.cloud.call_args_list[-1].args[0])
 
     def test_cloud_unpaid_state_invalidates_lease_without_requesting_config(self):
         self.lease()
@@ -234,7 +265,7 @@ class EngineTests(unittest.TestCase):
         with patch.object(core, "xray_config", return_value={}) as render:
             self.assertIsNone(engine.poll_cloud())
         render.assert_called_once_with(lease, ["example.com"])
-        self.assertEqual(self.cloud.call_args_list[-1].args, ("/config?country=DE",))
+        self.assertEqual(self.cloud.call_args_list[-1].args[0].split('&')[0], "/config?country=DE")
         self.assertEqual(core.read_json(self.run / "cloud.json")["config_country"], "DE")
 
     def test_unconfirmed_probe_does_not_report_connected(self):
@@ -251,6 +282,110 @@ class EngineTests(unittest.TestCase):
         curl = next(call.args[0] for call in self.command.call_args_list if call.args[0][0] == "curl")
         self.assertIn("socks5h://127.0.0.1:10808", curl)
         self.assertIn("=https", curl)
+
+    def test_reconfiguration_stops_old_xray_under_guard_before_validation_allocates_another_runtime(self):
+        self.lease()
+        controller, guards = self.controller()
+        controller.firewall_mode = (True, True)
+        controller.fingerprint = "previous-config"
+        controller.process = previous = self.process()
+        events = []
+        previous.terminate.side_effect = lambda: events.append("old-terminate")
+        previous.wait.side_effect = lambda **kwargs: events.append("old-reaped")
+        def command(args, **kwargs):
+            if args[:3] == ["xray", "run", "-test"]:
+                self.assertIsNone(controller.process)
+                self.assertIsNone(controller.fingerprint)
+                self.assertEqual(guards[-1], (True, False))
+                events.append("validate")
+            return subprocess.CompletedProcess(args, 0, "204" if args[0] == "curl" else "", "")
+        def start(*args, **kwargs):
+            events.append("start")
+            return self.process()
+        self.command.side_effect = command
+        self.popen.side_effect = start
+        with patch.object(core, "xray_config", return_value={"new-config": True}):
+            controller.reconcile()
+        self.assertEqual(events, ["old-terminate", "old-reaped", "validate", "start"])
+        self.assertEqual(guards[-1], (True, True))
+
+    def test_failed_validation_keeps_guard_and_retries_without_old_process_or_stale_fingerprint(self):
+        self.lease()
+        controller, guards = self.controller()
+        controller.firewall_mode = (True, True)
+        controller.fingerprint = "previous-config"
+        controller.process = previous = self.process()
+        self.command.side_effect = core.Error("Synthetic validation failure", 503)
+        with patch.object(core, "xray_config", return_value={"new-config": True}):
+            with self.assertRaises(core.Error):
+                controller.reconcile()
+            previous.terminate.assert_called_once()
+            previous.wait.assert_called_once_with(timeout=3)
+            self.assertIsNone(controller.process)
+            self.assertIsNone(controller.fingerprint)
+            self.assertEqual(guards[-1], (True, False))
+            self.assertEqual(controller.retry_at, self.now + 5)
+            self.command.reset_mock()
+            controller.reconcile()
+            self.command.assert_not_called()
+            self.popen.assert_not_called()
+            self.command.side_effect = lambda args, **kwargs: subprocess.CompletedProcess(args, 0, "204" if args[0] == "curl" else "", "")
+            self.popen.side_effect = None
+            self.popen.return_value = self.process()
+            with patch.object(engine.time, "time", return_value=self.now + 6):
+                controller.reconcile()
+        self.popen.assert_called_once()
+        self.assertEqual(guards[-1], (True, True))
+
+    def test_failed_guard_prevents_stopping_old_xray_or_starting_validator(self):
+        self.lease()
+        controller = engine.Engine()
+        controller.firewall_mode = (True, True)
+        controller.fingerprint = "previous-config"
+        controller.process = previous = self.process()
+        with (patch.object(core, "xray_config", return_value={"new-config": True}),
+              patch.object(controller, "protect", side_effect=core.Error("Synthetic guard failure", 503))):
+            with self.assertRaises(core.Error):
+                controller.reconcile()
+        previous.terminate.assert_not_called()
+        self.command.assert_not_called()
+        self.popen.assert_not_called()
+
+    def test_procd_supplies_soft_go_budget_to_the_supervised_engine(self):
+        service = LIB.parents[2] / "etc/init.d/teavpn"
+        # Execute the actual service function, with shell stubs for all writes
+        # and procd calls. No router service or host configuration is touched.
+        stubs = '''
+mkdir() { :; }
+chmod() { :; }
+procd_open_instance() { :; }
+procd_set_param() { printf '%s\\n' "$*"; }
+procd_close_instance() { :; }
+start_service
+'''
+        with patch.object(subprocess, "Popen", HOST_POPEN):
+            result = subprocess.run(["/bin/sh"], input=service.read_text() + stubs, text=True,
+                                    capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn("command /usr/bin/ucode -S /usr/lib/teavpn/controller.uc", lines)
+        self.assertIn("env GOMEMLIMIT=64MiB GOGC=50", lines)
+
+    def test_xray_runtime_keeps_the_daemon_budget_and_unrelated_environment(self):
+        self.lease()
+        controller, _ = self.controller()
+        self.command.side_effect = lambda args, **kwargs: subprocess.CompletedProcess(args, 0, "204" if args[0] == "curl" else "", "")
+        self.popen.side_effect = None
+        self.popen.return_value = self.process()
+        inherited = {"GOMEMLIMIT": "64MiB", "GOGC": "50", "TEAVPN_TEST_ENV": "synthetic-preserved"}
+        with patch.dict(engine.os.environ, inherited), patch.object(core, "xray_config", return_value={"synthetic": True}):
+            controller.reconcile()
+            self.assertTrue(all(engine.os.environ[key] == value for key, value in inherited.items()))
+        environment = self.popen.call_args.kwargs["env"]
+        self.assertTrue(all(environment[key] == value for key, value in inherited.items()))
+        self.assertEqual(environment["XRAY_LOCATION_ASSET"], "/usr/share/xray")
+        validator = next(call for call in self.command.call_args_list if call.args[0][:3] == ["xray", "run", "-test"])
+        self.assertNotIn("env", validator.kwargs, "Validator must retain subprocess' inherited daemon environment")
 
 
 if __name__ == "__main__":

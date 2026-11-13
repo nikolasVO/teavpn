@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Update only TeaVPN web/API files on the verified final RD23; never flash it.
+"""Historical LuCI payload checker; installation uses update_network_split.py.
 
-Local checks are the default. --apply uses the separately pinned final SSH key
-and verifies the unit's Factory bytes against the owner's checked backup.
+The current API and VPN controller must be updated together. The old panel-only
+installation is disabled because it cannot safely reload the network runtime.
 """
 import argparse
 import base64
@@ -230,9 +230,12 @@ def main():
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--credentials-file', type=Path)
     args = parser.parse_args(); os.umask(0o077)
+    if args.apply:
+        parser.error('Установка панели перенесена в update_network_split.py: сначала подготовьте полный пакет, затем используйте его Update-Router.command')
     files = payload()
     if not args.apply:
-        print(json.dumps({'local_payload_valid': True, 'file_count': len(files), 'router_contacted': False}))
+        print(json.dumps({'local_payload_valid': True, 'file_count': len(files), 'router_contacted': False,
+                          'apply_supported': False, 'replacement': 'update_network_split.py'}))
         return
     apply(files, args.credentials_file)
 

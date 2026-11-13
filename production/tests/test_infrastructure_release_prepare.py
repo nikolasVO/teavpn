@@ -118,4 +118,27 @@ def test_operator_patch_preserves_unrelated_live_functions_and_missing_manifest_
     assert 'live_operator_extension' in changed and 'if infrastructure_present:' in changed
     assert node.read_text()==source
     assert 'def candidate(current, clients, bindings=None):' in changed
+    assert "infrastructure_restart.unlink(missing_ok=True)" in changed
+    assert "except Exception as error:" in changed and "'awg_error': type(error).__name__" in changed
+    expected=(ROOT/'deploy/teavpn/node_control.py').read_text()+'\n\ndef live_operator_extension():\n    return \"keep exact live helper extension\"\n'
+    assert changed==expected
     assert json.loads((output/'manifest.json').read_text())['operator_candidate_prepared'] is True
+
+
+def test_partial_modified_hook_does_not_duplicate_trusted_logic(current,tmp_path):
+    path=current/'api/services/router_devices.py'
+    text=path.read_text()
+    patch=release.PATCHES[0]
+    altered=patch.after.replace('client_type="openwrt"','client_type="unexpected-live-version"')
+    path.write_text(text.replace(patch.before,altered,1))
+    with pytest.raises(ValueError,match='partially installed'):
+        prepare(current,tmp_path/'partial-hook')
+    assert not (tmp_path/'partial-hook').exists()
+
+
+def test_aliased_output_parent_cannot_hide_current_subtree(current,tmp_path):
+    nested=current/'nested';nested.mkdir()
+    alias=tmp_path/'alias';alias.symlink_to(current,target_is_directory=True)
+    with pytest.raises(ValueError,match='separate'):
+        prepare(current,alias/'nested'/'output')
+    assert not (nested/'output').exists()

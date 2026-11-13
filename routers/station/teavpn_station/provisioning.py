@@ -27,6 +27,18 @@ SUBSCRIPTIONS = {
 }
 PANEL_SUBSCRIPTION_STATUSES = frozenset({"annual", "lifetime", "active", "unpaid"})
 NEW_SUBSCRIPTION_STATUS = {"max_unpaid": "unpaid", "max_12m": "annual", "max_forever": "lifetime"}
+ACTIVE_SUBSCRIPTION_STATUSES = frozenset({"annual", "lifetime", "active"})
+
+
+def complete_account(panel, result):
+    """Enable VPN only after the physical router confirms usable entitlement."""
+    status = result.get("subscription", {}).get("status")
+    enabled = result.get("paired") is True and status in ACTIVE_SUBSCRIPTION_STATUSES
+    if enabled:
+        state = panel.request("POST", "vpn", {"enabled": True})
+        if state.get("enabled") is not True:
+            raise StationError("VPN_ON_NOT_CONFIRMED")
+    return {**result, "vpn_enabled": enabled}
 
 
 def profile_name(value):
@@ -478,9 +490,9 @@ def finalize_manual(plan, cloud, panel, state, *, choose_client=None, remember_p
                 if (subscription["status"] != "active"
                         or subscription.get("label") != "Профиль " + selected["name"]):
                     raise StationError("MANUAL_PROFILE_SUBSCRIPTION_MISMATCH")
-                return {"mode": "manual", "profile_id": selected["id"], "profile_name": selected["name"],
+                return complete_account(panel, {"mode": "manual", "profile_id": selected["id"], "profile_name": selected["name"],
                         "paired": True, "vpn_enabled": False, "source": "existing_manual_profile",
-                        "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")}}
+                        "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")}})
         if index + 1 < attempts:
             sleep(5)
     raise StationError("ACCOUNT_PAIRING_PENDING")
@@ -549,10 +561,10 @@ def finalize_operator(plan, cloud, panel, state, *, choose_client=None, remember
                 raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
             status = subscription.get("status")
             if status in PANEL_SUBSCRIPTION_STATUSES:
-                return {"mode": "operator", **selection, "device_id": expected_device, "paired": True,
+                return complete_account(panel, {"mode": "operator", **selection, "device_id": expected_device, "paired": True,
                         "vpn_enabled": False, "source": "operator_existing_account",
                         "subscription": {"status": status, "label": subscription.get("label"),
-                                         "expires_at": subscription.get("expiresAt")}}
+                                         "expires_at": subscription.get("expiresAt")}})
             if status != "unknown":
                 raise StationError("ACCOUNT_SUBSCRIPTION_STATUS_INVALID")
         if index + 1 < attempts:
@@ -564,7 +576,7 @@ def finalize_account(plan, panel_password, *, router_ip="192.168.32.1", cloud=No
                      choose_client=None, remember_profile=None, telegram_notify=None, remember_selection=None,
                      operator_notify=None,
                      sleep=time.sleep, attempts=30):
-    """Returns only public account/paired state, and always leaves VPN disabled.
+    """Return public paired state; enable VPN for a confirmed active subscription.
 
 choose_client(list[public slot]) -> selected ID is required for existing accounts
 with multiple slots. New-account grants are created after firmware is ready.
@@ -578,7 +590,7 @@ with multiple slots. New-account grants are created after firmware is ready.
     identity = None
     try:
         panel.login(panel_password)
-        state = panel.request("POST", "vpn", {"enabled": False})
+        state = panel.request("POST", "vpn", {"enabled": False, "allowDirect": False})
         if state.get("enabled") is not False:
             raise StationError("VPN_OFF_NOT_CONFIRMED")
         already_paired = state.get("pairing", {}).get("paired") is True
@@ -691,13 +703,13 @@ with multiple slots. New-account grants are created after firmware is ready.
                     if plan.mode == "new" and status != NEW_SUBSCRIPTION_STATUS[plan.subscription]:
                         raise StationError("ACCOUNT_SUBSCRIPTION_PLAN_MISMATCH")
                     if selection is not None:
-                        return {"mode": "telegram", **selection, "device_id": expected_device, "paired": True,
+                        return complete_account(panel, {"mode": "telegram", **selection, "device_id": expected_device, "paired": True,
                                 "vpn_enabled": False, "source": "telegram_account",
                                 "subscription": {"status": status, "label": subscription.get("label"),
-                                                 "expires_at": subscription.get("expiresAt")}}
-                    return {"mode": plan.mode, "email": plan.email.strip().lower(), "paired": True,
+                                                 "expires_at": subscription.get("expiresAt")}})
+                    return complete_account(panel, {"mode": plan.mode, "email": plan.email.strip().lower(), "paired": True,
                             "vpn_enabled": False, "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")},
-                            "account_created": bool(created), "operation_id": plan.operation_id if created else None}
+                            "account_created": bool(created), "operation_id": plan.operation_id if created else None})
             if index + 1 < attempts:
                 sleep(5)
         raise StationError("ACCOUNT_PAIRING_PENDING")

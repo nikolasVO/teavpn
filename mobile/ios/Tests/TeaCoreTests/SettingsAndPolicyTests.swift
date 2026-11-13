@@ -77,7 +77,7 @@ final class SettingsAndPolicyTests: XCTestCase {
     func testOnlyOneCurrentDevice() { XCTAssertEqual(DemoData.devices.filter(\.isCurrent).count, 1) }
     func testDevelopmentPurchaseUsesGivenWebsite() {
         let config = IntegrationConfiguration()
-        XCTAssertEqual(config.purchaseURL?.absoluteString, "https://vpntea.store")
+        XCTAssertEqual(config.purchaseURL?.absoluteString, "https://teavpn.cc")
         XCTAssertTrue(config.demoMode)
         XCTAssertNil(config.supportURL)
     }

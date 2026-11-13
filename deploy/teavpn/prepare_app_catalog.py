@@ -7,9 +7,9 @@ from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
-RELEASE = '20261108-r2'
+RELEASE = '20261113'
 SOURCES = {
-    'android': ('mobile/android/artifacts/teavpn-0.2.2-website-debug.apk', 'TeaVPN-Android-0.2.2.apk', '0.2.2'),
+    'android': ('mobile/android/artifacts/teavpn-0.2.3-website-debug.apk', 'TeaVPN-Android-0.2.3.apk', '0.2.3'),
     'windows': ('desktop/release/TEA-VPN-0.2.1-Windows-x64.zip', 'TeaVPN-Windows-0.2.1-x64.zip', '0.2.1'),
     'macIntel': ('desktop/release/TEA-VPN-0.2.1-macOS-Intel.zip', 'TeaVPN-macOS-0.2.1-Intel.zip', '0.2.1'),
     'macArm': ('desktop/release/TEA-VPN-0.2.1-macOS-AppleSilicon.zip', 'TeaVPN-macOS-0.2.1-AppleSilicon.zip', '0.2.1'),
@@ -46,18 +46,18 @@ def prepare(output):
     for source in sources:
         shutil.copyfile(source, licenses / source.name)
         checksums.append(f'{digest(source)}  licenses/{source.name}\n')
-    readme = ('TEA VPN · сборки от 8 ноября 2026\n\n'
-              'Android 0.2.2: тестовая сборка, VPN и единый аккаунт. Ключ разработки. Android 8+.\n'
+    readme = ('TEA VPN · Android обновлён 13 ноября 2026; остальные сборки от 8 ноября 2026\n\n'
+              'Android 0.2.3: тестовая сборка, VPN и единый аккаунт на teavpn.cc. Ключ разработки. Android 8+.\n'
               'Windows, macOS, Linux, Android TV и LG webOS: демоверсии интерфейса, без VPN-туннеля.\n'
               'macOS: 13+. Windows/Linux: x64. Android TV: Android 8+. LG: Developer Mode, целевая webOS 6+.\n'
               'Пакеты desktop не подписаны релизным сертификатом. Физические ТВ не проверялись.\n'
               'iOS/tvOS: установочных пакетов нет. Роутер: готовое устройство или настройка совместимой модели.\n'
               'Лицензии и сведения об исходниках Android: licenses/. Desktop содержит лицензии внутри архивов.\n'
-              'Инструкции и доступные способы подключения: https://vpn-free.org/apps\n')
+              'Инструкции и доступные способы подключения: https://teavpn.cc/apps\n')
     (output / 'README.txt').write_text(readme)
     checksums.append(f'{digest(output / "README.txt")}  README.txt\n')
-    manifest = {'release': RELEASE, 'updated': '2026-11-08',
-                'baseUrl': f'https://vpntea.store/downloads/apps/{RELEASE}/', 'artifacts': artifacts}
+    manifest = {'release': RELEASE, 'updated': '2026-11-13',
+                'baseUrl': f'https://teavpn.cc/downloads/apps/{RELEASE}/', 'artifacts': artifacts}
     (output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     (output / 'SHA256SUMS').write_text(''.join(checksums))
     (ROOT / 'frontend/src/config/app-releases.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')

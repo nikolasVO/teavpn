@@ -35,7 +35,7 @@ object NativePkce {
     }
     fun browserUrl(value: String): String {
         val uri = URI(value)
-        require(uri.scheme == "https" && uri.host in setOf("vpntea.store", "t.me") && uri.port == -1 && uri.rawUserInfo == null && uri.fragment == null)
+        require(uri.scheme == "https" && uri.host in setOf("teavpn.cc", "t.me") && uri.port == -1 && uri.rawUserInfo == null && uri.fragment == null)
         if (uri.host == "t.me") {
             require(uri.path.matches(Regex("/[A-Za-z0-9_]{5,32}")))
             require(uri.rawQuery?.matches(Regex("startapp=mobile_mra_[A-Za-z0-9_-]{24}")) == true)
@@ -45,7 +45,7 @@ object NativePkce {
     }
     fun googleBrowserUrl(value: String, requestId: String): String {
         require(requestId.matches(Regex("mga_[A-Za-z0-9_-]{24}")))
-        require(value == "https://vpntea.store/app-login/$requestId")
+        require(value == "https://teavpn.cc/app-login/$requestId")
         return value
     }
 }
@@ -95,7 +95,8 @@ class HttpNativeAccountApi(
     }
     override suspend fun config(token: String, country: String, profileId: String?): NativeVpnLease {
         require(country.matches(Regex("[A-Z]{2}")))
-        val body = JSONObject().put("country", country)
+        val body = JSONObject().put("country", country).put("client_version", app.teavpn.android.BuildConfig.VERSION_CODE)
+            .put("capabilities", org.json.JSONArray(app.teavpn.android.vpn.PinnedRuPolicy.capabilities))
         profileId?.let { body.put("profile_id", it) }
         val response = transport.request("POST", "$base/vpn/config", token, body)
         require(response.getString("country") == country)
@@ -124,9 +125,18 @@ class HttpNativeAccountApi(
         }
     }
     override suspend fun heartbeat(token: String, connected: Boolean) {
-        transport.request("POST", "$base/devices/heartbeat", token, JSONObject().put("vpn_connected", connected))
+        transport.request("POST", "$base/devices/heartbeat", token,
+            heartbeatBody(connected, app.teavpn.android.vpn.PhoneVpnManager.state.value))
     }
     companion object {
+        internal fun heartbeatBody(connected: Boolean, state: app.teavpn.android.vpn.PhoneVpnState): JSONObject =
+            JSONObject().put("vpn_connected", connected).apply {
+                if (state.strictMode) put("policy_application", JSONObject()
+                    .put("received_policy_version", state.receivedPolicyVersion ?: JSONObject.NULL)
+                    .put("applied_policy_version", state.appliedPolicyVersion ?: JSONObject.NULL)
+                    .put("old_connections_reset_at", state.oldConnectionsResetAtMillis?.let { it / 1000.0 } ?: JSONObject.NULL)
+                    .put("policy_application_status", state.policyApplicationStatus ?: "rejected"))
+            }
         private fun user(value: JSONObject) = NativeUser(value.getString("id"), value.getString("name"), value.nullable("email"), value.nullable("username"))
         internal fun parseLogin(json: JSONObject): NativeLogin {
             val user = user(json.getJSONObject("user")); val token = json.getString("token")

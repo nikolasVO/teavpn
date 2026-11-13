@@ -197,10 +197,10 @@ test('late session responses cannot reopen settings after the user leaves the ta
   await openAdvanced(page);
   await expect.poll(() => Boolean(held)).toBe(true);
   await page.getByRole('button', { name: 'TeaVPN', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'VPN для всех устройств' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'VPN для сети 5 ГГц' })).toBeVisible();
   const response = page.waitForResponse('**/cgi-bin/teavpn/luci-session');
   await held!.fulfill({ json: { authenticated: true, url: overview } });
   await response;
   await expect(page.getByTestId('luci-frame')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'VPN для всех устройств' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'VPN для сети 5 ГГц' })).toBeVisible();
 });

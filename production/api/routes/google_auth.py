@@ -12,7 +12,10 @@ native_router = APIRouter(prefix='/mobile/v1/auth', tags=['Native Google authent
 
 
 def browser(request: Request):
-    configured = os.environ.get('GOOGLE_AUTH_ORIGINS', 'https://vpn-free.org,https://vpntea.store')
+    from services.router_devices import site_url
+    site = urlsplit(site_url())
+    default_origins = site.scheme + '://' + site.netloc + ',https://teavpn.cc,https://vpn-free.org'
+    configured = os.environ.get('GOOGLE_AUTH_ORIGINS', default_origins)
     origins = {value.strip() for value in configured.split(',') if value.strip()}
     origin = request.headers.get('origin', '')
     parsed = urlsplit(origin)

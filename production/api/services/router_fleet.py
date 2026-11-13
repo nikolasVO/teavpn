@@ -21,9 +21,11 @@ from pymongo.errors import DuplicateKeyError
 
 from services.billing import transaction
 
-ROUTER_ACTIONS = {"diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove"}
+ROUTER_ACTIONS = {"diagnostics", "refresh", "vpn_enable", "vpn_disable", "set_country", "reboot", "bypass_add", "bypass_remove", "lan_vpn_enable", "lan_vpn_disable"}
 OWNER_CAPABILITY = "owner_control_v1"
 OWNER_COUNTRY_CAPABILITY = "owner_country_v1"
+OWNER_NETWORKS_CAPABILITY = "owner_networks_v1"
+RUNTIME_UPDATE_CAPABILITY = "runtime_update_v1"
 STATION_ACTIONS = {"inspect", "prepare"}
 READ_ACTIONS = {"diagnostics", "refresh", "inspect"}
 TERMINAL = {"succeeded", "failed", "unknown", "cancelled"}
@@ -33,7 +35,7 @@ RECONNECT_SECONDS = 360
 TOKEN_SECONDS = 180 * 86400
 MAX_AGENT_SCAN = 10000
 SECRET_PREFIX = re.compile(r"(?:tvfm_|tven_|tvfl_|tvrd_|tvpd_)[A-Za-z0-9_-]{16,}")
-COUNTRIES = [{"id": "DE", "name": "Германия"}, {"id": "NL", "name": "Нидерланды"}]
+COUNTRIES = [{"id": "DE", "name": "Германия"}, {"id": "NL", "name": "Нидерланды"}, {"id": "PL", "name": "Польша"}]
 
 
 class StrictModel(BaseModel):
@@ -142,8 +144,24 @@ class VPNReport(StrictModel):
     country: Optional[str] = Field(default=None, pattern=r"^[A-Z]{2}$")
 
 
+class NetworksReport(StrictModel):
+    split_configured: bool
+    ssid_2g: str = Field(max_length=32)
+    ssid_5g: str = Field(max_length=32)
+    ssid_vpn: str = Field(max_length=32)
+    lan_vpn: Optional[bool] = None
+
+    @field_validator("ssid_2g", "ssid_5g", "ssid_vpn")
+    @classmethod
+    def ssid(cls, value):
+        if len(value.encode()) > 32:
+            raise ValueError("SSID must fit in 32 bytes")
+        return clean_text(value)
+
+
 class Telemetry(StrictModel):
     vpn: Optional[VPNReport] = None
+    networks: Optional[NetworksReport] = None
     uptime_seconds: Optional[int] = Field(default=None, ge=0, le=315360000)
     internet_online: Optional[bool] = None
     load_average_1m: Optional[float] = Field(default=None, ge=0, le=1024, allow_inf_nan=False)
@@ -192,6 +210,7 @@ class JobInput(StrictModel):
 
 
 class PublicResult(StrictModel):
+    networks: Optional[NetworksReport] = None
     serial: Optional[str] = Field(default=None, max_length=128, pattern=r"^[A-Za-z0-9_./-]+$")
     mac: Optional[str] = Field(default=None, max_length=17)
     model: Optional[str] = Field(default=None, max_length=96)
@@ -290,6 +309,8 @@ async def ensure_indexes(db):
     await db.router_fleet_jobs.create_index([("status", 1), ("queue_expires_at", 1)])
     await db.router_fleet_audit.create_index("id", unique=True)
     await db.router_fleet_audit.create_index([("router_id", 1), ("at", -1)])
+    from services.router_ota import ensure_indexes as ensure_ota_indexes
+    await ensure_ota_indexes(db)
 
 
 def public_agent(agent):
@@ -303,6 +324,8 @@ def public_router(record, agent=None):
     result.update(state="managed" if agent else "prepared" if record.get("prepared_at") else "stock", online=online(agent))
     if agent:
         result.update(agent_id=agent["id"], last_seen_at=agent.get("last_seen_at"), telemetry=agent.get("telemetry", {}))
+        result.update(runtime_update_ready=RUNTIME_UPDATE_CAPABILITY in agent.get("capabilities", []),
+                      runtime_release_id=agent.get("ota_release_id"), runtime_sequence=agent.get("ota_sequence", 0))
         for key in ("model", "board_name", "firmware_version"):
             if agent.get("identity", {}).get(key):
                 result[key] = agent["identity"][key]
@@ -361,7 +384,7 @@ async def list_routers(db, admin, state=None, tag=None, batch=None, search=None,
                       "online": len(online_ids), "offline": total - len(online_ids)},
             "permissions": {"write": admin.get("role") == "superadmin", "diagnostics": True},
             "capabilities": {"countries": COUNTRIES, "actions": sorted(ROUTER_ACTIONS), "station_actions": sorted(STATION_ACTIONS),
-                             "max_batch": 100, "firmware_update": False, "prepare": True}}
+                             "max_batch": 100, "firmware_update": False, "runtime_update": True, "prepare": True}}
 
 
 async def add_inventory(db, admin, body):
@@ -533,7 +556,7 @@ async def authenticate_agent(db, token):
 
 async def heartbeat(db, agent, body):
     data = HeartbeatInput.model_validate(body)
-    allowed = ROUTER_ACTIONS | {OWNER_CAPABILITY, OWNER_COUNTRY_CAPABILITY} if agent["kind"] == "router" else STATION_ACTIONS
+    allowed = ROUTER_ACTIONS | {OWNER_CAPABILITY, OWNER_COUNTRY_CAPABILITY, OWNER_NETWORKS_CAPABILITY, RUNTIME_UPDATE_CAPABILITY} if agent["kind"] == "router" else STATION_ACTIONS
     if set(data.capabilities) - allowed:
         fail(400, "Агент заявил неподдерживаемые возможности")
     now = utcnow()
@@ -541,7 +564,10 @@ async def heartbeat(db, agent, body):
         current = await db.router_fleet_agents.find_one({"id": agent["id"], "status": "active", "token_hash": agent["token_hash"], "token_expires_at": {"$gt": now.isoformat()}}, session=session)
         if not current:
             fail(401, "Ключ управления отозван или истёк")
-        updates = {"last_seen_at": now.isoformat(), "capabilities": list(dict.fromkeys(data.capabilities))}
+        # Renew only a currently authenticated, unexpired key. Keeping the same
+        # bearer avoids stranding an offline router if a rotation reply is lost.
+        updates = {"last_seen_at": now.isoformat(), "capabilities": list(dict.fromkeys(data.capabilities)),
+                   "token_expires_at": (now + timedelta(seconds=TOKEN_SECONDS)).isoformat()}
         if data.boot_id:
             updates["boot_id"] = data.boot_id
         if data.identity:
@@ -572,7 +598,7 @@ async def heartbeat(db, agent, body):
                             await audit(db, agent, "reboot_confirmed", job["router_id"], {"job_id": job["id"]}, session)
     await transaction(db, operation)
     await expire_jobs(db)
-    return {"accepted": True, "poll_after": 30}
+    return {"accepted": True, "poll_after": 30, "token_expires_at": (now + timedelta(seconds=TOKEN_SECONDS)).isoformat()}
 
 
 async def revoke_agent(db, actor, agent_id, own=False):
@@ -782,6 +808,9 @@ async def report_result(db, agent, job_id, body):
             if (data.status == "succeeded" and job["action"] == "set_country"
                     and public_result.get("country") != job["parameters"]["country"]):
                 fail(400, "Результат должен подтвердить выбранную страну роутера")
+            if (data.status == "succeeded" and job["action"] in ("lan_vpn_enable", "lan_vpn_disable")
+                    and (public_result.get("networks") or {}).get("lan_vpn") is not (job["action"] == "lan_vpn_enable")):
+                fail(400, "Результат должен подтвердить выбранный режим LAN")
         lease_hash = digest(data.lease_token)
         if job.get("last_result_lease_hash") == lease_hash and job.get("result_digest") == result_hash:
             return {"accepted": True, "status": job["status"], "replayed": True}
@@ -812,6 +841,8 @@ async def report_result(db, agent, job_id, body):
                         vpn[target] = public_result[source]
                 if "bypass_domains" in public_result:
                     telemetry["bypass_domains"] = public_result["bypass_domains"]
+                if "networks" in public_result:
+                    telemetry["networks"] = public_result["networks"]
                 await db.router_fleet_agents.update_one({"id": agent["id"]},
                     {"$set": {"telemetry": telemetry, "telemetry_at": now.isoformat()}}, session=session)
         if agent["kind"] == "station" and job["action"] == "prepare" and data.status == "succeeded" and public_result.get("prepared") is True:

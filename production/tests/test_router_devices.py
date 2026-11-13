@@ -3,6 +3,7 @@ import asyncio
 import copy
 import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -93,6 +94,10 @@ class Database:
 @pytest.fixture
 def database(monkeypatch):
     db = Database()
+    # The legacy transport compatibility cases below use their explicit
+    # historical template, independently of the current deployed fleet.
+    from services import subscriptions
+    monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).with_name('fixtures') / 'legacy_client_template.json')
     monkeypatch.setattr(service, "utcnow", lambda: NOW)
     monkeypatch.setenv("WEBAPP_URL", "https://vpntea.store")
 
@@ -264,6 +269,57 @@ async def test_ingress_bridges_are_not_advertised_as_exit_countries(database):
     with pytest.raises(HTTPException) as exc:
         await service.device_config(database, device, "RU")
     assert exc.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_current_fleet_exports_scoped_country_routes_through_new_russian_ingresses(database, monkeypatch):
+    from services import subscriptions
+    from services.relay_routing import scoped_uuid
+    monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).parents[1] / 'api/services/client_template.json')
+    database.servers.documents = [
+        {'id': 'tea-nl2', 'status': 'active', 'country_code': 'NL', 'country': 'Netherlands'},
+        {'id': 'tea-de2', 'status': 'active', 'country_code': 'DE', 'country': 'Germany'},
+        {'id': 'tea-pl', 'status': 'active', 'country_code': 'PL', 'country': 'Poland'},
+    ]
+    _, _, device = await pair(database)
+    state = await service.device_state(database, device)
+    assert {row['code'] for row in state['countries']} == {'NL', 'DE', 'PL'}
+    for country in ('NL', 'DE', 'PL'):
+        outbound = (await service.device_config(database, device, country))['outbound']
+        target = outbound['settings']['vnext'][0]
+        assert target['address'] in {'193.106.175.39', '193.106.175.37'}
+        assert target['port'] == 443
+        assert target['users'][0]['id'] == scoped_uuid(database.xray_clients.documents[0]['uuid'], country)
+    with pytest.raises(HTTPException) as error:
+        await service.device_config(database, device, 'EE')
+    assert error.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_new_estonia_exit_is_available_to_an_existing_paid_router(database):
+    database.servers.documents.append({"id": "tea-ee", "status": "active", "country_code": "EE", "country": "Estonia"})
+    _, _, device = await pair(database)
+    state = await service.device_state(database, device)
+    assert [item["code"] for item in state["countries"]] == ["DE", "EE", "NL"]
+    config = await service.device_config(database, device, "EE")
+    outbound = config["outbound"]
+    assert outbound["tag"] == "proxy-reality-ee"
+    assert outbound["settings"]["vnext"][0]["address"] == "144.31.178.194"
+    assert outbound["settings"]["vnext"][0]["users"][0]["id"] == database.xray_clients.documents[0]["uuid"]
+    assert outbound["streamSettings"]["security"] == "reality"
+
+
+@pytest.mark.asyncio
+async def test_second_netherlands_exit_joins_existing_country_only_when_active(database):
+    node = {"id": "tea-nl2", "status": "provisioning", "country_code": "NL", "country": "Netherlands"}
+    database.servers.documents.append(node)
+    config = service.build_config(database.xray_clients.documents[0])
+    countries = await service.country_outbounds(database, config)
+    assert "proxy-reality-nl2" not in [o["tag"] for o in countries["NL"]["outbounds"]]
+    node["status"] = "active"
+    countries = await service.country_outbounds(database, config)
+    assert set(countries) == {"DE", "NL"}
+    assert [o["tag"] for o in countries["NL"]["outbounds"]] == ["proxy-xhttp-tw", "proxy-reality-main", "proxy-reality-nl2"]
 
 
 @pytest.mark.asyncio

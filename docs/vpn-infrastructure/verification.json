@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-09",
+  "timezone": "Europe/Moscow",
+  "production_changed": false,
+  "routing_feature_default": false,
+  "backend_pytest": {
+    "passed": 678,
+    "skipped": 1,
+    "skip_reason": "optional Xray runtime was run separately",
+    "warnings": 5
+  },
+  "real_mongo_staging": {
+    "version": "8.0.4",
+    "passed": 10,
+    "loopback_disposable_replica_set": true,
+    "database_and_process_removed": true
+  },
+  "xray_runtime": {
+    "version": "26.11.9",
+    "passed": 1,
+    "real_processes": 5,
+    "encrypted_xhttp_h2": true,
+    "fixed_exit_failure_did_not_use_available_legacy_exit": true,
+    "geography_or_production_not_verified": true
+  },
+  "admin_ui": {
+    "unit_passed": 11,
+    "browser_passed": 6,
+    "browser_api": "mocked",
+    "main_build": "passed",
+    "sidecar_build": "passed"
+  },
+  "release_preparation": {
+    "tests_passed": 8,
+    "artifact": "production/artifacts/vpn-infrastructure-review-20261109",
+    "production_baseline_verified": false
+  },
+  "openwrt": {
+    "tests_passed": 28,
+    "subtests_passed": 35,
+    "hardware_tested": false
+  },
+  "android": {
+    "api": 35,
+    "embedded_core": "26.10.31",
+    "unit_passed": 61,
+    "apk_and_test_apk_built": true,
+    "guard_smoke_consecutive_passes": 3,
+    "guard_checks": [
+      "native sink ready",
+      "IPv4/IPv6 default routes",
+      "DNS configured inside TUN",
+      "default/VPN-bound application responses blocked",
+      "zero guarded requests received by host",
+      "rejected refresh retains guard",
+      "stale START retains guard",
+      "explicit stop removes VPN",
+      "fixture accessible again after stop"
+    ],
+    "fixture": "mobile/android/scripts/managed-guard-fixture.py",
+    "wan_ipv6_dns_capture": false,
+    "process_death_lockdown": false,
+    "real_phone_tested": false,
+    "static_checks_passed": 67
+  },
+  "test_environment": {
+    "fastapi": "0.162.2",
+    "motor": "3.7.1",
+    "pymongo": "4.19.0",
+    "cryptography": "48.0.1",
+    "pytest": "9.2.0",
+    "pytest-asyncio": "1.4.1.post1",
+    "mongomock": "4.3.0"
+  },
+  "external_pending": [
+    "real server/operator provisioning and encryption key",
+    "AWG3.1 kernel/userspace on exact OpenWrt ABI",
+    "native AWG engines",
+    "AX3000T throughput and resource measurements",
+    "iOS packet tunnel engine",
+    "operator-specific strict-allowlist tests",
+    "production canary and WAN capture"
+  ]
+}

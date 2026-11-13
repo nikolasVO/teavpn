@@ -147,6 +147,15 @@ def dispatch(request):
     installed = subprocess.run([AWG,'show',interface,'peers'],capture_output=True,text=True,timeout=5,check=True).stdout.split()
     if public_key in installed:
         raise ValueError('Refusing to replace an existing unmanaged peer')
+    allocations = subprocess.run([AWG,'show',interface,'allowed-ips'],capture_output=True,text=True,timeout=5,check=True).stdout
+    for line in allocations.splitlines():
+        parts = line.split(None,1)
+        if len(parts) != 2 or parts[1].strip()=='(none)':
+            continue
+        for value in re.split(r'[,\s]+',parts[1].strip()):
+            network = ipaddress.ip_network(value,strict=False)
+            if any(network.version == ipaddress.ip_network(candidate).version and network.overlaps(ipaddress.ip_network(candidate)) for candidate in allowed):
+                raise ValueError('Peer address conflicts with an existing kernel allocation')
     metadata = {'public_key':public_key,'allowed_ips':allowed,'owner_uuid':peer['owner_uuid'],
                 'route_id':peer['route_id'],'profile_id':peer['profile_id'],'config_digest':peer['config_digest'],
                 'expires_at':peer['expires_at']}
@@ -156,12 +165,19 @@ def dispatch(request):
         os.write(write_fd,(preshared+'\n').encode())
         os.close(write_fd)
         write_fd = None
-        subprocess.run([AWG,'set',interface,'peer',public_key,'preshared-key',f'/proc/self/fd/{read_fd}',
-                        'allowed-ips',','.join(allowed)],pass_fds=(read_fd,),capture_output=True,timeout=5,check=True)
+        # Track public metadata first. A process crash after kernel installation
+        # must not leave a peer that the expiry timer does not know about.
+        _write(peers + [metadata])
         try:
-            _write(peers + [metadata])
+            subprocess.run([AWG,'set',interface,'peer',public_key,'preshared-key',f'/proc/self/fd/{read_fd}',
+                            'allowed-ips',','.join(allowed)],pass_fds=(read_fd,),capture_output=True,timeout=5,check=True)
         except Exception:
-            _remove(interface,public_key)
+            try:
+                _remove(interface,public_key)
+                _write(peers)
+            except Exception:
+                # Retain the tracked peer for a later revocation retry.
+                pass
             raise
     finally:
         os.close(read_fd)

@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "package/files/usr/lib/teavpn"))
 api = importlib.import_module("api")
 core = importlib.import_module("core")
+devices = importlib.import_module("devices")
 
 
 def configuration(mode="protected", *, stale_key=False):
@@ -109,6 +110,7 @@ class WifiApiTests(unittest.TestCase):
         self.commands.return_value = SimpleNamespace(stdout="[]")
         with (patch.object(api, "ubus", return_value={}), patch.object(core, "lan_device", return_value="br-lan"),
               patch.object(core, "defaults", return_value={"model": "RD23", "version": "test"}),
+              patch.object(devices, "collect_inventory", return_value=[]),
               patch.object(api.Path, "read_text", return_value="")):
             state = api.router_status()
         wifi = state["wifi"]
@@ -118,6 +120,57 @@ class WifiApiTests(unittest.TestCase):
         self.assertFalse(wifi["hasPassword5g"])
         self.assertNotIn("Private-Fixture-Original-Key", json.dumps(state))
         self.assertNotIn("key", wifi)
+
+    def split(self):
+        self.wifi["Vpn5g"] = ("ap_vpn", {**configuration()["5g"][1], "network": "teavpn", "ssid": "teavpn_5"})
+        return self.wifi
+
+    def test_three_networks_have_independent_modes_and_keys(self):
+        self.split()
+        api.update_wifi(self.body(ssidVpn5g="Private VPN", securityVpn5g="protected", passwordVpn5g="Synthetic-VPN-key",
+                                  security5g="open", security2g="protected", password2g="Synthetic-2g-key"))
+        changes = self.changed()
+        self.assertEqual(changes["ap_vpn.key"], "Synthetic-VPN-key")
+        self.assertEqual(changes["ap_2g.key"], "Synthetic-2g-key")
+        self.assertEqual(changes["ap_5g.encryption"], "none")
+        self.assertIsNone(changes["ap_5g.key"])
+        self.assertNotIn("ap_vpn.network", changes, "Editing Wi-Fi cannot change the fixed VPN role")
+
+    def test_legacy_two_name_edit_preserves_the_separate_vpn_ssid(self):
+        self.split()
+        api.update_wifi(self.body())
+        self.assertEqual(self.changed()["ap_vpn.ssid"], "teavpn_5")
+
+    def test_indistinguishable_vpn_and_direct_names_never_reach_uci(self):
+        self.split()
+        for name in ("Owner 2 GHz", "Owner 5 GHz"):
+            with self.subTest(name=name), self.assertRaises(core.Error):
+                api.update_wifi(self.body(ssidVpn5g=name))
+        self.applied.assert_not_called()
+
+    def test_split_status_reports_vpn_clients_without_keys_and_distinguishes_wan_from_internet(self):
+        self.split()
+        self.commands.side_effect = None
+        self.commands.return_value = SimpleNamespace(stdout='[{"dst":"192.168.33.100","lladdr":"02:00:00:00:00:01","state":["REACHABLE"]}]')
+        wan = {"up": True, "proto": "pppoe", "ipv4-address": [{"address": "192.0.2.9"}], "dns-server": ["192.0.2.1"],
+               "route": [{"target": "0.0.0.0", "mask": 0, "nexthop": "192.0.2.1"}]}
+        with (patch.object(api, "ubus", return_value=wan), patch.object(core, "lan_device", return_value="br-lan"),
+              patch.object(core, "vpn_device", return_value="br-teavpn"),
+              patch.object(core, "defaults", return_value={"model": "RD23", "version": "test"}),
+              patch.object(devices, "command", return_value=self.commands.return_value),
+              patch.object(devices, "association_records", return_value=[]),
+              patch.object(devices, "policies", return_value={}),
+              patch.object(api.Path, "read_text", return_value="")):
+            state = api.router_status()
+        self.assertTrue(state["wifi"]["splitConfigured"])
+        self.assertEqual(state["wifi"]["ssidVpn5g"], "teavpn_5")
+        self.assertTrue(state["wifi"]["hasPasswordVpn5g"])
+        self.assertNotIn("Private-Fixture-Original-Key", json.dumps(state))
+        self.assertTrue(state["router"]["online"])
+        self.assertFalse(state["router"]["internetVerified"])
+        self.assertEqual(state["router"]["wanGateway"], "192.0.2.1")
+        self.assertEqual(state["router"]["wanDns"], ["192.0.2.1"])
+        self.assertTrue(any(device["connection"] == "Wi-Fi · VPN" for device in state["devices"]))
 
 
 if __name__ == "__main__": unittest.main()

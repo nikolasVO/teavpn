@@ -18,11 +18,13 @@ data class RouterAccount(val token: String, val email: String)
 data class PendingRouterCommand(val routerId: String, val action: String, val domain: String?, val key: String, val id: String? = null, val country: String? = null)
 data class SavedRouterSession(val account: RouterAccount, val pending: PendingRouterCommand?)
 data class RouterCountry(val id: String, val name: String)
+data class RouterNetworks(val splitConfigured: Boolean, val ssid2g: String, val ssid5g: String, val ssidVpn: String, val lanVpn: Boolean?)
 data class AccountRouter(
     val id: String, val name: String, val model: String, val online: Boolean,
     val managementAvailable: Boolean, val enabled: Boolean, val connected: Boolean,
     val country: String?, val bypassDomains: List<String>, val observedAt: String?,
-    val canSetCountry: Boolean = false, val countries: List<RouterCountry> = emptyList()
+    val canSetCountry: Boolean = false, val countries: List<RouterCountry> = emptyList(),
+    val networks: RouterNetworks? = null, val canSetLanVpn: Boolean = false
 )
 data class RouterCommand(val id: String, val action: String, val status: String, val errorCode: String?) {
     val terminal: Boolean get() = status in setOf("succeeded", "failed", "unknown", "expired", "cancelled")
@@ -71,7 +73,7 @@ class RouterApi(private val transport: RouterTransport = HttpsRouterTransport())
     override suspend fun router(token: String, id: String): AccountRouter = parseRouter(
         transport.request("GET", "/api/router/v1/account/routers/${safeId(id)}", token).getJSONObject("router"))
     override suspend fun command(token: String, id: String, action: String, domain: String?, key: String): RouterCommand {
-        require(action in setOf("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove"))
+        require(action in setOf("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "lan_vpn_enable", "lan_vpn_disable"))
         UUID.fromString(key)
         val params = JSONObject()
         if (action.startsWith("bypass_")) params.put("domain", RouterDomain.normalize(requireNotNull(domain)))
@@ -105,7 +107,11 @@ class RouterApi(private val transport: RouterTransport = HttpsRouterTransport())
                         require(code.matches(Regex("[A-Z]{2}")))
                         RouterCountry(code, item.getString("name"))
                     }.distinctBy { it.id }
-                }.orEmpty())
+                }.orEmpty(), json.optJSONObject("networks")?.let { network ->
+                    RouterNetworks(network.getBoolean("split_configured"), network.getString("ssid_2g"),
+                        network.getString("ssid_5g"), network.getString("ssid_vpn"),
+                        if (network.isNull("lan_vpn")) null else network.getBoolean("lan_vpn"))
+                }, json.optBoolean("can_set_lan_vpn", false))
         }
         internal fun parseCommand(json: JSONObject): RouterCommand {
             val status = json.getString("status")
@@ -121,12 +127,12 @@ interface RouterTransport {
 }
 
 class HttpsRouterTransport internal constructor(
-    private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+    private val open: (URL) -> HttpURLConnection = { app.teavpn.android.vpn.TeaVpnService.openControlConnection(it) }
 ) : RouterTransport {
     override suspend fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject = try {
       withTimeout(30_000) { withContext(Dispatchers.IO) {
         require(path.startsWith("/api/") && !path.contains("..") && !path.contains('?') && !path.contains('#'))
-        val endpoint = URL("https://vpntea.store$path")
+        val endpoint = URL("https://teavpn.cc$path")
         val connection = open(endpoint)
         val deadline = System.nanoTime() + 30_000_000_000L
         val context = currentCoroutineContext()
@@ -138,6 +144,7 @@ class HttpsRouterTransport internal constructor(
             connection.useCaches = false
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Cache-Control", "no-store")
+            if (path == "/api/mobile/v1/vpn/config") connection.setRequestProperty("Connection", "close")
             token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
             if (body != null) {
                 val bytes = body.toString().toByteArray(Charsets.UTF_8)

@@ -139,8 +139,9 @@ class RouterController(
     }
     fun change(action: String, domain: String? = null) {
         val current = account ?: return
-        if (!state.value.canChange || action !in setOf("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove")) return
+        if (!state.value.canChange || action !in setOf("vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "lan_vpn_enable", "lan_vpn_disable")) return
         val router = state.value.selected ?: return
+        if (action.startsWith("lan_vpn_") && (!router.canSetLanVpn || router.networks?.lanVpn == null)) return
         val normalized = try {
             if (action.startsWith("bypass_")) RouterDomain.normalize(requireNotNull(domain)) else null
         } catch (_: Exception) { mutable.value = state.value.copy(message = "DOMAIN_INVALID"); return }
@@ -241,6 +242,8 @@ class RouterController(
             "vpn_enable" -> actual.enabled
             "vpn_disable" -> !actual.enabled
             "set_country" -> actual.country == pending.country
+            "lan_vpn_enable" -> actual.networks?.lanVpn == true
+            "lan_vpn_disable" -> actual.networks?.lanVpn == false
             "bypass_add" -> pending.domain in actual.bypassDomains
             "bypass_remove" -> pending.domain !in actual.bypassDomains
             else -> false

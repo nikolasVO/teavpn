@@ -128,23 +128,63 @@ uci -q set dhcp.lan.ignore=0
 uci -q set dhcp.lan.start=100
 uci -q set dhcp.lan.limit=150
 uci -q set dhcp.lan.leasetime=12h
+# Keep ordinary Wi-Fi on LAN, and give the VPN AP its own bridge and DHCP
+# range. The minimal initial image has no Python runtime, so this setup must
+# use UCI directly. The final runtime preserves these APs and their secrets.
+uci -q set network.teavpn_bridge=device
+uci -q set network.teavpn_bridge.name=br-teavpn
+uci -q set network.teavpn_bridge.type=bridge
+uci -q set network.teavpn_bridge.bridge_empty=1
+uci -q set network.teavpn_bridge.ipv6=0
+uci -q set network.teavpn=interface
+uci -q set network.teavpn.device=br-teavpn
+uci -q set network.teavpn.proto=static
+uci -q set network.teavpn.ipaddr=192.168.33.1
+uci -q set network.teavpn.netmask=255.255.255.0
+uci -q set network.teavpn.delegate=0
+uci -q set network.teavpn.ip6assign=0
+uci -q set dhcp.teavpn=dhcp
+uci -q set dhcp.teavpn.interface=teavpn
+uci -q set dhcp.teavpn.ignore=0
+uci -q set dhcp.teavpn.start=100
+uci -q set dhcp.teavpn.limit=150
+uci -q set dhcp.teavpn.leasetime=12h
+uci -q set dhcp.teavpn.dhcpv6=disabled
+uci -q set dhcp.teavpn.ra=disabled
+uci -q set dhcp.teavpn.ndp=disabled
+uci -q delete dhcp.teavpn.dhcp_option >/dev/null 2>&1 || :
+uci -q add_list dhcp.teavpn.dhcp_option=6,192.168.33.1
+uci -q set firewall.teavpn_zone=zone
+uci -q set firewall.teavpn_zone.name=teavpn
+uci -q set firewall.teavpn_zone.network=teavpn
+uci -q set firewall.teavpn_zone.input=ACCEPT
+uci -q set firewall.teavpn_zone.output=ACCEPT
+uci -q set firewall.teavpn_zone.forward=REJECT
+# The minimal installer has no VPN engine. Keep its VPN AP local-only until
+# the final runtime can enforce the VPN guard and validate account access.
+uci -q delete firewall.teavpn_wan >/dev/null 2>&1 || :
 for radio in "$radio_2g" "$radio_5g"; do
     uci -q set "wireless.$radio.country=$country"
     if [ "$radio" = "$radio_2g" ]; then
         uci -q set "wireless.$radio.channel=6"
         uci -q set "wireless.$radio.htmode=HE20"
-        iface=teavpn_setup_2g
     else
         uci -q set "wireless.$radio.channel=36"
         uci -q set "wireless.$radio.htmode=HE80"
-        iface=teavpn_setup_5g
     fi
+done
+for iface in teavpn_setup_2g teavpn_setup_5g teavpn_direct_5g; do
+    case "$iface" in
+        teavpn_setup_2g) radio=$radio_2g; ap_ssid=tea_2.4; ap_network=lan ;;
+        teavpn_setup_5g) radio=$radio_5g; ap_ssid=$ssid; ap_network=teavpn ;;
+        teavpn_direct_5g) radio=$radio_5g; ap_ssid=tea_5; ap_network=lan ;;
+    esac
     uci -q delete "wireless.$iface" >/dev/null 2>&1 || :
     uci -q set "wireless.$iface=wifi-iface"
     uci -q set "wireless.$iface.device=$radio"
-    uci -q set "wireless.$iface.network=lan"
+    uci -q set "wireless.$iface.network=$ap_network"
     uci -q set "wireless.$iface.mode=ap"
-    uci -q set "wireless.$iface.ssid=$ssid"
+    uci -q set "wireless.$iface.ssid=$ap_ssid"
     uci -q set "wireless.$iface.encryption=$wifi_encryption"
     if [ -n "$psk" ]; then
         uci -q set "wireless.$iface.key=$psk"
@@ -158,8 +198,9 @@ for radio in "$radio_2g" "$radio_5g"; do
 done
 uci -q commit network
 uci -q commit dhcp
+uci -q commit firewall
 uci -q commit wireless
-for iface in teavpn_setup_2g teavpn_setup_5g; do
+for iface in teavpn_setup_2g teavpn_setup_5g teavpn_direct_5g; do
     [ "$(uci -q get "wireless.$iface.encryption")" = "$wifi_encryption" ]
     if [ -n "$psk" ]; then
         [ "$(uci -q get "wireless.$iface.key")" = "$psk" ]
@@ -167,14 +208,18 @@ for iface in teavpn_setup_2g teavpn_setup_5g; do
         if uci -q get "wireless.$iface.key" >/dev/null 2>&1; then exit 1; fi
         if uci -q get "wireless.$iface.ieee80211w" >/dev/null 2>&1; then exit 1; fi
     fi
-    [ "$(uci -q get "wireless.$iface.network")" = lan ]
+    case "$iface" in
+        teavpn_setup_5g) [ "$(uci -q get "wireless.$iface.network")" = teavpn ] ;;
+        *) [ "$(uci -q get "wireless.$iface.network")" = lan ] ;;
+    esac
 done
-# netifd starts later at S20. Both APs become usable only after all preceding
+# netifd starts later at S20. All APs become usable only after all preceding
 # credentials, country, LAN and selected Wi-Fi mode checks have succeeded.
 uci -q set "wireless.$radio_2g.disabled=0"
 uci -q set "wireless.$radio_5g.disabled=0"
 uci -q set wireless.teavpn_setup_2g.disabled=0
 uci -q set wireless.teavpn_setup_5g.disabled=0
+uci -q set wireless.teavpn_direct_5g.disabled=0
 uci -q commit wireless
 printf '%s\n' "$profile_id" > "$MARKER"
 chmod 600 "$MARKER"

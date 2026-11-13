@@ -1,0 +1,196 @@
+{
+  "verified_at_utc": "2026-11-13T09:49:51.135238+00:00",
+  "passed": true,
+  "new_hosts": [
+    "193.106.175.36",
+    "62.192.174.21",
+    "193.106.175.39",
+    "193.106.175.37",
+    "45.129.242.244",
+    "191.101.184.78",
+    "144.31.24.103"
+  ],
+  "host_checks": {
+    "193.106.175.36": {
+      "wg_present": true,
+      "persistent_mtu_1420": true,
+      "runtime_mtu": 1420,
+      "retired_addresses_absent": true,
+      "retired_runtime_addresses_absent": true,
+      "expiry_timer_enabled": true,
+      "expiry_timer_active": true,
+      "expiry_not_before": "2026-11-13T12:45:00+00:00",
+      "cached_gateway_retired_yet": false,
+      "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+      "retired_db_aliases_absent": true
+    },
+    "62.192.174.21": {
+      "wg_present": true,
+      "persistent_mtu_1420": true,
+      "runtime_mtu": 1420,
+      "retired_addresses_absent": true,
+      "retired_runtime_addresses_absent": true,
+      "expiry_timer_enabled": true,
+      "expiry_timer_active": true,
+      "expiry_not_before": "2026-11-13T12:45:00+00:00",
+      "cached_gateway_retired_yet": false,
+      "retired_db_aliases_absent": true
+    },
+    "193.106.175.39": {
+      "wg_present": true,
+      "persistent_mtu_1420": true,
+      "runtime_mtu": 1420,
+      "retired_addresses_absent": true,
+      "retired_runtime_addresses_absent": true,
+      "expiry_timer_enabled": true,
+      "expiry_timer_active": true,
+      "expiry_not_before": "2026-11-13T12:45:00+00:00",
+      "cached_gateway_retired_yet": false,
+      "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+      "retired_db_aliases_absent": true
+    },
+    "193.106.175.37": {
+      "wg_present": true,
+      "persistent_mtu_1420": true,
+      "runtime_mtu": 1420,
+      "retired_addresses_absent": true,
+      "retired_runtime_addresses_absent": true,
+      "expiry_timer_enabled": true,
+      "expiry_timer_active": true,
+      "expiry_not_before": "2026-11-13T12:45:00+00:00",
+      "cached_gateway_retired_yet": false,
+      "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+      "retired_db_aliases_absent": true
+    },
+    "45.129.242.244": {
+      "wg_present": true,
+      "persistent_mtu_1420": true,
+      "runtime_mtu": 1420,
+      "retired_addresses_absent": true,
+      "retired_runtime_addresses_absent": true,
+      "expiry_timer_enabled": true,
+      "expiry_timer_active": true,
+      "expiry_not_before": "2026-11-13T12:45:00+00:00",
+      "cached_gateway_retired_yet": false,
+      "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+      "retired_db_aliases_absent": true
+    },
+    "191.101.184.78": {
+      "wg_present": false,
+      "retired_db_aliases_absent": true
+    },
+    "144.31.24.103": {
+      "wg_present": true,
+      "persistent_mtu_1420": true,
+      "runtime_mtu": 1420,
+      "retired_addresses_absent": true,
+      "retired_runtime_addresses_absent": true,
+      "expiry_timer_enabled": true,
+      "expiry_timer_active": true,
+      "expiry_not_before": "2026-11-13T12:45:00+00:00",
+      "cached_gateway_retired_yet": false,
+      "transport_source_sha256": "f4eeefb3930ae8abf20cfcd8d6c7fb358dea0dd0ffe9e82ea1449a7bb4ab2aeb",
+      "retired_db_aliases_absent": true
+    }
+  },
+  "management_triangle": {
+    "members": {
+      "193.106.175.36": "10.76.0.2",
+      "193.106.175.39": "10.76.0.6",
+      "144.31.24.103": "10.76.0.10"
+    },
+    "ru_pair": "direct WireGuard UDP",
+    "nl_links": "independent TLS at 144.31.24.103:51880 with pinned NL certificate; local UDP127.0.0.1:51881",
+    "de2_hub_required_for_database_triangle": false
+  },
+  "large_stream_verification": {
+    "passed": true,
+    "streams": [
+      {
+        "source": "193.106.175.36",
+        "target": "193.106.175.39",
+        "destination_address": "10.76.0.6",
+        "payload_bytes": 33554432,
+        "sha256": "e09320c5b00b34bb704802136c599a95b3996332ba84d7c7f21112b6231b6bd0",
+        "integrity_passed": true,
+        "seconds": 11.691,
+        "end_to_end_mib_per_second": 2.737,
+        "measurement_includes_local_ssh_transport": true
+      },
+      {
+        "source": "144.31.24.103",
+        "target": "193.106.175.39",
+        "destination_address": "10.76.0.6",
+        "payload_bytes": 33554432,
+        "sha256": "e09320c5b00b34bb704802136c599a95b3996332ba84d7c7f21112b6231b6bd0",
+        "integrity_passed": true,
+        "seconds": 12.25,
+        "end_to_end_mib_per_second": 2.612,
+        "measurement_includes_local_ssh_transport": true
+      }
+    ]
+  },
+  "controller_identity_checks": {
+    "new_primary_and_lv_authenticated_checks": 10,
+    "old_controller_rejected_with_publickey_error": 5,
+    "mac_owner_key_preserved": true
+  },
+  "retired_management_addresses": [
+    "10.76.0.1",
+    "10.76.0.4",
+    "10.76.0.9"
+  ],
+  "cached_old_gateway": {
+    "public_ip": "201.24.50.167",
+    "private_ip": "10.76.0.8",
+    "temporary_cache_bridge_only": true,
+    "retirement_deadline_utc": "2026-11-13T12:45:00+00:00",
+    "retirement_deadline_moscow": "2026-11-13 15:45:00 MSK",
+    "expiry_timer_installed_on_all_six_new_wg_hosts": true,
+    "de2_temporary_allowlist_includes_old_gateway_until_deadline": true
+  },
+  "source_tests": {
+    "file": "production/tests/test_management_transport.py",
+    "passed": 8,
+    "covers": [
+      "invalid TCP frame sizes",
+      "oversized UDP datagram rejection",
+      "valid packet framing",
+      "retirement scope/idempotence",
+      "UTC deadline",
+      "interrupted-runtime reconciliation and allowlist expiry"
+    ]
+  },
+  "final_vpn_canaries_after_database_and_network_retirement": {
+    "193.106.175.36": {
+      "up": true,
+      "healthy_routes": 6,
+      "total_routes": 6,
+      "checked_at": "2026-11-13T09:52:30.117552+00:00",
+      "probe_transport": "public_ingress",
+      "egress_ip_by_route": {
+        "proxy-ru3-nl": "144.31.24.103",
+        "proxy-ru3-de": "45.129.242.244",
+        "proxy-ru3-pl": "191.101.184.78",
+        "proxy-ru4-nl": "144.31.24.103",
+        "proxy-ru4-de": "45.129.242.244",
+        "proxy-ru4-pl": "191.101.184.78"
+      }
+    },
+    "62.192.174.21": {
+      "up": true,
+      "healthy_routes": 6,
+      "total_routes": 6,
+      "checked_at": "2026-11-13T09:52:35.132778+00:00",
+      "probe_transport": "management_overlay",
+      "egress_ip_by_route": {
+        "proxy-ru3-nl": "144.31.24.103",
+        "proxy-ru3-de": "45.129.242.244",
+        "proxy-ru3-pl": "191.101.184.78",
+        "proxy-ru4-nl": "144.31.24.103",
+        "proxy-ru4-de": "45.129.242.244",
+        "proxy-ru4-pl": "191.101.184.78"
+      }
+    }
+  }
+}

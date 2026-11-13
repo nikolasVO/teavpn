@@ -28,7 +28,7 @@ private func nativeLogin(token: String = nativeTestToken) throws -> NativeAccoun
 private func nativeTelegramStartJSON(url: String? = nil, requestID: String = nativeRequestID) throws -> Data {
     try JSONSerialization.data(withJSONObject: ["request_id": requestID,
         "device_code": "mdd_" + String(repeating: "b", count: 43), "user_code": "ABCD-1234",
-        "verification_url": url ?? "https://vpntea.store/api/mobile/v1/auth/telegram/open/" + requestID,
+        "verification_url": url ?? "https://teavpn.cc/api/mobile/v1/auth/telegram/open/" + requestID,
         "expires_at": "2099-01-01T00:00:00Z", "interval": 3])
 }
 private func nativeRequestBody(_ request: URLRequest) throws -> [String: String] {
@@ -68,7 +68,7 @@ final class NativeAccountHTTPTests: XCTestCase {
     }
     func testGoogleHandoffUsesPinnedBrowserURLAndNativeProofOnlyInPOST() async throws {
         let id = "mga_" + String(repeating:"g",count:24)
-        let url = "https://vpntea.store/app-login/" + id
+        let url = "https://teavpn.cc/app-login/" + id
         var call = 0
         NativeURLProtocol.handler = { request in
             call += 1; XCTAssertNil(request.value(forHTTPHeaderField:"Authorization"))
@@ -91,15 +91,15 @@ final class NativeAccountHTTPTests: XCTestCase {
         do { _ = try await api.pollTelegram(pending); XCTFail("Google proof crossed into Telegram") } catch { XCTAssertEqual(error as? NativeAccountIssue,.invalidResponse) }
     }
     func testGoogleURLRejectsAdditionalParametersAndDifferentOriginOrRequest() {
-        let id="mga_"+String(repeating:"g",count:24);let url="https://vpntea.store/app-login/"+id
-        for invalid in [url+"?code=secret",url+"#verifier",url+"/",url.replacingOccurrences(of:"vpntea.store",with:"evil.test"),url.replacingOccurrences(of:"mga_",with:"mra_")] {
+        let id="mga_"+String(repeating:"g",count:24);let url="https://teavpn.cc/app-login/"+id
+        for invalid in [url+"?code=secret",url+"#verifier",url+"/",url.replacingOccurrences(of:"teavpn.cc",with:"evil.test"),url.replacingOccurrences(of:"mga_",with:"mra_")] {
             XCTAssertThrowsError(try NativeAccountPKCE.googleVerificationURL(invalid,requestID:id))
         }
     }
     func testEmailLoginUsesProductionNativeContractWithoutAuthorization() async throws {
         let installation = UUID()
         NativeURLProtocol.handler = { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://vpntea.store/api/mobile/v1/auth/email")
+            XCTAssertEqual(request.url?.absoluteString, "https://teavpn.cc/api/mobile/v1/auth/email")
             XCTAssertEqual(request.httpMethod, "POST"); XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
             XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Cache-Control"), "no-store")
@@ -116,7 +116,7 @@ final class NativeAccountHTTPTests: XCTestCase {
     }
     func testAccountDecodesActualBackendFixtureIncludingProfileLimits() async throws {
         NativeURLProtocol.handler = { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://vpntea.store/api/mobile/v1/account")
+            XCTAssertEqual(request.url?.absoluteString, "https://teavpn.cc/api/mobile/v1/account")
             XCTAssertEqual(request.httpMethod, "GET"); XCTAssertNil(request.httpBody)
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer " + nativeTestToken)
             return (200, try nativeFixture(), nil)
@@ -158,18 +158,18 @@ final class NativeAccountHTTPTests: XCTestCase {
         XCTAssertNil(pending.verificationURL.query); XCTAssertEqual(pending.verificationURL.lastPathComponent, nativeRequestID)
     }
     func testTelegramURLCannotLeakCredentialsOrChangeOrigin() {
-        let prefix = "https://vpntea.store/api/mobile/v1/auth/telegram/open/"
-        for url in ["http://vpntea.store/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
+        let prefix = "https://teavpn.cc/api/mobile/v1/auth/telegram/open/"
+        for url in ["http://teavpn.cc/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
             "https://evil.test/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
-            "https://vpntea.store:443/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
-            "https://user@vpntea.store/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
+            "https://teavpn.cc:443/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
+            "https://user@teavpn.cc/api/mobile/v1/auth/telegram/open/" + nativeRequestID,
             prefix + nativeRequestID + "?token=private", prefix + nativeRequestID + "#private",
             prefix + "%6dra_" + String(repeating: "a", count: 24), prefix + "../" + nativeRequestID] {
             XCTAssertThrowsError(try NativeAccountPKCE.verificationURL(url))
         }
     }
     func testTelegramStartRejectsMismatchedRequestAndBrowserHandoff() async {
-        NativeURLProtocol.handler = { _ in (200, try nativeTelegramStartJSON(url: "https://vpntea.store/api/mobile/v1/auth/telegram/open/mra_" + String(repeating: "c", count: 24)), nil) }
+        NativeURLProtocol.handler = { _ in (200, try nativeTelegramStartJSON(url: "https://teavpn.cc/api/mobile/v1/auth/telegram/open/mra_" + String(repeating: "c", count: 24)), nil) }
         do { _ = try await client().startTelegram(installationID: UUID(), verifier: nativeVerifier); XCTFail("mismatched handoff accepted") }
         catch { XCTAssertEqual(error as? NativeAccountIssue, .invalidResponse) }
     }
@@ -186,7 +186,7 @@ final class NativeAccountHTTPTests: XCTestCase {
             return (200, try JSONSerialization.data(withJSONObject: reply), nil)
         }
         let pending = NativeTelegramRequest(requestID: nativeRequestID, deviceCode: "mdd_" + String(repeating: "b", count: 43), verifier: nativeVerifier,
-            verificationURL: URL(string: "https://vpntea.store/api/mobile/v1/auth/telegram/open/" + nativeRequestID)!, userCode: "ABCD-1234", expiresAt: Date().addingTimeInterval(60), interval: 3)
+            verificationURL: URL(string: "https://teavpn.cc/api/mobile/v1/auth/telegram/open/" + nativeRequestID)!, userCode: "ABCD-1234", expiresAt: Date().addingTimeInterval(60), interval: 3)
         let http = client()
         if case .pending(let interval) = try await http.pollTelegram(pending) { XCTAssertEqual(interval, 3) } else { XCTFail("pending missing") }
         pendingReply = false
@@ -197,7 +197,7 @@ final class NativeAccountHTTPTests: XCTestCase {
         XCTAssertNil(configuration.urlCache); XCTAssertNil(configuration.httpCookieStorage); XCTAssertFalse(configuration.httpShouldSetCookies)
         XCTAssertEqual(configuration.requestCachePolicy, .reloadIgnoringLocalCacheData)
         let session = URLSession(configuration: configuration); defer { session.invalidateAndCancel() }
-        let source = URL(string: "https://vpntea.store/api/mobile/v1/account")!
+        let source = URL(string: "https://teavpn.cc/api/mobile/v1/account")!
         for destination in ["https://evil.test/steal", source.absoluteString + "/redirect"] {
             let target = URL(string: destination)!
             let reply = HTTPURLResponse(url: source, statusCode: 302, httpVersion: nil, headerFields: ["Location": destination])!
@@ -225,8 +225,8 @@ final class NativeAccountHTTPTests: XCTestCase {
     func testMalformedOversizeAndCrossOriginResponsesAreRejected() async {
         for (data, url) in [(Data("private malformed reply".utf8), Optional<URL>.none),
             (Data(repeating: 65, count: 524289), nil),
-            (try! nativeFixture(), URL(string: "https://vpntea.store:444/api/mobile/v1/account")),
-            (try! nativeFixture(), URL(string: "https://vpntea.store/api/mobile/v1/other")),
+            (try! nativeFixture(), URL(string: "https://teavpn.cc:444/api/mobile/v1/account")),
+            (try! nativeFixture(), URL(string: "https://teavpn.cc/api/mobile/v1/other")),
             (try! nativeFixture(), URL(string: "https://evil.test/api/mobile/v1/account"))] {
             NativeURLProtocol.handler = { _ in (200, data, url) }
             do { _ = try await client().account(token: nativeTestToken); XCTFail("invalid response accepted") }
@@ -280,7 +280,7 @@ private actor NativeFakeAPI: NativeAccountAPI {
         googleStarts += 1
         let id="mga_"+String(repeating:"g",count:24)
         return NativeTelegramRequest(requestID:id,deviceCode:"mdd_"+String(repeating:"b",count:43),verifier:verifier,
-            verificationURL:URL(string:"https://vpntea.store/app-login/"+id)!,userCode:"ABCD-1234",expiresAt:Date().addingTimeInterval(60),interval:0,provider:.google)
+            verificationURL:URL(string:"https://teavpn.cc/app-login/"+id)!,userCode:"ABCD-1234",expiresAt:Date().addingTimeInterval(60),interval:0,provider:.google)
     }
     func pollGoogle(_ pending: NativeTelegramRequest) async throws -> NativeTelegramPoll {
         XCTAssertEqual(pending.provider,.google)
@@ -311,7 +311,7 @@ private actor NativeFakeAPI: NativeAccountAPI {
     func startTelegram(installationID: UUID, verifier: String) async throws -> NativeTelegramRequest {
         startCalls += 1; installations.append(installationID)
         return NativeTelegramRequest(requestID: nativeRequestID, deviceCode: "mdd_" + String(repeating: "b", count: 43), verifier: verifier,
-            verificationURL: URL(string: "https://vpntea.store/api/mobile/v1/auth/telegram/open/" + nativeRequestID)!, userCode: "ABCD-1234", expiresAt: Date().addingTimeInterval(60), interval: 0)
+            verificationURL: URL(string: "https://teavpn.cc/api/mobile/v1/auth/telegram/open/" + nativeRequestID)!, userCode: "ABCD-1234", expiresAt: Date().addingTimeInterval(60), interval: 0)
     }
     func pollTelegram(_ pending: NativeTelegramRequest) async throws -> NativeTelegramPoll {
         pollCalls += 1

@@ -31,7 +31,7 @@ signal.signal(signal.SIGINT, handle_signal)
 
 # Use tshark or dig to resolve common domains periodically
 common_domains = [
-    "vpntea.store", "google.com", "youtube.com", "instagram.com",
+    "teavpn.cc", "google.com", "youtube.com", "instagram.com",
     "facebook.com", "telegram.org", "t.me", "whatsapp.com",
     "twitter.com", "x.com", "tiktok.com", "vk.com", "yandex.ru",
     "mail.ru", "ok.ru", "github.com", "stackoverflow.com",

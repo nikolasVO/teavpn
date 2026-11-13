@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import java.security.MessageDigest
 
 enum class PhoneVpnStatus { DISCONNECTED, CONNECTING, CONNECTED, DISCONNECTING, ERROR }
 
@@ -19,7 +18,28 @@ data class PhoneVpnState(
     val errorCode: String? = null,
     /** Monotonic Android elapsedRealtime, not a wall-clock timestamp. */
     val startedAtMillis: Long? = null,
-)
+    val strictMode: Boolean = false,
+    val systemLockdown: Boolean = false,
+    val appliedPolicyVersion: Long? = null,
+    val receivedPolicyVersion: Long? = null,
+    val oldConnectionsResetAtMillis: Long? = null,
+    val policyApplicationStatus: String? = null,
+) {
+    /** Keep the last verified policy visible while its native worker is unavailable. */
+    internal fun withFailure(code: String, strictEnrolled: Boolean = strictMode,
+                             lockdown: Boolean = systemLockdown,
+                             receivedVersion: Long? = receivedPolicyVersion): PhoneVpnState = copy(
+        status = PhoneVpnStatus.ERROR, errorCode = code, startedAtMillis = null,
+        strictMode = strictEnrolled, systemLockdown = lockdown,
+        receivedPolicyVersion = receivedVersion,
+        policyApplicationStatus = when {
+            !strictEnrolled -> null
+            code == "pinned_lockdown_required" -> "protection_required"
+            code == "pinned_policy_rejected" -> "rejected"
+            receivedVersion != null || appliedPolicyVersion != null -> "verified_not_applied"
+            else -> "rejected"
+        })
+}
 
 /** Short-lived, authenticated native configuration; held only in this process. */
 data class PhoneVpnLease(val configJson: String, val expiresAt: String, val refreshAfterSeconds: Int = 300)
@@ -57,14 +77,22 @@ object PhoneVpnManager {
         val id = generation.incrementAndGet()
         pending.set(StartRequest(id, configJson, leaseProvider))
         lease.set(Lease(id, configHash, deadline))
-        mutableState.value = PhoneVpnState(PhoneVpnStatus.CONNECTING)
+        mutableState.value = mutableState.value.copy(status = PhoneVpnStatus.CONNECTING,
+            errorCode = null, startedAtMillis = null,
+            policyApplicationStatus = if (mutableState.value.strictMode) "verified_not_applied" else null)
         try {
             ContextCompat.startForegroundService(context, Intent(context, TeaVpnService::class.java)
                 .setAction(TeaVpnService.ACTION_START).putExtra(TeaVpnService.EXTRA_GENERATION, id))
         } catch (_: Exception) {
             pending.set(null)
             lease.set(null)
-            update(id, PhoneVpnState(PhoneVpnStatus.ERROR, "service_start_failed"))
+            // An unsuccessful service handoff must not leave the previous
+            // generation's native core running without its expiry watchdog.
+            if (!TeaVpnService.blockManagedTraffic("service_start_failed")) {
+                TeaVpnService.disconnect()
+                runCatching { context.stopService(Intent(context, TeaVpnService::class.java)) }
+            }
+            updateFailure(id, "service_start_failed")
             return null
         }
         return id
@@ -77,6 +105,7 @@ object PhoneVpnManager {
         lease.set(null)
         val hadService = mutableState.value.status in setOf(PhoneVpnStatus.CONNECTED, PhoneVpnStatus.CONNECTING, PhoneVpnStatus.DISCONNECTING)
         mutableState.value = PhoneVpnState(if(hadService) PhoneVpnStatus.DISCONNECTING else PhoneVpnStatus.DISCONNECTED)
+        TeaVpnService.disconnect()
         if (!context.stopService(Intent(context, TeaVpnService::class.java))) mutableState.value = PhoneVpnState()
     }
 
@@ -100,15 +129,21 @@ object PhoneVpnManager {
         return current == null || current.id != id || current.deadline <= SystemClock.elapsedRealtime()
     }
 
-    private fun fingerprint(config: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(PhoneVpnConfig.prepare(config, 0).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    private fun fingerprint(config: String): String = PhoneVpnConfig.fingerprint(config)
 
     private fun failStart(context: Context, code: String) {
+        if (TeaVpnService.blockManagedTraffic(code)) {
+            pending.set(null)
+            lease.set(null)
+            mutableState.value = mutableState.value.withFailure(code)
+            return
+        }
         generation.incrementAndGet()
         pending.set(null)
         lease.set(null)
+        TeaVpnService.disconnect()
         runCatching { context.stopService(Intent(context, TeaVpnService::class.java)) }
-        mutableState.value = PhoneVpnState(PhoneVpnStatus.ERROR, code)
+        mutableState.value = mutableState.value.withFailure(code)
     }
 
     internal fun take(id: Long): StartRequest? {
@@ -125,19 +160,26 @@ object PhoneVpnManager {
     }
 
     @Synchronized
+    internal fun updateFailure(id: Long, code: String, strictEnrolled: Boolean = mutableState.value.strictMode,
+                               lockdown: Boolean = mutableState.value.systemLockdown,
+                               receivedVersion: Long? = mutableState.value.receivedPolicyVersion) {
+        if (isCurrent(id)) mutableState.value = mutableState.value.withFailure(code, strictEnrolled, lockdown, receivedVersion)
+    }
+
+    @Synchronized
     internal fun revoked(id: Long) {
         if (!isCurrent(id)) return
         generation.incrementAndGet()
         pending.set(null)
         lease.set(null)
-        mutableState.value = PhoneVpnState(PhoneVpnStatus.ERROR, "permission_revoked")
+        mutableState.value = mutableState.value.withFailure("permission_revoked", lockdown = false)
     }
 
     @Synchronized
     internal fun serviceStopped(id: Long) {
         if ((isCurrent(id) && mutableState.value.status != PhoneVpnStatus.ERROR) ||
             (mutableState.value.status == PhoneVpnStatus.DISCONNECTING && lease.get() == null && pending.get() == null)) {
-            mutableState.value = PhoneVpnState()
+            mutableState.value = if (mutableState.value.strictMode) mutableState.value.withFailure("core_stopped") else PhoneVpnState()
         }
     }
 }

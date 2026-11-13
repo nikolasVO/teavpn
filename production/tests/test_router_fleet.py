@@ -154,6 +154,9 @@ class Database:
         self.router_fleet_jobs = Collection(("id",))
         self.router_fleet_requests = Collection()
         self.router_fleet_audit = Collection(("id",))
+        self.router_ota_releases = Collection(("id", "sequence"))
+        self.router_ota_campaigns = Collection(("id", "request_key"))
+        self.router_ota_assignments = Collection(("id",))
         self.admins = Collection(("id",))
         self.lock = asyncio.Lock()
 

@@ -28,8 +28,30 @@ FORBIDDEN_NAMES = {".git", ".env", "node_modules", "__pycache__", ".DS_Store", "
 FORBIDDEN_SUFFIXES = {".pyc", ".pyo", ".pem", ".key", ".p12", ".map"}
 REQUIRED_OVERLAY = (
     "etc/init.d/teavpn", "etc/init.d/teavpn-fleet", "etc/teavpn/defaults.json", "www/cgi-bin/teavpn",
+    "etc/uci-defaults/90-teavpn", "usr/lib/teavpn/networking.py",
+    "etc/hotplug.d/iface/95-teavpn-dhcp-recheck",
+    "usr/lib/teavpn/devices.py",
+    "etc/hotplug.d/iface/96-teavpn-devices", "usr/lib/teavpn/firewall-hook", "lib/upgrade/keep.d/teavpn",
+    "etc/init.d/teavpn-xray", "usr/lib/teavpn/xray-launch", "usr/lib/teavpn/xray-gate.uc",
+    "usr/lib/teavpn/controller.uc", "usr/lib/teavpn/state.uc", "usr/lib/teavpn/read-api.uc",
+    "usr/lib/teavpn/worker.py", "usr/lib/teavpn/cgi.py", "usr/lib/teavpn/fleet_agent.py",
+    "etc/hotplug.d/iface/97-teavpn-controller",
+    "usr/lib/teavpn/portal.py", "usr/lib/teavpn/portal-api.uc", "etc/uci-defaults/91-teavpn-portal",
+    "www/teavpn-portal/index.html", "www/teavpn-portal/cgi-bin/teavpn-portal",
+    "www/teavpn-portal/cgi-bin/teavpn-captive-redirect",
+    "etc/init.d/teavpnd",
+    "etc/init.d/teavpn-ota", "usr/libexec/teavpn-ota/updater.py", "usr/libexec/teavpn-ota/launch",
+    "etc/teavpn/ota-keys/stable-2026.pub",
 )
-REQUIRED_PACKAGES = {"xray-core", "python3-light", "python3-urllib", "python3-openssl", "uhttpd", "luci", "kmod-nft-tproxy", "kmod-nft-socket", "ip-full"}
+REQUIRED_PACKAGES = {"xray-core", "python3-light", "python3-urllib", "python3-openssl", "uhttpd", "luci", "kmod-nft-tproxy", "kmod-nft-socket", "ip-full",
+                     "ucode", "ucode-mod-fs", "ucode-mod-ubus", "ucode-mod-uloop", "ucode-mod-rtnl", "ucode-mod-digest", "ucode-mod-math",
+                     "libubus20251202", "libubox20260213", "libblobmsg-json20260213", "libjson-c5", "usign"}
+REQUIRED_EXECUTABLES = ("etc/init.d/teavpn", "etc/init.d/teavpn-fleet", "www/cgi-bin/teavpn",
+                       "etc/hotplug.d/iface/95-teavpn-dhcp-recheck", "etc/hotplug.d/iface/96-teavpn-devices",
+                       "usr/lib/teavpn/firewall-hook", "etc/init.d/teavpn-xray", "usr/lib/teavpn/xray-launch",
+                       "etc/hotplug.d/iface/97-teavpn-controller", "etc/uci-defaults/91-teavpn-portal",
+                       "www/teavpn-portal/cgi-bin/teavpn-portal", "www/teavpn-portal/cgi-bin/teavpn-captive-redirect",
+                       "etc/init.d/teavpnd", "etc/init.d/teavpn-ota", "usr/libexec/teavpn-ota/launch")
 
 
 def sha256(path):
@@ -126,7 +148,7 @@ def check_tree(root):
     return result
 
 
-def stage_overlay(runtime, ui, destination, epoch):
+def stage_overlay(runtime, ui, destination, epoch, native_bundle=None):
     runtime, ui, destination = Path(runtime), Path(ui), Path(destination)
     runtime_files, ui_files = check_tree(runtime), check_tree(ui)
     if Path('etc/teavpn/bootstrap.json') in runtime_files:
@@ -134,7 +156,7 @@ def stage_overlay(runtime, ui, destination, epoch):
     for required in REQUIRED_OVERLAY:
         if Path(required) not in runtime_files:
             raise ValueError("Runtime file is missing: " + required)
-    for executable in ("etc/init.d/teavpn", "etc/init.d/teavpn-fleet", "www/cgi-bin/teavpn"):
+    for executable in REQUIRED_EXECUTABLES:
         if not (runtime / executable).stat().st_mode & stat.S_IXUSR:
             raise ValueError("Runtime entry point must be executable: " + executable)
     if Path("index.html") not in ui_files:
@@ -161,6 +183,25 @@ def stage_overlay(runtime, ui, destination, epoch):
             target.chmod(mode)
             os.utime(target, (epoch, epoch))
             manifest.append({"path": installed.as_posix(), "sha256": sha256(target), "mode": format(mode, "04o"), "size": target.stat().st_size})
+    strict_lib = destination / 'usr/lib/teavpn'
+    if (strict_lib / 'pinned_ru.py').exists():
+        critical = ['core.py', 'engine.py', 'worker.py', 'pinned_ru.py', 'pinned_ru_domains.txt',
+                    'controller.uc', 'xray-gate.uc', 'xray-launch', 'firewall-hook']
+        contract = {'policy_schema': 1, 'mode': 'PINNED_RU_STRICT',
+                    'runtime_files': {name: sha256(strict_lib / name) for name in critical}}
+        target = strict_lib / 'pinned_ru_contract.json'
+        target.write_text(json.dumps(contract, sort_keys=True, separators=(',', ':')))
+        target.chmod(0o644); os.utime(target, (epoch, epoch))
+        manifest = [entry for entry in manifest if entry['path'] != 'usr/lib/teavpn/pinned_ru_contract.json']
+        manifest.append({'path': 'usr/lib/teavpn/pinned_ru_contract.json', 'sha256': sha256(target),
+                         'mode': '0644', 'size': target.stat().st_size})
+    if native_bundle is not None:
+        import native_runtime
+        native_runtime.stage(native_bundle, destination, epoch)
+        for relative in ("usr/sbin/teavpnd", "usr/share/teavpn/native.json"):
+            target = destination / relative
+            manifest.append({"path": relative, "sha256": sha256(target),
+                             "mode": format(target.stat().st_mode & 0o777, "04o"), "size": target.stat().st_size})
     for path in sorted(destination.rglob("*"), reverse=True):
         if path.is_dir():
             path.chmod(0o755)
@@ -208,6 +249,11 @@ def verify_release(directory, lock):
     packed = {i["path"]: i["sha256"] for i in read_json(directory / "payload-verified.json")}
     if packed != {i["path"]: i["sha256"] for i in read_json(overlay_manifest)}:
         raise ValueError("The packed filesystem payload was not fully verified.")
+    reviewed = {i["path"]: i for i in read_json(overlay_manifest)}
+    if not set(REQUIRED_OVERLAY).issubset(reviewed):
+        raise ValueError("Release lacks the current lightweight controller runtime.")
+    if any(reviewed[name].get("mode") != "0755" for name in REQUIRED_EXECUTABLES):
+        raise ValueError("Release runtime entry point is not executable.")
     images = metadata.get("images", [])
     kinds = {i.get("role") for i in images}
     if kinds != {"official-initial-install", "teavpn-sysupgrade"} or len(images) != 2:
@@ -317,7 +363,7 @@ def build(args, lock):
         return
     if args.check:
         with tempfile.TemporaryDirectory(prefix="teavpn-overlay-check-") as directory:
-            manifest = stage_overlay(args.overlay, args.ui_dist, Path(directory) / "staged-overlay", lock["source_date_epoch"])
+            manifest = stage_overlay(args.overlay, args.ui_dist, Path(directory) / "staged-overlay", lock["source_date_epoch"], getattr(args, "native_bundle", None))
         print(f"Preflight passed: {lock['profile']}, {len(manifest)} overlay files. No image built.")
         return
     run(["docker", "info"], stdout=subprocess.DEVNULL)
@@ -329,7 +375,7 @@ def build(args, lock):
     inputs = candidate / "inputs"
     inputs.mkdir()
     staged = inputs / "staged-overlay"
-    manifest = stage_overlay(args.overlay, args.ui_dist, staged, lock["source_date_epoch"])
+    manifest = stage_overlay(args.overlay, args.ui_dist, staged, lock["source_date_epoch"], getattr(args, "native_bundle", None))
     # Only three pinned downloads are passed to the container; no project secrets.
     input_cache = inputs / "cache"
     input_cache.mkdir()
@@ -399,6 +445,7 @@ def main():
     parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACTS)
     parser.add_argument("--overlay", type=Path, default=FIRMWARE / "package/files")
     parser.add_argument("--ui-dist", type=Path, default=FIRMWARE / "ui/dist")
+    parser.add_argument("--native-bundle", type=Path, help="Verified teavpnd bundle; omit for the compatible Python probe")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--verify-release", type=Path)

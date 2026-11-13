@@ -1,0 +1,4 @@
+#!/bin/sh
+umask 077
+/usr/bin/ucode -S /usr/lib/teavpn/xray-gate.uc || exit 1
+exec /usr/bin/xray run -config /tmp/teavpn/xray.json

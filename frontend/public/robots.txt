@@ -11,4 +11,4 @@ Disallow: /docs
 Disallow: /routers/max/order
 Disallow: /routers/ultra/order
 
-Sitemap: https://vpn-free.org/sitemap.xml
+Sitemap: https://teavpn.cc/sitemap.xml

@@ -25,6 +25,15 @@ from services.vpn_infrastructure.secrets import put_secret, load_secret
 from services.subscriptions import eligible
 
 
+def check_template_pin(server, protocol):
+    endpoint = endpoint_for(server,protocol)
+    if endpoint.get('template_tag'):
+        from services.vpn_infrastructure.registry import canonical_template_digest
+        expected = server.get('canonical_template_digests',{}).get(protocol)
+        if not expected or expected != canonical_template_digest(protocol,endpoint):
+            raise ValueError('Canonical endpoint changed; review and resave the server before provisioning')
+
+
 def root_file(path):
     path = Path(path)
     st = path.lstat()
@@ -66,6 +75,11 @@ async def prepare(db, args):
         raise ValueError('Profile owner is inactive')
     entry = await db.vpn_infra_servers.find_one({'id': route['entry_node_id']}, {'_id': 0})
     exit_node = await db.vpn_infra_servers.find_one({'id': route['exit_node_id']}, {'_id': 0})
+    check_template_pin(entry,route['entry_protocol'])
+    if route.get('transit_protocol'):
+        check_template_pin(exit_node,route['transit_protocol'])
+    if route['kind']=='direct' and endpoint_for(entry,route['entry_protocol']).get('template_tag'):
+        raise ValueError('Canonical direct routes reuse legacy credentials and do not require new provisioning')
     digest = await route_digest(db, route)
     now = datetime.now(timezone.utc)
     expiry = now + timedelta(hours=args.hours)

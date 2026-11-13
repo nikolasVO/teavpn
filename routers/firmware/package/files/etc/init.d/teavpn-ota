@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+# A synchronous, short-lived recovery barrier before native/controller START17/18.
+# No process stays resident and no network request is made during boot recovery.
+START=16
+STOP=90
+
+start() {
+    /usr/bin/python3 /usr/libexec/teavpn-ota/updater.py recover >/dev/null 2>&1
+}

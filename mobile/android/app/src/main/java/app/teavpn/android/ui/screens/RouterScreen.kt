@@ -30,7 +30,7 @@ import app.teavpn.android.ui.theme.tea
                 state.pending?.action in setOf("vpn_enable","vpn_disable")->t("Ожидаем подтверждения…","Waiting for confirmation…")
                 !router.online->t("Последнее полученное состояние","Last reported state")
                 router.enabled && !router.connected->t("Туннель ещё не подтверждён","Tunnel not confirmed yet")
-                else->t("Трафик всей сети","Traffic for the whole network")
+                else->t("Для VPN Wi-Fi и LAN в режиме VPN","For VPN Wi-Fi and LAN in VPN mode")
             },router.enabled,state.canChange){vm.change(if(it)"vpn_enable" else "vpn_disable")}
             Gap(12)
             val countryName=router.countries.firstOrNull{it.id==router.country}?.name ?: router.country?.uppercase()
@@ -38,7 +38,23 @@ import app.teavpn.android.ui.theme.tea
             Gap(10)
             TeaRow(t("Исключения","Exceptions"),t("Сайты без VPN","Sites without VPN"),icon="code",onClick={navigate("router-exceptions")})
             Gap(18)
-            TeaRow("Wi-Fi",t("Удалённое управление недоступно","Remote control unavailable"),icon="wifi")
+            SectionLabel(t("СЕТИ РОУТЕРА","ROUTER NETWORKS"))
+            val networks = router.networks
+            if(networks?.splitConfigured == true) {
+                TeaRow(networks.ssidVpn,t("5 ГГц · через VPN","5 GHz · via VPN"),icon="wifi");Gap(8)
+                TeaRow(networks.ssid5g,t("5 ГГц · без VPN","5 GHz · direct"),icon="wifi");Gap(8)
+                TeaRow(networks.ssid2g,t("2,4 ГГц · без VPN","2.4 GHz · direct"),icon="wifi");Gap(12)
+                Text(t("Две обычные сети работают независимо от VPN и подписки.","The two direct networks work independently of VPN and subscription."),color=tea.muted,fontSize=12.sp)
+            } else InfoCard(t("Нет данных о сетях","Network data unavailable"),t("Обновите прошивку и состояние роутера, чтобы увидеть три сети.","Update the firmware and refresh router status to see all three networks."))
+            Gap(12)
+            if(networks?.lanVpn != null) {
+                RouterToggle(t("LAN через VPN","LAN via VPN"),
+                    if(state.pending?.action in setOf("lan_vpn_enable","lan_vpn_disable"))t("Ожидаем подтверждения…","Waiting for confirmation…")
+                    else t("Все проводные LAN-порты","All wired LAN ports"),
+                    networks.lanVpn,state.canChange && router.canSetLanVpn){vm.change(if(it)"lan_vpn_enable" else "lan_vpn_disable")}
+                Gap(8)
+                Text(t("После переключения переподключите LAN-устройства для получения нового IP. Режим VPN использует состояние и подписку VPN роутера.","After switching, reconnect wired devices to obtain a new IP. VPN mode follows the router VPN state and subscription."),color=tea.muted,fontSize=12.sp)
+            } else TeaRow(t("Проводной LAN","Wired LAN"),t("Режим пока недоступен","Mode unavailable"))
             if(!router.managementAvailable || !router.online) {
                 Gap(14);InfoCard(if(!router.online)t("Роутер не в сети","Router is offline")else t("Управление недоступно","Management unavailable"),
                     if(!router.online)t("Проверьте питание и интернет. Команды доступны после подключения устройства.","Check power and internet. Controls become available when the router reconnects.")

@@ -17,9 +17,10 @@ from services import router_devices as devices
 from services import router_fleet as fleet
 from services.billing import transaction
 
-OWNER_ACTIONS = {"vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country"}
+OWNER_ACTIONS = {"vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country", "lan_vpn_enable", "lan_vpn_disable"}
 OWNER_CAPABILITY = "owner_control_v1"
 OWNER_COUNTRY_CAPABILITY = "owner_country_v1"
+OWNER_NETWORKS_CAPABILITY = "owner_networks_v1"
 
 
 def domain_name(value):
@@ -47,7 +48,7 @@ class LinkInput(fleet.StrictModel):
 
 
 class CommandInput(fleet.StrictModel):
-    action: Literal["vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country"]
+    action: Literal["vpn_enable", "vpn_disable", "bypass_add", "bypass_remove", "set_country", "lan_vpn_enable", "lan_vpn_disable"]
     parameters: dict[str, Any] = Field(default_factory=dict)
     idempotency_key: str = Field(min_length=36, max_length=36)
 
@@ -156,6 +157,16 @@ def owner_country_ready(agent, device):
                 and observed_at and fleet.utcnow() - timedelta(seconds=fleet.ONLINE_SECONDS) <= observed_at <= fleet.utcnow())
 
 
+def owner_networks_ready(agent, device):
+    networks = (agent or {}).get("telemetry", {}).get("networks") or {}
+    observed_at = devices.timestamp((agent or {}).get("telemetry_at"))
+    return bool(agent and OWNER_NETWORKS_CAPABILITY in agent.get("capabilities", [])
+                and {"lan_vpn_enable", "lan_vpn_disable"}.issubset(agent.get("capabilities", []))
+                and fleet.online(agent) and agent.get("telemetry", {}).get("owner_device_id") == device["id"]
+                and networks.get("split_configured") is True and type(networks.get("lan_vpn")) is bool
+                and observed_at and fleet.utcnow() - timedelta(seconds=fleet.ONLINE_SECONDS) <= observed_at <= fleet.utcnow())
+
+
 async def owner_job_current(db, job, agent, session, gate=False):
     if not job.get("owner_device_id"):
         return True
@@ -172,6 +183,8 @@ async def owner_job_current(db, job, agent, session, gate=False):
         countries = await owner_country_catalog(db, device, session)
         if not countries or job.get("parameters", {}).get("country") not in countries:
             return False
+    if job.get("action") in ("lan_vpn_enable", "lan_vpn_disable") and not owner_networks_ready(current_agent, device):
+        return False
     if gate:
         result = await db.router_devices.update_one({**active_device_query(device["id"], device["user_id"]),
             "fleet_agent_id": agent["id"]}, {"$inc": {"control_generation": 1}}, session=session)
@@ -191,6 +204,8 @@ async def public_router(db, device):
         "can_set_country": bool(agent and OWNER_CAPABILITY in agent.get("capabilities", [])
                                 and OWNER_COUNTRY_CAPABILITY in agent.get("capabilities", [])
                                 and "set_country" in agent.get("capabilities", []) and countries),
+        "can_set_lan_vpn": bool(agent and OWNER_CAPABILITY in agent.get("capabilities", []) and owner_networks_ready(agent, device)),
+        "networks": telemetry.get("networks") if observed else None,
         "enabled": bool(state.get("enabled")), "connected": bool(state.get("connected") and fleet.online(agent)),
         "country": state.get("country"), "bypass_domains": telemetry.get("bypass_domains", []) if observed else [],
         "observed_at": agent.get("telemetry_at") if observed else None,
@@ -236,6 +251,8 @@ async def create_command(db, user_id, device_id, body):
         agent = await linked_agent(db, device, session)
         if not agent or OWNER_CAPABILITY not in agent.get("capabilities", []) or data.action not in agent.get("capabilities", []):
             fleet.fail(409, "Удалённое управление этим роутером пока недоступно")
+        if data.action in ("lan_vpn_enable", "lan_vpn_disable") and not owner_networks_ready(agent, device):
+            fleet.fail(409, "Для выбора LAN нужны обновлённая прошивка, три сети и актуальный отчёт роутера")
         if data.action == "set_country":
             if not owner_country_ready(agent, device):
                 fleet.fail(409, "Для выбора страны нужен обновлённый агент и актуальное состояние роутера")

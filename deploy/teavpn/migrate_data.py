@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime,timezone
 from pymongo import MongoClient
 
-NODES=[('tea-nl-main','31.130.128.100','Netherlands','NL','Amsterdam · Main'),('tea-nl','103.118.208.46','Netherlands','NL','Amsterdam'),('tea-de','185.47.174.145','Germany','DE','Germany'),('tea-ru1','201.24.50.167','Russia','RU','Russia · RU1'),('tea-ru2','201.24.61.175','Russia','RU','Russia · RU2')]
+NODES=[('tea-nl-main','31.130.128.100','Netherlands','NL','Amsterdam · Main'),('tea-nl','103.118.208.46','Netherlands','NL','Amsterdam'),('tea-de','185.47.174.145','Germany','DE','Germany'),('tea-ru1','201.24.50.167','Russia','RU','Russia · RU1'),('tea-ru2','201.24.61.175','Russia','RU','Russia · RU2'),('tea-ee','144.31.178.194','Estonia','EE','Estonia'),('tea-nl2','144.31.24.103','Netherlands','NL','Netherlands · NL2')]
 BRIDGE_HASH='66b0fbba82204266f873efafb04089095e230d334bd382f02512455008c7ca8c'
 
 

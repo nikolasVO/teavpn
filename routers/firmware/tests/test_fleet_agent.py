@@ -37,6 +37,96 @@ class FleetAgentTests(unittest.TestCase):
         self.job = {"id": "test-job", "router_id": "test-router", "action": "diagnostics", "parameters": {},
                     "lease_token": "private-test-lease-nonce", "expires_at": datetime.fromtimestamp(time.time() + 120, timezone.utc).isoformat()}
 
+    def test_lan_job_checks_owner_inside_network_transaction_and_replays_receipt(self):
+        core.write_json(core.CONFIG / "device.json", {"id": "paid-router", "access_token": "synthetic-owner-key"})
+        self.job.update(action="lan_vpn_enable", owner_device_id="paid-router")
+        def apply(enabled, owner_check=None):
+            self.assertIs(enabled, True)
+            with core.lock(): owner_check()
+        self.cloud.side_effect = None
+        self.cloud.return_value = {"accepted": True}
+        with patch("networking.set_lan_vpn", side_effect=apply) as setter:
+            agent.execute(self.job, self.registration)
+            agent.execute(self.job, self.registration)
+        setter.assert_called_once()
+        self.assertEqual(core.read_json(core.CONFIG / "fleet-jobs.json")[self.job["id"]]["state"], "succeeded")
+        self.assertEqual(self.cloud.call_count, 2)
+        self.assertEqual(core.read_json(core.CONFIG / "settings.json", {}), {})
+
+    def test_legacy_run_starts_compatibility_service_without_resident_cycle(self):
+        self.command.side_effect = None
+        self.command.return_value = subprocess.CompletedProcess([], 0, "", "")
+        with patch.object(agent, "cycle") as cycle, patch.object(agent.time, "sleep") as sleep:
+            agent.run()
+        self.command.assert_called_once_with(["/etc/init.d/teavpn-fleet", "start"])
+        cycle.assert_not_called()
+        sleep.assert_not_called()
+        self.cloud.assert_not_called()
+
+    def test_run_once_executes_one_locked_cycle_without_service_or_sleep(self):
+        held = []
+        @contextlib.contextmanager
+        def lock(name="state"):
+            held.append(name)
+            yield
+            held.pop()
+        def cycle():
+            self.assertEqual(held, ["fleet-agent"])
+            return 120
+        with (patch.object(core, "lock", side_effect=lock),
+              patch.object(agent, "cycle", side_effect=cycle) as once,
+              patch.object(agent.time, "sleep") as sleep):
+            agent.run(once=True)
+        once.assert_called_once_with()
+        sleep.assert_not_called()
+        self.command.assert_not_called()
+
+    def test_run_once_failure_records_fixed_public_error_and_returns(self):
+        with (patch.object(agent, "cycle", side_effect=agent.FleetError("private internal text")) as once,
+              patch.object(agent.time, "sleep") as sleep):
+            agent.run(once=True)
+        once.assert_called_once_with()
+        sleep.assert_not_called()
+        self.command.assert_not_called()
+        self.assertEqual(core.read_json(core.RUN / "fleet-status.json"), {"error_code": "MANAGEMENT_UNAVAILABLE"})
+
+    def test_run_once_read_only_diagnostics_do_not_notify_or_reconcile(self):
+        with patch.object(agent, "cycle", return_value=30), patch.object(api, "notify_controller") as notify:
+            agent.run(once=True)
+        notify.assert_not_called()
+        self.command.assert_not_called()
+
+    def test_run_once_changed_settings_notify_after_releasing_fleet_lock(self):
+        held = []
+        original_lock = core.lock
+        @contextlib.contextmanager
+        def lock(name="state"):
+            with original_lock(name):
+                held.append(name)
+                try:
+                    yield
+                finally:
+                    held.pop()
+        def cycle():
+            core.write_json(core.CONFIG / "settings.json", {"enabled": True, "country": "NL"})
+            return 30
+        def notify(env):
+            self.assertEqual(held, [])
+            self.assertEqual(env, {"REQUEST_METHOD": "POST", "PATH_INFO": "/vpn"})
+        with (patch.object(core, "lock", side_effect=lock), patch.object(agent, "cycle", side_effect=cycle),
+              patch.object(api, "notify_controller", side_effect=notify) as notification):
+            agent.run(once=True)
+        notification.assert_called_once()
+        self.command.assert_not_called()
+
+    def test_run_once_refresh_or_owner_change_uses_identity_notification_even_on_ack_error(self):
+        def cycle():
+            core.write_json(core.RUN / "cloud.json", {"refresh_at": 0})
+            raise agent.FleetError("management_unavailable")
+        with patch.object(agent, "cycle", side_effect=cycle), patch.object(api, "notify_controller") as notify:
+            agent.run(once=True)
+        notify.assert_called_once_with({"REQUEST_METHOD": "POST", "PATH_INFO": "/pair"})
+
     def test_status_never_exposes_credentials_or_lease(self):
         core.write_json(core.RUN / "fleet-status.json", {"last_contact_at": 123, "agent_token": "do-not-return"})
         status = agent.public_status()
@@ -256,7 +346,7 @@ class FleetAgentTests(unittest.TestCase):
     def test_telemetry_is_observed_desired_state_with_bypass_domains_and_owner_without_tokens(self):
         core.write_json(core.CONFIG / "device.json", {"id": "current-device", "access_token": "synthetic-paid-token"})
         state = {"enabled": True, "connected": False, "selectedCountry": "DE", "bypassDomains": ["example.org"]}
-        with patch.object(core, "local_vpn_state", return_value=state), patch.object(core, "ubus", return_value={}):
+        with patch.object(core, "local_vpn_state", return_value=state), patch.object(core, "ubus", return_value={}), patch("networking.network_status", return_value={"split_configured": True, "ssid_2g": "tea_2.4", "ssid_5g": "tea_5", "ssid_vpn": "teavpn_5", "lan_vpn": False}):
             value = agent.telemetry()
         self.assertEqual(value["owner_device_id"], "current-device")
         self.assertEqual(value["bypass_domains"], ["example.org"])

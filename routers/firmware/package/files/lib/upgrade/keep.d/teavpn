@@ -5,3 +5,11 @@
 /etc/teavpn/bootstrap.json
 /etc/teavpn/bootstrap-applied
 /etc/teavpn/bootstrap-root-applied
+/etc/teavpn/devices.json
+/etc/teavpn/devices-acl-state.json
+/etc/teavpn-device-acl/
+/etc/teavpn/updates.json
+/etc/teavpn/ota/
+/etc/teavpn/ota-keys/
+/etc/teavpn/pinned-ru-state.json
+/etc/teavpn/policy-keys/

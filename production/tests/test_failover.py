@@ -16,6 +16,15 @@ from failover_controller import Controller, atomic_json, evidence, validate_poli
 from timeweb_provider import ProviderError, TimewebProvider
 
 
+@pytest.fixture(autouse=True)
+def legacy_topology(monkeypatch):
+    # Exercise the historical provider replacement controller with its own topology.
+    import services.subscriptions as subscriptions
+    fixture = Path(__file__).with_name('fixtures') / 'legacy_client_template.json'
+    monkeypatch.setattr(subscriptions, 'TEMPLATE', fixture)
+    monkeypatch.setitem(globals(), 'TEMPLATE', fixture)
+
+
 NOW = 10000
 TAGS = ['proxy-xhttp-ru1', 'proxy-reality-ru1']
 

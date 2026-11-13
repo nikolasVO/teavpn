@@ -153,7 +153,11 @@ class PrivateProfileTests(unittest.TestCase):
         profile, _ = wifi_profile.validate_overlay(other)
         self.assertNotEqual(profile['profile_id'], self.profile['profile_id'])
         self.assertNotEqual(profile['psk'], self.profile['psk'])
-        self.assertEqual(profile['ssid'], 'TeaVPN-Setup-' + profile['profile_id'][:8])
+        self.assertEqual(profile['ssid'], 'teavpn_5')
+        access = (other / 'ACCESS.txt').read_text()
+        for line in ('5 ГГц с VPN: teavpn_5', '5 ГГц без VPN: tea_5',
+                     '2,4 ГГц без VPN: tea_2.4', 'http://192.168.33.1/teavpn/'):
+            self.assertIn(line, access)
 
     def test_explicit_open_profile_keeps_admin_secret_and_permissions_while_omitted_key_stays_protected(self):
         password = 'Private-Admin-Fixture'

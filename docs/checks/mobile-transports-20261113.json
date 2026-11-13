@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-11-13T14:29:30.742657+00:00",
+  "status": "deployed_and_verified",
+  "subscription": {
+    "path": "/api/sub/{token}/mobile",
+    "default_routes": 18,
+    "countries": [
+      "NL",
+      "DE",
+      "PL"
+    ],
+    "routes_per_country": 6,
+    "transports": [
+      "REALITY Cloudflare",
+      "XHTTP TLS packet-up",
+      "REALITY max.ru"
+    ],
+    "ordinary_subscription_routes": 6,
+    "ordinary_happ_routes": 6,
+    "same_entitlements": true,
+    "no_direct_client_outbound": true,
+    "ready_manifest_required": true
+  },
+  "ingresses": [
+    {
+      "name": "RU3",
+      "ip": "193.106.175.39"
+    },
+    {
+      "name": "RU4",
+      "ip": "193.106.175.37"
+    }
+  ],
+  "deployment": {
+    "api_hosts": [
+      "193.106.175.36",
+      "62.192.174.21"
+    ],
+    "startup_preserved": true,
+    "existing_identities_preserved": true,
+    "listeners_private_except_haproxy_443": true,
+    "dns_through_authenticated_eu": true,
+    "all_three_inbounds_share_revocation_and_country_accounting": true,
+    "routing_only_fallback_preserves_hot_update": true,
+    "certificate_renewal_delivery_targets": 3,
+    "certificate_expiry_utc": "2027-02-10T10:34:24+00:00",
+    "certificate_rotation_preserves_manifest_flags_and_permissions": true
+  },
+  "verification": {
+    "focused_tests": {
+      "passed": 174,
+      "skipped": 0,
+      "actual_xray_core": "26.3.27"
+    },
+    "mac_happ_client": "26.9.9",
+    "mac_network": "physical_en0",
+    "published_individual_routes": 18,
+    "published_routes_with_generic_domain_https": 18,
+    "complete_balanced_profile_literal_and_domains": true,
+    "canaries": [
+      {
+        "host": "193.106.175.36",
+        "up": true,
+        "routes": 18,
+        "domain_verified_routes": 18,
+        "network": "public_ingress",
+        "transport_family_counts": {
+          "reality": 6,
+          "xhttp_tls": 6,
+          "reality_max": 6
+        }
+      },
+      {
+        "host": "62.192.174.21",
+        "up": true,
+        "routes": 18,
+        "domain_verified_routes": 18,
+        "network": "management_overlay",
+        "transport_family_counts": {
+          "reality": 6,
+          "xhttp_tls": 6,
+          "reality_max": 6
+        }
+      }
+    ],
+    "existing_customer_accounts_verified": 2,
+    "existing_authenticated_customer_routes_verified": 12,
+    "customer_accounts_remain_unlimited_and_lifetime": true,
+    "xhttp_lab_tcp_udp_integrity_accounting_and_rejected_unknown_identity": true,
+    "isolated_one_backend_failover_and_all_down_blocking": true,
+    "isolated_internal_dns_and_private_domain_guard": true
+  },
+  "limits": {
+    "yaroslavl_same_mobile_sim_tested": false,
+    "ru_provider_diversity_added": false,
+    "ru_nodes_share_provider_and_ipv4_subnet": true,
+    "failover_probe_interval_seconds": 30,
+    "failover_may_drop_an_inflight_request": true,
+    "note": "Transport and endpoint tests do not establish reachability through a specific mobile-operator allowlist."
+  }
+}

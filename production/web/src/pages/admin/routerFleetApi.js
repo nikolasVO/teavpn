@@ -28,6 +28,11 @@ export function createFleetApi(base, adminToken) {
     update: (id, patch) => request(`/${encodeURIComponent(id)}`, "PATCH", patch),
     enrollment: values => request("/enrollments", "POST", values),
     job: values => request("/jobs", "POST", values),
+    otaReleases: signal => request("/ota/releases", "GET", undefined, signal),
+    otaRegister: release_id => request("/ota/releases", "POST", { release_id }),
+    otaCampaigns: signal => request("/ota/campaigns", "GET", undefined, signal),
+    otaCreateCampaign: values => request("/ota/campaigns", "POST", values),
+    otaPause: id => request(`/ota/campaigns/${encodeURIComponent(id)}/pause`, "POST", {}),
   };
 }
 
