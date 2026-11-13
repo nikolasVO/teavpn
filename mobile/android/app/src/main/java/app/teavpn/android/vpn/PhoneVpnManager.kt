@@ -24,6 +24,7 @@ data class PhoneVpnState(
     val receivedPolicyVersion: Long? = null,
     val oldConnectionsResetAtMillis: Long? = null,
     val policyApplicationStatus: String? = null,
+    val routingScope: String? = null,
 ) {
     /** Keep the last verified policy visible while its native worker is unavailable. */
     internal fun withFailure(code: String, strictEnrolled: Boolean = strictMode,

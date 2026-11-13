@@ -302,7 +302,7 @@ def sync(clients):
             # legacy Xray clients. Report it separately after applying Xray.
             awg_status = {'awg_ready': False, 'awg_error': type(error).__name__}
     infrastructure_restart = Path('/etc/teavpn/infra-restart-pending.json')
-    if current == updated and not infrastructure_restart.exists(): return {'ready':awg_status.get('awg_ready',True),'changed':False,'clients':len(active(clients)),**awg_status}
+    if current == updated and not infrastructure_restart.exists(): return {'ready':awg_status.get('awg_ready',True),'changed':False,'clients':len(active(clients)),**awg_status,**strict_status}
     fd, filename = tempfile.mkstemp(dir=CONFIG.parent, prefix='.candidate-',suffix='.json')
     old = CONFIG.read_bytes()
     try:
@@ -316,7 +316,7 @@ def sync(clients):
             for saved in sorted(backup.glob('*.json'), key=lambda p: p.stat().st_mtime)[:-30]:
                 saved.unlink()
             return {**result, 'ready': result['ready'] and awg_status.get('awg_ready', True),
-                    'clients': len(active(clients)), **awg_status}
+                    'clients': len(active(clients)), **awg_status, **strict_status}
         os.replace(filename,CONFIG); CONFIG.chmod(0o600)
         r = subprocess.run(['systemctl','restart','xray'],capture_output=True,timeout=30)
         alive = subprocess.run(['systemctl','is-active','--quiet','xray'],capture_output=True,timeout=5)
@@ -327,7 +327,7 @@ def sync(clients):
         infrastructure_restart.unlink(missing_ok=True)
         # Bounded configuration history; full daily backups are retained separately.
         for f in sorted(backup.glob('*.json'),key=lambda p:p.stat().st_mtime)[:-30]: f.unlink()
-        return {'ready':awg_status.get('awg_ready',True),'changed':True,'clients':len(active(clients)),**awg_status}
+        return {'ready':awg_status.get('awg_ready',True),'changed':True,'clients':len(active(clients)),**awg_status,**strict_status}
     finally: Path(filename).unlink(missing_ok=True)
 
 
@@ -361,6 +361,9 @@ def domains():
 
 def dispatch(request):
     action = request.get('action')
+    if action == 'strict_stats_ack':
+        from pinned_ru_stats import ack
+        return ack(request.get('spool_ids'))
     if action == 'sync': return sync(request['clients'])
     if action == 'expire': return sync(json.loads(MANIFEST.read_text())) if MANIFEST.exists() else {'ready':False}
     if action == 'domains': return domains()
@@ -375,7 +378,12 @@ def dispatch(request):
                 strict = sample()
             except Exception as error:
                 strict_error = type(error).__name__
-        r = subprocess.run(['/usr/local/bin/xray','api','statsquery','-s','127.0.0.1:10085'],capture_output=True,text=True,timeout=10,check=True)
+        try:
+            r = subprocess.run(['/usr/local/bin/xray','api','statsquery','-s','127.0.0.1:10085'],capture_output=True,text=True,timeout=10,check=True)
+        except subprocess.SubprocessError as error:
+            if not strict:
+                raise
+            return {'pinned_ru': strict, 'legacy_error': type(error).__name__, 'sampled_ns': time.time_ns()}
         generation = subprocess.run(['systemctl','show','xray','-p','InvocationID','--value'],capture_output=True,text=True,timeout=5,check=True).stdout.strip()
         return {'generation':generation,'xray':json.loads(r.stdout),'hysteria':hysteria_stats(),'sampled_ns':time.time_ns(),
                 **({'pinned_ru': strict} if strict else {}),

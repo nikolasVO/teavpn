@@ -14,7 +14,10 @@ from datetime import datetime
 STATE = Path('/etc/teavpn/pinned-ru-state.json')
 KEYS = Path('/etc/teavpn/policy-keys')
 SEED = Path(__file__).with_name('pinned_ru_domains.txt')
-CAPABILITIES = ['pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1']
+CAPABILITIES = ['pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1', 'persistent-fakedns-v1']
+VERSION = '0.2.0'
+ALLOCATOR_FORMAT = 'teavpn-persistent-fakedns-v1'
+CORE_SHA256 = 'f4cd119a271d7d618771c053e36ee9320e590540df1722989993a2b8fe85c8ef'
 
 
 class PolicyError(ValueError):
@@ -139,13 +142,19 @@ def verify(remote):
             if not set(policy['capabilities']) <= set(CAPABILITIES) or not set(CAPABILITIES) <= set(policy['capabilities']):
                 raise PolicyError('policy_capabilities')
             version_parts = lambda s: tuple(int(p) for p in s.split('.'))
-            if version_parts(policy['min_safe_router_version']) > version_parts('0.1.0'):
+            if (not re.fullmatch(r'\d+\.\d+\.\d+', policy['min_safe_router_version'])
+                    or not version_parts('0.2.0') <= version_parts(policy['min_safe_router_version']) <= version_parts(VERSION)
+                    or type(policy['min_safe_client_version']) is not int or policy['min_safe_client_version'] < 6):
                 raise PolicyError('router_upgrade_required')
             issued = datetime.fromisoformat(policy['issued_at'].replace('Z', '+00:00'))
             if issued.tzinfo is None or issued.timestamp() > time.time() + 300:
                 raise PolicyError('policy_time')
             peer = remote['outbound']['settings']['vnext'][0]
+            scope = remote.get('routing_scope')
+            if scope not in ('all_public_ru_safe', 'pinned_ru_split'):
+                raise PolicyError('policy_routing_scope')
             binding = {'endpoint_host': peer['address'], 'endpoint_port': peer['port'], 'selected_country': remote['country'],
+                       'routing_scope': scope,
                        'credential_sha256': hashlib.sha256(peer['users'][0]['id'].encode()).hexdigest()}
             if signed['binding'] != binding:
                 raise PolicyError('policy_transport_mismatch')
@@ -156,7 +165,8 @@ def verify(remote):
             application = ('applied' if previous.get('envelope') == envelope and
                            previous.get('applied_policy_version') == policy['policy_version'] else 'verified_not_applied')
             previous.update(envelope=envelope, verified_version=policy['policy_version'], received_policy_version=policy['policy_version'],
-                            policy_sha256=digest, policy_application_status=application, last_error=None)
+                            policy_sha256=digest, policy_application_status=application, last_error=None,
+                            routing_scope=scope, mandatory_domains=domains)
             save(previous)
             return policy
         except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
@@ -180,11 +190,61 @@ def public_status():
     except (OSError, ValueError):
         return {'mode': 'PINNED_RU_STRICT', 'policy_application_status': 'rejected'}
     return {key: value.get(key) for key in ('enrolled', 'received_policy_version', 'verified_version',
-        'applied_policy_version', 'policy_application_status', 'old_connections_reset_at', 'last_error')}
+        'applied_policy_version', 'policy_application_status', 'old_connections_reset_at', 'last_error', 'routing_scope')}
+
+
+def runtime_env():
+    """Provision once after signature verification; missing state never resets.
+
+    Commit the initialization intent first. A crash during provisioning blocks
+    startup and requires operator recovery, rather than recycling browser IPs.
+    """
+    descriptor = os.open(str(STATE) + '.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        value = state()
+        if (value.get('policy_application_status') not in ('verified_not_applied', 'applied')
+                or value.get('routing_scope') not in ('all_public_ru_safe', 'pinned_ru_split')
+                or not value.get('mandatory_domains')):
+            raise PolicyError('policy_not_verified')
+        directory = STATE.parent/'fakedns-state'
+        if value.get('allocator_initialized') is not True:
+            if directory.exists():
+                raise PolicyError('allocator_state_already_exists')
+            value['allocator_initialized'] = True
+            save(value)
+            directory.mkdir(mode=0o700)
+            pool = '198.18.0.0/15'
+            name = hashlib.sha256(pool.encode()).hexdigest()[:32]
+            header = (json.dumps({'format': ALLOCATOR_FORMAT, 'pool': pool, 'capacity': 65535}, separators=(',', ':'))+'\n').encode()
+            checkpoint = (json.dumps({'format': ALLOCATOR_FORMAT, 'records': 0,
+                'sha256': hashlib.sha256(header).hexdigest()}, separators=(',', ':'))+'\n').encode()
+            for suffix, content in (('.journal', header), ('.checkpoint', checkpoint)):
+                fd = os.open(directory/(name+suffix), os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+                with os.fdopen(fd, 'wb') as stream:
+                    stream.write(content); stream.flush(); os.fsync(stream.fileno())
+            for path in (directory, directory.parent):
+                fd = os.open(path, os.O_RDONLY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+        if not directory.is_dir() or directory.is_symlink():
+            raise PolicyError('allocator_state_missing')
+        # The core validates checkpoint hash, journal continuity and permissions.
+        environment = {**os.environ, 'TEAVPN_FAKEDNS_STATE_DIR': str(directory),
+            'TEAVPN_FAKEDNS_MANDATORY_DOMAINS': json.dumps(value['mandatory_domains'], separators=(',', ':'))}
+        environment.pop('TEAVPN_FAKEDNS_SAFE_RU_ONLY', None)
+        if value['routing_scope'] == 'all_public_ru_safe':
+            environment['TEAVPN_FAKEDNS_SAFE_RU_ONLY'] = '1'
+        return environment
 
 
 def configure(config):
     """Called only after verified enrollment; caller retains independent nft guard."""
+    environment = runtime_env()
+    config['env'] = {name: environment.get(name, '') for name in (
+        'TEAVPN_FAKEDNS_STATE_DIR', 'TEAVPN_FAKEDNS_MANDATORY_DOMAINS', 'TEAVPN_FAKEDNS_SAFE_RU_ONLY')}
     config['fakedns'] = [{'ipPool': '198.18.0.0/15', 'poolSize': 65535}]
     config['dns'] = {'queryStrategy': 'UseIPv4', 'servers': ['fakedns']}
     for inbound in config['inbounds']:

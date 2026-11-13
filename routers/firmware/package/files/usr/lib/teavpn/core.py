@@ -127,7 +127,7 @@ def cloud(path, payload=None, token=None, method=None):
     base = defaults()["api_url"]
     if not base.startswith("https://") or not path.startswith("/"):
         raise Error("Некорректный адрес сервиса TeaVPN", 503)
-    headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Router/0.1.0"}
+    headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Router/0.2.0"}
     if token:
         headers["Authorization"] = "Bearer " + token
     data = None

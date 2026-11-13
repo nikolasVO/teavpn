@@ -7,10 +7,21 @@ import org.json.JSONObject
 import java.io.File
 
 /** Private durable floor; policy has no offline TTL, VPN entitlement lease does. */
-internal class PinnedRuStore(private val context: Context) {
+internal class PinnedRuStore(private val context: Context,
+    private val keysProvider: () -> JSONObject = {
+        JSONObject(context.assets.open("pinned-ru-keys.json").bufferedReader().use { it.readText() })
+    },
+    private val seedProvider: () -> Set<String> = {
+        val seed = JSONObject(context.assets.open("pinned-ru-seed.json").bufferedReader().use { it.readText() }).getJSONArray("services")
+        (0 until seed.length()).flatMap { index ->
+            val names = seed.getJSONObject(index).getJSONArray("domains")
+            (0 until names.length()).map { names.getString(it) }
+        }.toSet()
+    }) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "pinned-ru-policy.json"))
+    private val allocator = File(context.noBackupFilesDir, PinnedRuFakeDnsState.DIRECTORY_NAME)
     private fun read(): JSONObject = if (file.baseFile.exists()) JSONObject(String(file.readFully(), Charsets.UTF_8)) else JSONObject()
-    fun enrolled(): Boolean = runCatching { read().optBoolean("enrolled", false) }.getOrDefault(true)
+    fun enrolled(): Boolean = runCatching { read().optBoolean("enrolled", false) || allocator.exists() }.getOrDefault(true)
     private fun write(value: JSONObject) {
         val stream = file.startWrite()
         try { stream.write(value.toString().toByteArray(Charsets.UTF_8)); file.finishWrite(stream) }
@@ -22,25 +33,35 @@ internal class PinnedRuStore(private val context: Context) {
         val strict = metadata?.has("pinned_ru") == true
         val state = read()
         if (!strict) {
-            require(!state.optBoolean("enrolled", false)) { "pinned_policy_missing" }
+            require(!state.optBoolean("enrolled", false) && !allocator.exists()) { "pinned_policy_missing" }
             return@synchronized null
         }
         state.put("enrolled", true); write(state)
-        val seed = JSONObject(context.assets.open("pinned-ru-seed.json").bufferedReader().use { it.readText() }).getJSONArray("services")
-        val domains = (0 until seed.length()).flatMap { index ->
-            val names = seed.getJSONObject(index).getJSONArray("domains")
-            (0 until names.length()).map { names.getString(it) }
-        }.toSet()
+        val domains = seedProvider()
         val transports = value.getJSONArray("outbounds")
         val proxy = (0 until transports.length()).map { transports.getJSONObject(it) }.single { it.optString("protocol") == "vless" }
-        val keys = JSONObject(context.assets.open("pinned-ru-keys.json").bufferedReader().use { it.readText() })
+        val keys = keysProvider()
         val verified = PinnedRuPolicy.verify(metadata!!.getJSONObject("pinned_ru"), keys, domains, proxy,
-            metadata.getString("selected_country"), BuildConfig.VERSION_CODE,
+            metadata.getString("selected_country"), metadata.getString("routing_scope"), BuildConfig.VERSION_CODE,
             state.optLong("verified_version", 0), state.optString("policy_sha256").takeIf { it.isNotEmpty() })
         state.put("verified_version", verified.version).put("policy_sha256", verified.digest)
             .put("envelope", verified.envelope).put("policy_application_status", "verified_not_applied")
         write(state)
         verified
+    }
+    /** Persist the one-time initialization intent before allocating any IPs.
+     * A crash, missing directory or damaged native journal requires recovery;
+     * none can silently reset the namespace of addresses cached by browsers.
+     */
+    fun fakeDnsDirectory(): File = synchronized(lock) {
+        val state = read()
+        require(state.optBoolean("enrolled", false) && state.optLong("verified_version", 0) > 0) { "pinned_policy_missing" }
+        if (!state.optBoolean("fake_dns_initialized", false)) {
+            write(state.put("fake_dns_initialized", true))
+            PinnedRuFakeDnsState.provision(allocator)
+        }
+        PinnedRuFakeDnsState.requirePresent(allocator)
+        allocator
     }
     fun applied(value: PinnedRuPolicy.Verified) = synchronized(lock) {
         val state = read()

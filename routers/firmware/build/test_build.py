@@ -7,6 +7,8 @@ from pathlib import Path
 import tempfile
 import tarfile
 import unittest
+from unittest import mock
+import subprocess
 
 SPEC = importlib.util.spec_from_file_location("firmware_build", Path(__file__).with_name("build.py"))
 build = importlib.util.module_from_spec(SPEC)
@@ -130,6 +132,50 @@ class OverlayTests(unittest.TestCase):
         private.write_text('{"psk":"synthetic-test-only"}')
         with self.assertRaisesRegex(ValueError, 'public overlay'):
             build.stage_overlay(self.runtime, self.ui, self.root / 'stage', 1)
+
+    def test_strict_core_requires_reviewed_arm64_bytes_and_keeps_recovery_provenance(self):
+        binary = self.root / 'strict-xray'
+        data = bytearray(17 * 1024 * 1024)
+        data[:6] = b'\x7fELF\x02\x01'
+        data[18:20] = b'\xb7\x00'
+        binary.write_bytes(data)
+        pin = self.root / 'core-lock.json'
+        build.write_json(pin, {'artifacts': {build.STRICT_CORE_ARTIFACT: build.sha256(binary)}})
+        public = subprocess.run(['openssl', 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:2048'],
+                                capture_output=True, check=True)
+        key = subprocess.run(['openssl', 'pkey', '-pubout'], input=public.stdout, capture_output=True, check=True).stdout
+        anchor = self.runtime / 'etc/teavpn/policy-keys/test.pem'
+        anchor.parent.mkdir(); anchor.write_bytes(key)
+        for name in ('core.py', 'engine.py', 'pinned_ru.py', 'pinned_ru_domains.txt'):
+            (self.runtime / 'usr/lib/teavpn' / name).write_text('# isolated runtime fixture\n')
+        with mock.patch.object(build, 'STRICT_CORE_LOCK_PATH', pin):
+            a = build.stage_overlay(self.runtime, self.ui, self.root / 'strict-a', 10, strict_core=binary)
+            b = build.stage_overlay(self.runtime, self.ui, self.root / 'strict-b', 10, strict_core=binary)
+            self.assertEqual(a, b)
+            reviewed = {item['path']: item for item in a}
+            self.assertEqual(reviewed['usr/bin/xray']['sha256'], build.sha256(binary))
+            metadata = build.read_json(self.root / 'strict-a' / build.STRICT_CORE_METADATA)
+            contract = build.read_json(self.root / 'strict-a/usr/lib/teavpn/pinned_ru_contract.json')
+            self.assertEqual(contract['strict_core'], metadata)
+            self.assertEqual(contract['image_files']['usr/bin/xray'], build.sha256(binary))
+            self.assertEqual(metadata['policy_keys']['etc/teavpn/policy-keys/test.pem'], build.sha256(anchor))
+            binary.write_bytes(b'corrupted')
+            with self.assertRaisesRegex(ValueError, 'checksum'):
+                build.stage_overlay(self.runtime, self.ui, self.root / 'corrupt', 10, strict_core=binary)
+            self.assertFalse((self.root / 'corrupt').exists())
+
+    def test_large_files_and_private_keys_cannot_use_the_strict_core_exception(self):
+        large = self.runtime / 'unreviewed.bin'
+        with large.open('wb') as stream:
+            stream.truncate(17 * 1024 * 1024)
+        with self.assertRaisesRegex(ValueError, 'large overlay'):
+            build.stage_overlay(self.runtime, self.ui, self.root / 'large', 1)
+        large.unlink()
+        fake_public = self.runtime / 'etc/teavpn/policy-keys/test.pem'
+        fake_public.parent.mkdir()
+        fake_public.write_text('-----BEGIN RSA PRIVATE KEY-----\n')
+        with self.assertRaisesRegex(ValueError, 'public policy'):
+            build.stage_overlay(self.runtime, self.ui, self.root / 'private', 1)
 
 
 class ReleaseVerificationTests(unittest.TestCase):

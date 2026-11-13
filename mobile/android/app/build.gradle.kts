@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.security.MessageDigest
+import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
@@ -14,6 +15,10 @@ val signing = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.isFile) f.inputStream().use { load(it) }
 }
+val phoneCoreLock = JsonSlurper().parse(rootProject.file("docs/native/libXray-artifact-lock.json")) as Map<*, *>
+val phoneCoreArtifact = (phoneCoreLock["aar_file"] as? String) ?: "libXray-26.10.31.aar"
+check(phoneCoreArtifact.matches(Regex("libXray-[A-Za-z0-9._-]+\\.aar"))) { "Invalid locked core artifact name" }
+val phoneCoreSha256 = phoneCoreLock["aar_sha256"] as String
 
 android {
     namespace = "app.teavpn.android"
@@ -22,8 +27,8 @@ android {
         applicationId = "app.teavpn.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.2.3"
+        versionCode = 6
+        versionName = "0.2.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DEMO_MODE", "false")
         for (key in listOf("WEBSITE_URL", "CHECKOUT_URL", "SUPPORT_USERNAME", "PRIVACY_URL", "TERMS_URL", "API_BASE_URL", "GOOGLE_CLIENT_ID", "TELEGRAM_CLIENT_ID")) {
@@ -86,16 +91,16 @@ tasks.configureEach {
 
 val verifyPhoneCore by tasks.registering {
     doLast {
-        val core = file("libs/libXray-26.10.31.aar")
+        val core = file("libs/$phoneCoreArtifact")
         check(core.isFile) { "Missing verified VPN core. Run scripts/fetch-phone-core.py." }
         val sha = MessageDigest.getInstance("SHA-256").digest(core.readBytes()).joinToString("") { "%02x".format(it) }
-        check(sha == "4c90532f61ff8363e7fcf52e064ff1aa66d065e06afbadc0ea4c6acf384c452f") { "VPN core checksum mismatch" }
+        check(sha == phoneCoreSha256) { "VPN core checksum mismatch" }
     }
 }
 tasks.named("preBuild") { dependsOn(verifyPhoneCore) }
 
 dependencies {
-    implementation(files("libs/libXray-26.10.31.aar"))
+    implementation(files("libs/$phoneCoreArtifact"))
     implementation(project(":core"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))

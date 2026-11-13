@@ -1,0 +1,21 @@
+[Unit]
+Description=TeaVPN dedicated strict gateway health and assignment monitor
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/teavpn/pinned-ru-runtime.json
+
+[Service]
+Type=simple
+User=root
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/lib/teavpn/pinned_ru_gateway.py --serve
+KillMode=mixed
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

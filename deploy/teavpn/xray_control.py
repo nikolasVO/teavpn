@@ -139,6 +139,8 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
     if action == 'sync' and selected == 'all' and settings.get('ingress_nodes'):
         ready = [name for name in settings['ingress_nodes'] if result.get(name, {}).get('ready')]
         result['_quorum'] = {'ready': bool(ready), 'ingress_ready': ready,
+                             'strict_ingress_ready': [name for name in settings['ingress_nodes']
+                                 if result.get(name, {}).get('strict_ready') is True],
                              'degraded_nodes': [name for name, value in result.items() if not value.get('ready')]}
         # A healthy service canary alone cannot prove that a newly bought
         # customer profile was installed on an unreachable ingress.

@@ -1,14 +1,27 @@
 {
+  "distribution": "teavpn-local-build",
+  "aar_file": "libXray-26.10.31-teavpn-persistent-fakedns-v1.aar",
   "upstream_release": "https://github.com/XTLS/libXray/releases/tag/v26.10.31",
-  "archive_url": "https://github.com/XTLS/libXray/releases/download/v26.10.31/libxray-android.zip",
-  "archive_sha256": "fb99f04acf379cc2957c1e1d0ce2b3c0005d3f49974a44c09a11242a0562c1ca",
-  "aar_sha256": "4c90532f61ff8363e7fcf52e064ff1aa66d065e06afbadc0ea4c6acf384c452f",
-  "aar_size": 52829875,
+  "feature_marker": "teavpn-persistent-fakedns-v1",
+  "aar_sha256": "f742dfd1bc89d5a6dec06f6d0803d991b2aa92b299499889cbbbf00c834b5dff",
+  "aar_size": 52939720,
   "native_libraries": {
-    "jni/armeabi-v7a/libgojni.so": "275c396c26208f282158e66dea4f9fae79ebafe8d8783733366a7a39c4b9be10",
-    "jni/arm64-v8a/libgojni.so": "8631d224895f7bee39389dad064e9baa8a5381855e03e60a739665dcda070f0e",
-    "jni/x86/libgojni.so": "ec22c4554f1a401344ad40da6e4a0c6bd71e12ac657924aa4ac0eae7feecd027",
-    "jni/x86_64/libgojni.so": "184ef13cf10064d334cbc5f6dddfb905918c030e5006f0174d15b0997864673a"
+    "jni/armeabi-v7a/libgojni.so": "51c5173ca31b72660f8ed9bfd68fefa71e993c05b9f447884b403634faa2deaa",
+    "jni/arm64-v8a/libgojni.so": "8ba542d3e63bada10bbd9347b9f4f0463f63e52aaae6c4bee6294d2d0e25ef99",
+    "jni/x86/libgojni.so": "78a21e57e9d99505156db2a829ceac5eb27dbe296828eff86d54241a6b2414fc",
+    "jni/x86_64/libgojni.so": "13c3a8a600547d348f0981738c5ea2f4befb87dd616312f34f00fded36eb69c7"
   },
-  "elf_load_alignment": 16384
+  "elf_load_alignment": 16384,
+  "go_version": "1.27.4",
+  "android_ndk": "27.2.12479018",
+  "android_api": 26,
+  "build_flags": [
+    "-buildvcs=false",
+    "-trimpath",
+    "-checklinkname=0",
+    "-s",
+    "-w",
+    "-buildid=",
+    "-extldflags=-Wl,-z,max-page-size=16384"
+  ]
 }

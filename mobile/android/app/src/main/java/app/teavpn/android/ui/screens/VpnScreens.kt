@@ -56,9 +56,12 @@ import app.teavpn.android.vpn.PhoneVpnStatus
         },Modifier.fillMaxWidth(),color=tea.muted,textAlign=TextAlign.Center,fontSize=13.sp)
         Gap(22)
         if (phone.strictMode) {
-            InfoCard(t("Строгий российский маршрут", "Strict Russian routing"), t(
+            val routingDescription = if (phone.routingScope == "pinned_ru_split") t(
+                "Обязательные российские сервисы используют российский выход или блокируются. Другие распознанные домены используют выбранную страну при однозначном HTTP/1 или TLS; зарубежные HTTP/2, HTTP/3, ECH и UDP блокируются. Неизвестные назначения — российский выход или блокировка. Системная блокировка без VPN: ",
+                "Required Russian services use a Russian exit or are blocked. Other recognized domains use the selected country for unambiguous HTTP/1 or TLS; foreign HTTP/2, HTTP/3, ECH and UDP are blocked. Unknown destinations use a Russian exit or are blocked. System VPN lockdown: ") else t(
                 "В текущем тестовом режиме весь публичный трафик использует российский выход или блокируется. Разделение по зарубежной стране пока недоступно. Системная блокировка без VPN: ",
-                "In this test mode all public traffic uses a Russian exit or is blocked. Foreign split routing is unavailable. System VPN lockdown: ") +
+                "In this test mode all public traffic uses a Russian exit or is blocked. Foreign split routing is unavailable. System VPN lockdown: ")
+            InfoCard(t("Строгий российский маршрут", "Strict Russian routing"), routingDescription +
                 if (phone.systemLockdown) t("включена", "enabled") else t("не подтверждена", "not confirmed"))
             Gap(12)
         }
@@ -72,6 +75,15 @@ import app.teavpn.android.vpn.PhoneVpnStatus
             InfoCard(t("Политика маршрута отклонена", "Routing policy rejected"), t(
                 "Не удалось проверить обязательный российский маршрут. Подключение заблокировано; обновите TeaVPN или обратитесь в поддержку.",
                 "The mandatory Russian routing policy could not be verified. Connection is blocked; update TeaVPN or contact support."), warning = true)
+            Gap(12)
+        }
+        if (phone.errorCode in setOf("pinned_core_upgrade_required", "pinned_allocator_unavailable")) {
+            InfoCard(t("Подключение заблокировано", "Connection blocked"),
+                if (phone.errorCode == "pinned_core_upgrade_required") t(
+                    "Для строгого режима требуется обновлённое ядро TeaVPN. Установите актуальную версию приложения.",
+                    "Strict mode requires the updated TeaVPN core. Install the current application version.") else t(
+                    "Локальное состояние защищённого DNS недоступно. Автоматический сброс запрещён; обратитесь в поддержку.",
+                    "Protected DNS state is unavailable. Automatic reset is disabled; contact support."), warning = true)
             Gap(12)
         }
         val server=state.snapshot?.servers?.firstOrNull{it.countryCode==state.selectedCountry}

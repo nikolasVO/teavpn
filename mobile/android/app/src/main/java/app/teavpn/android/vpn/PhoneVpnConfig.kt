@@ -30,18 +30,26 @@ internal object PhoneVpnConfig {
         // identical transport. Unrelated cloud metadata never enters native code.
         val metadata = JSONObject(source).optJSONObject("teavpn")
         val strict = metadata?.has("pinned_ru") == true
-        val value = prepare(source, 0, strictVerified = strict) + "\u0000kill_switch=" + guarded +
-            (metadata?.optJSONObject("pinned_ru")?.optString("payload_b64") ?: "")
+        // The placeholder is used only to compare configurations before the
+        // service supplies its private local allocator directory.
+        val value = prepare(source, 0, strictVerified = strict,
+            persistentFakeDnsStateDir = if (strict) "/teavpn-local-fingerprint" else null) + "\u0000kill_switch=" + guarded +
+            // A changed key/signature must also return through verification;
+            // lease renewal cannot reuse a core just because payload matches.
+            (metadata?.optJSONObject("pinned_ru")?.toString() ?: "")
         return MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
     }
 
-    fun prepare(source: String, tunFd: Int, strictVerified: Boolean = false): String {
+    fun prepare(source: String, tunFd: Int, strictVerified: Boolean = false,
+                persistentFakeDnsStateDir: String? = null, mandatoryDomains: Set<String> = emptySet(),
+                safeRuOnly: Boolean = false): String {
         require(tunFd >= 0) { "invalid_tun_fd" }
         require(source.toByteArray(Charsets.UTF_8).size in 1..MAX_CONFIG_BYTES) { "invalid_config_size" }
         val sourceConfig = JSONObject(source)
         val strict = sourceConfig.optJSONObject("teavpn")?.has("pinned_ru") == true
         require(!strict || strictVerified) { "pinned_policy_not_verified" }
+        require(!strict || persistentFakeDnsStateDir?.let { java.io.File(it).isAbsolute } == true) { "pinned_allocator_unavailable" }
         val candidates = sourceConfig.getJSONArray("outbounds")
         require(candidates.length() in 1..3) { "expected_selected_node" }
         val transports = (0 until candidates.length()).map { candidates.getJSONObject(it) }
@@ -89,6 +97,9 @@ internal object PhoneVpnConfig {
             put("routing", JSONObject().put("domainStrategy", "AsIs").put("rules", JSONArray()))
         }
         if (strict) {
+            runtime.getJSONObject("env").put("TEAVPN_FAKEDNS_STATE_DIR", persistentFakeDnsStateDir)
+                .put("TEAVPN_FAKEDNS_MANDATORY_DOMAINS", JSONArray(mandatoryDomains.sorted()).toString())
+                .put("TEAVPN_FAKEDNS_SAFE_RU_ONLY", if (safeRuOnly) "1" else "0")
             runtime.put("fakedns", JSONArray().put(JSONObject().put("ipPool", "198.18.0.0/15").put("poolSize", 65535)))
             runtime.put("dns", JSONObject().put("queryStrategy", "UseIPv4").put("servers", JSONArray().put("fakedns")))
             runtime.getJSONArray("inbounds").getJSONObject(0).put("sniffing", JSONObject().put("enabled", true)

@@ -186,6 +186,24 @@ NODE_PATCHES=[replace(patch, alternatives=((NODE_RELAY_TAIL+patch.before,
     if patch.function=='candidate' and patch.before=='    return config\n' else patch
     for patch in NODE_PATCHES]
 
+# Strict readiness is additive: an older helper receives an empty default,
+# without enabling a gateway. Preserve every exact legacy AWG hook, recognize
+# its reviewed strict postimage, and upgrade only these exact return statements.
+NODE_STRICT_RETURNS=(
+    ("    if current == updated and not infrastructure_restart.exists(): return {'ready':awg_status.get('awg_ready',True),'changed':False,'clients':len(active(clients)),**awg_status}\n",
+     "    if current == updated and not infrastructure_restart.exists(): return {'ready':awg_status.get('awg_ready',True),'changed':False,'clients':len(active(clients)),**awg_status,**strict_status}\n"),
+    ("        return {'ready':awg_status.get('awg_ready',True),'changed':True,'clients':len(active(clients)),**awg_status}\n",
+     "        return {'ready':awg_status.get('awg_ready',True),'changed':True,'clients':len(active(clients)),**awg_status,**strict_status}\n"),
+)
+NODE_PATCHES=[replace(patch,alternatives=patch.alternatives+tuple(
+    (patch.before,patch.after.replace(before,after))
+    for before,after in NODE_STRICT_RETURNS if before in patch.after))
+    for patch in NODE_PATCHES]
+NODE_PATCHES.insert(0,Patch('node_control.py','sync','def sync(clients):\n',
+    'def sync(clients):\n    strict_status = {}\n',marker='\n    strict_status ='))
+NODE_PATCHES.extend(Patch('node_control.py','sync',before,after,
+    marker=after.strip()) for before,after in NODE_STRICT_RETURNS)
+
 
 def patch_forms(patch):
     return ((patch.before,patch.after),)+patch.alternatives

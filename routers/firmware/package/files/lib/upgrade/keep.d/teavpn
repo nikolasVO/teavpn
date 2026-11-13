@@ -13,3 +13,4 @@
 /etc/teavpn/ota-keys/
 /etc/teavpn/pinned-ru-state.json
 /etc/teavpn/policy-keys/
+/etc/teavpn/fakedns-state/

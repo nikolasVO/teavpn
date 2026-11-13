@@ -66,7 +66,7 @@ def main():
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise PermissionError('Root operator required')
-    from infra_verify import probe_xray
+    from pinned_ru_probe import probe_xray
     import node_control
     role = read_root(args.role)
     updated = sample(role, probe_xray)

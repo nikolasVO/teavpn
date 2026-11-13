@@ -84,15 +84,26 @@ class TeaVpnService : VpnService() {
                 activeService = this@TeaVpnService
                 var receivedPolicy: PinnedRuPolicy.Verified? = null
                 try {
-                    if (PhoneVpnManager.leaseExpired(id)) throw VpnFailure("access_expired")
                     if (prepare(this@TeaVpnService) != null) throw VpnFailure("permission_required")
+                    Seq.setContext(applicationContext)
+                    // Enrolled/requiring-guard profiles acquire a blocking TUN
+                    // before parsing signatures, leases, native versions or
+                    // local allocator files. First-start failures must retain
+                    // the same guard as failures of an already running core.
+                    if (killSwitch && tun == null) tun = establishTun()
+                    if (PhoneVpnManager.leaseExpired(id)) throw VpnFailure("access_expired")
                     val strictPolicy = try { store.verify(request.config) }
                         catch (_: Exception) { throw VpnFailure("pinned_policy_rejected") }
                     receivedPolicy = strictPolicy
                     strictActive = strictPolicy != null
-                    if (strictActive && (Build.VERSION.SDK_INT < 29 || !isAlwaysOn || !isLockdownEnabled))
-                        throw VpnFailure("pinned_lockdown_required")
-                    Seq.setContext(applicationContext)
+                    val routingScope = strictPolicy?.routingScope
+                    val fakeDnsDirectory = if (strictActive) {
+                        try {
+                            PinnedRuFakeDnsState.requireCompatibleCore(invoke("xrayVersion").optString("version"))
+                        } catch (_: Exception) { throw VpnFailure("pinned_core_upgrade_required") }
+                        try { store.fakeDnsDirectory() }
+                        catch (_: Exception) { throw VpnFailure("pinned_allocator_unavailable") }
+                    } else null
                     controller = object : DialerController {
                         override fun protectFd(fd: Long): Boolean = fd in 0..Int.MAX_VALUE.toLong() && protect(fd.toInt())
                     }
@@ -102,15 +113,19 @@ class TeaVpnService : VpnService() {
                     // the TUN and is encrypted by the selected VLESS transport like all other UDP.
                     LibXray.setDNS(controller, "${PhoneVpnConfig.DNS}:53")
                     val previousTun = tun
-                    val nextTun = Builder().setSession("TeaVPN").setMtu(PhoneVpnConfig.MTU)
-                        .addAddress("172.19.0.1", 30).addAddress("fd66:7465:6176::1", 126)
-                        .addRoute("0.0.0.0", 0).addRoute("::", 0)
-                        .addDnsServer(PhoneVpnConfig.DNS).setBlocking(false).apply {
-                            if (Build.VERSION.SDK_INT >= 29) setMetered(false)
-                        }.establish() ?: throw VpnFailure("tun_establish_failed")
+                    val nextTun = establishTun()
                     tun = nextTun
                     runCatching { previousTun?.close() }
-                    val config = PhoneVpnConfig.prepare(request.config, tun!!.fd, strictVerified = strictPolicy != null)
+                    // These system APIs recognize only the established VPN
+                    // owner. Before establish() they report false on a cold
+                    // start even when the package's system settings are on.
+                    // No packet processing has started; this TUN is a guard.
+                    if (strictActive && (Build.VERSION.SDK_INT < 29 || !isAlwaysOn || !isLockdownEnabled))
+                        throw VpnFailure("pinned_lockdown_required")
+                    val config = PhoneVpnConfig.prepare(request.config, tun!!.fd, strictVerified = strictPolicy != null,
+                        persistentFakeDnsStateDir = fakeDnsDirectory?.absolutePath,
+                        mandatoryDomains = strictPolicy?.mandatoryDomains.orEmpty(),
+                        safeRuOnly = strictPolicy?.routingScope == "all_public_ru_safe")
                     invoke("runXray", JSONObject().put("xrayJson", config))
                     running = true
                     if (!coreRunning()) throw VpnFailure("core_stopped")
@@ -126,7 +141,7 @@ class TeaVpnService : VpnService() {
                         systemLockdown = strictActive && Build.VERSION.SDK_INT >= 29 && isAlwaysOn && isLockdownEnabled,
                         appliedPolicyVersion = strictPolicy?.version, receivedPolicyVersion = strictPolicy?.version,
                         oldConnectionsResetAtMillis = if (strictActive) System.currentTimeMillis() else null,
-                        policyApplicationStatus = if (strictActive) "applied" else null))
+                        policyApplicationStatus = if (strictActive) "applied" else null, routingScope = routingScope))
                     managedRetries = 0
                     foreground("VPN подключён")
                     monitor(id, request.leaseProvider)
@@ -262,6 +277,12 @@ class TeaVpnService : VpnService() {
         if (!response.optBoolean("success")) throw VpnFailure("core_start_failed")
         return response.optJSONObject("data") ?: JSONObject()
     }
+
+    private fun establishTun(): ParcelFileDescriptor = Builder().setSession("TeaVPN").setMtu(PhoneVpnConfig.MTU)
+        .addAddress("172.19.0.1", 30).addAddress("fd66:7465:6176::1", 126)
+        .addRoute("0.0.0.0", 0).addRoute("::", 0).addDnsServer(PhoneVpnConfig.DNS).setBlocking(false)
+        .apply { if (Build.VERSION.SDK_INT >= 29) setMetered(false) }
+        .establish() ?: throw VpnFailure("tun_establish_failed")
 
     private fun coreRunning() = invoke("getXrayState").optBoolean("running")
 
@@ -418,6 +439,9 @@ class TeaVpnService : VpnService() {
         private val coreLock = Mutex()
         @Volatile private var activeService: TeaVpnService? = null
         internal fun guardProtected(): Boolean = activeService?.guardReady == true
+        internal fun systemProtection(): Pair<Boolean, Boolean> = activeService?.let { service ->
+            if (Build.VERSION.SDK_INT >= 29) service.isAlwaysOn to service.isLockdownEnabled else false to false
+        } ?: (false to false)
         internal fun openControlConnection(url: URL): HttpURLConnection {
             val service = activeService
             if (service != null && service.killSwitch && ControlPlaneEndpoint.allowed(url)) {

@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import core
+import pinned_ru
 from core import CONFIG, RUN, Error, cloud, command, lock, read_json, settings, timestamp, write_json
 
 MARK = "0x5445"
@@ -159,8 +160,20 @@ def strict_preflight(root=Path('/')):
     if not __import__('re').search(r"DISTRIB_RELEASE=['\"]25\.12\.6['\"]", release):
         raise Error('Эта сборка OpenWrt не проверена для строгого режима', 503)
     version = command(['xray', 'version']).stdout
-    if not __import__('re').search(r'Xray 26\.10\.(21|31)\b', version):
+    if not __import__('re').search(r'Xray 26\.10\.(21|31)-teavpn-persistent-fakedns-v1\b', version):
         raise Error('Эта версия Xray не проверена для строгого режима', 503)
+    try:
+        binary = root/'usr/bin/xray'
+        metadata = json.loads((root/'usr/share/teavpn/strict-core.json').read_text())
+        binary_digest = hashlib.sha256()
+        with binary.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(262144), b''):
+                binary_digest.update(chunk)
+        if (binary.is_symlink() or metadata.get('sha256') != pinned_ru.CORE_SHA256
+                or binary_digest.hexdigest() != pinned_ru.CORE_SHA256):
+            raise ValueError()
+    except (OSError, ValueError):
+        raise Error('Ядро строгого режима не совпадает с проверенной сборкой', 503) from None
     ruleset = json.loads(command(['nft', '-j', 'list', 'ruleset']).stdout)
     if any('flowtable' in entry for entry in ruleset.get('nftables', [])):
         raise Error('Строгий режим требует предварительного отключения flow offload на тестовом роутере', 503)
@@ -257,7 +270,7 @@ def poll_cloud():
             write_json(RUN / "cloud.json", state)
         if config["enabled"] and config["country"] and state["subscription"].get("status") == "active":
             import pinned_ru
-            lease = cloud("/config?country=" + config["country"] + '&router_version=0.1.0&capabilities='
+            lease = cloud("/config?country=" + config["country"] + '&router_version=' + pinned_ru.VERSION + '&capabilities='
                           + ','.join(pinned_ru.CAPABILITIES), token=device["access_token"])
             if pinned_ru.enrolled():
                 try:

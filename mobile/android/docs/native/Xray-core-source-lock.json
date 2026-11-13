@@ -2,5 +2,21 @@
   "repository": "https://github.com/XTLS/Xray-core",
   "version": "v26.10.31",
   "commit": "a4a3dff5b20c2faae567b742c172c7b95e75c083",
-  "license_sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+  "license_sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+  "teavpn_extension": {
+    "directory": "shared/network/persistent-fakedns",
+    "marker": "teavpn-persistent-fakedns-v1",
+    "files": {
+      "apply.py": "fe75e0b32ae081aa7812d3ca5dc6e3d01bdae19c982b05ddc7a19d4575e997cf",
+      "build.py": "282c8d7a2d7aea2056440f0171720cff9b5b60e13214c8419fa28e36fadb92bc",
+      "dispatcher_guard.go": "96408a7b3aa3ead7077e38806dcc77cb4c061985bcdd630709be1391d3fc046a",
+      "dispatcher_guard_test.go": "c7c0516f816a7f179014fac4485828d58a1ecc63c07953eaeac23da7ae81eadd",
+      "init_state.py": "09873307414b5ba62486cfebb5a2d46e6e230ed7f22b6fbd7c5b063f63e646b1",
+      "persistent.go": "ffd49b935aeb776d2253203c6c745153e07fa906ff9bdad3921d82cc560717b5",
+      "persistent_lock_unix.go": "b9c2bfcc7beb47d354c5208d8a8d8e36511cacd14f240de8d74c9c0765c40d57",
+      "persistent_lock_unsupported.go": "2261eeddb20835b407da8e12da3c2a941578ca2ecebb73cf5946adc323055f1c",
+      "persistent_test.go": "d05a1120010c73bb831064dd49054da6c79a4422663cf09fa0a8481e25d0abe5",
+      "test_runtime.py": "ab6844fada6350d60ef3d621a960763576ba45e2bf100a738515f5d2a028dba0"
+    }
+  }
 }

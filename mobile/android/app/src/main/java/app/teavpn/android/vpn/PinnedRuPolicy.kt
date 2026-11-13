@@ -12,13 +12,14 @@ import java.util.Base64
 /** Exact-byte signatures; only global policy bytes participate in anti-rollback. */
 internal object PinnedRuPolicy {
     private fun JSONObject.keySet(): Set<String> = keys().asSequence().toSet()
-    val capabilities = listOf("pinned-ru-strict-v1", "fakedns-vless-domain-v1", "no-public-bypass-v1")
-    data class Verified(val version: Long, val digest: String, val envelope: JSONObject)
+    val capabilities = listOf("pinned-ru-strict-v1", "fakedns-vless-domain-v1", "no-public-bypass-v1", PinnedRuFakeDnsState.CAPABILITY)
+    data class Verified(val version: Long, val digest: String, val envelope: JSONObject,
+                        val mandatoryDomains: Set<String>, val routingScope: String)
     fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
         .joinToString("") { "%02x".format(it.toInt() and 255) }
 
     fun verify(envelope: JSONObject, keys: JSONObject, seed: Set<String>, outbound: JSONObject,
-               country: String, clientVersion: Int, floorVersion: Long = 0, floorDigest: String? = null,
+               country: String, routingScope: String, clientVersion: Int, floorVersion: Long = 0, floorDigest: String? = null,
                now: Instant = Instant.now()): Verified {
         require(seed.size == 50) { "pinned_seed_invalid" }
         require(envelope.keySet() == setOf("key_id", "payload_b64", "signature_b64")) { "pinned_envelope_invalid" }
@@ -46,7 +47,7 @@ internal object PinnedRuPolicy {
             "min_safe_policy_schema", "min_safe_client_version", "min_safe_router_version", "capabilities")) { "pinned_schema_invalid" }
         require(policy.getInt("schema_version") == 1 && policy.getInt("min_safe_policy_schema") == 1 &&
             policy.getString("mode") == "PINNED_RU_STRICT") { "pinned_schema_unsupported" }
-        require(policy.getInt("min_safe_client_version") in 5..clientVersion) { "pinned_upgrade_required" }
+        require(policy.getInt("min_safe_client_version") in 6..clientVersion) { "pinned_upgrade_required" }
         require(!Instant.parse(policy.getString("issued_at")).isAfter(now.plusSeconds(300))) { "pinned_policy_time" }
         val names = policy.getJSONArray("mandatory_domains")
         require(names.length() in 50..2000) { "pinned_seed_removed" }
@@ -57,7 +58,9 @@ internal object PinnedRuPolicy {
         require((0 until caps.length()).map { caps.getString(it) }.toSet() == capabilities.toSet()) { "pinned_capabilities_unsupported" }
         val peer = outbound.getJSONObject("settings").getJSONArray("vnext").getJSONObject(0)
         val binding = signed.getJSONObject("binding")
-        require(binding.keySet() == setOf("endpoint_host", "endpoint_port", "credential_sha256", "selected_country")) { "pinned_binding_invalid" }
+        require(binding.keySet() == setOf("endpoint_host", "endpoint_port", "credential_sha256", "selected_country", "routing_scope")) { "pinned_binding_invalid" }
+        require(routingScope in setOf("all_public_ru_safe", "pinned_ru_split") &&
+            binding.getString("routing_scope") == routingScope) { "pinned_scope_mismatch" }
         require(binding.getString("endpoint_host") == peer.getString("address") &&
             binding.getInt("endpoint_port") == peer.getInt("port") && binding.getString("selected_country") == country &&
             binding.getString("credential_sha256") == sha256(peer.getJSONArray("users").getJSONObject(0).getString("id").toByteArray(Charsets.UTF_8))) { "pinned_transport_mismatch" }
@@ -65,6 +68,6 @@ internal object PinnedRuPolicy {
         val digest = sha256(policyBytes)
         require(version in 1 until 9007199254740992L && version >= floorVersion &&
             (version != floorVersion || floorDigest == digest)) { "pinned_policy_rollback" }
-        return Verified(version, digest, envelope)
+        return Verified(version, digest, envelope, domains.toSet(), routingScope)
     }
 }

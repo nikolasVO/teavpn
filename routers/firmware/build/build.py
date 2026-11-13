@@ -23,6 +23,11 @@ import urllib.request
 HERE = Path(__file__).resolve().parent
 FIRMWARE = HERE.parent
 LOCK_PATH = HERE / "release-lock.json"
+STRICT_CORE_LOCK_PATH = (HERE.parents[2] / "shared/network/persistent-fakedns/core-lock.json"
+                        if len(HERE.parents) > 2 else Path("/inputs/strict-core-lock.json"))
+STRICT_CORE_ARTIFACT = "xray-teavpn-26.10.21-linux-arm64"
+STRICT_CORE_VERSION = "26.10.21-teavpn-persistent-fakedns-v1"
+STRICT_CORE_METADATA = Path("usr/share/teavpn/strict-core.json")
 DEFAULT_ARTIFACTS = FIRMWARE / "artifacts"
 FORBIDDEN_NAMES = {".git", ".env", "node_modules", "__pycache__", ".DS_Store", "tests"}
 FORBIDDEN_SUFFIXES = {".pyc", ".pyo", ".pem", ".key", ".p12", ".map"}
@@ -121,7 +126,32 @@ def download_verified(lock, key, cache):
     return destination
 
 
-def check_tree(root):
+def validate_policy_public_key(path):
+    raw = Path(path).read_bytes()
+    if not (0 < len(raw) <= 16384 and raw.startswith(b"-----BEGIN PUBLIC KEY-----\n")
+            and raw.rstrip().endswith(b"-----END PUBLIC KEY-----")):
+        raise ValueError("Only public policy trust anchors may enter the image")
+    result = subprocess.run(["openssl", "rsa", "-pubin", "-in", str(path), "-text", "-noout"],
+                            capture_output=True, timeout=5)
+    strength = re.search(rb"Public-Key:\s*\((\d+) bit\)", result.stdout)
+    if result.returncode or not strength or not 2048 <= int(strength[1]) <= 8192:
+        raise ValueError("Invalid RSA public policy trust anchor")
+
+
+def validate_strict_core(path):
+    path = Path(path)
+    lock = read_json(STRICT_CORE_LOCK_PATH)
+    expected = lock["artifacts"][STRICT_CORE_ARTIFACT]
+    if path.is_symlink() or not path.is_file() or sha256(path) != expected:
+        raise ValueError("Strict core checksum does not match the reviewed arm64 core lock")
+    with path.open("rb") as stream:
+        header = stream.read(64)
+    if len(header) != 64 or header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\xb7\x00":
+        raise ValueError("Strict core must be the reviewed Linux AArch64 ELF")
+    return expected
+
+
+def check_tree(root, strict_core_sha=None):
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Missing input directory or a symlink: " + str(root))
@@ -134,23 +164,34 @@ def check_tree(root):
         # They are never firmware inputs and must not affect payload determinism.
         if "__pycache__" in relative.parts or path.suffix in {".pyc", ".pyo"} or path.name == ".DS_Store":
             continue
-        if any(name in FORBIDDEN_NAMES or name.startswith(".env") for name in relative.parts) or path.suffix in FORBIDDEN_SUFFIXES:
+        public_key = (relative.parent == Path("etc/teavpn/policy-keys")
+                      and re.fullmatch(r"[A-Za-z0-9_-]{1,64}\.pem", relative.name))
+        if any(name in FORBIDDEN_NAMES or name.startswith(".env") for name in relative.parts) or (path.suffix in FORBIDDEN_SUFFIXES and not public_key):
             raise ValueError("Development or secret file in release input: " + str(relative))
         if path.is_dir():
             continue
         if not path.is_file():
             raise ValueError("Unsupported input file: " + str(relative))
-        if path.stat().st_size > 16 * 1024 * 1024:
+        approved_core = (relative == Path("usr/bin/xray") and strict_core_sha is not None
+                         and sha256(path) == strict_core_sha)
+        if path.stat().st_size > 16 * 1024 * 1024 and not approved_core:
             raise ValueError("Unexpected large overlay file: " + str(relative))
-        if b"-----BEGIN " in path.read_bytes() and b"PRIVATE KEY-----" in path.read_bytes():
+        if public_key:
+            validate_policy_public_key(path)
+        # A checksum-locked executable contains PEM parser string constants;
+        # scan source/resources for embedded keys, rather than those constants.
+        if not approved_core and b"-----BEGIN " in path.read_bytes() and b"PRIVATE KEY-----" in path.read_bytes():
             raise ValueError("Private key in release input: " + str(relative))
         result.append(relative)
     return result
 
 
-def stage_overlay(runtime, ui, destination, epoch, native_bundle=None):
+def stage_overlay(runtime, ui, destination, epoch, native_bundle=None, strict_core=None):
     runtime, ui, destination = Path(runtime), Path(ui), Path(destination)
+    core_sha = validate_strict_core(strict_core) if strict_core is not None else None
     runtime_files, ui_files = check_tree(runtime), check_tree(ui)
+    if Path("usr/bin/xray") in runtime_files or STRICT_CORE_METADATA in runtime_files:
+        raise ValueError("Use --strict-core for the reviewed core; do not embed an override in runtime sources")
     if Path('etc/teavpn/bootstrap.json') in runtime_files:
         raise ValueError('Personalized Wi-Fi secrets cannot be included in a public overlay; use build_wifi.py')
     for required in REQUIRED_OVERLAY:
@@ -183,12 +224,39 @@ def stage_overlay(runtime, ui, destination, epoch, native_bundle=None):
             target.chmod(mode)
             os.utime(target, (epoch, epoch))
             manifest.append({"path": installed.as_posix(), "sha256": sha256(target), "mode": format(mode, "04o"), "size": target.stat().st_size})
+    strict_metadata = None
+    if strict_core is not None:
+        target = destination / "usr/bin/xray"
+        if target.exists():
+            raise ValueError("Runtime source must not override the optional locked strict core")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(strict_core, target)
+        if sha256(target) != core_sha:
+            raise ValueError("Strict core changed while staging")
+        target.chmod(0o755); os.utime(target, (epoch, epoch))
+        manifest.append({"path": "usr/bin/xray", "sha256": core_sha, "mode": "0755", "size": target.stat().st_size})
+        keys = {entry["path"]: entry["sha256"] for entry in manifest if entry["path"].startswith("etc/teavpn/policy-keys/")}
+        if not keys:
+            raise ValueError("Strict core requires bundled public policy trust anchors")
+        strict_metadata = {"extension": "teavpn-persistent-fakedns-v1", "version": STRICT_CORE_VERSION,
+            "platform": "linux-arm64", "path": "/usr/bin/xray", "sha256": core_sha,
+            "size": target.stat().st_size, "core_lock_sha256": sha256(STRICT_CORE_LOCK_PATH), "policy_keys": keys}
+        target = destination / STRICT_CORE_METADATA
+        target.parent.mkdir(parents=True, exist_ok=True)
+        write_json(target, strict_metadata); target.chmod(0o644); os.utime(target, (epoch, epoch))
+        manifest.append({"path": STRICT_CORE_METADATA.as_posix(), "sha256": sha256(target),
+                         "mode": "0644", "size": target.stat().st_size})
     strict_lib = destination / 'usr/lib/teavpn'
     if (strict_lib / 'pinned_ru.py').exists():
         critical = ['core.py', 'engine.py', 'worker.py', 'pinned_ru.py', 'pinned_ru_domains.txt',
                     'controller.uc', 'xray-gate.uc', 'xray-launch', 'firewall-hook']
         contract = {'policy_schema': 1, 'mode': 'PINNED_RU_STRICT',
                     'runtime_files': {name: sha256(strict_lib / name) for name in critical}}
+        if strict_metadata is not None:
+            contract['strict_core'] = strict_metadata
+            contract['image_files'] = {entry['path']: entry['sha256'] for entry in manifest
+                if entry['path'] == 'usr/bin/xray' or entry['path'] == STRICT_CORE_METADATA.as_posix()
+                or entry['path'].startswith('etc/teavpn/policy-keys/')}
         target = strict_lib / 'pinned_ru_contract.json'
         target.write_text(json.dumps(contract, sort_keys=True, separators=(',', ':')))
         target.chmod(0o644); os.utime(target, (epoch, epoch))
@@ -254,6 +322,23 @@ def verify_release(directory, lock):
         raise ValueError("Release lacks the current lightweight controller runtime.")
     if any(reviewed[name].get("mode") != "0755" for name in REQUIRED_EXECUTABLES):
         raise ValueError("Release runtime entry point is not executable.")
+    if metadata.get("strict_core") is None and ("usr/bin/xray" in reviewed or STRICT_CORE_METADATA.as_posix() in reviewed):
+        raise ValueError("Release hides a custom core without its reviewed provenance")
+    if metadata.get("strict_core") is not None:
+        strict = metadata["strict_core"]
+        expected = read_json(STRICT_CORE_LOCK_PATH)["artifacts"][STRICT_CORE_ARTIFACT]
+        if (strict.get("extension") != "teavpn-persistent-fakedns-v1" or strict.get("version") != STRICT_CORE_VERSION
+                or strict.get("sha256") != expected or strict.get("core_lock_sha256") != sha256(STRICT_CORE_LOCK_PATH)
+                or strict.get("platform") != "linux-arm64" or strict.get("path") != "/usr/bin/xray"
+                or reviewed.get("usr/bin/xray", {}).get("sha256") != expected
+                or reviewed.get("usr/bin/xray", {}).get("size") != strict.get("size")
+                or reviewed.get("usr/bin/xray", {}).get("mode") != "0755"):
+            raise ValueError("Release strict core is not the reviewed arm64 build")
+        if read_json(directory / "strict-core.json") != strict or sha256(directory / "strict-core.json") != reviewed.get(STRICT_CORE_METADATA.as_posix(), {}).get("sha256"):
+            raise ValueError("Release strict core metadata does not match the packed image")
+        if not strict.get("policy_keys") or any(not re.fullmatch(r"etc/teavpn/policy-keys/[A-Za-z0-9_-]{1,64}\.pem", name)
+                or reviewed.get(name, {}).get("sha256") != digest for name, digest in strict["policy_keys"].items()):
+            raise ValueError("Release public policy trust anchors differ from the verified image")
     images = metadata.get("images", [])
     kinds = {i.get("role") for i in images}
     if kinds != {"official-initial-install", "teavpn-sysupgrade"} or len(images) != 2:
@@ -342,7 +427,13 @@ def container_build(lock):
                 shutil.copyfileobj(source, target)
         payload = []
         overlay = Path("/inputs/staged-overlay")
-        for relative in check_tree(overlay):
+        strict_sha = None
+        if (overlay / STRICT_CORE_METADATA).exists():
+            core_lock = read_json("/inputs/strict-core-lock.json")
+            strict_sha = core_lock["artifacts"][STRICT_CORE_ARTIFACT]
+            if sha256(overlay / "usr/bin/xray") != strict_sha:
+                raise ValueError("Staged strict core differs from the copied core lock")
+        for relative in check_tree(overlay, strict_core_sha=strict_sha):
             packed = subprocess.check_output([str(builder / "staging_dir/host/bin/unsquashfs4"), "-cat", str(root_image), relative.as_posix()])
             expected = sha256(overlay / relative)
             if hashlib.sha256(packed).hexdigest() != expected:
@@ -363,7 +454,7 @@ def build(args, lock):
         return
     if args.check:
         with tempfile.TemporaryDirectory(prefix="teavpn-overlay-check-") as directory:
-            manifest = stage_overlay(args.overlay, args.ui_dist, Path(directory) / "staged-overlay", lock["source_date_epoch"], getattr(args, "native_bundle", None))
+            manifest = stage_overlay(args.overlay, args.ui_dist, Path(directory) / "staged-overlay", lock["source_date_epoch"], getattr(args, "native_bundle", None), getattr(args, "strict_core", None))
         print(f"Preflight passed: {lock['profile']}, {len(manifest)} overlay files. No image built.")
         return
     run(["docker", "info"], stdout=subprocess.DEVNULL)
@@ -375,7 +466,9 @@ def build(args, lock):
     inputs = candidate / "inputs"
     inputs.mkdir()
     staged = inputs / "staged-overlay"
-    manifest = stage_overlay(args.overlay, args.ui_dist, staged, lock["source_date_epoch"], getattr(args, "native_bundle", None))
+    manifest = stage_overlay(args.overlay, args.ui_dist, staged, lock["source_date_epoch"], getattr(args, "native_bundle", None), getattr(args, "strict_core", None))
+    if getattr(args, "strict_core", None) is not None:
+        shutil.copyfile(STRICT_CORE_LOCK_PATH, inputs / "strict-core-lock.json")
     # Only three pinned downloads are passed to the container; no project secrets.
     input_cache = inputs / "cache"
     input_cache.mkdir()
@@ -426,11 +519,15 @@ def build(args, lock):
         "TeaVPN UI: http://192.168.1.1/teavpn/ . Subscription activation is separate from the image.\n",
         encoding="utf-8",
     )
-    write_json(output / "release.json", {"product": "TeaVPN firmware prototype", "release": lock["release"], "target": lock["target"], "profile": lock["profile"], "hardware": lock["hardware"], "bootloader": "xiaomi-stock", "source_date_epoch": lock["source_date_epoch"], "container_image_id": image_id, "imagebuilder_sha256": lock["imagebuilder"]["sha256"], "overlay_sha256": sha256(output / "overlay-manifest.json"), "images": images, "hardware_tested": False})
+    metadata = {"product": "TeaVPN firmware prototype", "release": lock["release"], "target": lock["target"], "profile": lock["profile"], "hardware": lock["hardware"], "bootloader": "xiaomi-stock", "source_date_epoch": lock["source_date_epoch"], "container_image_id": image_id, "imagebuilder_sha256": lock["imagebuilder"]["sha256"], "overlay_sha256": sha256(output / "overlay-manifest.json"), "images": images, "hardware_tested": False}
+    if (staged / STRICT_CORE_METADATA).exists():
+        metadata["strict_core"] = read_json(staged / STRICT_CORE_METADATA)
+        shutil.copyfile(staged / STRICT_CORE_METADATA, output / "strict-core.json")
+    write_json(output / "release.json", metadata)
     verify_release(output, lock)
     files = sorted(p for p in output.iterdir() if p.is_file() and p.name != "TEAVPN-SHA256SUMS")
     (output / "TEAVPN-SHA256SUMS").write_text("".join(sha256(path) + "  " + path.name + "\n" for path in files))
-    final = artifacts / "teavpn-ax3000t-rd23-25.12.6"
+    final = artifacts / ("teavpn-ax3000t-rd23-25.12.6" + ("-strict-v1" if getattr(args, "strict_core", None) is not None else ""))
     if final.exists():
         verify_release(final, lock)
         shutil.rmtree(final)
@@ -446,6 +543,7 @@ def main():
     parser.add_argument("--overlay", type=Path, default=FIRMWARE / "package/files")
     parser.add_argument("--ui-dist", type=Path, default=FIRMWARE / "ui/dist")
     parser.add_argument("--native-bundle", type=Path, help="Verified teavpnd bundle; omit for the compatible Python probe")
+    parser.add_argument("--strict-core", type=Path, help="Reviewed persistent FakeDNS Linux arm64 Xray binary; separate strict image, never auto-enrolls")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--verify-release", type=Path)

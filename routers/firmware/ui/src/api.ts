@@ -35,7 +35,7 @@ export interface RouterStatus {
 export interface Country { id: string; name: string; flag?: string }
 export interface LanState { networks: { split_configured: boolean; ssid_2g: string; ssid_5g: string; ssid_vpn: string; lan_vpn: boolean | null } }
 export interface VpnState {
-  strictPolicy?: { enrolled?: boolean; received_policy_version?: number; applied_policy_version?: number; policy_application_status?: string };
+  strictPolicy?: { enrolled?: boolean; received_policy_version?: number; applied_policy_version?: number; policy_application_status?: string; routing_scope?: 'all_public_ru_safe' | 'pinned_ru_split' };
   enabled: boolean;
   connected: boolean;
   directAllowed?: boolean;

@@ -138,6 +138,16 @@ def test_partial_modified_hook_does_not_duplicate_trusted_logic(current,tmp_path
     assert not (tmp_path/'partial-hook').exists()
 
 
+def test_strict_operator_postimages_are_exact_idempotent_and_reject_modified_awg_hook():
+    source=(ROOT/'deploy/teavpn/node_control.py').read_text()
+    changed,states=release.patch_file(source,release.NODE_PATCHES)
+    assert changed==source and set(states)=={'already_present'}
+    altered=source.replace("**awg_status,**strict_status}",
+        "**awg_status,**unexpected_status}",1)
+    with pytest.raises(ValueError,match='partially installed'):
+        release.patch_file(altered,release.NODE_PATCHES)
+
+
 def test_aliased_output_parent_cannot_hide_current_subtree(current,tmp_path):
     nested=current/'nested';nested.mkdir()
     alias=tmp_path/'alias';alias.symlink_to(current,target_is_directory=True)
