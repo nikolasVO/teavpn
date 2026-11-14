@@ -49,7 +49,7 @@ export function LimeVersion() {
     <div data-testid="brand-lime-version" className="space-y-4">
       <h2 className="text-lg font-semibold">Версии логотипа бота</h2>
       <div className="grid gap-5 md:grid-cols-2">
-        <SeasonCard season={lime} current badge="Установлена" assets={seasonAssets("default")} note="Сейчас у @vpn_TEA_bot" />
+        <SeasonCard season={lime} current badge="Установлена" assets={seasonAssets("default")} note="Сейчас у @oficialteavpnbot" />
         <SeasonCard season={prev} current={false} assets={prevAssets} note="Архив" />
       </div>
     </div>

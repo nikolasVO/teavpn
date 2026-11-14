@@ -511,25 +511,52 @@ async def bot_callback(db, callback):
 
 
 async def bot_help(db, message):
-    """Explain native sign-in without registering a user or creating access."""
+    """Open the scoped bot's Mini App without enabling legacy bot jobs."""
     sender = private_sender(message)
     if (not sender or not isinstance(message.get("text"), str)
             or type(message.get("message_id")) is not int or message["message_id"] <= 0
             or type(message.get("date")) is not int):
         return
-    command = re.fullmatch(r"/(?:start|help)(?:@([A-Za-z0-9_]{5,32}))?", message["text"])
-    if not command:
+    text = message["text"]
+    if not text.strip():
         return
-    bot = await bot_metadata()
-    if command[1] and command[1].casefold() != bot["username"].casefold():
-        return
+    command = None
+    if text.startswith("/"):
+        match = re.fullmatch(r"/([a-z][a-z0-9_]*)(?:@([A-Za-z0-9_]{5,32}))?(?:[ \t]+([^\r\n]+))?", text)
+        if not match:
+            return
+        bot = await bot_metadata()
+        if match[2] and match[2].casefold() != bot["username"].casefold():
+            return
+        command = match[1]
+        # Native consent links, including unknown or expired ones, must never
+        # fall through to the storefront or create account/access records.
+        if command == "start" and (match[3] or "").startswith("mobile_"):
+            return
+    if command == "help":
+        reply = ("TeaVPN — VPN и роутеры в Mini App.\n\n"
+                 "Для входа в приложение нажмите «Войти через Telegram». "
+                 "Перейдите в бота по ссылке из приложения, сравните код и подтвердите свой запрос входа. "
+                 "Затем вернитесь в приложение.\n\n"
+                 "Если Telegram ещё не связан с аккаунтом, войдите в приложение по email.\n\n"
+                 "Магазин, подписки и поддержка доступны по кнопкам ниже.")
+    elif command == "paysupport":
+        reply = ("Помощь с оплатой TeaVPN: откройте «Поддержка» по кнопке ниже. "
+                 "Укажите номер заказа и опишите вопрос.")
+    else:
+        reply = ("Добро пожаловать в TeaVPN!\n\n"
+                 "Выберите VPN или роутер в магазине, откройте свои подписки или обратитесь в поддержку. "
+                 "Всё доступно в Mini App по кнопкам ниже.")
     await router_devices.rate_limit(db, "native-bot-help:" + str(sender), 10)
+    site = router_devices.site_url()
     await bot_call("sendMessage", {
         "chat_id": sender,
-        "text": "TeaVPN — вход в ваш аккаунт.\n\nОткройте приложение TeaVPN и нажмите «Войти через Telegram». "
-                "Перейдите в бота по ссылке из приложения, сравните код и подтвердите свой запрос входа. "
-                "Затем вернитесь в приложение.\n\nЕсли Telegram ещё не связан с аккаунтом, войдите в приложение по email.",
-        "reply_markup": {"inline_keyboard": [[{"text": "Открыть TeaVPN", "url": router_devices.site_url()}]]},
+        "text": reply,
+        "reply_markup": {"inline_keyboard": [
+            [{"text": "Магазин VPN и роутеров", "web_app": {"url": site + "/tg/shop"}}],
+            [{"text": "Мои подписки", "web_app": {"url": site + "/tg/subscriptions"}}],
+            [{"text": "Поддержка", "web_app": {"url": site + "/tg/support"}}],
+        ]},
     })
 
 

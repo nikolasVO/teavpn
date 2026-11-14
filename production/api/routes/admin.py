@@ -1043,12 +1043,18 @@ async def admin_import_rkn(admin: dict = Depends(get_admin_user)):
 
 # ==================== TELEGRAM WEBHOOK ====================
 
+def _telegram_webhook_bot():
+    """Match the active token to the handler which uses it."""
+    mobile_token = os.environ.get("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "")
+    if mobile_token:
+        return mobile_token, "/api/mobile/v1/auth/telegram/webhook"
+    return os.environ.get("TELEGRAM_BOT_TOKEN", ""), "/api/telegram/webhook"
+
+
 @router.get("/telegram/webhook-info")
 async def admin_get_webhook_info(admin: dict = Depends(get_admin_user)):
     """Get Telegram webhook status"""
-    import os
-
-    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    bot_token, _ = _telegram_webhook_bot()
 
     if not bot_token:
         return {
@@ -1060,26 +1066,36 @@ async def admin_get_webhook_info(admin: dict = Depends(get_admin_user)):
 
     try:
         import httpx
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15) as client:
             # Get webhook info
             webhook_resp = await client.get(f"https://api.telegram.org/bot{bot_token}/getWebhookInfo")
+            webhook_resp.raise_for_status()
             webhook_data = webhook_resp.json()
 
             # Get bot info
             me_resp = await client.get(f"https://api.telegram.org/bot{bot_token}/getMe")
+            me_resp.raise_for_status()
             me_data = me_resp.json()
+            if not webhook_data.get("ok") or not me_data.get("ok"):
+                raise ValueError("Telegram API rejected status request")
+
+            last_error = webhook_data.get("result", {}).get("last_error_message")
+            if isinstance(last_error, str):
+                last_error = last_error.replace(bot_token, "[redacted]")
 
             return {
                 "configured": True,
                 "webhook_url": webhook_data.get("result", {}).get("url"),
                 "pending_updates": webhook_data.get("result", {}).get("pending_update_count", 0),
                 "bot_username": me_data.get("result", {}).get("username"),
-                "last_error": webhook_data.get("result", {}).get("last_error_message")
+                "last_error": last_error
             }
-    except Exception as e:
+    except Exception:
+        # httpx exceptions include the request URL, which contains the token.
+        logger.warning("Telegram webhook status request failed")
         return {
             "configured": True,
-            "error": str(e),
+            "error": "Telegram webhook status is temporarily unavailable",
             "webhook_url": None,
             "pending_updates": 0
         }
@@ -1088,34 +1104,46 @@ async def admin_get_webhook_info(admin: dict = Depends(get_admin_user)):
 @router.post("/telegram/set-webhook")
 async def admin_set_webhook(webhook_url: str = None, admin: dict = Depends(get_admin_user)):
     """Set Telegram webhook"""
-    import os
-
-    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    bot_token, webhook_path = _telegram_webhook_bot()
     if not bot_token:
         raise HTTPException(status_code=500, detail="Bot token not configured")
 
-    if not webhook_url:
-        # Use default
-        from services.router_devices import site_url
-        webhook_url = site_url() + "/api/web-hook"
+    secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+    if not secret:
+        raise HTTPException(status_code=503, detail="Telegram webhook secret not configured")
+
+    # Do not permit an override to redirect bot updates to another recipient
+    # or to a site endpoint which does not validate the shared secret.
+    from services.router_devices import site_url
+    expected_url = site_url() + webhook_path
+    if webhook_url is not None and webhook_url != expected_url:
+        raise HTTPException(status_code=400, detail="Webhook URL must match the configured Telegram handler")
+    webhook_url = expected_url
 
     try:
         import httpx
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15) as client:
             resp = await client.post(
                 f"https://api.telegram.org/bot{bot_token}/setWebhook",
-                json={"url": webhook_url}
+                json={
+                    "url": webhook_url,
+                    "secret_token": secret,
+                    "allowed_updates": ["message", "callback_query", "pre_checkout_query"],
+                    "drop_pending_updates": False,
+                }
             )
+            resp.raise_for_status()
             result = resp.json()
 
             if result.get("ok"):
                 return {"success": True, "webhook_url": webhook_url}
             else:
-                raise HTTPException(status_code=400, detail=result.get("description", "Failed to set webhook"))
+                raise HTTPException(status_code=400, detail="Telegram rejected webhook setup")
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.warning("Telegram webhook setup request failed")
+        raise HTTPException(status_code=502, detail="Telegram webhook setup is temporarily unavailable")
 
 
 # ==================== USER DNS LOGS ====================

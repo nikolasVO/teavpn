@@ -51,9 +51,16 @@ class InviteRegistrationData(BaseModel):
     password: Optional[str] = None
 
 
+def _telegram_auth_bot_token():
+    # Customer sign-in follows the bot opening the Mini App and Login Widget.
+    # Keep legacy notification/job activation independent of this scoped token.
+    return (os.environ.get("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN")
+            or os.environ.get("TELEGRAM_BOT_TOKEN", ""))
+
+
 def verify_telegram_init_data(init_data: str):
     from core.security import verify_webapp
-    return verify_webapp(init_data)
+    return verify_webapp(init_data, bot_token=_telegram_auth_bot_token())
 
 
 @router.post("/telegram")
@@ -137,7 +144,7 @@ async def telegram_auth(data: dict):
         raise HTTPException(status_code=400, detail="Invalid Telegram data")
 
     from core.security import verify_widget
-    if not verify_widget(data):
+    if not verify_widget(data, bot_token=_telegram_auth_bot_token()):
         raise HTTPException(status_code=401, detail="Invalid or expired Telegram authentication")
 
     # Find or create user

@@ -218,18 +218,19 @@ async def test_mobile_only_key_does_not_enable_legacy_bot_replies(bot, monkeypat
     monkeypatch.setitem(sys.modules, "telegram_bot", SimpleNamespace(process_webhook=process))
     monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-key")
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
-    ordinary = {"update_id": 1, "message": {"text": "/help"}}
+    ordinary = message(db, {"request_id": "unused"}, text="/start shop")
     assert await mobile.telegram_webhook(db, ordinary) == {"ok": True}
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "12345:different-legacy-bot")
     await mobile.telegram_webhook(db, ordinary)
-    assert not delegated and not calls
+    assert not delegated and len(calls) == 2
+    assert all(method == "sendMessage" and payload["chat_id"] == 123 for method, payload in calls)
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "12345:mobile-key")
     await mobile.telegram_webhook(db, ordinary)
-    assert delegated == [ordinary]
+    assert delegated == [ordinary] and len(calls) == 2
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("command", ["/start", "/help", "/start@TeaVPNTestBot", "/help@TeaVPNTestBot", "/help@teavpntestbot"])
+@pytest.mark.parametrize("command", ["/help", "/help@TeaVPNTestBot", "/help@teavpntestbot", "/help extra"])
 async def test_native_help_explains_code_flow_without_creating_account_or_access(bot, monkeypatch, command):
     db, calls = bot
     monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
@@ -244,15 +245,48 @@ async def test_native_help_explains_code_flow_without_creating_account_or_access
     assert sent["chat_id"] == 999 and "Войти через Telegram" in sent["text"]
     assert "сравните код" in sent["text"] and "email" in sent["text"]
     assert "Untrusted name" not in sent["text"] and "parse_mode" not in sent
-    assert sent["reply_markup"] == {"inline_keyboard": [[{"text": "Открыть TeaVPN", "url": "https://vpntea.store"}]]}
+    assert [row[0]["web_app"]["url"] for row in sent["reply_markup"]["inline_keyboard"]] == [
+        "https://vpntea.store/tg/shop", "https://vpntea.store/tg/subscriptions", "https://vpntea.store/tg/support"]
     assert before == {name: getattr(db, name).documents for name in before}
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["/start", "/start shop", "/start@TeaVPNTestBot shop", "/start auth",
+                                  "/unknown", "/shop", "Привет", "Хочу купить роутер"])
+async def test_scoped_bot_opens_real_mini_app_storefront_for_private_messages(bot, monkeypatch, text):
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    await mobile.telegram_webhook(db, message(db, {"request_id": "unused"}, sender=999, text=text))
+    assert len(calls) == 1 and calls[0][0] == "sendMessage"
+    sent = calls[0][1]
+    assert sent["chat_id"] == 999 and "Mini App" in sent["text"]
+    assert "подписки" in sent["text"] and "parse_mode" not in sent
+    buttons = [row[0] for row in sent["reply_markup"]["inline_keyboard"]]
+    assert [button["web_app"]["url"] for button in buttons] == [
+        "https://vpntea.store/tg/shop", "https://vpntea.store/tg/subscriptions", "https://vpntea.store/tg/support"]
+    assert all(set(button) == {"text", "web_app"} for button in buttons)
+    assert len(db.users.documents) == 2
+    assert not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
+    assert not db.orders.documents and not db.xray_clients.documents and not db.router_devices.documents
+
+
+@pytest.mark.asyncio
+async def test_scoped_bot_paysupport_explains_where_to_get_order_help(bot, monkeypatch):
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    await mobile.telegram_webhook(db, message(db, {"request_id": "unused"}, text="/paysupport"))
+    sent = calls[0][1]
+    assert "оплатой" in sent["text"] and "номер заказа" in sent["text"]
+    assert sent["reply_markup"]["inline_keyboard"][-1][0]["web_app"]["url"] == "https://vpntea.store/tg/support"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("changes", [
-    {"text": "/start@OtherBot"}, {"text": "/help@OtherBot"}, {"text": "/start extra"},
-    {"text": "/help extra"}, {"text": "/help\n"}, {"text": " /start"}, {"text": "/START"},
-    {"text": "/help@TeaVPNTestBot extra"}, {"text": "/unknown"}, {"text": None},
+    {"text": "/start@OtherBot"}, {"text": "/help@OtherBot"}, {"text": "/shop@OtherBot"},
+    {"text": "/help\n"}, {"text": "/START"}, {"text": "/help@"},
+    {"text": " "}, {"text": ""}, {"text": None},
     {"chat": {"id": 123, "type": "group"}}, {"chat": {"id": 123, "type": "supergroup"}},
     {"chat": {"id": 456, "type": "private"}}, {"chat": None},
     {"from": {"id": 123, "is_bot": True}}, {"from": {"id": True, "is_bot": False}},
@@ -266,6 +300,50 @@ async def test_native_help_ignores_wrong_bot_group_forged_or_malformed_messages(
     update["message"].update(changes)
     assert await mobile.telegram_webhook(db, update) == {"ok": True}
     assert not calls and not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("update", [
+    {"update_id": 1}, {"update_id": 1, "message": None},
+    {"update_id": 1, "callback_query": {"id": "unsupported", "data": "shop"}},
+    {"update_id": 1, "inline_query": {"id": "unsupported"}},
+])
+async def test_scoped_bot_ignores_unsupported_updates_without_crashing(bot, monkeypatch, update):
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    assert await mobile.telegram_webhook(db, update) == {"ok": True}
+    assert not calls
+
+
+@pytest.mark.asyncio
+async def test_unknown_native_start_never_falls_back_to_storefront(bot, monkeypatch):
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    await mobile.telegram_webhook(db, message(db, {"request_id": "mra_" + "x" * 24}))
+    assert not calls and not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
+
+
+@pytest.mark.asyncio
+async def test_scoped_storefront_send_failure_returns_retry_and_next_attempt_succeeds(bot, monkeypatch):
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    original = mobile.bot_call
+    async def unavailable(method, payload):
+        raise HTTPException(503, "Synthetic Telegram failure")
+    monkeypatch.setattr(mobile, "bot_call", unavailable)
+    update = message(db, {"request_id": "unused"}, text="/start shop")
+    headers = {"X-Telegram-Bot-Api-Secret-Token": "synthetic-webhook-secret"}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url="https://vpntea.store") as client:
+        response = await client.post("/api/mobile/v1/auth/telegram/webhook", json=update, headers=headers)
+        assert response.status_code == 503
+        monkeypatch.setattr(mobile, "bot_call", original)
+        response = await client.post("/api/mobile/v1/auth/telegram/webhook", json=update, headers=headers)
+        assert response.status_code == 200 and response.json() == {"ok": True}
+    assert len(calls) == 1 and calls[0][0] == "sendMessage"
+    assert not db.orders.documents and not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
 
 
 @pytest.mark.asyncio
