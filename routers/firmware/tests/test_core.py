@@ -58,6 +58,20 @@ class CoreTests(unittest.TestCase):
         rule = next(r for r in config["routing"]["rules"] if "domain" in r)
         self.assertEqual(rule, {"type": "field", "domain": ["domain:example.com"], "outboundTag": "direct"})
 
+    def test_nested_tls_keeps_destination_while_sniffed_names_can_select_rules(self):
+        remote = lease()
+        before = copy.deepcopy(remote)
+        config = core.xray_config(remote, ["example.com"])
+        transparent = next(i for i in config["inbounds"] if i["tag"] == "transparent")
+        # Replacing a literal ingress IP with its certificate's SNI sends a
+        # nested VPN to the website instead: the production regression gave
+        # an HTTPS 404 rather than reaching the authenticated VPN listener.
+        self.assertTrue(transparent["sniffing"]["routeOnly"])
+        self.assertTrue(transparent["sniffing"]["enabled"])
+        self.assertIn("tls", transparent["sniffing"]["destOverride"])
+        self.assertTrue(any(r.get("domain") == ["domain:example.com"] for r in config["routing"]["rules"]))
+        self.assertEqual(remote, before)
+
     def test_domain_rejects_paths_ips_wildcards_and_shell_syntax(self):
         for domain in (None, "", "https://a.com", "a.com/path", "a.com:443", "*.a.com", "127.0.0.1", "a..com",
                        "a.com\n;reboot", "$(reboot).com", "a.com?x=1", "localhost", "a." + "x" * 64):

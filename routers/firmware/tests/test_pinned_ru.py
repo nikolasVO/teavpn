@@ -93,6 +93,8 @@ def test_core_ignores_but_retains_saved_public_bypass(fixture):
     assert not any(o.get('protocol') == 'freedom' for o in config['outbounds'])
     assert config['dns']['servers'] == ['fakedns']
     assert config['inbounds'][0]['sniffing']['destOverride'] == ['fakedns']
+    assert config['inbounds'][0]['sniffing']['metadataOnly'] is True
+    assert config['inbounds'][0]['sniffing']['routeOnly'] is False
     assert config['routing']['rules'][1]['outboundTag'] == 'block'
     # Lost backend policy cannot select legacy mode once enrolled; cached signed
     # policy remains bound to exactly the same transport.

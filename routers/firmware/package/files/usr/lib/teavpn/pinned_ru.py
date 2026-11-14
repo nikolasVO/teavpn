@@ -15,7 +15,7 @@ STATE = Path('/etc/teavpn/pinned-ru-state.json')
 KEYS = Path('/etc/teavpn/policy-keys')
 SEED = Path(__file__).with_name('pinned_ru_domains.txt')
 CAPABILITIES = ['pinned-ru-strict-v1', 'fakedns-vless-domain-v1', 'no-public-bypass-v1', 'persistent-fakedns-v1']
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 ALLOCATOR_FORMAT = 'teavpn-persistent-fakedns-v1'
 CORE_SHA256 = 'f4cd119a271d7d618771c053e36ee9320e590540df1722989993a2b8fe85c8ef'
 

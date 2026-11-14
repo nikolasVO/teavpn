@@ -127,7 +127,7 @@ def cloud(path, payload=None, token=None, method=None):
     base = defaults()["api_url"]
     if not base.startswith("https://") or not path.startswith("/"):
         raise Error("Некорректный адрес сервиса TeaVPN", 503)
-    headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Router/0.2.0"}
+    headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Router/0.2.1"}
     if token:
         headers["Authorization"] = "Bearer " + token
     data = None
@@ -243,7 +243,10 @@ def xray_config(remote, bypass):
             {"tag": "transparent", "listen": "0.0.0.0", "port": 12345, "protocol": "dokodemo-door",
              "settings": {"network": "tcp,udp", "followRedirect": True},
              "streamSettings": {"sockopt": {"tproxy": "tproxy"}},
-             "sniffing": {"enabled": True, "destOverride": ["http", "tls", "quic"], "routeOnly": False}},
+             # SNI can choose a routing rule, but must not replace the actual
+             # destination IP of a nested VPN or other explicitly addressed TLS
+             # connection. Strict FakeDNS applies its separate trusted restore.
+             "sniffing": {"enabled": True, "destOverride": ["http", "tls", "quic"], "routeOnly": True}},
             {"tag": "probe", "listen": "127.0.0.1", "port": 10808, "protocol": "socks",
              "settings": {"auth": "noauth", "udp": False}},
         ],
