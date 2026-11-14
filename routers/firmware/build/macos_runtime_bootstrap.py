@@ -254,7 +254,9 @@ def archive_bytes(records):
     return value
 
 
-def render_command(records, target):
+def render_command(records, target, session_script="router_bootstrap_session.py"):
+    if session_script not in ("router_bootstrap_session.py", "current_runtime_session.py"):
+        raise ValueError("UNREVIEWED_ROUTER_SESSION")
     raw = archive_bytes(records)
     encoded = base64.b64encode(raw)
     job = '/etc/teavpn/bootstrap-incoming-' + hashlib.sha256(
@@ -268,7 +270,7 @@ def render_command(records, target):
         'PIN': shlex.quote(target['ssh_fingerprint']), 'ENCODED_HASH': shlex.quote(hashlib.sha256(encoded).hexdigest()),
         'IDENTITY_COMMAND': shlex.quote('/usr/bin/python3 -c ' + shlex.quote(identity)),
         'STAGE_COMMAND': shlex.quote('/usr/bin/python3 -c ' + shlex.quote(stage)),
-        'SESSION_COMMAND': shlex.quote('/usr/bin/python3 ' + shlex.quote(job + '/router_bootstrap_session.py')
+        'SESSION_COMMAND': shlex.quote('/usr/bin/python3 ' + shlex.quote(job + '/' + session_script)
                                      + ' --bundle ' + shlex.quote(job))}
     command = COMMAND_TEMPLATE
     for key, value in replacements.items():
