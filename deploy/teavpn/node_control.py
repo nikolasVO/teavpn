@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Restricted, root-owned node helper. SSH forced command; accepts bounded JSON only."""
-import copy, fcntl, json, os, re, secrets, subprocess, sys, tempfile, time, uuid, urllib.request
+import copy, fcntl, json, os, re, secrets, stat, subprocess, sys, tempfile, time, uuid, urllib.request
 import yaml
 from pathlib import Path
 from datetime import datetime, timezone
@@ -14,6 +14,8 @@ RELAY_ROLE = Path('/etc/teavpn/relay-role.json')
 ROUTING_PENDING = Path('/etc/teavpn/routing-update-pending.json')
 XRAY_BACKUPS = Path('/var/backups/teavpn/xray')
 XRAY_BINARY = '/usr/local/bin/xray'
+STRICT_OWNER_FLOOR = Path('/etc/teavpn/strict-owner-floor.json')
+STRICT_FLOOR_UID = 0
 ROUTING_API = '127.0.0.1:10085'
 ACCESS_LINE = re.compile(r'^(\d{4})/(\d\d)/(\d\d) (\d\d:\d\d:\d\d)\S* from \S+ accepted (?:tcp|udp):(\S+):(\d+) \[[^\]]*\] email: (\S+)')
 IP_HOST = re.compile(r'^[\d.]+$|^\[')
@@ -34,7 +36,57 @@ def active(clients, now=None):
     return result
 
 
+def strict_markers(clients, *, persist=False):
+    """A legacy projection can never downgrade a previously strict UUID.
+
+    Full entitlements still reach the dedicated runtime. The root-only floor
+    survives removal from a later client list and rejects corrupt state rather
+    than treating it as an empty set. No file is created for unmarked legacy
+    installations, and no existing client is newly classified by inference.
+    """
+    if not isinstance(clients, list) or len(clients) > 10000:
+        raise ValueError('Invalid entitlement list')
+    owners = set()
+    if STRICT_OWNER_FLOOR.exists() or STRICT_OWNER_FLOOR.is_symlink():
+        info = STRICT_OWNER_FLOOR.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != STRICT_FLOOR_UID
+                or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > 1_000_000):
+            raise ValueError('Private strict owner floor required')
+        document = json.loads(STRICT_OWNER_FLOOR.read_text())
+        if (set(document) != {'schema_version', 'owners'} or type(document['schema_version']) is not int
+                or document['schema_version'] != 1 or not isinstance(document['owners'], list)
+                or len(document['owners']) > 10000):
+            raise ValueError('Invalid strict owner floor')
+        owners = {str(uuid.UUID(value)) for value in document['owners']}
+        if len(owners) != len(document['owners']) or sorted(owners) != document['owners']:
+            raise ValueError('Noncanonical strict owner floor')
+    stored = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else []
+    for row in stored + clients:
+        marker = row.get('pinned_ru_enrolled')
+        if 'pinned_ru_enrolled' in row and type(marker) is not bool:
+            raise ValueError('Strict entitlement marker must be boolean')
+        if marker is True:
+            owners.add(str(uuid.UUID(row['uuid'])))
+    if len(owners) > 10000:
+        raise ValueError('Strict owner floor capacity exceeded')
+    result = [({**row, 'pinned_ru_enrolled': True} if str(uuid.UUID(row['uuid'])) in owners else row) for row in clients]
+    if persist and owners:
+        value = {'schema_version': 1, 'owners': sorted(owners)}
+        if not STRICT_OWNER_FLOOR.exists() or json.loads(STRICT_OWNER_FLOOR.read_text()) != value:
+            atomic_json(STRICT_OWNER_FLOOR, value)
+            STRICT_OWNER_FLOOR.chmod(0o600)
+            descriptor = os.open(STRICT_OWNER_FLOOR.parent, os.O_RDONLY)
+            try: os.fsync(descriptor)
+            finally: os.close(descriptor)
+    return result
+
+
+def legacy_clients(clients):
+    return [row for row in strict_markers(clients) if row.get('pinned_ru_enrolled') is not True]
+
+
 def candidate(current, clients, bindings=None):
+    clients = legacy_clients(clients)
     role = {}
     if RELAY_ROLE.exists():
         from relay_routing import with_auto_domains
@@ -221,6 +273,7 @@ def hot_update_routing(current, updated, filename, rollback):
 
 
 def sync_hysteria(clients):
+    clients = legacy_clients(clients)
     target=Path('/etc/hysteria/config.yaml')
     if not target.exists():return
     old=target.read_bytes();config=yaml.safe_load(old)
@@ -264,6 +317,8 @@ def hysteria_stats():
 
 
 def sync(clients):
+    clients = strict_markers(clients, persist=True)
+    legacy = [row for row in clients if row.get('pinned_ru_enrolled') is not True]
     strict_status = {}
     if Path('/etc/teavpn/pinned-ru-runtime.json').exists():
         # Publish entitlements before acquiring the strict gateway lock. Its
@@ -288,14 +343,14 @@ def sync(clients):
     role = json.loads(RELAY_ROLE.read_text()) if RELAY_ROLE.exists() else {}
     if role:
         from relay_routing import entitled_clients
-        sync_hysteria(entitled_clients(clients, role))
+        sync_hysteria(entitled_clients(legacy, role))
     else:
-        sync_hysteria(clients)
+        sync_hysteria(legacy)
     awg_status = {}
     if Path('/etc/teavpn/infra-awg-peers.json').exists():
         try:
             from infra_awg_control import sync_entitlements
-            sync_entitlements(clients)
+            sync_entitlements(legacy)
             awg_status = {'awg_ready': True}
         except Exception as error:
             # A failed optional peer cleanup must not prevent revoking expired

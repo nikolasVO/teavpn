@@ -106,3 +106,42 @@ def test_export_reads_one_digest_bound_document_and_expiry_never_reuses_revision
     db.pinned_ru_monitor_state.update_one({'_id': 'routing_revision'}, {'$set': {'pairs': []}})
     with pytest.raises(ValueError, match='digest'):
         health.export_from_mongo(db, now=3000)
+
+
+def test_foreground_gateway_reclaims_same_config_core_outside_its_unit_cgroup(tmp_path, monkeypatch):
+    import pinned_ru_gateway as gateway
+    import pinned_ru.compiler as compiler
+    import node_control
+    config = {'routing': {'rules': []}}
+    generation = hashlib.sha256(health.canonical_bytes(config)).hexdigest()
+    binary, digest = '/reviewed/xray', 'a'*64
+    settings = {'directory': str(tmp_path), 'manifest': str(tmp_path/'manifest.json'),
+                'base_config': str(tmp_path/'base.json'), 'binary': binary, 'binary_sha256': digest}
+    command = [binary, 'run', '-config', str(tmp_path/('config-'+generation+'.json'))]
+    (tmp_path/'application.json').touch(); (tmp_path/'process.json').touch()
+    cgroup = tmp_path/'fixture-cgroup'; cgroup.write_bytes(b'0::/controller.service\n')
+    def path(*parts):
+        joined = str(Path(*parts))
+        if joined == '/proc/123/cgroup': return cgroup
+        if joined == '/etc/teavpn/mongo-operator.json': return tmp_path/'absent-credentials'
+        return Path(*parts)
+    def read(source):
+        name = Path(source).name
+        if name == 'manifest.json': return {'policy': {}, 'profiles': [], 'egresses': []}
+        if name == 'base.json': return {}
+        if name == 'application.json': return {'generation': generation, 'binary': binary, 'binary_sha256': digest}
+        if name == 'process.json': return {'pid': 123, 'started': '1', 'command': command}
+        raise AssertionError(source)
+    monkeypatch.setattr(gateway, 'Path', path)
+    monkeypatch.setattr(gateway, 'private_json', read)
+    monkeypatch.setattr(gateway, 'private_directory', lambda p: Path(p))
+    monkeypatch.setattr(gateway, 'atomic_json', lambda *args: None)
+    monkeypatch.setattr(gateway, 'process_identity', lambda _: {'pid': 123, 'started': '1', 'command': [p.encode() for p in command]})
+    monkeypatch.setattr(gateway, 'OWNED_CGROUP', b'0::/own-gateway.service\n')
+    monkeypatch.setattr(compiler, 'compile_gateway', lambda *args: (config, {}))
+    monkeypatch.setattr(node_control, 'active', lambda clients: clients)
+    starts = []
+    monkeypatch.setattr(gateway, 'apply', lambda *args: starts.append(True) or {})
+    assert gateway.reconcile([], settings)['changed'] is True and starts == [True]
+    cgroup.write_bytes(gateway.OWNED_CGROUP)
+    assert gateway.reconcile([], settings)['changed'] is False and starts == [True]

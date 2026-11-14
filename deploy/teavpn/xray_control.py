@@ -114,7 +114,9 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
         credentials = json.loads(Path('/etc/teavpn/mongo-operator.json').read_text())
         db = MongoClient(credentials['uri'],serverSelectionTimeoutMS=10000)[credentials['database']]
         # Read AFTER the lock. Ignore API snapshots that may already be stale.
-        req['clients'] = list(db.xray_clients.find({}, {'_id':0,'uuid':1,'status':1,'expires_at':1,'traffic_limit_gb':1,'traffic_used_bytes':1,'user_id':1}))
+        req['clients'] = list(db.xray_clients.find({}, {'_id':0,'uuid':1,'status':1,'expires_at':1,'traffic_limit_gb':1,'traffic_used_bytes':1,'user_id':1,'pinned_ru_enrolled':1}))
+        if any('pinned_ru_enrolled' in row and type(row['pinned_ru_enrolled']) is not bool for row in req['clients']):
+            raise ValueError('Strict entitlement marker must be boolean')
         owners={u['id']:u.get('status','active') for u in db.users.find({}, {'_id':0,'id':1,'status':1})}
         for entry in req['clients']:
             owner=entry.pop('user_id',None)

@@ -301,6 +301,9 @@ async def test_all_monitor_routes_are_admin_only_and_arbitrary_url_is_rejected(d
         response = await client.patch('/api/admin/pinned-ru-monitor/settings', json={'auto_ru_mode': 'enforce'})
         assert response.status_code == 409
         assert (await client.get('/api/admin/pinned-ru-monitor/overview')).json()['counts']['services'] == 50
+        catalog = (await client.get('/api/admin/pinned-ru-monitor/services')).json()['services']
+        assert next(row for row in catalog if row['id'] == 'ozon-ru')['profile']['enabled'] is True
+        assert next(row for row in catalog if row['id'] == 'dns-shop-ru')['profile']['enabled'] is False
 
 
 @pytest.mark.asyncio

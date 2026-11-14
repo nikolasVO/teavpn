@@ -45,8 +45,8 @@ async function open({role='superadmin',expired=false,token='test-admin',width=14
       const suffix=path.slice('/api/admin/pinned-ru-monitor'.length);
       if(method!=='GET'&&role!=='superadmin')return reply({detail:'Superadmin required'},403);
       if(suffix==='/overview')return reply({permissions:{read:true,write:role==='superadmin'},settings:{browser_enabled:true,auto_ru_mode:'observe',browser_interval_seconds:1800,confirmation_interval_seconds:60},worker:{online:true,last_seen_at:1794643200},counts:{services:2,verified_profiles:1,queued:0,running:0},alerts:[],services:[
-        {id:'ozon',name:'Ozon',domains:['ozon.ru'],policy:'PINNED_RU',profile:{status:'VERIFIED',scenario_id:'catalog-v1'},health:{status:'FRESH_AVAILABLE',last_outcome:'AVAILABLE',last_success_at:1794643200}},
-        {id:'wildberries',name:'Wildberries',domains:['wildberries.ru'],policy:'PINNED_RU',profile:{status:'UNVERIFIED'},health:{status:'UNVERIFIED',last_outcome:'CAPTCHA_OR_BOT_CHALLENGE'}}]});
+        {id:'ozon',name:'Ozon',domains:['ozon.ru'],policy:'PINNED_RU',profile:{enabled:true,status:'VERIFIED',scenario_id:'catalog-v1'},health:{status:'FRESH_AVAILABLE',last_outcome:'AVAILABLE',last_success_at:1794643200}},
+        {id:'wildberries',name:'Wildberries',domains:['wildberries.ru'],policy:'PINNED_RU',profile:{enabled:true,status:'UNVERIFIED'},health:{status:'UNVERIFIED',last_outcome:'CAPTCHA_OR_BOT_CHALLENGE'}}]});
       if(suffix==='/health')return reply({items:[{id:'pair1',service_id:'ozon',egress_id:'RU3',expected_exit_ip:'193.106.175.39',status:'FRESH_AVAILABLE',last_success_at:1794643200}]});
       if(suffix==='/results')return reply({items:[{id:'result1',service_id:'wildberries',egress_id:'RU3',exit_ip:'193.106.175.39',scenario_id:'public-catalog',outcome:'CAPTCHA_OR_BOT_CHALLENGE',confidence:'low',reason:'Visible challenge',checked_at:1794643200}]});
       if(method==='GET')return reply({items:[]});

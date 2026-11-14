@@ -448,6 +448,7 @@ async def catalog(db, *, now=None):
         denied = sum(h['status'] in ('CONFIRMED_SERVICE_DENY', 'ADMIN_DENY') for h in matching)
         result.append({'id': service['id'], 'name': service['domains'][0], 'domains': service['domains'],
             'policy': row.get('policy', 'PINNED_RU'), 'profile': {'status': row.get('profile_status', 'UNVERIFIED'),
+                'enabled': row.get('enabled') is True,
                 'scenario_id': row.get('scenario_id'), 'revision': row.get('revision')},
             'health': {**{k: latest.get(k) for k in ('status', 'last_outcome', 'last_success_at', 'last_checked_at', 'confidence')},
                 'status': latest.get('status', 'UNVERIFIED' if row.get('profile_status') != 'VERIFIED' else 'UNKNOWN'),
