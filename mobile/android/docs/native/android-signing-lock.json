@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "application_id": "app.teavpn.android",
+  "key_alias": "teavpn-android-official",
+  "certificate_sha256": "2f10e06c88a0c2aeeb56930c65ed22e96c7bfd5330afe9716a569e3705dfb16b",
+  "key_algorithm": "RSA",
+  "key_size": 4096,
+  "signature_algorithm": "SHA256withRSA",
+  "created": "2026-11-14",
+  "validity_days": 10000,
+  "legacy_application_id": "app.teavpn.android.demo",
+  "legacy_certificate_sha256": "335ffd812db77c013664dbc1684c44157edd2846955234f9de99186a2b49e25d",
+  "migration": "separate_installation_login_again",
+  "play_signing": "configure_this_app_signing_key_before_publication"
+}

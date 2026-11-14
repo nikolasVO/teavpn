@@ -20,9 +20,9 @@ const groups: { id: Group; label: string }[] = [
 ];
 const platforms: PlatformCard[] = [
   { id: 'android', name: 'Android', group: 'mobile', subtitle: 'Смартфоны и планшеты · Android 8+',
-    status: 'Тестовая версия', mode: 'beta', description: 'VPN на телефоне, вход через Telegram или email и управление вашим TeaVPN-роутером.',
+    status: 'Подписанная бета', mode: 'beta', description: 'VPN на телефоне, вход через Telegram или email и управление вашим TeaVPN-роутером.',
     downloads: [{ key: 'android', label: 'APK · Android 8+' }], guide: '/connect/android',
-    note: 'APK устанавливается напрямую, вне Google Play. Сборка подписана ключом разработки.' },
+    note: 'Подписанный APK с официального сайта. Установите как новое приложение и войдите в свой аккаунт. Предыдущая demo-версия останется отдельно.' },
   { id: 'ios', name: 'iPhone и iPad', group: 'mobile', subtitle: 'iOS / iPadOS',
     status: 'Приложение готовится', mode: 'soon', description: 'Наша версия для iPhone в разработке. Уже сейчас подписку можно подключить через совместимое приложение.',
     guide: '/connect/ios', guideLabel: 'ПОДКЛЮЧИТЬ НА iPHONE', note: 'TeaVPN пока не опубликован в App Store или TestFlight.' },
@@ -112,7 +112,7 @@ export default function AppsPage() {
         )}</div>
         <p className="sr-only" role="status" aria-live="polite">Показано платформ: {visible.length}</p>
         <div className="apps-grid">{visible.map(platform => <PlatformDownload key={platform.id} platform={platform} />)}</div>
-        <div className="apps-release-footer"><span>Сборки от 08.11.2026</span><div><a href={releases.baseUrl + 'README.txt'} target="_blank" rel="noreferrer">О версиях ↗</a><a href={releases.baseUrl + 'SHA256SUMS'} target="_blank" rel="noreferrer">Контрольные суммы ↗</a></div></div>
+        <div className="apps-release-footer"><span>Каталог обновлён {releases.updated.split('-').reverse().join('.')}</span><div><a href={releases.baseUrl + 'README.txt'} target="_blank" rel="noreferrer">О версиях ↗</a><a href={releases.baseUrl + 'SHA256SUMS'} target="_blank" rel="noreferrer">Контрольные суммы ↗</a></div></div>
       </section>
       <section className="apps-router-callout" aria-labelledby="apps-router-title">
         <div className="apps-router-symbol" aria-hidden="true"><Router size={50} strokeWidth={1} /><span>[ WHOLE HOME ]</span></div>

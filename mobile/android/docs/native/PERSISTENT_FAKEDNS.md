@@ -90,3 +90,13 @@ Website/RuStore release APK остаются неподписанными; оп�
 Обычная release-конфигурация использует `app.teavpn.android`; её нельзя
 считать совместимым обновлением опубликованного package. Новая production
 signing identity не создавалась, схема обновления владельца не менялась.
+
+## Официальный signing key — 14 ноября 2026
+
+Предыдущий раздел описывает QA-поставку до решения владельца. Владелец
+явно разрешил новый постоянный ключ для `app.teavpn.android`.
+Signed website/RuStore APK и Play AAB подготовлены; новый package проверен
+на API35 настоящими release instrumentation-тестами, включая policy/native
+и системный lockdown. Это отдельная установка, не обновление старой `.demo`.
+Точные данные подписи, проверок и ограничения публикации приведены в
+[актуальном release checklist](../RELEASE_CHECKLIST.md).

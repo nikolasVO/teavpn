@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.security.MessageDigest
+import java.security.KeyStore
 import groovy.json.JsonSlurper
 
 plugins {
@@ -12,8 +13,25 @@ fun publicValue(name: String, fallback: String = ""): String =
         .replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "")
 
 val signing = Properties().apply {
-    val f = rootProject.file("keystore.properties")
+    val f = providers.environmentVariable("TEAVPN_ANDROID_SIGNING_PROPERTIES").orNull
+        ?.let { rootProject.file(it) } ?: rootProject.file("keystore.properties")
     if (f.isFile) f.inputStream().use { load(it) }
+}
+val officialSigningLock = JsonSlurper().parse(rootProject.file("docs/native/android-signing-lock.json")) as Map<*, *>
+val officialSigningSha256 = officialSigningLock["certificate_sha256"] as String
+val signingFields = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val completeOwnerSigning = signingFields.all { !signing.getProperty(it).isNullOrBlank() }
+fun configuredSigningCertificate(): String {
+    check(completeOwnerSigning) { "A complete owner signing configuration is required." }
+    val store = KeyStore.getInstance(signing.getProperty("storeType", "JKS"))
+    rootProject.file(signing.getProperty("storeFile")).inputStream().use {
+        store.load(it, signing.getProperty("storePassword").toCharArray())
+    }
+    val certificate = checkNotNull(store.getCertificate(signing.getProperty("keyAlias"))) {
+        "The configured signing alias has no certificate."
+    }
+    return MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+        .joinToString("") { "%02x".format(it) }
 }
 val phoneCoreLock = JsonSlurper().parse(rootProject.file("docs/native/libXray-artifact-lock.json")) as Map<*, *>
 val phoneCoreArtifact = (phoneCoreLock["aar_file"] as? String) ?: "libXray-26.10.31.aar"
@@ -23,6 +41,7 @@ val phoneCoreSha256 = phoneCoreLock["aar_sha256"] as String
 android {
     namespace = "app.teavpn.android"
     compileSdk = 36
+    testBuildType = if (providers.gradleProperty("testOfficialRelease").orNull == "true") "release" else "debug"
     defaultConfig {
         applicationId = "app.teavpn.android"
         minSdk = 26
@@ -54,11 +73,12 @@ android {
         }
     }
     signingConfigs {
-        if (signing.isNotEmpty()) create("ownerRelease") {
+        if (completeOwnerSigning) create("ownerRelease") {
             storeFile = rootProject.file(signing.getProperty("storeFile"))
             storePassword = signing.getProperty("storePassword")
             keyAlias = signing.getProperty("keyAlias")
             keyPassword = signing.getProperty("keyPassword")
+            storeType = signing.getProperty("storeType", "JKS")
         }
     }
     buildTypes {
@@ -66,7 +86,8 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (signing.isNotEmpty()) signingConfig = signingConfigs.getByName("ownerRelease")
+            testProguardFiles("proguard-android-test.pro")
+            if (completeOwnerSigning) signingConfig = signingConfigs.getByName("ownerRelease")
         }
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -76,16 +97,26 @@ android {
     lint { abortOnError = true; checkReleaseBuilds = true }
 }
 
-// Keep release publication gated until owner signing and device validation are complete.
-// The legacy override is for internal QA; the optional UI demo is isolated from live flows.
-tasks.configureEach {
-    if ((name.startsWith("package") || name.startsWith("bundle")) && name.contains("Release")) {
-        doFirst {
-            check(providers.gradleProperty("allowDemoRelease").orNull == "true") {
-                "Release requires owner signing and device verification. " +
-                "Use debug builds; -PallowDemoRelease=true remains an INTERNAL QA override only."
+// Packaging a signed candidate does not publish it or claim physical-device validation.
+// The legacy override remains internal QA only; official candidates require the pinned owner key.
+val verifyOfficialReleaseSigning by tasks.registering {
+    doLast {
+        val internalQa = providers.gradleProperty("allowDemoRelease").orNull == "true"
+        if (!internalQa) {
+            check(providers.gradleProperty("officialReleaseCandidate").orNull == "true") {
+                "Release packaging requires -PofficialReleaseCandidate=true and the pinned owner key. " +
+                "Device validation and publication are separate steps."
+            }
+            check(officialSigningLock["application_id"] == "app.teavpn.android" &&
+                configuredSigningCertificate() == officialSigningSha256) {
+                "Owner signing certificate does not match the official application identity."
             }
         }
+    }
+}
+tasks.configureEach {
+    if ((name.startsWith("package") || name.startsWith("bundle")) && name.contains("Release")) {
+        dependsOn(verifyOfficialReleaseSigning)
     }
 }
 
