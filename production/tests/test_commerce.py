@@ -157,12 +157,19 @@ async def test_verified_settlement_is_idempotent_and_tampering_never_pays(monkey
     with pytest.raises(HTTPException): await tg.settle_stars(db,{**payment,"telegram_payment_charge_id":"charge-2"},123)
 
 
-def test_routes_require_authentication_and_widgets_stay_disabled():
+def test_routes_require_authentication_and_widgets_follow_explicit_flag(monkeypatch):
     from routes.commerce import router
     from services import telegram_widgets
     app = FastAPI(); app.include_router(router,prefix="/api")
     client = TestClient(app)
     assert client.get("/api/commerce/catalog").json()["vpn"]["plans"][0]["price"] == 450
     assert client.get("/api/commerce/orders/foreign/instructions").status_code == 401
-    assert telegram_widgets.ENABLED is False
+    monkeypatch.delenv("TEAVPN_TELEGRAM_HTML_WIDGETS", raising=False)
+    assert telegram_widgets.enabled() is False
+    assert client.get("/api/commerce/catalog").json()["features"]["telegram_html_widgets"] is False
+    monkeypatch.setenv("TEAVPN_TELEGRAM_HTML_WIDGETS", "true")
+    features = client.get("/api/commerce/catalog").json()["features"]
+    assert features["telegram_html_widgets"] is True
+    assert features["telegram_html_widgets_mode"] == "experimental"
+    assert features["telegram_primary"] == "mini_app"
     assert "7500" in telegram_widgets.storefront_html()

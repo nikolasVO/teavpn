@@ -549,14 +549,22 @@ async def bot_help(db, message):
                  "Всё доступно в Mini App по кнопкам ниже.")
     await router_devices.rate_limit(db, "native-bot-help:" + str(sender), 10)
     site = router_devices.site_url()
+    menu = {"inline_keyboard": [
+        [{"text": "Магазин VPN и роутеров", "web_app": {"url": site + "/tg/shop"}}],
+        [{"text": "Мои подписки", "web_app": {"url": site + "/tg/subscriptions"}}],
+        [{"text": "Поддержка", "web_app": {"url": site + "/tg/support"}}],
+    ]}
+    if command in {"widget", "shop", "start"}:
+        from services import telegram_widgets
+        if await telegram_widgets.send_storefront(sender, menu):
+            return
+        if command == "widget":
+            reply = ("HTML Widgets пока недоступны. "
+                     "Откройте магазин TeaVPN в Mini App по кнопке ниже.")
     await bot_call("sendMessage", {
         "chat_id": sender,
         "text": reply,
-        "reply_markup": {"inline_keyboard": [
-            [{"text": "Магазин VPN и роутеров", "web_app": {"url": site + "/tg/shop"}}],
-            [{"text": "Мои подписки", "web_app": {"url": site + "/tg/subscriptions"}}],
-            [{"text": "Поддержка", "web_app": {"url": site + "/tg/support"}}],
-        ]},
+        "reply_markup": menu,
     })
 
 

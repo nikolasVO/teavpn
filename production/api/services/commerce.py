@@ -132,6 +132,7 @@ def payment_methods():
 
 
 def catalog():
+    from services.telegram_widgets import enabled as widgets_enabled
     return {"version": CATALOG_VERSION, "currency": "RUB",
             "vpn": {"plans": [{"months": m, "price": p} for m, p in VPN_PRICES.items()], "devices": 5,
                     "monthly_traffic_gb": 500, "extra_device_monthly_price": 200, "extra_100gb_price": 100,
@@ -140,7 +141,8 @@ def catalog():
                          "plans": [{"months": m, "price": p} for m, p in prices.items()], "monthly_traffic_gb": None,
                          "renewal_monthly_price": 2500, "shipping": "Стоимость и срок доставки уточняются до оплаты"}
                         for model, prices in ROUTER_PRICES.items()],
-            "payments": payment_methods(), "features": {"telegram_html_widgets": False, "telegram_primary": "mini_app"},
+            "payments": payment_methods(), "features": {"telegram_html_widgets": widgets_enabled(),
+                "telegram_html_widgets_mode": "experimental" if widgets_enabled() else "disabled", "telegram_primary": "mini_app"},
             "app_store": {"available": False, "url": None}}
 
 

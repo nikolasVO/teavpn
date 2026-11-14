@@ -20,6 +20,7 @@ REAL_BOT_CALL = mobile.bot_call
 @pytest.fixture
 def bot(database, monkeypatch):
     calls = []
+    monkeypatch.delenv("TEAVPN_TELEGRAM_HTML_WIDGETS", raising=False)
     async def metadata():
         return {"id": 777, "username": "TeaVPNTestBot", "has_main_web_app": False}
     async def call(method, payload):
@@ -400,3 +401,138 @@ async def test_bot_http_errors_never_expose_credentials_or_url_context(monkeypat
     assert error.value.status_code == 503
     assert token not in str(error.value) and "api.telegram.org" not in str(error.value)
     assert error.value.__context__ is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["/widget", "/shop", "/start", "/start shop"])
+@pytest.mark.parametrize("delivered", [True, False])
+async def test_enabled_widgets_replace_menu_only_after_confirmed_delivery(bot, monkeypatch, text, delivered):
+    from services import telegram_widgets
+    db, calls = bot
+    widget_calls = []
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("TEAVPN_TELEGRAM_HTML_WIDGETS", "true")
+
+    async def send_widget(chat_id, reply_markup=None):
+        widget_calls.append((chat_id, copy.deepcopy(reply_markup)))
+        return delivered
+
+    monkeypatch.setattr(telegram_widgets, "send_storefront", send_widget)
+    update = message(db, {"request_id": "unused"}, text=text)
+    assert await mobile.telegram_webhook(db, update) == {"ok": True}
+    assert len(widget_calls) == 1 and widget_calls[0][0] == 123
+    assert [row[0]["web_app"]["url"] for row in widget_calls[0][1]["inline_keyboard"]] == [
+        "https://vpntea.store/tg/shop", "https://vpntea.store/tg/subscriptions", "https://vpntea.store/tg/support"]
+    if delivered:
+        assert calls == []
+    else:
+        assert len(calls) == 1 and calls[0][0] == "sendMessage"
+        assert calls[0][1]["reply_markup"] == widget_calls[0][1]
+        if text == "/widget":
+            assert "HTML Widgets пока недоступны" in calls[0][1]["text"]
+    assert not db.orders.documents and not db.xray_clients.documents and not db.router_devices.documents
+    assert not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["/widget", "/shop", "/start", "/start shop"])
+async def test_widget_delivery_error_propagates_retry_without_duplicate_menu(bot, monkeypatch, text):
+    from services import telegram_widgets
+    db, calls = bot
+    widget_calls = []
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("TEAVPN_TELEGRAM_HTML_WIDGETS", "true")
+
+    async def failed_widget(chat_id, reply_markup=None):
+        widget_calls.append(chat_id)
+        raise HTTPException(503, "Synthetic widget delivery failure")
+
+    monkeypatch.setattr(telegram_widgets, "send_storefront", failed_widget)
+    headers = {"X-Telegram-Bot-Api-Secret-Token": "synthetic-webhook-secret"}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url="https://vpntea.store") as client:
+        response = await client.post("/api/mobile/v1/auth/telegram/webhook",
+            json=message(db, {"request_id": "unused"}, text=text), headers=headers)
+    assert response.status_code == 503
+    assert widget_calls == [123] and calls == []
+    assert not db.orders.documents and not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["/help", "/paysupport", "/start mobile_mra_" + "x" * 24,
+                                   "/widget@OtherTestBot", "/shop@OtherTestBot", "/start@OtherTestBot shop"])
+async def test_enabled_widgets_preserve_help_pay_support_native_consent_and_bot_addressing(bot, monkeypatch, text):
+    from services import telegram_widgets
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("TEAVPN_TELEGRAM_HTML_WIDGETS", "true")
+
+    async def forbidden_widget(*args, **kwargs):
+        pytest.fail("This message must not enter the storefront widget flow")
+
+    monkeypatch.setattr(telegram_widgets, "send_storefront", forbidden_widget)
+    assert await mobile.telegram_webhook(db, message(db, {"request_id": "unused"}, text=text)) == {"ok": True}
+    if text in {"/help", "/paysupport"}:
+        assert len(calls) == 1 and calls[0][0] == "sendMessage"
+    else:
+        assert calls == []
+    assert not db.mobile_auth_requests.documents and not db.mobile_sessions.documents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["/widget", "/shop", "/start shop"])
+async def test_widgets_never_send_to_groups(bot, monkeypatch, text):
+    from services import telegram_widgets
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("TEAVPN_TELEGRAM_HTML_WIDGETS", "true")
+
+    async def forbidden_widget(*args, **kwargs):
+        pytest.fail("Production storefront widgets are private-chat only")
+
+    monkeypatch.setattr(telegram_widgets, "send_storefront", forbidden_widget)
+    update = message(db, {"request_id": "unused"}, text=text, chat={"id": -100123, "type": "supergroup"})
+    assert await mobile.telegram_webhook(db, update) == {"ok": True}
+    assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_enabled_widgets_do_not_replace_existing_native_login_consent(bot, monkeypatch):
+    from services import telegram_widgets
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("TEAVPN_TELEGRAM_HTML_WIDGETS", "true")
+
+    async def forbidden_widget(*args, **kwargs):
+        pytest.fail("Native authentication must retain explicit consent")
+
+    monkeypatch.setattr(telegram_widgets, "send_storefront", forbidden_widget)
+    request = await start(db)
+    assert await mobile.telegram_webhook(db, message(db, request)) == {"ok": True}
+    assert len(calls) == 1 and calls[0][0] == "sendMessage"
+    assert calls[0][1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"].startswith("ma:")
+    assert "Подтверждайте только запрос" in calls[0][1]["text"]
+    assert db.mobile_auth_requests.documents[0]["status"] == "pending"
+    assert not db.mobile_sessions.documents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["/widget", "/shop", "/start", "/start shop"])
+async def test_default_widget_flag_keeps_mini_app_menu_without_network(bot, monkeypatch, text):
+    from services import telegram_widgets
+    db, calls = bot
+    monkeypatch.setenv("TEAVPN_MOBILE_TELEGRAM_BOT_TOKEN", "12345:mobile-only-key")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    assert not telegram_widgets.enabled()
+
+    def forbidden_network(*args, **kwargs):
+        pytest.fail("Widgets must not contact Telegram unless explicitly enabled")
+
+    monkeypatch.setattr(telegram_widgets.urllib.request, "build_opener", forbidden_network)
+    assert await mobile.telegram_webhook(db, message(db, {"request_id": "unused"}, text=text)) == {"ok": True}
+    assert len(calls) == 1 and calls[0][0] == "sendMessage"
+    assert calls[0][1]["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"] == "https://vpntea.store/tg/shop"
