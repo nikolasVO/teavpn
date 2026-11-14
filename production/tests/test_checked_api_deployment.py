@@ -267,3 +267,26 @@ def test_sidecar_cannot_replace_existing_immutable_asset_with_different_bytes(ho
         prepared(host)
     assert original.read_text() == '// older different bytes\n'
     assert host['current'].resolve() == host['previous']
+
+
+@pytest.mark.parametrize('with_router', [False, True])
+def test_infrastructure_sidecar_is_complete_independent_and_preserves_customer_site(host, with_router):
+    payload = host['payload']
+    if with_router:
+        add_sidecar(payload)
+    prefix = 'web/admin/infrastructure/'
+    put(payload, prefix + 'assets/infrastructure-ABC12345.js', '// monitoring admin UI')
+    put(payload, prefix + 'assets/infrastructure-DEF12345.css', 'body {}')
+    put(payload, prefix + 'index.html', '<script src="/admin/infrastructure/assets/infrastructure-ABC12345.js"></script>'
+        '<link href="/admin/infrastructure/assets/infrastructure-DEF12345.css" rel="stylesheet">')
+    manifest(payload)
+    meta = prepared(host)
+    target = Path(meta['target'])
+    assert (target / (prefix + 'index.html')).read_bytes() == (payload / (prefix + 'index.html')).read_bytes()
+    assert (target / 'web/index.html').read_bytes() == (host['previous'] / 'web/index.html').read_bytes()
+    # Mixing another sidecar's reviewed assets still cannot satisfy its HTML contract.
+    index = payload / (prefix + 'index.html')
+    index.write_text(index.read_text().replace('/admin/infrastructure/assets/', '/admin/routers/assets/'))
+    manifest(payload)
+    with pytest.raises(ValueError, match='sidecar index'):
+        deploy.validate_payload(payload)

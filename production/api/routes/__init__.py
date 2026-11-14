@@ -22,6 +22,7 @@ from .dns import router as dns_router
 from .utils import router as utils_router
 from .xray import router as xray_router
 from .xray_domains import router as xray_domains_router
+from .pinned_ru_monitor import router as pinned_ru_monitor_router
 from .infrastructure import router as infrastructure_router
 from .router_devices import router as router_devices_router
 from .router_fleet import router as router_fleet_router
@@ -51,6 +52,7 @@ api_router.include_router(dns_router)
 api_router.include_router(utils_router)
 api_router.include_router(xray_router)
 api_router.include_router(xray_domains_router)
+api_router.include_router(pinned_ru_monitor_router)
 api_router.include_router(infrastructure_router)
 api_router.include_router(router_devices_router)
 api_router.include_router(router_fleet_router)

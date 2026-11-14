@@ -295,6 +295,8 @@ async def startup_event():
     await ensure_google_auth_indexes(db)
     from services.pinned_ru.delivery import ensure_indexes as ensure_pinned_ru_indexes
     await ensure_pinned_ru_indexes(db)
+    from services.pinned_ru.service_monitor import ensure_indexes as ensure_service_monitor_indexes
+    await ensure_service_monitor_indexes(db)
     from services.vpn_infrastructure.flags import routing_enabled
     if routing_enabled():
         from services.vpn_infrastructure.migration import ensure_indexes as ensure_vpn_infrastructure_indexes

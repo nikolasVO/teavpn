@@ -1,0 +1,822 @@
+{
+  "schema_version": 1,
+  "registry_revision": 1,
+  "profiles": [
+    {
+      "service_id": "ozon-ru",
+      "scenario_id": "public-catalog-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": true,
+      "url": "https://www.ozon.ru/category/elektronika-15500/",
+      "allowed_domains": [
+        "ozon.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": "Электроника",
+      "product_link_pattern": "^https://(?:www\\.)?ozon\\.ru/product/[^/?#]+",
+      "min_product_links": 3,
+      "verification_evidence_sha256": null,
+      "profile_sources": [
+        {
+          "url": "https://www.ozon.ru/category/elektronika-15500/",
+          "kind": "official_public_catalog",
+          "browser_verified": false
+        }
+      ],
+      "verification_note": "Public catalog URL confirmed from official service pages. Browser scenario remains UNVERIFIED until actual isolated successful catalog evidence is reviewed; challenges never count as success."
+    },
+    {
+      "service_id": "wildberries-ru",
+      "scenario_id": "public-catalog-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": true,
+      "url": "https://www.wildberries.ru/catalog/elektronika",
+      "allowed_domains": [
+        "wildberries.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": "Электроника",
+      "product_link_pattern": "^https://(?:www\\.)?wildberries\\.ru/catalog/[0-9]+/detail\\.aspx",
+      "min_product_links": 3,
+      "verification_evidence_sha256": null,
+      "profile_sources": [
+        {
+          "url": "https://www.wildberries.ru/catalog/elektronika/tv-audio-foto-video-tehnika",
+          "kind": "official_public_catalog",
+          "browser_verified": false
+        }
+      ],
+      "verification_note": "Public catalog URL confirmed from official service pages. Browser scenario remains UNVERIFIED until actual isolated successful catalog evidence is reviewed; challenges never count as success."
+    },
+    {
+      "service_id": "dns-shop-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://dns-shop.ru/",
+      "allowed_domains": [
+        "dns-shop.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "detmir-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://detmir.ru/",
+      "allowed_domains": [
+        "detmir.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "goldapple-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://goldapple.ru/",
+      "allowed_domains": [
+        "goldapple.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "vseinstrumenti-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://vseinstrumenti.ru/",
+      "allowed_domains": [
+        "vseinstrumenti.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "lamoda-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://lamoda.ru/",
+      "allowed_domains": [
+        "lamoda.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "lemanapro-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://lemanapro.ru/",
+      "allowed_domains": [
+        "lemanapro.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "megamarket-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://megamarket.ru/",
+      "allowed_domains": [
+        "megamarket.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "avito-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://avito.ru/",
+      "allowed_domains": [
+        "avito.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "sberbank-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://sberbank.ru/",
+      "allowed_domains": [
+        "sberbank.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "tbank-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://tbank.ru/",
+      "allowed_domains": [
+        "tbank.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "alfabank-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://alfabank.ru/",
+      "allowed_domains": [
+        "alfabank.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "vtb-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://vtb.ru/",
+      "allowed_domains": [
+        "vtb.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "pay-yandex-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://pay.yandex.ru/",
+      "allowed_domains": [
+        "pay.yandex.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "gosuslugi-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://gosuslugi.ru/",
+      "allowed_domains": [
+        "gosuslugi.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "nalog-gov-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://nalog.gov.ru/",
+      "allowed_domains": [
+        "nalog.gov.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "rosreestr-gov-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://rosreestr.gov.ru/",
+      "allowed_domains": [
+        "rosreestr.gov.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "mos-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://mos.ru/",
+      "allowed_domains": [
+        "mos.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "pochta-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://pochta.ru/",
+      "allowed_domains": [
+        "pochta.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "mosenergosbyt-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://mosenergosbyt.ru/",
+      "allowed_domains": [
+        "mosenergosbyt.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "samokat-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://samokat.ru/",
+      "allowed_domains": [
+        "samokat.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "vkusvill-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://vkusvill.ru/",
+      "allowed_domains": [
+        "vkusvill.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "5ka-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://5ka.ru/",
+      "allowed_domains": [
+        "5ka.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "perekrestok-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://perekrestok.ru/",
+      "allowed_domains": [
+        "perekrestok.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "magnit-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://magnit.ru/",
+      "allowed_domains": [
+        "magnit.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "dixy-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://dixy.ru/",
+      "allowed_domains": [
+        "dixy.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "av-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://av.ru/",
+      "allowed_domains": [
+        "av.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "chizhik-club",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://chizhik.club/",
+      "allowed_domains": [
+        "chizhik.club"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "lavka-yandex-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://lavka.yandex.ru/",
+      "allowed_domains": [
+        "lavka.yandex.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "vkusnoitochka-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://vkusnoitochka.ru/",
+      "allowed_domains": [
+        "vkusnoitochka.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "rostics-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://rostics.ru/",
+      "allowed_domains": [
+        "rostics.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "kinopoisk-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://kinopoisk.ru/",
+      "allowed_domains": [
+        "kinopoisk.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "ivi-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://ivi.ru/",
+      "allowed_domains": [
+        "ivi.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "okko-tv",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://okko.tv/",
+      "allowed_domains": [
+        "okko.tv"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "wink-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://wink.ru/",
+      "allowed_domains": [
+        "wink.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "vkvideo-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://vkvideo.ru/",
+      "allowed_domains": [
+        "vkvideo.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "rzd-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://rzd.ru/",
+      "allowed_domains": [
+        "rzd.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "aeroflot-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://aeroflot.ru/",
+      "allowed_domains": [
+        "aeroflot.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "tutu-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://tutu.ru/",
+      "allowed_domains": [
+        "tutu.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "aviasales-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://aviasales.ru/",
+      "allowed_domains": [
+        "aviasales.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "2gis-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://2gis.ru/",
+      "allowed_domains": [
+        "2gis.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "taxi-yandex-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://taxi.yandex.ru/",
+      "allowed_domains": [
+        "taxi.yandex.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "hh-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://hh.ru/",
+      "allowed_domains": [
+        "hh.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "profi-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://profi.ru/",
+      "allowed_domains": [
+        "profi.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "auto-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://auto.ru/",
+      "allowed_domains": [
+        "auto.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "cian-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://cian.ru/",
+      "allowed_domains": [
+        "cian.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "gismeteo-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://gismeteo.ru/",
+      "allowed_domains": [
+        "gismeteo.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "vk-com",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://vk.com/",
+      "allowed_domains": [
+        "vk.com"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    },
+    {
+      "service_id": "mail-ru",
+      "scenario_id": "unverified-public-page-v1",
+      "revision": 1,
+      "profile_status": "UNVERIFIED",
+      "enabled": false,
+      "url": "https://mail.ru/",
+      "allowed_domains": [
+        "mail.ru"
+      ],
+      "essential_api": [],
+      "expected_heading": null,
+      "product_link_pattern": null,
+      "min_product_links": 3,
+      "verification_evidence_sha256": null
+    }
+  ]
+}

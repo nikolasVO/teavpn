@@ -298,6 +298,17 @@ async def traffic_collect_job():
         logger.error(f"Traffic collect job error: {e}", exc_info=True)
 
 
+async def service_monitor_job():
+    """Only schedule jobs/publish trusted IP overlays; never launch browsers here."""
+    if db is None:
+        return
+    try:
+        from services.pinned_ru.service_monitor import tick
+        await tick(db)
+    except Exception as error:
+        logger.warning('Service monitoring pending (%s)', type(error).__name__)
+
+
 async def drop_legacy_sni_job():
     # Server names are operator-managed and preserved by the validated configuration writer.
     return {'success':True,'policy':'operator-managed'}
@@ -319,6 +330,9 @@ def start_scheduler():
                       name="Collect client domains", replace_existing=True)
     scheduler.add_job(traffic_collect_job, trigger=IntervalTrigger(minutes=1), id="traffic_collect",
                       name="Traffic collection", replace_existing=True)
+    scheduler.add_job(service_monitor_job, trigger=IntervalTrigger(seconds=15), id='pinned_ru_service_monitor',
+                      name='Central service probe queue and exact-IP health publication', replace_existing=True,
+                      max_instances=1, coalesce=True)
     scheduler.add_job(drop_legacy_sni_job, trigger=CronTrigger(hour=5, minute=0), id="drop_legacy_sni",
                       name="Drop legacy google SNI", replace_existing=True)
 
@@ -447,6 +461,8 @@ async def run_job_now(job_id: str) -> dict:
             await drop_legacy_sni_job()
         elif job_id == "traffic_collect":
             await traffic_collect_job()
+        elif job_id == 'pinned_ru_service_monitor':
+            await service_monitor_job()
         else:
             return {"success": False, "error": "Unknown job"}
 

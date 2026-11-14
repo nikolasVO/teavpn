@@ -21,7 +21,7 @@ import threading
 from pathlib import Path
 
 SOCKET='/run/teavpn-control/control.sock'
-ACTIONS={'sync','info','stats','health','domains','drain'}
+ACTIONS={'sync','info','stats','health','domains','drain','strict_health'}
 MAX_RESULT=64*1024*1024-128
 LIMIT=threading.BoundedSemaphore(4)
 API_UID=pwd.getpwnam('teavpn-api').pw_uid

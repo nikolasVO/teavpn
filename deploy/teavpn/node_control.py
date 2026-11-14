@@ -361,6 +361,11 @@ def domains():
 
 def dispatch(request):
     action = request.get('action')
+    if action == 'strict_health':
+        if request.get('snapshot') is None:
+            return {'ready': True, 'empty_monitor_state': True}
+        from pinned_ru_service_health import apply
+        return apply(request['snapshot'])
     if action == 'strict_stats_ack':
         from pinned_ru_stats import ack
         return ack(request.get('spool_ids'))
@@ -402,7 +407,7 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX)
         try:
             role = json.loads(RELAY_ROLE.read_text()) if RELAY_ROLE.exists() else {}
-            if req.get('action') == 'sync' and role.get('require_fencing'):
+            if req.get('action') in ('sync', 'strict_health') and role.get('require_fencing'):
                 from controller_lease import accept_fence
                 target = Path('/etc/teavpn/controller-fence.json')
                 state = json.loads(target.read_text()) if target.exists() else {}

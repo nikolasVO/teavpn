@@ -22,6 +22,7 @@ from pinned_ru_runtime import apply, atomic_json, private_directory, process_ide
 INTERVAL_SECONDS = 15
 MONITOR_STATUS = Path('/run/teavpn-pinned-ru-gateway-status.json')
 MONITOR_GAP = Path('/run/teavpn-pinned-ru-gateway-gap.json')
+OWNED_CGROUP = None
 
 
 def record_status(directory, receipt, *, gap=False):
@@ -115,6 +116,11 @@ def reconcile(clients, settings, *, measure=False):
                     and state['command'][0] == settings['binary'] and current is not None
                     and current['started'] == state['started']
                     and current['command'] == [entry.encode() for entry in state['command']])
+                if unchanged and OWNED_CGROUP is not None:
+                    try:
+                        unchanged = Path('/proc', str(state['pid']), 'cgroup').read_bytes() == OWNED_CGROUP
+                    except FileNotFoundError:
+                        unchanged = False
             outcome = {'changed': False} if unchanged else {
                 **apply(directory, settings['binary'], settings['binary_sha256'], config), 'changed': True}
             receipt = {'ready': True, 'coordination': coordination, **outcome}
@@ -126,6 +132,9 @@ def reconcile(clients, settings, *, measure=False):
 
 
 def serve():
+    global OWNED_CGROUP
+    previous_group = OWNED_CGROUP
+    OWNED_CGROUP = Path('/proc/self/cgroup').read_bytes() if Path('/proc/self/cgroup').exists() else None
     directory = None
     previous_handlers = {}
     stopping = threading.Event()
@@ -160,6 +169,7 @@ def serve():
             record_status(directory, {'ready': False, 'stopped': True,
                 'route_closed': True, 'checked_at': time.time()})
         finally:
+            OWNED_CGROUP = previous_group
             for sig, previous in previous_handlers.items():
                 signal.signal(sig, previous)
 

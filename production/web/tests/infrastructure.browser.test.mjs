@@ -41,6 +41,17 @@ async function open({role='superadmin',expired=false,token='test-admin',width=14
     const body=request.postDataJSON(),call={path,method,body,authorization:request.headers().authorization};calls.push(call);
     const reply=(data,status=200)=>interception.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
     if(expired)return reply({detail:'Expired'},401);
+    if(path.startsWith('/api/admin/pinned-ru-monitor')){
+      const suffix=path.slice('/api/admin/pinned-ru-monitor'.length);
+      if(method!=='GET'&&role!=='superadmin')return reply({detail:'Superadmin required'},403);
+      if(suffix==='/overview')return reply({permissions:{read:true,write:role==='superadmin'},settings:{browser_enabled:true,auto_ru_mode:'observe',browser_interval_seconds:1800,confirmation_interval_seconds:60},worker:{online:true,last_seen_at:1794643200},counts:{services:2,verified_profiles:1,queued:0,running:0},alerts:[],services:[
+        {id:'ozon',name:'Ozon',domains:['ozon.ru'],policy:'PINNED_RU',profile:{status:'VERIFIED',scenario_id:'catalog-v1'},health:{status:'FRESH_AVAILABLE',last_outcome:'AVAILABLE',last_success_at:1794643200}},
+        {id:'wildberries',name:'Wildberries',domains:['wildberries.ru'],policy:'PINNED_RU',profile:{status:'UNVERIFIED'},health:{status:'UNVERIFIED',last_outcome:'CAPTCHA_OR_BOT_CHALLENGE'}}]});
+      if(suffix==='/health')return reply({items:[{id:'pair1',service_id:'ozon',egress_id:'RU3',expected_exit_ip:'193.106.175.39',status:'FRESH_AVAILABLE',last_success_at:1794643200}]});
+      if(suffix==='/results')return reply({items:[{id:'result1',service_id:'wildberries',egress_id:'RU3',exit_ip:'193.106.175.39',scenario_id:'public-catalog',outcome:'CAPTCHA_OR_BOT_CHALLENGE',confidence:'low',reason:'Visible challenge',checked_at:1794643200}]});
+      if(method==='GET')return reply({items:[]});
+      return reply({queued:1});
+    }
     if(!path.startsWith(prefix))return reply({detail:'Unexpected API'},404);
     const pathPart=path.slice(prefix.length);
     if(method==='GET'){
@@ -110,5 +121,36 @@ test('diagnostic report requires consent and contains only ASN and structured st
     await expect.poll(()=>h.calls.filter(call=>call.path.endsWith('/diagnostics/results')).length).toBe(1);const report=h.calls.find(call=>call.path.endsWith('/diagnostics/results')).body;assert.deepEqual(report,{route_id:'DE-DIRECT',operator_asn:12389,network_type:'cellular',consent:true,stages:{vpn_handshake:{status:'error'}}});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.getByText('Результат испытания сохранён.',{exact:true}).waitFor({state:'hidden'});await page.evaluate(()=>window.scrollTo(0,0));await mkdir(resolve(root,'verification/infrastructure'),{recursive:true});await page.screenshot({path:resolve(root,'verification/infrastructure/mobile-diagnostics.png'),fullPage:true});
     await page.setViewportSize({width:1440,height:1050});await tab(page,'Обзор');await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:resolve(root,'verification/infrastructure/desktop-overview.png'),fullPage:true});assert.deepEqual(h.errors,[]);
+  }finally{await h.context.close();}
+});
+test('service monitor distinguishes unverified CAPTCHA and queues only a registered service',async()=>{
+  const h=await open();try{
+    await tab(h.page,'Сервисы PINNED_RU');
+    await expect(h.page.getByText('На связи',{exact:true})).toBeVisible();
+    const wb=h.page.getByRole('row').filter({has:h.page.getByText('Wildberries',{exact:true})});
+    await expect(wb.getByRole('cell').nth(2)).toContainText('Профиль не проверен');
+    await expect(wb.getByText('CAPTCHA / защита от ботов',{exact:true})).toBeVisible();
+    await wb.getByRole('button',{name:'Поставить в очередь'}).click();
+    await expect.poll(()=>h.calls.filter(call=>call.path.endsWith('/services/wildberries/check')).length).toBe(1);
+    const call=h.calls.find(call=>call.path.endsWith('/services/wildberries/check'));
+    assert.equal(call.method,'POST');assert.deepEqual(call.body,{});assert.equal(call.authorization,'Bearer test-admin');
+    await tab(h.page,'Расписание');await expect(h.page.getByLabel('AUTO_RU').locator('option[value=enforce]')).toHaveJSProperty('disabled',true);
+    await tab(h.page,'Выходные IP');await expect(h.page.getByText('193.106.175.39',{exact:true})).toBeVisible();
+    await expect(h.page.getByRole('button',{name:'Исключить этот IP'})).toBeDisabled();
+    await h.page.getByLabel('Причина административного изменения').fill('Подтверждено оператором');
+    await h.page.getByRole('button',{name:'Исключить этот IP'}).click();
+    await expect.poll(()=>h.calls.filter(call=>call.path.endsWith('/health/admin')).length).toBe(1);
+    assert.deepEqual(h.calls.find(call=>call.path.endsWith('/health/admin')).body,{service_id:'ozon',egress_id:'RU3',exit_ip:'193.106.175.39',denied:true,reason:'Подтверждено оператором'});
+    assert.deepEqual(h.errors,[]);
+  }finally{await h.context.close();}
+});
+test('support cannot mutate service checks, dependencies or monitor settings',async()=>{
+  const h=await open({role:'support'});try{
+    await tab(h.page,'Сервисы PINNED_RU');
+    await expect(h.page.getByRole('button',{name:'Поставить в очередь'}).first()).toBeDisabled();
+    await tab(h.page,'Расписание');await expect(h.page.getByLabel('Браузерный мониторинг')).toBeDisabled();
+    await expect(h.page.getByRole('button',{name:'Сохранить настройки'})).toBeDisabled();
+    await tab(h.page,'Зависимости');await expect(h.page.getByRole('button',{name:'Добавить кандидата'})).toBeDisabled();
+    assert.equal(h.calls.filter(call=>call.method!=='GET').length,0);assert.deepEqual(h.errors,[]);
   }finally{await h.context.close();}
 });

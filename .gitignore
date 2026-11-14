@@ -19,6 +19,9 @@
 **/ACCESS.txt
 
 # Native and web build products
+frontend/screenshots/
+production/web/build-infrastructure/
+production/web/verification/
 node_modules/
 build/
 !routers/firmware/build/

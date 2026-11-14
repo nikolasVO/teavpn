@@ -76,7 +76,7 @@ def acknowledge_strict_snapshots(result, targets):
 
 def main():
     os.umask(0o077)
-    if len(sys.argv) not in (2,3) or sys.argv[1] not in ('sync','info','stats','health','domains','drain'): raise SystemExit(2)
+    if len(sys.argv) not in (2,3) or sys.argv[1] not in ('sync','info','stats','health','domains','drain','strict_health'): raise SystemExit(2)
     action = sys.argv[1]
     nodes = json.loads(Path('/etc/teavpn/nodes.json').read_text())
     selected = sys.argv[2] if len(sys.argv) == 3 else 'all'
@@ -87,7 +87,7 @@ def main():
     with open('/run/lock/teavpn-controller.lock','w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         client = None
-        if settings.get('distributed_lock') and action in ('sync', 'drain'):
+        if settings.get('distributed_lock') and action in ('sync', 'drain', 'strict_health'):
             from controller_lease import ControllerLease
             credentials = json.loads(Path('/etc/teavpn/mongo-operator.json').read_text())
             client = MongoClient(credentials['uri'], serverSelectionTimeoutMS=10000)
@@ -119,6 +119,14 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
         for entry in req['clients']:
             owner=entry.pop('user_id',None)
             if owner and owners.get(owner)!='active':entry['status']='disabled'
+    if action == 'strict_health':
+        from pinned_ru_service_health import export_from_mongo
+        credentials = json.loads(Path('/etc/teavpn/mongo-operator.json').read_text())
+        connection = MongoClient(credentials['uri'], serverSelectionTimeoutMS=3000, socketTimeoutMS=3000)
+        try:
+            req['snapshot'] = export_from_mongo(connection[credentials['database']])
+        finally:
+            connection.close()
     result = {}; failed = False
     targets = ([] if action == 'drain' or not local_name else [(local_name,None)]) + [(n['name'],n) for n in nodes]
     for name,node in targets:
