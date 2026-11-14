@@ -204,6 +204,23 @@ NODE_PATCHES.insert(0,Patch('node_control.py','sync','def sync(clients):\n',
 NODE_PATCHES.extend(Patch('node_control.py','sync',before,after,
     marker=after.strip()) for before,after in NODE_STRICT_RETURNS)
 
+# The strict credential boundary retains full dedicated entitlements and feeds
+# only the legacy projection to HY2/AWG. Recognize this exact reviewed form;
+# modified/partial hooks must continue to fail rather than being guessed.
+NODE_STRICT_PREFIX=(
+    'def sync(clients):\n'
+    '    clients = strict_markers(clients, persist=True)\n'
+    "    legacy = [row for row in clients if row.get('pinned_ru_enrolled') is not True]\n")
+NODE_PATCHES=[replace(patch,alternatives=patch.alternatives+(
+    (NODE_STRICT_PREFIX,NODE_STRICT_PREFIX+'    strict_status = {}\n'),))
+    if patch.function=='sync' and patch.after=='def sync(clients):\n    strict_status = {}\n' else patch
+    for patch in NODE_PATCHES]
+NODE_PATCHES=[replace(patch,alternatives=patch.alternatives+tuple(
+    (before.replace('sync_hysteria(clients)','sync_hysteria(legacy)'),
+     after.replace('sync_hysteria(clients)','sync_hysteria(legacy)').replace('sync_entitlements(clients)','sync_entitlements(legacy)'))
+    for before,after in ((patch.before,patch.after),)+patch.alternatives
+    if '    awg_status = {}\n' in after)) for patch in NODE_PATCHES]
+
 
 def patch_forms(patch):
     return ((patch.before,patch.after),)+patch.alternatives

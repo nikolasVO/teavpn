@@ -146,6 +146,10 @@ def test_strict_operator_postimages_are_exact_idempotent_and_reject_modified_awg
         "**awg_status,**unexpected_status}",1)
     with pytest.raises(ValueError,match='partially installed'):
         release.patch_file(altered,release.NODE_PATCHES)
+    altered=source.replace("legacy = [row for row in clients if row.get('pinned_ru_enrolled') is not True]",
+        "legacy = list(clients)",1)
+    with pytest.raises(ValueError,match='partially installed'):
+        release.patch_file(altered,release.NODE_PATCHES)
 
 
 def test_aliased_output_parent_cannot_hide_current_subtree(current,tmp_path):

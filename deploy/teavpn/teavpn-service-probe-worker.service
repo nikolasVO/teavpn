@@ -25,6 +25,7 @@ TasksMax=256
 LimitNOFILE=2048
 RuntimeDirectory=teavpn-service-probes
 RuntimeDirectoryMode=0711
+RuntimeDirectoryPreserve=yes
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict

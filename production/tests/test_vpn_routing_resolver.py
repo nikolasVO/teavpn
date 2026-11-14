@@ -349,6 +349,14 @@ async def test_router_runtime_accepts_relay_credential_without_direct_dns_fallba
     core_path = Path(__file__).resolve().parents[2] / "routers/firmware/package/files/usr/lib/teavpn/core.py"
     # The deployed router loads sibling runtime modules from this directory.
     monkeypatch.syspath_prepend(str(core_path.parent))
+    # Host gateway tests also load a package named pinned_ru. A physical router
+    # loads the flat sibling module, so bind that module only for this fixture
+    # and let monkeypatch restore the host package afterward.
+    import sys
+    router_spec = importlib.util.spec_from_file_location('pinned_ru', core_path.with_name('pinned_ru.py'))
+    router_pinned = importlib.util.module_from_spec(router_spec)
+    monkeypatch.setitem(sys.modules, 'pinned_ru', router_pinned)
+    router_spec.loader.exec_module(router_pinned)
     spec = importlib.util.spec_from_file_location("infrastructure_router_runtime", core_path)
     core = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(core)
