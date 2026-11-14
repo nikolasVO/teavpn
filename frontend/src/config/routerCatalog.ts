@@ -28,20 +28,22 @@ export interface RouterProduct {
 export const ROUTER_CATALOG: readonly RouterProduct[] = [
   {
     model: "max", name: "TeaVPN Router MAX", code: "01", headline: "Ваша сеть.\nВаши правила.",
-    description: "Компактный роутер для домашней сети с VPN. Аппаратная конфигурация ещё выбирается.",
-    price: null, currency: "RUB", stock: "unconfirmed", hardwareConfirmed: false,
+    description: "Роутер модели до 350 Мбит/с с VPN на 3, 6 или 12 месяцев.",
+    price: 6750, currency: "RUB", stock: "unconfirmed", hardwareConfirmed: false,
     specifications: [{ label: "Аппаратная конфигурация", value: null }, { label: "Стандарт Wi-Fi", value: null }, { label: "Сетевые порты", value: null }, { label: "Комплектация", value: null }],
     software: ["Предустановленный VPN", "Локальная веб-панель управления", "Инструкция первого подключения"],
-    softwareStatus: "planned", includedAccess: null, accessDuration: null, renewal: null, bundles: [],
+    softwareStatus: "planned", includedAccess: "Домашний VPN", accessDuration: "3, 6 или 12 месяцев на выбор", renewal: "2 500 ₽/мес. или пакет на 3 / 6 / 12 месяцев",
+    bundles: [{ id: "max-3m", title: "Роутер + 3 месяца VPN", price: 6750, description: "Доставка рассчитывается отдельно", confirmed: true }, { id: "max-6m", title: "Роутер + 6 месяцев VPN", price: 12150, description: "Доставка рассчитывается отдельно", confirmed: true }, { id: "max-12m", title: "Роутер + 12 месяцев VPN", price: 16650, description: "Доставка рассчитывается отдельно", confirmed: true }],
     designNote: "Концептуальная модель. Внешний вид и конфигурация устройства уточняются.",
   },
   {
     model: "ultra", name: "TeaVPN Router ULTRA", code: "02", headline: "Больше контроля.\nМеньше настроек.",
     description: "Флагман направления TeaVPN Router. Подготовленная прошивка и управление домашним VPN через веб-панель.",
-    price: null, currency: "RUB", stock: "unconfirmed", hardwareConfirmed: true,
+    price: 7500, currency: "RUB", stock: "unconfirmed", hardwareConfirmed: true,
     specifications: [{ label: "Антенны", value: "4 внешние" }, { label: "Стандарт Wi-Fi", value: null }, { label: "Сетевые порты", value: null }, { label: "Комплектация", value: null }],
     software: ["VPN в прошивке TeaVPN", "Защищённая локальная веб-панель", "Включение VPN и выбор страны", "Персональные настройки Wi-Fi"],
-    softwareStatus: "confirmed", includedAccess: null, accessDuration: null, renewal: null, bundles: [],
+    softwareStatus: "confirmed", includedAccess: "Домашний VPN", accessDuration: "3, 6 или 12 месяцев на выбор", renewal: "2 500 ₽/мес. или пакет на 3 / 6 / 12 месяцев",
+    bundles: [{ id: "ultra-3m", title: "Роутер + 3 месяца VPN", price: 7500, description: "Доставка рассчитывается отдельно", confirmed: true }, { id: "ultra-6m", title: "Роутер + 6 месяцев VPN", price: 13500, description: "Доставка рассчитывается отдельно", confirmed: true }, { id: "ultra-12m", title: "Роутер + 12 месяцев VPN", price: 18500, description: "Доставка рассчитывается отдельно", confirmed: true }],
     designNote: "3D-модель показывает силуэт устройства. Комплектация поставки подтверждается отдельно.",
   },
 ];

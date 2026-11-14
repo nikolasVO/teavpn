@@ -20,7 +20,7 @@ class PaymentCreate(BaseModel):
 
 @router.get('/methods')
 async def get_payment_methods():
-    return {'methods':[{'id':'sbp','name':'СБП','currency':'RUB','available':True}] if is_configured() else [],'oxypay_configured':is_configured()}
+    return {'methods': [], 'oxypay_configured': False, 'message': 'Оплата в рублях временно недоступна. Новый каталог: /api/commerce/catalog'}
 
 @router.get('/quote/{order_id}')
 async def payment_quote(order_id:str,current_user:dict=Depends(get_current_user)):
@@ -31,39 +31,7 @@ async def payment_quote(order_id:str,current_user:dict=Depends(get_current_user)
 
 @router.post('/create')
 async def create_payment_endpoint(data:PaymentCreate,current_user:dict=Depends(get_current_user)):
-    db=get_db();order=await db.orders.find_one({'id':data.order_id,'user_id':current_user['sub']})
-    if not order:raise HTTPException(404,'Order not found')
-    if order['status']!='pending':raise HTTPException(409,'Order already processed')
-    if not order.get('quote'):raise HTTPException(409,'Create a new order to obtain an accurate quote')
-    q=order['quote']
-    if data.payment_method=='balance' or (q['amount_minor']==0 and order.get('type')!='balance_topup'):
-        return await settle(db,order['id'],'balance',user_id=current_user['sub'])
-    if data.payment_method!='sbp':raise HTTPException(400,'Only SBP and wallet payments are available')
-    if order.get('payment_url'):
-        return {'success':True,'payment_url':order['payment_url'],'order_id':order['id'],'quote':q}
-    if (datetime.now(timezone.utc)-datetime.fromisoformat(q['created_at'])).total_seconds()>900:raise HTTPException(409,'Quote expired; create a new order')
-    if not is_configured():raise HTTPException(503,'Payment provider is unavailable')
-    from services.router_devices import site_url
-    url=site_url()
-    lock=await db.orders.update_one({'id':order['id'],'status':'pending','payment_state':{'$exists':False}}, {'$set':{'payment_state':'creating'}})
-    if not lock.modified_count:raise HTTPException(409,'Payment creation is in progress or requires reconciliation')
-    user=await db.users.find_one({'id':current_user['sub']})
-    email=data.customer_email or (user or {}).get('email') or 'customer@teavpn.cc'
-    payload={'product':'VPN TEA subscription','amount':q['provider_minor'],'currency':q['provider_currency'],'orderNumber':order['id'],'extraReturnParam':order['id'],'callbackUrl':url+'/api/payment/oxypay-webhook','redirectSuccessUrl':url+'/success/'+urlquote(order['id'],safe=''),'redirectFailUrl':url+'/payment/fail','locale':'ru','customer':{'email':email}}
-    try:
-        async with httpx.AsyncClient(timeout=30) as client:
-            r=await client.post(OXYPAY_API_URL+'/payments',headers=get_headers(),json=payload);r.raise_for_status();result=r.json()
-        token=result.get('token');payment_url=result.get('selectorUrl')
-        processing=result.get('processingUrl')
-        if isinstance(processing,str):payment_url=processing
-        elif isinstance(processing,list) and processing and isinstance(processing[0],dict):payment_url=next(iter(processing[0].values()))
-        if not result.get('success') or not token or not payment_url or urlparse(payment_url).scheme!='https':raise ValueError('Invalid provider response')
-        await db.orders.update_one({'id':order['id']},{'$set':{'payment_token':str(token),'payment_url':payment_url,'payment_state':'created','payment_currency':q['provider_currency'],'amount_local':q['provider_minor']/100,'payment_method':'sbp'}})
-        return {'success':True,'payment_url':payment_url,'order_id':order['id'],'quote':q,'amount_rub':q['provider_minor']/100}
-    except Exception:
-        # An ambiguous POST must never be retried automatically and create two invoices.
-        await db.orders.update_one({'id':order['id']},{'$set':{'payment_state':'reconciliation_required'}})
-        raise HTTPException(502,'Payment creation requires provider reconciliation; no wallet debit was made')
+    raise HTTPException(409, 'Оплата в рублях временно недоступна. Используйте новый раздел оформления.')
 
 @router.post('/oxypay-webhook')
 async def oxypay_webhook(request:Request,background_tasks:BackgroundTasks):

@@ -1,0 +1,66 @@
+{
+  "catalog_version": "2026-11-14",
+  "currency": "RUB",
+  "vpn": {
+    "one_month": 450,
+    "three_months": 1200,
+    "included_devices": 5,
+    "shared_monthly_traffic_gb": 500,
+    "extra_device_per_month": 200,
+    "extra_100gb": 100,
+    "extra_traffic_validity": "first billing month of the purchased subscription; explicitly shown before checkout"
+  },
+  "router_prices": {
+    "max_350": {"3": 6750, "6": 12150, "12": 16650},
+    "ultra_1000": {"3": 7500, "6": 13500, "12": 18500},
+    "monthly_renewal": 2500,
+    "period_renewal": "same package price; no new hardware or delivery",
+    "renewal_model_source": "owned router_devices.commerce_model; unknown mappings are rejected",
+    "combined": "router package plus a separate VPN subscription at its catalog price"
+  },
+  "routes": {
+    "website": "/shop",
+    "telegram_mini_app": "/tg/shop",
+    "paid_instructions": "/purchase/:orderId/instructions",
+    "telegram_instructions": "/tg/purchase/:orderId/instructions",
+    "api": "/api/commerce"
+  },
+  "payments": {
+    "rub": "disabled; provider details pending",
+    "crypto": "disabled; provider, asset and network pending",
+    "stars": "digital VPN only; disabled without explicit XTR prices and accepted fulfillment adapter",
+    "stars_environment": ["TEAVPN_STARS_PRICES_JSON", "TEAVPN_COMMERCE_FULFILLMENT_READY"],
+    "stars_price_keys": ["vpn_1m", "vpn_3m", "extra_device_month", "extra_100gb"],
+    "physical_and_mixed_stars": "not offered",
+    "legacy_rub_payment_creation": "disabled; existing provider notifications still reconcile old payments"
+  },
+  "delivery": {
+    "required": ["recipient", "phone", "email", "country", "city", "postal_code", "address"],
+    "price_and_eta": "pending; not silently included or free",
+    "storage": "authenticated commerce order; excluded from public catalog and list responses"
+  },
+  "instructions": {
+    "variants": ["vpn", "router", "combined"],
+    "access": "verified paid order and authenticated owner required",
+    "notification": "transactional Telegram outbox, delivered by the existing background worker",
+    "app_store": "disabled placeholder",
+    "credentials": "existing authenticated subscription and router screens; no keys embedded in guide URLs"
+  },
+  "telegram_html_widgets": {
+    "enabled": false,
+    "implementation": "size-validated catalog renderer and prepared sendWidget payload; production transport and ordering are placeholders",
+    "active_channel": "mini_app"
+  },
+  "activation_work_remaining": [
+    "Exact integer Stars prices approved by the owner; no invented exchange rate",
+    "Fulfillment adapter with shared per-account monthly quota, device admission, expiration, renewal and physical delivery acceptance",
+    "Router monthly quota, shipping terms and commercial model mappings",
+    "Configure webhook allowed_updates to include pre_checkout_query when enabling Stars",
+    "Live Telegram payment and refund acceptance with the configured bot before enabling collection"
+  ],
+  "official_references": [
+    "https://core.telegram.org/bots/payments-stars",
+    "https://core.telegram.org/bots/payments",
+    "https://core.telegram.org/bots/widgets.md"
+  ]
+}

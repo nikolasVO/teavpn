@@ -1,10 +1,13 @@
 import type { StandardPeriod, Tariff, VipLocation, VipOption, VipPlan, VipPlanId } from "@/types";
 
-// Все цены демонстрационные и редактируются только здесь
+// Compatibility for preview components. Actual checkout uses /commerce/catalog.
 export const CURRENCY_SIGN = "₽";
 
 export const STANDARD_FEATURES = [
-  "До 3 устройств одновременно",
+  "До 5 устройств",
+  "500 ГБ каждый месяц на аккаунт",
+  "Дополнительное устройство — 200 ₽/мес.",
+  "Дополнительные 100 ГБ — 100 ₽",
   "Все общие серверные локации",
   "Ссылка подписки и QR-код",
   "Управление и продление в Telegram",
@@ -12,9 +15,8 @@ export const STANDARD_FEATURES = [
 ];
 
 export const STANDARD_TARIFFS: Tariff[] = [
-  { id: "standard-1m", category: "standard", name: "TEA PLUS · 1 месяц", periodMonths: 1, price: 450, devicesLimit: 3, description: "Чтобы попробовать сервис", features: STANDARD_FEATURES },
-  { id: "standard-3m", category: "standard", name: "TEA PLUS · 3 месяца", periodMonths: 3, price: 1200, recommended: true, devicesLimit: 3, description: "Оптимальный баланс цены и срока", features: STANDARD_FEATURES },
-  { id: "standard-12m", category: "standard", name: "TEA PLUS · 12 месяцев", periodMonths: 12, price: 4000, bestValue: true, devicesLimit: 3, description: "Максимальная выгода на год", features: STANDARD_FEATURES },
+  { id: "standard-1m", category: "standard", name: "VPN · 1 месяц", periodMonths: 1, price: 450, devicesLimit: 5, description: "Чтобы попробовать сервис", features: STANDARD_FEATURES },
+  { id: "standard-3m", category: "standard", name: "VPN · 3 месяца", periodMonths: 3, price: 1200, recommended: true, devicesLimit: 5, description: "На три месяца", features: STANDARD_FEATURES },
 ];
 
 export const VIP_PLANS: VipPlan[] = [
@@ -45,7 +47,7 @@ export const VIP_TARIFFS: Tariff[] = VIP_PLANS.map((p) => ({
   features: p.features,
 }));
 
-export const ALL_TARIFFS: Tariff[] = [...STANDARD_TARIFFS, ...VIP_TARIFFS];
+export const ALL_TARIFFS: Tariff[] = STANDARD_TARIFFS;
 
 export const VIP_LOCATIONS: VipLocation[] = [
   { id: "nl", code: "NL", country: "Нидерланды", city: "Амстердам", priceModifier: 0 },
@@ -94,15 +96,8 @@ export const indicativeVipPrice = (planId: VipPlanId, locationId: string, option
 };
 
 
-// Цены в Telegram Stars (XTR) для покупок внутри Mini App — демонстрационные
-export const STARS_PRICES: Record<string, number> = {
-  // Демо: курс ≈ 0,758 ⭐ за 1 ₽ (450 → 341 → 340, 1 200 → 909 → 910, 4 000 → 3 030)
-  "standard-1m": 340,
-  "standard-3m": 910,
-  "standard-12m": 3030,
-  // Демо: прежний курс ≈ 0,758 ⭐ за 1 ₽ → 5 000 ₽ ≈ 3 788 → 3 800 ⭐
-  "vip-personal": 3800,
-};
+// Stars are configured on the server; no RUB/XTR conversion is assumed.
+export const STARS_PRICES: Record<string, number> = {};
 
 export const formatStars = (value: number): string => `${new Intl.NumberFormat("ru-RU").format(value)}\u00a0⭐`;
 

@@ -23,6 +23,8 @@ import ConnectPage from "@/pages/ConnectPage";
 import LegalPage from "@/pages/LegalPage";
 import CheckoutPage from "@/pages/CheckoutPage";
 import CheckoutSuccessPage from "@/pages/CheckoutSuccessPage";
+import CommercePage from "@/pages/CommercePage";
+import PurchaseInstructionsPage from "@/pages/PurchaseInstructionsPage";
 import LoginPage from "@/pages/LoginPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import HelpPage from "@/pages/HelpPage";
@@ -84,12 +86,14 @@ export default function App() {
                   <Route element={<Layout />}>
                     <Route index element={<HomePage />} />
                     <Route path="apps" element={<AppsPage />} />
-                    <Route path="tariffs" element={<TariffsPage />} />
+                    <Route path="tariffs" element={<CommercePage />} />
+                    <Route path="shop" element={<CommercePage />} />
+                    <Route path="purchase/:orderId/instructions" element={<PurchaseInstructionsPage />} />
                     <Route path="vip" element={<Navigate to="/tariffs?plan=ultra" replace />} />
                     <Route path="subscriptions" element={<Navigate to="/tariffs" replace />} />
                     <Route path="routers" element={<RoutersPage />} />
                     <Route path="routers/:model" element={<RouterDetailsPage />} />
-                    <Route path="routers/:model/order" element={<RouterOrderPage />} />
+                    <Route path="routers/:model/order" element={<CommercePage />} />
                     <Route path="connect" element={<HowToConnectPage />} />
                     <Route path="connect/router" element={<RouterSetupPage />} />
                     <Route path="connect/:device" element={<ConnectPage />} />
@@ -100,7 +104,7 @@ export default function App() {
                     <Route path="help/stats" element={<HelpStatsPage />} />
                     <Route path="help/:slug" element={<HelpArticlePage />} />
                     <Route path="brand" element={<BrandPage />} />
-                    <Route path="checkout" element={<CheckoutPage />} />
+                    <Route path="checkout" element={<CommercePage />} />
                     <Route path="checkout/success" element={<CheckoutSuccessPage />} />
                     <Route path="success/:orderId" element={<CheckoutSuccessPage />} />
                     <Route path="payment/fail" element={<CheckoutSuccessPage />} />
@@ -108,8 +112,10 @@ export default function App() {
                   </Route>
                   <Route path="tg" element={<TelegramMiniAppLayout />}>
                     <Route index element={<MiniMode preview={<TgHomeScreen />} live={<DashboardHomePage />} />} />
-                    <Route path="buy" element={<MiniMode preview={<TgBuyScreen />} live={<TariffsPage />} />} />
-                    <Route path="checkout" element={<MiniMode preview={<TgCheckoutRoute />} live={<CheckoutPage />} />} />
+                    <Route path="buy" element={<CommercePage />} />
+                    <Route path="shop" element={<CommercePage />} />
+                    <Route path="checkout" element={<CommercePage />} />
+                    <Route path="purchase/:orderId/instructions" element={<PurchaseInstructionsPage />} />
                     <Route path="ready" element={<MiniMode preview={<TgReadyScreen />} live={<CheckoutSuccessPage />} />} />
                     <Route path="subscriptions" element={<MiniMode preview={<TgSubscriptionsScreen />} live={<SubscriptionsPage />} />} />
                     <Route path="subscriptions/:id" element={<MiniMode preview={<TgSubscriptionDetailScreen />} live={<SubscriptionDetailPage />} />} />

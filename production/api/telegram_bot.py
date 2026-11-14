@@ -40,7 +40,7 @@ async def set_webhook(webhook_url: str) -> Dict[str, Any]:
                 f"{TELEGRAM_API_URL}/setWebhook",
                 json={
                     "url": webhook_url,
-                    "allowed_updates": ["message", "callback_query"],
+                    "allowed_updates": ["message", "callback_query", "pre_checkout_query"],
                     "secret_token": os.environ["TELEGRAM_WEBHOOK_SECRET"],
                     "drop_pending_updates": False
                 },
@@ -199,7 +199,7 @@ def get_main_menu_keyboard() -> Dict:
         "inline_keyboard": [
             [{
                 "text": "🍵 Магазин VPN",
-                "web_app": {"url": WEBAPP_URL}
+                "web_app": {"url": f"{WEBAPP_URL}/tg/shop"}
             }],
             [{
                 "text": "📱 Мои VPN",
@@ -452,6 +452,10 @@ async def process_webhook(update: Dict[str, Any], db=None) -> Dict[str, Any]:
     Returns response dict
     """
 
+    if db is not None:
+        from services.commerce_telegram import handle_update
+        if await handle_update(db, update):
+            return {"ok": True}
     try:
         # Handle message updates
         if 'message' in update:
@@ -470,6 +474,9 @@ async def process_webhook(update: Dict[str, Any], db=None) -> Dict[str, Any]:
                 parts = text.split(' ', 1)
                 start_param = parts[1] if len(parts) > 1 else None
                 await handle_start(chat_id, first_name, start_param)
+
+            elif text.startswith('/paysupport'):
+                await send_message(chat_id, 'По вопросам оплаты откройте поддержку TeaVPN.', reply_markup=get_webapp_button('Поддержка', f'{WEBAPP_URL}/tg/support'))
 
             elif text.startswith('/help'):
                 await handle_help(chat_id)

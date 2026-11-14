@@ -91,6 +91,14 @@ app.add_middleware(
 app.include_router(api_router)
 
 
+@app.middleware("http")
+async def private_commerce_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/commerce/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get('/api/ready')
 async def readiness():
     from services.ha_runtime import BackgroundLeader
@@ -229,9 +237,11 @@ async def telegram_webhook_handler(request: Request):
         db = get_db()
         await process_webhook(data, db)
         return {"ok": True}
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Telegram webhook error: {e}")
-        return {"ok": False, "error": str(e)}
+        logger.error("Telegram webhook processing failed (%s)", type(e).__name__)
+        raise HTTPException(503, "Telegram update requires retry") from None
 
 
 @app.post("/api/telegram/set-webhook")
@@ -281,6 +291,8 @@ async def startup_event():
     logger.info(f"WebSocket available: {WEBSOCKET_AVAILABLE}")
 
     await db.command('ping')
+    from services.commerce import ensure_indexes as ensure_commerce_indexes
+    await ensure_commerce_indexes(db)
     from services.router_devices import ensure_indexes as ensure_router_indexes
     await ensure_router_indexes(db)
     from services.router_fleet import ensure_indexes as ensure_router_fleet_indexes

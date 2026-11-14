@@ -536,6 +536,9 @@ async def bot_help(db, message):
 async def telegram_webhook(db, update):
     if not isinstance(update, dict) or type(update.get("update_id")) is not int or update["update_id"] < 0:
         fail(400, "Некорректное обновление Telegram")
+    from services.commerce_telegram import handle_update
+    if await handle_update(db, update):
+        return {"ok": True}
     message = update.get("message")
     callback = update.get("callback_query")
     if isinstance(message, dict) and isinstance(message.get("text"), str) and re.match(r"^/start(?:@[A-Za-z0-9_]+)?\s+mobile_", message["text"]):

@@ -3,6 +3,7 @@ Routes module - exports all API routers
 """
 from fastapi import APIRouter
 from .vpn_configuration import router as vpn_configuration_router
+from .commerce import router as commerce_router
 
 # Import all routers
 from .auth import router as auth_router
@@ -33,6 +34,7 @@ from .vpn_infrastructure import router as vpn_infrastructure_router
 
 # Create main API router with /api prefix
 api_router = APIRouter(prefix="/api")
+api_router.include_router(commerce_router)
 
 # Include all sub-routers
 api_router.include_router(auth_router)

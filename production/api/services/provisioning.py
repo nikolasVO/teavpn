@@ -61,7 +61,10 @@ async def run_pending(db):
 
 async def worker(db):
     while True:
-        try:await run_pending(db)
+        try:
+            from services.commerce_telegram import deliver_notifications
+            await deliver_notifications(db)
+            await run_pending(db)
         except asyncio.CancelledError:raise
         except Exception as e:logger.error('Provisioning worker failed (%s)',type(e).__name__)
         await asyncio.sleep(30)

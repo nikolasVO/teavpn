@@ -19,9 +19,8 @@ async def channels_status():
 @router.get("/plans")
 async def get_plans():
     """Get all active plans"""
-    db = get_db()
-    plans = await db.plans.find({"active": True}, {"_id": 0}).to_list(100)
-    return plans
+    from services.commerce import legacy_plans
+    return legacy_plans()
 
 
 @router.get("/servers")
