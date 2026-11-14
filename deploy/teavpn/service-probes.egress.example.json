@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "allowed_source_ips": ["193.106.175.36"],
+  "allowed_domains": ["teavpn.cc", "ozon.ru", "wildberries.ru"],
+  "max_connection_bytes": 4000000
+}

@@ -1,0 +1,36 @@
+[Unit]
+Description=TeaVPN isolated public-service browser monitor
+After=network-online.target vpntea-backend.service
+Wants=network-online.target
+ConditionPathExists=/etc/teavpn/service-probes/worker.json
+
+[Service]
+Type=simple
+User=root
+Group=root
+UMask=0077
+WorkingDirectory=/usr/local/lib/teavpn
+Environment=PYTHONPATH=/usr/local/lib/teavpn
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/teavpn/service-probes-venv/bin/python -m service_probe.daemon
+ExecStopPost=/opt/teavpn/service-probes-venv/bin/python -m service_probe.daemon --cleanup
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=70
+KillMode=control-group
+OOMPolicy=stop
+MemoryMax=768M
+CPUQuota=40%
+TasksMax=256
+LimitNOFILE=2048
+RuntimeDirectory=teavpn-service-probes
+RuntimeDirectoryMode=0711
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run/teavpn-service-probes /run/netns /run/lock /tmp
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_CHOWN CAP_DAC_OVERRIDE CAP_KILL
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

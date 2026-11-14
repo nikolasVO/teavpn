@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "egresses": [
+    {
+      "id": "RU3",
+      "approved": true,
+      "country_code": "RU",
+      "expected_exit_ip": "193.106.175.39",
+      "management_host": "193.106.175.39",
+      "host_key_alias": "193.106.175.39",
+      "port": 22,
+      "user": "root",
+      "identity_file": "/etc/teavpn/service-probes/ssh/monitor",
+      "known_hosts_file": "/etc/teavpn/service-probes/ssh/known_hosts"
+    },
+    {
+      "id": "RU4",
+      "approved": true,
+      "country_code": "RU",
+      "expected_exit_ip": "193.106.175.37",
+      "management_host": "193.106.175.37",
+      "host_key_alias": "193.106.175.37",
+      "port": 22,
+      "user": "root",
+      "identity_file": "/etc/teavpn/service-probes/ssh/monitor",
+      "known_hosts_file": "/etc/teavpn/service-probes/ssh/known_hosts"
+    },
+    {
+      "id": "DE2",
+      "approved": true,
+      "country_code": "DE",
+      "expected_exit_ip": "45.129.242.244",
+      "management_host": "45.129.242.244",
+      "host_key_alias": "45.129.242.244",
+      "port": 22,
+      "user": "root",
+      "identity_file": "/etc/teavpn/service-probes/ssh/monitor",
+      "known_hosts_file": "/etc/teavpn/service-probes/ssh/known_hosts"
+    }
+  ]
+}

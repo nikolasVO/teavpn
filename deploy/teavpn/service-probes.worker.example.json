@@ -1,0 +1,11 @@
+{
+  "worker_id": "primary-browser-1",
+  "mongo_operator_file": "/etc/teavpn/mongo-operator.json",
+  "api_package_path": "/opt/teavpn/current/api",
+  "egress_registry_file": "/etc/teavpn/service-probes/egresses.json",
+  "profiles_file": "/etc/teavpn/service-probe-profiles.json",
+  "browsers_path": "/opt/teavpn/playwright-browsers",
+  "observation_url": "https://teavpn.cc/api/pinned-ru/egress-observation",
+  "proxy_user": "teavpn-proxy",
+  "renderer_user": "teavpn-browser"
+}
