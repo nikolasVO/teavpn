@@ -219,6 +219,49 @@ def _firewall(enabled, intercept=True, lease_until=None, portal=None):
     return bool(intercept)
 
 
+def forwarding_ready(interface=None):
+    """Observe the kernel path used by Wi-Fi clients, independently of SOCKS.
+
+    False means missing routing state; None means observation failed. Neither
+    result renews a lease or authorizes direct WAN forwarding.
+    """
+    try:
+        interface = interface or core.vpn_device()
+        values = []
+        for args in (["nft", "-j", "list", "table", "inet", "teavpn"],
+                     ["ip", "-j", "route", "show", "table", TABLE],
+                     ["ip", "-j", "rule", "show"]):
+            response = command(args, check=False)
+            if response.returncode:
+                missing = any(message in response.stderr for message in ("No such file", "does not exist"))
+                return False if missing else None
+            values.append(json.loads(response.stdout))
+        nft, routes, rules = values
+        live = False
+        captures = 0
+        chains = set()
+        for entry in nft["nftables"]:
+            definition = entry.get("set", {})
+            if definition.get("name") == "live_vpn":
+                for item in definition.get("elem", []):
+                    element = item.get("elem", {}) if isinstance(item, dict) else {}
+                    if element.get("val") == interface and element.get("expires", 0) > 0:
+                        live = True
+            if "chain" in entry:
+                chains.add(entry["chain"]["name"])
+            rule = entry.get("rule", {})
+            if rule.get("chain") == "capture" and any(
+                    expression.get("tproxy", {}).get("port") == 12345 for expression in rule.get("expr", [])):
+                captures += 1
+        local_route = any(row.get("type") == "local" and row.get("dst") == "default"
+                          and row.get("dev") == "lo" for row in routes)
+        policy = any(str(row.get("priority")) == PRIORITY and str(row.get("table")) == TABLE
+                     and int(str(row.get("fwmark", "0")), 0) == int(MARK, 16) for row in rules)
+        return live and captures >= 2 and {"capture", "guard", "lease_replies"} <= chains and local_route and policy
+    except (Error, OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def poll_cloud():
     """Use short-lived config leases; a cached paid label never extends access."""
     now = time.time()
@@ -262,12 +305,19 @@ def poll_cloud():
                 return None
             config = settings()
             countries = [c.get("code") for c in state["countries"]]
-            if config["country"] not in countries:
-                config["country"] = countries[0] if countries else None
+            # Health filtering can temporarily remove every country. It must
+            # never erase or replace the owner's saved selection.
+            if config["country"] is None and countries:
+                config["country"] = countries[0]
                 write_json(CONFIG / "settings.json", config)
+            if paid and config["enabled"] and config["country"] not in countries:
+                state["error"] = "Выбранная страна VPN временно недоступна. Повторяем подключение."
+                state["refresh_at"] = now + 30
             if state["subscription"].get("status") != "active":
                 (RUN / "lease.json").unlink(missing_ok=True)
             write_json(RUN / "cloud.json", state)
+        if state.get("error"):
+            return state["error"]
         if config["enabled"] and config["country"] and state["subscription"].get("status") == "active":
             import pinned_ru
             lease = cloud("/config?country=" + config["country"] + '&router_version=' + pinned_ru.VERSION + '&capabilities='

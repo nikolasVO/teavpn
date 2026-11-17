@@ -35,7 +35,7 @@ RECONNECT_SECONDS = 360
 TOKEN_SECONDS = 180 * 86400
 MAX_AGENT_SCAN = 10000
 SECRET_PREFIX = re.compile(r"(?:tvfm_|tven_|tvfl_|tvrd_|tvpd_)[A-Za-z0-9_-]{16,}")
-COUNTRIES = [{"id": "DE", "name": "Германия"}, {"id": "NL", "name": "Нидерланды"}, {"id": "PL", "name": "Польша"}]
+COUNTRIES = [{"id": "DE", "name": "Германия"}, {"id": "PL", "name": "Польша"}, {"id": "GB", "name": "Великобритания · Лондон"}]
 
 
 class StrictModel(BaseModel):

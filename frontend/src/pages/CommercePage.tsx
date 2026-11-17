@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Seo } from "@/components/common/Seo";
 import { TELEGRAM_BOT_URL } from "@/config/brand";
+import company from "@/config/company.json";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemoMode } from "@/contexts/DemoModeContext";
 import { telegram } from "@/telegram";
@@ -101,6 +102,7 @@ export default function CommercePage() {
         {!session ? <Link className="catalog-button catalog-button-primary" to={login}>ВОЙТИ ДЛЯ ОФОРМЛЕНИЯ ↗</Link> : demoMode ? <p role="status">Для покупки войдите в настоящий аккаунт. В демо-режиме заказы не создаются.</p> : <button type="submit" className="catalog-button catalog-button-primary" disabled={busy}>{busy ? "СОХРАНЯЕМ…" : "ПОДТВЕРДИТЬ СОСТАВ ЗАКАЗА →"}</button>}
       </form> : <div className="commerce-form"><h2>Состав заказа подтверждён</h2><p>Проверьте выбранные сроки и сумму перед оплатой.</p>{order.delivery && <div><h3>Доставка</h3><p>{order.delivery.recipient}</p><p>{[order.delivery.country, order.delivery.city, order.delivery.postal_code, order.delivery.address].join(", ")}</p><p>{order.delivery.phone} · {order.delivery.email}</p></div>}<button type="button" className="catalog-button" onClick={() => { setOrder(null); key.current = crypto.randomUUID(); }}>ИЗМЕНИТЬ СОСТАВ · НОВЫЙ ЗАКАЗ</button></div>}
       <aside className="commerce-summary"><h2>Ваш заказ</h2><p>{kindNames[order?.kind ?? kind]}</p><strong className="commerce-total">{commerceMoney(order ? order.quote.amount_minor / 100 : total)}</strong>{(order?.quote.physical ?? hasRouter) && <p className="catalog-footnote">Стоимость товаров. Доставка рассчитывается отдельно до оплаты.</p>}
+        <p className="catalog-footnote">Продавец услуг VPN: {company.name}, БИН {company.bin}. <Link to="/legal/company">Реквизиты и контакты ↗</Link></p>
         {order && <><p className="catalog-footnote">Заказ {order.id.slice(0, 8)} · ожидает оплаты</p><ul>{order.quote.lines.map(line => <li key={line.code}>{line.title}: {commerceMoney(line.amount_minor / 100)}</li>)}</ul></>}
         <h3>Способ оплаты</h3><div className="commerce-methods">{catalog.payments.map(method => {
           const enabled = method.id === "stars" && method.available && order?.kind === "vpn" && telegram.isInTelegram() && !busy;

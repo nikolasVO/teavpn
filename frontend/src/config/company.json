@@ -1,0 +1,19 @@
+{
+  "name": "ТОО «Skill Genius»",
+  "legalName": "Товарищество с ограниченной ответственностью «Skill Genius»",
+  "bin": "230940003876",
+  "address": "050016, Республика Казахстан, г. Алматы, Медеуский район, ул. Пушкина, здание 2/76",
+  "director": "Жетибаева Мадина Талгатовна",
+  "directorAuthority": "Действует на основании Устава",
+  "phone": "+7 (747) 420-88-54",
+  "phoneHref": "+77474208854",
+  "email": "info@life-global.kz",
+  "website": "https://life-global.kz/",
+  "bank": "АО «Нурбанк», Республика Казахстан",
+  "swift": "NURSKZKX",
+  "accounts": [
+    { "currency": "KZT", "iban": "KZ4084901KZ530388100", "correspondent": null, "correspondentSwift": null },
+    { "currency": "USD", "iban": "KZ1884901US626819100", "correspondent": "The Bank of New York Mellon", "correspondentSwift": "IRVTUS3N" },
+    { "currency": "EUR", "iban": "KZ6384901EU036819100", "correspondent": "Commerzbank AG", "correspondentSwift": "COBADEFF" }
+  ]
+}

@@ -87,7 +87,7 @@ def main():
         if not config.get('enabled') or not config.get('records'): return
         target = 'primary' if state['successes'] >= 3 else 'standby' if state['failures'] >= 3 else None
         if not target or state.get('target') == target: return
-        standby_ready = ready('127.0.0.1', 'lv-standby')
+        standby_ready = ready('127.0.0.1', config.get('standby_node_id', 'lv-standby'))
         current_ready = healthy if state.get('target') == 'primary' else standby_ready
         if time.time() - state.get('last_switch', 0) < 600 and current_ready: return
         if target == 'standby' and not standby_ready: return

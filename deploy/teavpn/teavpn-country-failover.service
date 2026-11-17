@@ -1,0 +1,26 @@
+[Unit]
+Description=TeaVPN authenticated country exit failover
+After=network-online.target xray.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/teavpn/country_failover_monitor.py
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=teavpn-country-failover
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run/teavpn-country-failover
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=160M
+TasksMax=64
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

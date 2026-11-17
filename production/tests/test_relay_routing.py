@@ -15,7 +15,7 @@ def test_new_exports_have_only_russian_first_hops_and_no_public_direct_bypass():
        'routing':{'rules':[{'domain':['domain:ru'],'outboundTag':'direct'}]}}
  result=relay.build_public_template(base,entries())
  assert {o['settings']['vnext'][0]['address'] for o in result['outbounds'] if o['protocol']=='vless'}=={'193.106.175.39','193.106.175.37'}
- assert len([o for o in result['outbounds'] if o['protocol']=='vless'])==8
+ assert len([o for o in result['outbounds'] if o['protocol']=='vless'])==2*len(relay.COUNTRIES)
  assert all('ip' in r for r in result['routing']['rules'] if r.get('outboundTag')=='direct')
  assert base['routing']['rules'][0]['domain']==['domain:ru']
  actual=relay.personalize(result,OWNER)
@@ -74,7 +74,7 @@ def test_ingress_routes_country_ids_separately_and_retains_billable_owner_email(
  role={'mode':'ingress','countries':{c:[exit] for c in relay.COUNTRIES},'ru_direct_domains':['domain:example.ru']}
  result=relay.apply_relay(base,[{'id':str(uuid.uuid4()),'uuid':OWNER}],role)
  clients=result['inbounds'][1]['settings']['clients']
- assert len(clients)==4 and {c['id'] for c in clients}=={relay.scoped_uuid(OWNER,c) for c in relay.COUNTRIES}
+ assert len(clients)==len(relay.COUNTRIES) and {c['id'] for c in clients}=={relay.scoped_uuid(OWNER,c) for c in relay.COUNTRIES}
  assert all(c['email'].split('_')[0]==OWNER for c in clients)
  for country in relay.COUNTRIES:
   rule=next(r for r in result['routing']['rules'] if r.get('balancerTag')=='tea-country-'+country.lower())
@@ -102,7 +102,7 @@ def test_new_profile_is_not_published_on_ingresses_that_missed_provisioning():
  template=relay.build_public_template({},entries())
  actual=relay.provisioned_template(template,{'relay_ingress_ready':['RU4']})
  tags=[o['tag'] for o in actual['outbounds'] if o['protocol']=='vless']
- assert len(tags)==4 and all(tag.startswith('proxy-ru4-') for tag in tags)
+ assert len(tags)==len(relay.COUNTRIES) and all(tag.startswith('proxy-ru4-') for tag in tags)
  assert actual['routing']['balancers'][0]['selector']==tags
  assert actual['routing']['balancers'][0]['fallbackTag'] in tags
  with pytest.raises(ValueError):relay.provisioned_template(template,{'relay_ingress_ready':[]})

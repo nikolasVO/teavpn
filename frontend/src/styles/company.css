@@ -1,0 +1,32 @@
+.company-page { max-width: 1040px; }
+.company-intro { max-width: 760px; font-size: 16px; line-height: 1.8; }
+.company-section { margin-top: 44px; border-top: 1px solid var(--terminal-line); padding-top: 28px; }
+.company-section h2 { font-size: clamp(20px, 3vw, 27px); margin: 0 0 20px; }
+.company-section > p { color: var(--terminal-dim); margin-bottom: 20px; }
+.company-details { margin: 0; }
+.company-details > div { display: grid; grid-template-columns: minmax(180px, .8fr) 2fr; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--terminal-line); }
+.company-details dt, .company-account dt { color: var(--terminal-dim); font-size: 12px; }
+.company-details dd { margin: 0; line-height: 1.7; min-width: 0; overflow-wrap: anywhere; }
+.company-details small { display: block; color: var(--terminal-dim); margin-top: 4px; }
+.company-page a, .terminal-seller a { color: var(--terminal-green); text-underline-offset: 4px; }
+.company-page a:hover, .terminal-seller a:hover { text-decoration: underline; }
+.company-number { font-family: 'JetBrains Mono', monospace; overflow-wrap: anywhere; }
+.company-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.company-account { border: 1px solid var(--terminal-line); padding: 22px; min-width: 0; }
+.company-account h3 { color: var(--terminal-green); font-size: 20px; margin: 0 0 20px; }
+.company-account dl { margin: 0; }
+.company-account dt { margin-top: 20px; }
+.company-account dd { margin: 8px 0 0; font-size: 13px; line-height: 1.7; }
+.company-documents { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 32px; }
+.company-documents a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; }
+.terminal-seller { padding: 22px 0; border-top: 1px solid var(--terminal-line); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.terminal-seller p { margin: 0 0 8px; }
+.terminal-seller address { color: var(--terminal-dim); font-style: normal; }
+.terminal-seller-contacts { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.terminal-seller-contacts a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 700px) {
+  .company-intro { font-size: 14px; }
+  .company-details > div { grid-template-columns: 1fr; gap: 6px; }
+  .company-accounts { grid-template-columns: 1fr; }
+  .company-section { margin-top: 32px; }
+}

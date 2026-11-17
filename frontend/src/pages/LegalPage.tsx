@@ -32,6 +32,7 @@ export default function LegalPage() {
       <section className="pb-16 pt-28 sm:pt-36">
         <div className="container-x grid gap-10 lg:grid-cols-[240px_1fr] lg:gap-16">
           <nav aria-label="Документы" className="flex gap-2 overflow-x-auto pb-2 lg:sticky lg:top-28 lg:flex-col lg:self-start lg:overflow-visible">
+            <Link to="/legal/company" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground">Реквизиты и контакты</Link>
             {Object.values(LEGAL_DOCS).map((d) => (
               <Link
                 key={d.id}

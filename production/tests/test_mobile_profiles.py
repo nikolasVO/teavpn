@@ -21,7 +21,7 @@ def manifest():
         {'name': name, 'host': host, 'port': 443, 'server_name': 'teavpn.cc',
          'path': mobile.MOBILE_PATH, 'enabled': True, 'ready': True,
          'certificate_expires_at': '2099-01-01T00:00:00+00:00',
-         'countries': list(mobile.COUNTRIES)} for name, host in mobile.INGRESSES.items()]}
+         'countries': ['NL', 'DE', 'PL']} for name, host in mobile.INGRESSES.items()]}
 
 
 def base(profile=None):
@@ -29,7 +29,7 @@ def base(profile=None):
     entries = [{'name': name, 'host': host, 'public_key': 'A' * 43, 'short_id': '1234'}
                for name, host in mobile.INGRESSES.items()]
     config = relay.build_public_template({'inbounds': [{'listen': '127.0.0.1', 'port': 10808,
-        'protocol': 'socks', 'settings': {'auth': 'noauth'}}]}, entries, countries=mobile.COUNTRIES)
+        'protocol': 'socks', 'settings': {'auth': 'noauth'}}]}, entries, countries=manifest()['entries'][0]['countries'])
     return relay.provisioned_template(relay.personalize(config, OWNER), profile)
 
 
@@ -271,3 +271,34 @@ async def test_mobile_subscription_rechecks_account_and_admin_route_policy(subsc
     with pytest.raises(HTTPException) as error:
         await subscriptions.subscription_response(database(client()), 'synthetic-token', 'mobile')
     assert error.value.status_code == 409
+
+
+@pytest.mark.parametrize('country,label', [('LV', '🇱🇻 Латвия'), ('GB', '🇬🇧 Великобритания · Лондон')])
+def test_replacement_countries_keep_distinct_identities_and_happ_names(country, label):
+    entries = [{'name': name, 'host': host, 'public_key': 'A'*43, 'short_id': '1234'}
+               for name, host in mobile.INGRESSES.items()]
+    template = relay.personalize(relay.build_public_template({}, entries, countries=('DE','LV','GB')), OWNER)
+    receipt = manifest()
+    for row in receipt['entries']:
+        row['countries'] = ['DE', 'LV', 'GB']
+        row['max_reality_ready'] = True
+    result = mobile.build_happ_profiles(client(), template, entries=receipt)
+    assert [row['remarks'] for row in result] == ['⚡ Автоматически', '🇩🇪 Германия', '🇱🇻 Латвия', '🇬🇧 Великобритания · Лондон']
+    scoped = mobile.build_mobile_config(client(), template, entries=receipt, country=country)
+    assert scoped['remarks'] == label and len(vpn(scoped)) == 6
+    assert {row['settings']['vnext'][0]['users'][0]['id'] for row in vpn(scoped)} == {relay.scoped_uuid(OWNER, country)}
+    assert not any(row['tag'].endswith(('-nl', '-pl')) for config in result for row in vpn(config))
+
+
+def test_saved_withdrawn_country_url_returns_real_replacement_routes():
+    entries = [{'name': name, 'host': host, 'public_key': 'A'*43, 'short_id': '1234'}
+               for name, host in mobile.INGRESSES.items()]
+    template = relay.personalize(relay.build_public_template({}, entries, countries=('DE','LV','GB')), OWNER)
+    receipt = manifest()
+    for row in receipt['entries']:
+        row['countries'] = ['DE', 'LV', 'GB']
+    for country in ('NL', 'PL'):
+        result = mobile.build_happ_profiles(client(), template, entries=receipt, country=country)
+        assert len(result) == 1 and result[0]['remarks'] == '⚡ Автоматически'
+        assert {row['tag'].rsplit('-',1)[-1] for row in vpn(result[0])} == {'de','lv','gb'}
+        assert not any(row['protocol'] == 'freedom' for row in result[0]['outbounds'])

@@ -367,6 +367,6 @@ async def happ_config(token: str):
 
 
 @app.get("/api/sub/{token}/mobile")
-async def mobile_config_subscription(token: str, country: str = Query(None, pattern='^(NL|DE|PL)$')):
+async def mobile_config_subscription(token: str, country: str = Query(None, pattern='^(NL|DE|PL|LV|GB)$')):
     from services.subscriptions import subscription_response
     return await subscription_response(db, token, 'mobile', country=country)

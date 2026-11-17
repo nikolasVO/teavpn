@@ -14,10 +14,11 @@ from services.relay_routing import PRIVATE, country_for_tag, scoped_uuid
 
 MOBILE_ENTRIES = Path('/etc/teavpn/mobile-entries.json')
 INGRESSES = {'RU3': '193.106.175.39', 'RU4': '193.106.175.37'}
-COUNTRIES = ('NL', 'DE', 'PL')
+COUNTRIES = ('NL', 'DE', 'PL', 'LV', 'GB')
 MOBILE_PATH = '/api/teavpn-mobile/stream/'
 HAPP_PROFILE_NAMES = {None: '⚡ Автоматически', 'NL': '🇳🇱 Нидерланды',
-                      'DE': '🇩🇪 Германия', 'PL': '🇵🇱 Польша'}
+                      'DE': '🇩🇪 Германия', 'PL': '🇵🇱 Польша',
+                      'LV': '🇱🇻 Латвия', 'GB': '🇬🇧 Великобритания · Лондон'}
 
 
 def unavailable():
@@ -84,7 +85,7 @@ def _legacy_routes(base, client, country):
     result = {}
     for outbound in base.get('outbounds', []):
         tag = outbound.get('tag', '')
-        match = re.fullmatch(r'proxy-(ru3|ru4)-(nl|de|pl)', tag)
+        match = re.fullmatch(r'proxy-(ru3|ru4)-(nl|de|pl|lv|gb)', tag)
         if not match or outbound.get('protocol') != 'vless':
             continue
         name, code = match[1].upper(), country_for_tag(tag)
@@ -108,6 +109,11 @@ def build_mobile_config(client, base, *, country=None, entries=None):
         raise HTTPException(422, 'Unsupported VPN country')
     try:
         enabled = read_entries() if entries is None else validate_manifest(entries)
+        published = {country_for_tag(row.get('tag', '')) for row in base.get('outbounds', [])}
+        if country is not None and country not in published:
+            # Saved country URLs remain usable after a physical exit is retired.
+            # Export the available, correctly named countries with Auto routing.
+            country = None
         legacy = _legacy_routes(base, client, country)
         mobile, alternatives = [], []
         for entry in enabled:

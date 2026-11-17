@@ -20,6 +20,9 @@ from node_control import atomic_json, ACCESS_LINE, ACCESS_LOG
 
 BASE=Path('/etc/teavpn')
 STATE=BASE/'ru-fallback-auto.json'
+# These destinations measure the foreign route itself. Sending them through RU
+# would make a recovered foreign route fail its exit-country canary again.
+MONITOR_HOSTS=frozenset({'www.cloudflare.com', 'www.gstatic.com'})
 
 
 def hostname(value):
@@ -40,7 +43,7 @@ def candidates():
                 match=ACCESS_LINE.match(line)
                 if match and match.groups()[5]=='443':recent.append(match.groups()[4])
     values=[hostname(v) for v in explicit+list(reversed(recent))]
-    return list(dict.fromkeys(v for v in values if v))[:32]
+    return list(dict.fromkeys(v for v in values if v and v not in MONITOR_HOSTS))[:32]
 
 
 def public_address(name):

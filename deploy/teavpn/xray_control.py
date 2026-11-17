@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Primary root helper. API receives no SSH keys, root credentials or arbitrary commands."""
-import fcntl, json, os, subprocess, sys
+import fcntl, json, os, subprocess, sys, time
 import re
 from contextlib import nullcontext
 from pathlib import Path
@@ -107,6 +107,10 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
         # Clear the old UUIDs when the host becomes reachable again. Never
         # include the primary/local node, and never install new users here.
         nodes = [n for n in nodes if n['host'] in set(registry.get('retired_hosts', []))]
+        from retired_drain import due
+        drain_path = Path('/var/lib/teavpn-control/retired-drain.json')
+        drain_state = json.loads(drain_path.read_text()) if drain_path.exists() else {'schema_version': 1, 'hosts': {}}
+        nodes = due(nodes, drain_state, time.time(), selected)
         req = {'action': 'sync', 'clients': []}
     else:
         nodes = selected_nodes(nodes, registry, selected)
@@ -140,6 +144,13 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
             if action == 'stats':
                 result[name]['billable'] = node.get('accounting', True) if node else settings.get('accounting', True)
         except Exception as e: result[name] = {'ready':False,'error':type(e).__name__}; failed=True
+        if action == 'drain':
+            from retired_drain import record
+            from node_control import atomic_json
+            drain_state = record(drain_state, node['host'],
+                result[name].get('ready') is True and result[name].get('clients') == 0, time.time())
+            drain_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            atomic_json(drain_path, drain_state)
     if action == 'stats':
         try:
             acknowledge_strict_snapshots(result, targets)

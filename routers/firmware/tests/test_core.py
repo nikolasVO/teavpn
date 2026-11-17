@@ -51,6 +51,23 @@ class CoreTests(unittest.TestCase):
         core.write_json(self.config / "device.json", {"access_token": "private-router-token", "id": "not-a-public-device-id"})
         self.assertNotIn("deviceId", core.local_vpn_state()["pairing"])
 
+    def test_observed_reserve_never_overwrites_preference_and_stale_receipts_expire(self):
+        core.write_json(self.config / 'settings.json', {**core.DEFAULT_SETTINGS, 'enabled': True, 'country': 'DE'})
+        remote = lease(country='DE', effective_country='NL',
+                       route_observed_at=datetime.now(timezone.utc).isoformat())
+        core.write_json(self.run / 'lease.json', remote)
+        state = core.local_vpn_state()
+        self.assertEqual(state['selectedCountry'], 'DE')
+        self.assertEqual(state['effectiveCountry'], 'NL')
+        self.assertTrue(state['failoverActive'])
+        remote['route_observed_at'] = (datetime.now(timezone.utc) - timedelta(minutes=4)).isoformat()
+        core.write_json(self.run / 'lease.json', remote)
+        self.assertIsNone(core.local_vpn_state()['effectiveCountry'])
+        remote['route_observed_at'] = datetime.now(timezone.utc).isoformat()
+        remote['country'] = 'PL'
+        core.write_json(self.run / 'lease.json', remote)
+        self.assertIsNone(core.local_vpn_state()['effectiveCountry'])
+
     def test_domain_idna_and_suffix_rules(self):
         self.assertEqual(core.domain_name(" Пример.РФ. "), "xn--e1afmkfd.xn--p1ai")
         self.assertEqual(core.domain_name("WWW.Example.com"), "www.example.com")

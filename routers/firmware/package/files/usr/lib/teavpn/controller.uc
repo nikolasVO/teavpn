@@ -109,6 +109,10 @@ let failures = { apply: 0, cloud: 0, fleet: 0, probe: 0 };
 let due = { apply: time(), cloud: time(), fleet: time() + 30, probe: time() + 20 };
 let seen_changes = {};
 let native_retry_at = 0;
+let integrity_at = monotonic() + 60;
+let path_failures = 0;
+let path_recovery_at = 0;
+let previous_health = null;
 /* ucode closures bind declarations already in scope; the two callbacks below
  * refer to each other. An explicit binding is required before start_worker. */
 let finish;
@@ -116,6 +120,12 @@ let finish;
 function native_probe_available() {
     if (time() < native_retry_at || !fs.stat(NATIVE))
         return false;
+    /* Native SOCKS health cannot observe lost TPROXY rules. Periodically use
+     * the bounded Python probe to audit the actual client forwarding path. */
+    if (monotonic() >= integrity_at) {
+        integrity_at = monotonic() + 60;
+        return false;
+    }
     let ready = read_object(RUN + '/native-ready.json', 4096);
     return ready && ready.protocol == 1 && type(ready.pid) == 'int' && ready.pid > 1
         && trim(fs.readfile('/proc/' + ready.pid + '/comm', 64) || '') == 'teavpnd';
@@ -273,6 +283,32 @@ finish = function(record, code) {
         else
             failures[record.task] = 0;
         set_lease(result.stopRequired ? 0 : result.leaseExpiresAt);
+        if (record.task == 'probe' && !record.native)
+            integrity_at = monotonic() + 60;
+        if (record.task == 'probe' && !result.stopRequired && lease_until != null && lease_until > time()) {
+            let health = read_object(RUN + '/status.json') || {};
+            if (numeric(health.checked_at) && health.checked_at > time() - 45 && health.checked_at <= time() + 5) {
+                let connected = health.connected === true;
+                let config = read_object('/etc/teavpn/settings.json') || {};
+                if (previous_health !== connected) {
+                    let history = read_object(RUN + '/health-events.json') || { events: [] };
+                    if (type(history.events) != 'array') history.events = [];
+                    push(history.events, { at: time(), connected, country: config.country });
+                    if (length(history.events) > 64) splice(history.events, 0, length(history.events) - 64);
+                    private_json(RUN + '/health-events.json', history);
+                    warn(connected ? 'TeaVPN: VPN path recovered\n' : 'TeaVPN: VPN path unavailable\n');
+                    previous_health = connected;
+                }
+                path_failures = connected ? 0 : path_failures + 1;
+                if (path_failures >= 2 && monotonic() >= path_recovery_at && config.enabled) {
+                    if (private_json(RUN + '/recover-route.json', { requested_at: time(), country: config.country })) {
+                        path_recovery_at = monotonic() + 60;
+                        enqueue('cloud', time());
+                        warn('TeaVPN: refreshing authorized VPN route after failed probes\n');
+                    }
+                }
+            }
+        }
         /* A fleet/settings apply may discover a new country or pairing code;
          * it must advance a previous long cloud deadline immediately. */
         if (result.nextCloudAt != null)

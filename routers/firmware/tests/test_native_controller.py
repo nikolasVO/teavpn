@@ -143,7 +143,8 @@ function run_checks() {
     complete(accepted_failure, 69);
     check(length(processes) == process_count && length(pending()) == 0, 'accepted RPC failure does not start duplicate fallback');
     check(!status_value().connected, 'accepted RPC failure invalidates stale health');
-    check(length(warnings) == 0, 'no hidden callback or snapshot exceptions');
+    check(length(filter(warnings, value => value != 'TeaVPN: VPN path recovered\n')) == 0,
+        'no hidden callback or snapshot exceptions');
     check(length(filter(snapshots, value => value == 'worker-complete')) >= 8, 'native callbacks publish fresh status snapshots');
 }
 

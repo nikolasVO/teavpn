@@ -13,7 +13,7 @@ FAMILIES={'proxy':'reality','mobile':'xhttp_tls','max':'reality_max'}
 
 
 def route_identity(tag):
-    match=re.fullmatch(r'(proxy|mobile|max)-(ru3|ru4)-(nl|de|ee|pl)',tag or '')
+    match=re.fullmatch(r'(proxy|mobile|max)-(ru3|ru4)-(nl|de|ee|pl|lv|gb)',tag or '')
     if not match:raise ValueError('Unexpected canary route')
     return match[1],match[2],match[3].upper()
 
@@ -36,7 +36,7 @@ def _publication_manifest(path):
 
 def published_candidates(template,service,expected,mobile_manifest=None):
     """Probe exactly the baseline routes, plus every attested mobile transport."""
-    if not expected or not set(expected)<={'NL','DE','EE','PL'}:
+    if not expected or not set(expected)<={'NL','DE','EE','PL','LV','GB'}:
         raise RuntimeError('An explicit current exit allowlist is required')
     baseline=[deepcopy(o) for o in template['outbounds'] if o['protocol']=='vless']
     required={'proxy-'+ingress+'-'+country.lower() for ingress in MANAGEMENT for country in expected}
@@ -95,18 +95,23 @@ def published_candidates(template,service,expected,mobile_manifest=None):
         return baseline,{'mobile_publication':'invalid','configuration_error':'mobile_publication_invalid'}
 
 
-def collect_results(candidates,expected,overlay=False):
+def collect_results(candidates,expected,overlay=False,*,fallbacks=None):
     def one(outbound):
         family,ingress,country=route_identity(outbound['tag'])
         candidate=deepcopy(outbound)
         if overlay:candidate['settings']['vnext'][0]['address']=MANAGEMENT[ingress]
         result=probe(candidate)
-        if result.get('up') and result.get('egress_ip') not in expected.get(country,[]):
+        allowed = [country] + list((fallbacks or {}).get(country, []))
+        approved = {address for code in allowed for address in expected.get(code, [])}
+        if result.get('up') and result.get('egress_ip') not in approved:
             result={**result,'up':False,'error':'unexpected_exit_country'}
-        elif result.get('up') and result.get('domain_egress_ip') not in expected.get(country,[]):
+        elif result.get('up') and result.get('domain_egress_ip') not in approved:
             result={**result,'up':False,'error':'unexpected_dns_exit_country',
                     'domain_resolution_verified':False,'dns_probe_code':0}
-        return outbound['tag'],{**result,'transport_family':FAMILIES[family]}
+        effective = next((code for code in allowed if result.get('egress_ip') in expected.get(code, [])), None)
+        return outbound['tag'],{**result,'transport_family':FAMILIES[family],
+            'preferred_country':country, 'effective_country':effective,
+            'failover_active': bool(result.get('up') and effective and effective != country)}
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as workers:
         return dict(workers.map(one,candidates))
 
@@ -183,9 +188,19 @@ def main():
     expected=json.loads(expected_file.read_text()) if expected_file.exists() else {}
     settings_file=Path('/etc/teavpn/controller.json')
     settings=json.loads(settings_file.read_text()) if settings_file.exists() else {}
-    overlay=settings.get('node_id')=='lv-standby' and '--public' not in sys.argv
+    overlay=settings.get('canary_overlay', settings.get('node_id')=='lv-standby') and '--public' not in sys.argv
     candidates,publication=published_candidates(template,service,expected)
-    status=receipt(collect_results(candidates,expected,overlay),overlay,publication)
+    policy_file=Path('/etc/teavpn/country-failover.json')
+    fallbacks={}
+    if policy_file.exists():
+        policy=_publication_manifest(policy_file)
+        if policy['enabled']:
+            fallbacks=policy.get('fallbacks',{})
+            if (not isinstance(fallbacks,dict) or set(fallbacks)-set(expected)
+                    or any(not isinstance(rows,list) or not set(rows)<=set(expected)
+                           for rows in fallbacks.values())):
+                raise ValueError('Invalid approved country reserves')
+    status=receipt(collect_results(candidates,expected,overlay,fallbacks=fallbacks),overlay,publication)
     db.release_checks.update_one({'id':'data-plane-canary'},{'$set':status},upsert=True)
     Path('/var/lib/teavpn').mkdir(mode=0o750,parents=True,exist_ok=True)
     Path('/var/lib/teavpn/canary.json').write_text(json.dumps(status,indent=2))

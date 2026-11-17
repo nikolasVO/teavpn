@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Выдача VPN — TeaVPN</title>
+  <link rel="stylesheet" href="/admin/profiles/assets/profiles.css">
+  <script type="module" src="/admin/profiles/assets/profiles.js"></script>
+</head>
+<body>
+  <main>
+    <header><a class="brand" href="/">TEA<span>VPN</span></a><button id="logout" class="secondary" hidden>Выйти</button></header>
+    <h1>Выдача VPN</h1>
+    <p class="intro">Создавайте доступ для клиента и передавайте ему ссылку подписки для Happ.</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="login-panel" class="card">
+      <h2>Вход в админку</h2>
+      <form id="login-form">
+        <label for="username">Логин</label><input id="username" name="username" autocomplete="username" required maxlength="254">
+        <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Войти</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <section class="card">
+        <h2>Новый VPN-профиль</h2>
+        <p>Ручная выдача доступа. Оплата за этот профиль автоматически не списывается.</p>
+        <form id="create-form">
+          <label for="client-name">Имя клиента</label><input id="client-name" name="name" required maxlength="100" placeholder="Например, Иван — тест на месяц">
+          <label for="client-email">Email клиента <span class="muted">(необязательно)</span></label><input id="client-email" name="email" type="email" maxlength="254" autocomplete="off">
+          <label for="days">Срок доступа, дней</label><input id="days" name="days" type="number" min="1" max="366" step="1" value="30" required>
+          <button type="submit">Создать VPN-профиль</button>
+        </form>
+      </section>
+      <section class="card" id="result" hidden>
+        <h2 id="result-title">Доступ готов</h2>
+        <p id="result-description"></p>
+        <div id="result-link">
+          <label for="subscription">Ссылка подписки для Happ</label>
+          <div class="copy-row"><input id="subscription" readonly><button type="button" id="copy-result">Скопировать</button></div>
+          <p id="link-status" class="hint"></p>
+          <p class="hint">Скопируйте ссылку и добавьте подписку из буфера обмена в Happ. Подойдут и другие приложения с поддержкой подписок Xray JSON. Отправьте ссылку только этому клиенту.</p>
+        </div>
+      </section>
+      <section class="card">
+        <div class="section-header"><h2>Выпущенные профили</h2><button id="refresh" class="secondary">Обновить</button></div>
+        <p id="list-status"></p><div id="profiles"></div>
+      </section>
+      <section class="card payment"><h2>Ссылки на оплату</h2><p>Приём оплаты пока отключён. Здесь можно выдать VPN-доступ вручную; платёжные ссылки появятся после подключения оплаты.</p></section>
+    </div>
+    <dialog id="inspector" aria-labelledby="inspector-title">
+      <div class="section-header"><h2 id="inspector-title">Просмотр профиля</h2><button id="inspector-close" class="secondary" aria-label="Закрыть просмотр">Закрыть</button></div>
+      <div class="inspector-tools">
+        <label for="inspector-period">Период трафика</label>
+        <select id="inspector-period"><option value="0">Всё время</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="366">366 дней</option></select>
+        <button id="inspector-refresh" class="secondary">Обновить данные</button>
+      </div>
+      <p id="inspector-state" role="status" aria-live="polite"></p>
+      <div id="inspector-content"></div>
+    </dialog>
+  </main>
+</body>
+</html>

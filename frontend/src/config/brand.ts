@@ -6,7 +6,7 @@ export const BRAND_TAGLINE = "Ваша сеть. Ваши правила.";
 
 export const CONTACTS = {
   botUsername: "oficialteavpnbot",
-  // Поддержка только через Telegram-бота, email поддержки нет
+  // Техническая поддержка VPN; контакты продавца — в company.json.
   supportTelegram: "vpn_tea_support_bot",
 } as const;
 

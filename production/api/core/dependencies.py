@@ -109,19 +109,28 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     return payload
 
 
-async def get_admin_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """Get current admin user"""
+async def _verified_administrator(credentials, roles):
     if not credentials:
         raise HTTPException(status_code=401, detail="Not authenticated")
 
     payload = verify_jwt_token(credentials.credentials)
-    if payload.get("role") not in ["superadmin", "support"]:
+    if payload.get("role") not in roles:
         raise HTTPException(status_code=403, detail="Admin access required")
 
     admin = await get_db().admins.find_one({"id": payload["sub"]}, {"_id": 0, "role": 1, "status": 1})
     if not admin or admin.get("status", "active") != "active" or admin.get("role") != payload.get("role"):
         raise HTTPException(status_code=401, detail="Administrator is unavailable")
     return payload
+
+
+async def get_admin_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """General administration remains unavailable to profile issuers."""
+    return await _verified_administrator(credentials, ("superadmin", "support"))
+
+
+async def get_profile_operator(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Only explicitly opted-in profile routes accept the sales role."""
+    return await _verified_administrator(credentials, ("superadmin", "support", "sales"))
 
 
 # Trust levels configuration

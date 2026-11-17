@@ -388,6 +388,51 @@ test('marker reads reject malformed and oversized data without work or log expos
   assert.equal(app.warnings.length, 0);
 });
 
+function nextHealthProbe(app, until) {
+  for (let i = 0; i < 65; i++) {
+    const pending = app.pending()[0];
+    if (pending && (pending.args[1] === 'probe' || pending.executable === '/usr/sbin/teavpnd')) return pending;
+    if (pending) app.finish(pending, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
+    app.advance(1);
+  }
+  throw new Error('Expected a bounded health probe');
+}
+
+test('repeated failed probes refresh the same authorized country with cooldown', () => {
+  const app = setup({settings: {enabled: true, country: 'DE'},
+    lease: {country: 'DE', valid_until: new Date(2000000600 * 1000).toISOString()}});
+  const until = app.epoch + 600;
+  for (let i = 0; i < 2; i++) {
+    const probe = nextHealthProbe(app, until);
+    app.files.set(STATUS, JSON.stringify({connected: false, checked_at: app.epoch}));
+    app.finish(probe, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
+  }
+  const marker = JSON.parse(app.files.get('/tmp/teavpn/recover-route.json'));
+  assert.equal(marker.country, 'DE');
+  assert.equal(marker.requested_at, app.epoch);
+  app.advance(1);
+  assert.equal(app.pending()[0].args[1], 'cloud');
+  app.files.delete('/tmp/teavpn/recover-route.json');
+  app.finish(undefined, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
+  const probe = nextHealthProbe(app, until);
+  app.files.set(STATUS, JSON.stringify({connected: false, checked_at: app.epoch}));
+  app.finish(probe, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
+  assert.equal(app.files.has('/tmp/teavpn/recover-route.json'), false, 'no repeated refresh inside cooldown');
+  assert.equal(JSON.parse(app.files.get('/tmp/teavpn/health-events.json')).events.length, 1);
+});
+
+test('native health periodically yields to the kernel forwarding audit', () => {
+  const app = setup({native: true});
+  const until = app.epoch + 600;
+  const probes = [];
+  for (let i = 0; i < 4; i++) {
+    const probe = nextHealthProbe(app, until); probes.push(probe.executable);
+    app.finish(probe, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
+  }
+  assert(probes.includes('/usr/sbin/teavpnd'));
+  assert(probes.includes('/usr/bin/python3'));
+});
+
 let failed = 0;
 for (const { name, callback } of tests) {
   try { callback(); console.log('ok - ' + name); }

@@ -227,3 +227,28 @@ def test_unsigned_dependencies_and_unverified_split_are_rejected():
     with pytest.raises(p.PolicyError, match='dependency_not_in_signed_policy'): compile_gateway(base(), m, {OWNER})
     m.pop('approved_dependencies'); m['routing_scope'] = 'pinned_ru_split'
     with pytest.raises(p.PolicyError, match='persistent_domain_context_required'): compile_gateway(base(), m, {OWNER})
+
+
+def test_foreign_country_reserve_preserves_all_mandatory_ru_rules_and_profile_scope():
+    m = manifest()
+    m.update(routing_scope='pinned_ru_split', domain_context='persistent-fakedns-v1', country_failover=True)
+    m['profiles'][0]['countries'] = ['DE', 'NL']
+    m['foreign_egresses'] = [{**node(code.lower(), address), 'country_code': code,
+        'role': 'SELECTED_FOREIGN_EGRESS'} for code, address in [('DE', '1.1.1.1'), ('NL', '1.0.0.1'), ('PL', '8.8.8.9')]]
+    m['foreign_egresses'][0]['health']['status'] = 'NODE_DOWN'
+    result, _ = compile_gateway(base(), m, {OWNER}, now=101)
+    rules = result['routing']['rules']
+    foreign = next(row for row in rules if row.get('domain') == ['regexp:.'] and row['user'] == [email(OWNER, 'DE')])
+    assert foreign['outboundTag'] == 'pinned-ru-foreign-nl'
+    assert any('domain:ozon.ru' in row.get('domain', []) and row['outboundTag'] == 'pinned-ru-a'
+               for row in rules[:rules.index(foreign)])
+    m['foreign_egresses'][1]['health']['status'] = 'NODE_DOWN'
+    result, _ = compile_gateway(base(), m, {OWNER}, now=101)
+    # PL is approved infrastructure, but is absent from this profile's scope.
+    assert next(row for row in result['routing']['rules'] if row.get('domain') == ['regexp:.'])['outboundTag'] == 'block'
+    m['country_fallbacks'] = {'DE': ['PL']}
+    result, _ = compile_gateway(base(), m, {OWNER}, now=101)
+    assert next(row for row in result['routing']['rules'] if row.get('domain') == ['regexp:.'])['outboundTag'] == 'pinned-ru-foreign-pl'
+    m['country_fallbacks'] = {'DE': ['US']}
+    with pytest.raises(p.PolicyError, match='unapproved_foreign_country_reserve'):
+        compile_gateway(base(), m, {OWNER}, now=101)

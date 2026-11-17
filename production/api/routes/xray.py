@@ -8,13 +8,14 @@ import json
 import uuid
 import subprocess
 import logging
+import re
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import BaseModel
 
-from core.dependencies import get_db, get_admin_user
+from core.dependencies import get_db, get_admin_user, get_profile_operator
 
 router = APIRouter(prefix="/admin/xray", tags=["XRay Management"])
 logger = logging.getLogger(__name__)
@@ -125,9 +126,11 @@ async def xray_stats(admin: dict = Depends(get_admin_user)):
 # ==================== CLIENT CRUD ====================
 
 @router.get("/clients")
-async def list_clients(admin: dict = Depends(get_admin_user), status: Optional[str] = None):
+async def list_clients(admin: dict = Depends(get_profile_operator), status: Optional[str] = None):
     db = get_db()
-    query = {}
+    query = {'$and': [{'status': {'$nin': ['deleted']}}]}
+    if admin["role"] == "sales":
+        query.update(created_by=admin["sub"], ownership="manual_admin_grant")
     if status:
         query["status"] = status
     clients = await db.xray_clients.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
@@ -141,49 +144,128 @@ async def list_clients(admin: dict = Depends(get_admin_user), status: Optional[s
     return {"clients": clients, "total": len(clients)}
 
 
-@router.post("/clients")
-async def create_client(data: XrayClientCreate, admin: dict = Depends(get_admin_user)):
+def _observation_fresh(value, now, seconds):
+    try:
+        age = (now - datetime.fromisoformat(value.replace('Z', '+00:00'))).total_seconds()
+        return 0 <= age <= seconds
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
+@router.get('/clients/{client_id}/diagnostics')
+async def client_diagnostics(client_id: str, admin: dict = Depends(get_profile_operator),
+                             days: int = Query(0, ge=0, le=366),
+                             domain_offset: int = Query(0, ge=0, le=100000)):
+    """Only this operator's profile; saved counters, observations and errors."""
     db = get_db()
+    scope = {'id': client_id, 'status': {'$nin': ['deleted']}}
+    if admin['role'] == 'sales':
+        scope.update(created_by=admin['sub'], ownership='manual_admin_grant')
+    client = await db.xray_clients.find_one(scope, {'_id': 0})
+    if not client:
+        raise HTTPException(404, 'Профиль не найден')
     now = datetime.now(timezone.utc)
-    client_uuid = str(uuid.uuid4())
-    sub_token = secrets.token_hex(32)
+    traffic_scope = {'uuid': client['uuid']}
+    if days:
+        traffic_scope['date'] = {'$gte': (now - timedelta(days=days - 1)).strftime('%Y-%m-%d')}
+    sums = {'up': {'$sum': '$up'}, 'down': {'$sum': '$down'}}
+    aggregate = await db.xray_traffic_daily.aggregate([
+        {'$match': traffic_scope}, {'$facet': {
+            'totals': [{'$group': {'_id': None, **sums}}],
+            'days': [{'$group': {'_id': '$date', **sums}}, {'$sort': {'_id': -1}}, {'$limit': 4001}],
+            'nodes': [{'$group': {'_id': '$node', **sums}}, {'$sort': {'_id': 1}}, {'$limit': 201}]}}], maxTimeMS=5000).to_list(1)
+    history = aggregate[0] if aggregate else {}
+    def usage(row):
+        up, down = int(row.get('up', 0)), int(row.get('down', 0))
+        return {'up_bytes': up, 'down_bytes': down, 'total_bytes': up + down}
+    daily = history.get('days', [])
+    per_node = history.get('nodes', [])
 
-    client = {
-        "id": str(uuid.uuid4()),
-        "uuid": client_uuid,
-        "name": data.name,
-        "email": data.email,
-        "telegram_id": data.telegram_id,
-        "sub_token": sub_token,
-        "status": "provisioning",
-        "traffic_limit_gb": data.traffic_limit_gb,
-        "traffic_used_bytes": 0,
-        "created_at": now.isoformat(),
-        "ownership": "manual_admin_grant",
-        "created_by": admin["sub"],
-        "expires_at": (now + timedelta(days=data.expires_days)).isoformat() if data.expires_days else None
-    }
+    from services.subscriptions import TEMPLATE
+    from services.relay_routing import country_for_tag
+    outbounds = json.loads(TEMPLATE.read_text())['outbounds']
+    tags = sorted({o['tag'] for o in outbounds if country_for_tag(o.get('tag', ''))
+                   and ('relay_ingress_ready' not in client
+                        or o['tag'].split('-')[1].upper() in client['relay_ingress_ready'])})
+    nodes = sorted({tag.split('-')[1].upper() for tag in tags})
+    snapshots = await db.traffic_snapshots.find({'node': {'$in': [n + suffix for n in nodes
+        for suffix in ('', '-HY2', '-PINNED')]}}, {'_id': 0, 'sampled_at': 1}).sort('sampled_at', -1).to_list(1)
+    sampled_at = snapshots[0].get('sampled_at') if snapshots else None
+    health = await db.node_health.find({'key': {'$in': tags}}, {'_id': 0}).to_list(100)
+    by_tag = {r['key']: r for r in health}
+    routes = []
+    for tag in tags:
+        row = by_tag.get(tag, {})
+        fresh = _observation_fresh(row.get('checked_at'), now, 600)
+        routes.append({'name': tag.removeprefix('proxy-').upper(),
+            'status': row.get('status', 'unknown') if fresh else 'unknown',
+            'latency_ms': row.get('latency_ms') if fresh else None,
+            'checked_at': row.get('checked_at'), 'down_since': row.get('down_since') if fresh else None})
 
-    await db.xray_clients.insert_one(client)
+    # The collector uses only the first eight UUID characters. Fail closed on
+    # collisions instead of showing another customer's domain observations.
+    uid = client['uuid'][:8].lower()
+    ambiguous = await db.xray_clients.count_documents({'uuid': {'$regex': '^' + re.escape(uid)}}) != 1
+    domains, domain_total = [], 0
+    if not ambiguous:
+        domain_total = await db.client_domains.count_documents({'uid': uid})
+        rows = await db.client_domains.find({'uid': uid}, {'_id': 0}).sort([('last_seen', -1), ('domain', 1)]).skip(domain_offset).limit(50).to_list(50)
+        domains = [{k: r.get(k) for k in ('domain', 'hits', 'nodes', 'first_seen', 'last_seen')} for r in rows]
+    monitor = await db.domain_monitor_state.find_one({'_id': 'nodes'}, {'updated_at': 1})
+    events = [{k: event.get(k) for k in ('at', 'phase', 'code')} for event in client.get('diagnostic_events', [])]
+    # Older retry fields remain useful even when no historical journal existed.
+    for phase in ('provisioning', 'deletion'):
+        code = client.get(phase + '_error')
+        if code and not any(e['phase'] == phase and e['code'] == code for e in events):
+            events.append({'at': None, 'phase': phase, 'code': code})
+    return {'profile': {k: client.get(k) for k in ('id', 'name', 'status', 'created_at', 'expires_at', 'ready_at')},
+        'traffic': {'total_bytes': client.get('traffic_used_bytes', 0),
+            'up_bytes': client.get('traffic_up_bytes', 0), 'down_bytes': client.get('traffic_down_bytes', 0),
+            'limit_gb': client.get('traffic_limit_gb'), 'last_seen': client.get('traffic_last_seen'),
+            'last_node': client.get('traffic_last_node'), 'sampled_at': sampled_at,
+            'stale': not _observation_fresh(sampled_at, now, 180), 'period': usage((history.get('totals') or [{}])[0]),
+            'days': [{'date': r['_id'], **usage(r)} for r in daily[:4000]],
+            'nodes': [{'node': r['_id'], **usage(r)} for r in per_node[:200]],
+            'history_truncated': len(daily) > 4000 or len(per_node) > 200},
+        'activity': {'domains': domains, 'total': domain_total, 'offset': domain_offset, 'limit': 50,
+            'ambiguous': ambiguous, 'updated_at': (monitor or {}).get('updated_at'), 'retention_days': 90},
+        'failures': {'events': events, 'total_recorded': client.get('diagnostic_event_count', len(events)),
+            'history_truncated': client.get('diagnostic_event_count', 0) > len(events),
+            'installation_attempts': client.get('provisioning_attempts', 0),
+            'deletion_attempts': client.get('deletion_attempts', 0)},
+        'routes': routes, 'days': days, 'generated_at': now.isoformat()}
 
-    # Update xray config
-    all_clients = await db.xray_clients.find({"status": "active"}, {"_id": 0}).to_list(1000)
-    await asyncio.to_thread(_sync_remote_servers, all_clients)
 
-    await db.xray_clients.update_one({"id":client["id"]},{"$set":{"status":"active","ready_at":datetime.now(timezone.utc).isoformat()}})
-    client = await db.xray_clients.find_one({"id": client["id"]}, {"_id": 0})
-    client["status"]="active"
-    client.pop("_id", None)
-    client["vless_link_443"] = _generate_vless_link(client_uuid, data.name, 443, client=client)
-    client["vless_link_direct"] = _generate_vless_link(client_uuid, data.name, 2053, client=client)
-    client["sub_url"] = f"https://teavpn.cc/api/sub/{sub_token}"
-
+@router.post("/clients", status_code=202)
+async def create_client(data: XrayClientCreate, admin: dict = Depends(get_profile_operator),
+                        idempotency_key: Optional[str] = Header(None, alias='Idempotency-Key')):
+    data.name = data.name.strip()
+    if not 1 <= len(data.name) <= 100:
+        raise HTTPException(422, "Укажите имя клиента: от 1 до 100 символов")
+    if admin["role"] == "sales" and (data.expires_days is None or not 1 <= data.expires_days <= 366):
+        raise HTTPException(422, "Срок доступа должен составлять от 1 до 366 дней")
+    if data.traffic_limit_gb is not None and (not 0 < data.traffic_limit_gb <= 100000):
+        raise HTTPException(422, "Лимит трафика должен быть положительным")
+    from services.manual_profiles import enqueue
+    client = await enqueue(get_db(), data.model_dump(), admin, idempotency_key)
+    if client['status'] == 'active':
+        client['sub_url'] = f"https://teavpn.cc/api/sub/{client['sub_token']}"
     return client
 
 
-@router.delete("/clients/{client_id}")
-async def delete_client(client_id: str, admin: dict = Depends(get_admin_user)):
+@router.delete("/clients/{client_id}", status_code=202)
+async def delete_client(client_id: str, admin: dict = Depends(get_profile_operator)):
     db = get_db()
+    scope = {'id': client_id}
+    if admin['role'] == 'sales':
+        scope.update(created_by=admin['sub'], ownership='manual_admin_grant')
+    client = await db.xray_clients.find_one(scope, {'_id': 0})
+    if not client:
+        raise HTTPException(404, 'Профиль не найден')
+    if client.get('ownership') == 'manual_admin_grant':
+        from services.manual_profiles import enqueue_deletion
+        row = await enqueue_deletion(db, client_id, admin)
+        return {'success': True, 'id': row['id'], 'status': row['status']}
     result = await db.xray_clients.delete_one({"id": client_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Client not found")
@@ -197,12 +279,14 @@ async def delete_client(client_id: str, admin: dict = Depends(get_admin_user)):
 @router.post("/clients/{client_id}/toggle")
 async def toggle_client(client_id: str, admin: dict = Depends(get_admin_user)):
     db = get_db()
-    client = await db.xray_clients.find_one({"id": client_id}, {"_id": 0})
+    client = await db.xray_clients.find_one({"id": client_id, 'status': {'$nin': ['deleting', 'deleted']}}, {"_id": 0})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
 
     new_status = "disabled" if client["status"] == "active" else "active"
-    await db.xray_clients.update_one({"id": client_id}, {"$set": {"status": new_status}})
+    result = await db.xray_clients.update_one({"id": client_id, 'status': {'$nin': ['deleting', 'deleted']}}, {"$set": {"status": new_status}})
+    if not result.matched_count:
+        raise HTTPException(404, 'Профиль не найден')
 
     all_clients = await db.xray_clients.find({"status": "active"}, {"_id": 0}).to_list(1000)
     await asyncio.to_thread(_sync_remote_servers, all_clients)
@@ -213,7 +297,7 @@ async def toggle_client(client_id: str, admin: dict = Depends(get_admin_user)):
 @router.post("/clients/{client_id}/extend")
 async def extend_client(client_id: str, days: int = 30, admin: dict = Depends(get_admin_user)):
     db = get_db()
-    client = await db.xray_clients.find_one({"id": client_id}, {"_id": 0})
+    client = await db.xray_clients.find_one({"id": client_id, 'status': {'$nin': ['deleting', 'deleted']}}, {"_id": 0})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
 
@@ -225,10 +309,12 @@ async def extend_client(client_id: str, days: int = 30, admin: dict = Depends(ge
         base = now
 
     new_expires = (base + timedelta(days=days)).isoformat()
-    await db.xray_clients.update_one({"id": client_id}, {"$set": {
+    result = await db.xray_clients.update_one({"id": client_id, 'status': {'$nin': ['deleting', 'deleted']}}, {"$set": {
         "expires_at": new_expires,
         "status": "active"
     }})
+    if not result.matched_count:
+        raise HTTPException(404, 'Профиль не найден')
 
     all_clients = await db.xray_clients.find({"status": "active"}, {"_id": 0}).to_list(1000)
     await asyncio.to_thread(_sync_remote_servers, all_clients)

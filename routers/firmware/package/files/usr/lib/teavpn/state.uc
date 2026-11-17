@@ -216,6 +216,10 @@ function vpn_public(defaults, context) {
     let config = context.config, device = context.device, cached = context.cached, runtime = context.runtime;
     let now = time();
     let pairing = {paired: !!device.access_token};
+    let lease = object(context.lease), observed = timestamp(lease.route_observed_at);
+    let effective = lease.country == config.country && type(lease.effective_country) == 'string'
+        && match(lease.effective_country, /^[A-Z]{2}$/) && observed > 0 && now >= observed && now - observed <= 180
+        && timestamp(lease.valid_until) > now ? lease.effective_country : null;
     if (pairing.paired && type(device.id) == 'string' && match(device.id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)) pairing.deviceId = device.id;
     if (device.device_code && device.expires_at > now) {
         pairing.userCode = text(device.user_code, 128);
@@ -237,6 +241,7 @@ function vpn_public(defaults, context) {
     return {enabled: !!config.enabled, directAllowed: !!(!policy.enrolled && config.allow_vpn_direct && !config.enabled), strictPolicy,
         connected: !!(config.enabled && runtime.connected && runtime.checked_at > now - 45 && runtime.checked_at <= now + 5),
         error: text(runtime.error, 512), selectedCountry: text(config.country, 64),
+        effectiveCountry: effective, failoverActive: !!(effective && effective != config.country),
         countries: map(slice(array(cached.countries), 0, 256), country => ({id: text(country.code, 64), name: text(country.name, 128)})),
         subscription: {status, label: text(subscription.label, 128), expired, expiresAt: text(subscription.expires_at, 128), paymentUrl: text(defaults.website_url, 2048)},
         pairing, bypassDomains: filter(slice(array(config.bypass_domains), 0, 256), value => type(value) == 'string')};

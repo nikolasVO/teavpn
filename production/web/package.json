@@ -6,6 +6,7 @@
     "build": "node build.mjs",
     "build:fleet": "node build-router-fleet.mjs",
     "build:admin-telegram": "node build-admin-telegram.mjs",
+    "build:admin-profiles": "node build-admin-profiles.mjs",
     "test:admin-telegram": "node --test admin-telegram/client.test.mjs",
     "build:infrastructure": "node build-infrastructure.mjs",
     "test:infrastructure": "node --test tests/infrastructure.test.mjs",

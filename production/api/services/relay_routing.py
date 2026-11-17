@@ -9,7 +9,7 @@ import time
 from uuid import UUID, uuid5
 from datetime import datetime, timezone
 
-COUNTRIES = ('NL', 'DE', 'EE', 'PL')
+COUNTRIES = ('NL', 'DE', 'EE', 'PL', 'LV', 'GB')
 VISION = 'xtls-rprx-vision'
 INTERNAL_DNS_TAG = 'tea-internal-dns'
 INTERNAL_DNS_RESOLVERS = ['1.1.1.1/32', '8.8.8.8/32']
@@ -29,7 +29,7 @@ def scoped_uuid(owner, country):
 
 
 def country_for_tag(tag):
-    match = re.fullmatch(r'proxy-ru[1-4]-(nl|de|ee|pl)', tag)
+    match = re.fullmatch(r'proxy-ru[1-4]-(nl|de|ee|pl|lv|gb)', tag)
     return match[1].upper() if match else None
 
 
@@ -147,6 +147,26 @@ async def rank_outbounds(db, outbounds):
         from fastapi import HTTPException
         raise HTTPException(503, 'VPN route temporarily unavailable')
     return sorted(available, key=rank)
+
+
+async def route_status(db, outbound):
+    """Observed exit is separate from the saved country preference."""
+    country = country_for_tag(outbound.get('tag', ''))
+    if not country or not hasattr(db, 'release_checks'):
+        return {}
+    receipt = await db.release_checks.find_one({'id': 'data-plane-canary'}, {'_id': 0}) or {}
+    try:
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(receipt['checked_at'])).total_seconds()
+    except (KeyError, TypeError, ValueError):
+        return {}
+    row = receipt.get('channels', {}).get(outbound['tag'], {})
+    if (not 0 <= age <= 180 or receipt.get('kind') != 'authenticated_tunnel'
+            or row.get('up') is not True or row.get('preferred_country') != country
+            or row.get('effective_country') not in COUNTRIES):
+        return {}
+    return {'preferred_country': country, 'effective_country': row['effective_country'],
+            'failover_active': row['effective_country'] != country,
+            'route_observed_at': receipt['checked_at']}
 
 
 def with_auto_domains(role, path='/etc/teavpn/ru-fallback-auto.json'):
@@ -299,6 +319,14 @@ def apply_relay(config, active_owners, role):
     result['burstObservatory'] = {'subjectSelector': tags, 'pingConfig': {
         'destination': 'https://www.gstatic.com/generate_204', 'interval': '30s',
         'sampling': 2, 'timeout': '6s'}}
+    if role.get('country_failover') is True:
+        try:
+            from country_failover import install
+        except ImportError:
+            from services.country_failover import install
+        groups = {country: [tag for tag in tags if tag.startswith('tea-exit-' + country.lower() + '-')]
+                  for country in countries}
+        result = install(result, groups, maintenance=role.get('country_failover_maintenance', []))
     if role.get('pinned_ru') is not None:
         try:
             from pinned_ru.compiler import compile_gateway

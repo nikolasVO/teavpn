@@ -159,6 +159,12 @@ def local_vpn_state():
     device = read_json(CONFIG / "device.json", {})
     cached = read_json(RUN / "cloud.json", {})
     runtime = read_json(RUN / "status.json", {})
+    lease = read_json(RUN / "lease.json", {})
+    observed = timestamp(lease.get('route_observed_at'))
+    effective = lease.get('effective_country') if (lease.get('country') == config['country']
+        and re.fullmatch(r'[A-Z]{2}', str(lease.get('effective_country', '')))
+        and observed and 0 <= time.time() - observed <= 180
+        and timestamp(lease.get('valid_until')) > time.time()) else None
     pairing = {"paired": bool(device.get("access_token"))}
     if pairing["paired"] and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", str(device.get("id", ""))):
         # A public identity lets the installer verify a resumed binding against
@@ -182,6 +188,8 @@ def local_vpn_state():
         "directAllowed": bool(config.get("allow_vpn_direct") and not config["enabled"] and not strict_status.get('enrolled')),
         "connected": bool(config["enabled"] and runtime.get("connected") and runtime.get("checked_at", 0) > time.time() - 45),
         "error": runtime.get("error"), "selectedCountry": config["country"],
+        "effectiveCountry": effective,
+        "failoverActive": bool(effective and effective != config['country']),
         "countries": [{"id": c["code"], "name": c["name"]} for c in cached.get("countries", [])],
         "subscription": {"status": status, "label": subscription.get("label"), "expired": bool(expired),
                          "expiresAt": subscription.get("expires_at"), "paymentUrl": defaults()["website_url"]},

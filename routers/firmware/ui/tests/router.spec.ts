@@ -20,6 +20,18 @@ function fixture() {
   };
 }
 type State = ReturnType<typeof fixture>;
+
+test('reserve exit is shown while the selected country remains the user preference', async ({ page }) => {
+  const state = fixture();
+  Object.assign(state.vpn, { enabled: true, connected: true, selectedCountry: 'DE', effectiveCountry: 'NL', failoverActive: true });
+  const writes = await mock(page, state);
+  await openVpn(page);
+  await expect(page.getByLabel('Страна VPN')).toHaveValue('DE');
+  await expect(page.getByTestId('vpn-connection')).toHaveText('Подключён · Нидерланды');
+  await expect(page.getByText(/Сейчас используется резерв: Нидерланды/)).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
 async function mock(page: Page, state: State, extra?: (route: Route, endpoint: string) => Promise<boolean>) {
   const writes: { endpoint: string; method: string; body: Record<string, unknown> }[] = [];
   await page.route('**/cgi-bin/teavpn/**', async route => {

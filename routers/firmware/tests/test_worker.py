@@ -38,6 +38,7 @@ class WorkerTests(unittest.TestCase):
                 "enabled": bool(enabled), "intercept": bool(intercept), "leaseUntil": lease_until,
                 "portal": portal})
         self.guard = self.stack.enter_context(patch.object(engine, "firewall", side_effect=firewall))
+        self.forwarding = self.stack.enter_context(patch.object(engine, "forwarding_ready", return_value=True))
         self.render = self.stack.enter_context(patch.object(core, "xray_config", return_value={"inbounds": [], "outbounds": []}))
         self.alive = False
         self.running = self.stack.enter_context(patch.object(worker, "service_running", side_effect=lambda: self.alive))
@@ -269,6 +270,49 @@ class WorkerTests(unittest.TestCase):
         self.guard.assert_not_called()
         self.render.assert_not_called()
         self.assertEqual(worker.runtime()["retryApplyAt"], self.now)
+
+    def test_lost_kernel_route_cannot_report_connected_and_repairs_without_xray_restart(self):
+        worker.apply()
+        self.reset_observers()
+        self.forwarding.return_value = False
+        worker.probe()
+        self.assertFalse(core.read_json(core.RUN / "status.json")["connected"])
+        self.assertIsNone(worker.runtime()["firewallGeneration"])
+        self.assertEqual(worker.runtime()["retryApplyAt"], self.now)
+        self.command.assert_not_called()
+        self.assertTrue(worker.apply())
+        self.assertTrue(self.alive)
+        self.command.assert_not_called()
+        self.guard.assert_called_once_with(True, intercept=True, lease_until=self.now + 300, portal={"enabled": False})
+
+    def test_unknown_kernel_observation_does_not_restart_or_replace_guard(self):
+        worker.apply()
+        self.reset_observers()
+        self.forwarding.return_value = None
+        worker.probe()
+        self.assertFalse(core.read_json(core.RUN / "status.json")["connected"])
+        self.assertIsNone(worker.runtime()["retryApplyAt"])
+        self.guard.assert_not_called()
+        self.command.assert_not_called()
+
+    def test_authorized_route_recovery_ignores_normal_state_cache(self):
+        worker.apply()
+        core.write_json(core.RUN / "cloud.json", {"refresh_at":self.now + 300, "subscription":{"status":"active"}})
+        core.write_json(core.RUN / "recover-route.json", {"requested_at":self.now, "country":"NL"})
+        def poll():
+            self.assertEqual(core.read_json(core.RUN / "cloud.json")["refresh_at"], 0)
+        with patch.object(engine, "poll_cloud", side_effect=poll):
+            worker.cloud()
+        self.assertFalse((core.RUN / "recover-route.json").exists())
+
+    def test_stale_or_different_country_recovery_does_not_bypass_cache(self):
+        worker.apply()
+        for marker in ({"requested_at":self.now-100,"country":"NL"}, {"requested_at":self.now,"country":"DE"}):
+            core.write_json(core.RUN / "cloud.json", {"refresh_at":self.now + 300,"subscription":{"status":"active"}})
+            core.write_json(core.RUN / "recover-route.json", marker)
+            with patch.object(engine,"poll_cloud"):
+                worker.cloud()
+            self.assertEqual(core.read_json(core.RUN / "cloud.json")["refresh_at"],self.now+300)
 
     def test_late_probe_cannot_claim_success_after_country_change(self):
         worker.apply()

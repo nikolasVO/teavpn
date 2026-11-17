@@ -134,6 +134,33 @@ class EngineTests(unittest.TestCase):
             ["ip", "route", "flush", "table", engine.TABLE],
         ])
 
+    def test_kernel_forwarding_requires_live_capture_policy_and_local_route(self):
+        nft = {"nftables": [{"set":{"name":"live_vpn","elem":[{"elem":{"val":"br-lan","expires":250}}]}},
+            *[{"chain":{"name":name}} for name in ("capture","guard","lease_replies")],
+            *[{"rule":{"chain":"capture","expr":[{"tproxy":{"family":"ip","port":12345}}]}} for _ in range(2)]]}
+        routes = [{"type":"local","dst":"default","dev":"lo"}]
+        rules = [{"priority":int(engine.PRIORITY),"table":int(engine.TABLE),"fwmark":engine.MARK}]
+        def observe(args, **kwargs):
+            value = nft if args[0]=='nft' else routes if 'route' in args else rules
+            return subprocess.CompletedProcess(args,0,json.dumps(value),'')
+        self.command.side_effect = observe
+        self.assertTrue(engine.forwarding_ready('br-lan'))
+        routes.clear()
+        self.assertFalse(engine.forwarding_ready('br-lan'), 'SOCKS success cannot hide a missing local route')
+        routes.append({"type":"local","dst":"default","dev":"lo"})
+        rules.clear()
+        self.assertFalse(engine.forwarding_ready('br-lan'))
+        rules.append({"priority":int(engine.PRIORITY),"table":int(engine.TABLE),"fwmark":engine.MARK})
+        nft['nftables'][0]['set']['elem'][0]['elem']['expires'] = 0
+        self.assertFalse(engine.forwarding_ready('br-lan'))
+
+    def test_kernel_query_failure_is_unknown_instead_of_a_confirmed_missing_route(self):
+        self.command.return_value = subprocess.CompletedProcess([],1,'','Permission denied')
+        self.command.side_effect = None
+        self.assertIsNone(engine.forwarding_ready('br-lan'))
+        self.command.return_value = subprocess.CompletedProcess([],1,'','No such file or directory')
+        self.assertIs(engine.forwarding_ready('br-lan'),False)
+
     def test_legacy_engine_entrypoint_delegates_without_another_controller_or_xray(self):
         self.command.side_effect = None
         self.command.return_value = subprocess.CompletedProcess([], 0, "", "")
@@ -267,6 +294,39 @@ class EngineTests(unittest.TestCase):
         render.assert_called_once_with(lease, ["example.com"])
         self.assertEqual(self.cloud.call_args_list[-1].args[0].split('&')[0], "/config?country=DE")
         self.assertEqual(core.read_json(self.run / "cloud.json")["config_country"], "DE")
+
+    def test_route_outage_preserves_country_and_lease_without_switching(self):
+        for countries in ([], [{"code": "DE", "name": "Германия"}]):
+            with self.subTest(countries=countries):
+                original = self.settings(country="NL")
+                lease = self.lease(seconds=-1)
+                core.write_json(self.config / "device.json", {"access_token": "unit-test-token"})
+                core.write_json(self.run / "cloud.json", {})
+                self.cloud.reset_mock()
+                self.cloud.side_effect = None
+                self.cloud.return_value = {"countries": countries, "subscription": {"status": "active"}}
+                self.assertIn("временно недоступна", engine.poll_cloud())
+                self.assertEqual(core.read_json(self.config / "settings.json"), original)
+                self.assertEqual(core.read_json(self.run / "lease.json"), lease)
+                self.cloud.assert_called_once_with("/state", token="unit-test-token")
+                self.assertEqual(core.read_json(self.run / "cloud.json")["refresh_at"], self.now + 30)
+                controller, guards = self.controller()
+                controller.reconcile()
+                self.assertFalse(core.read_json(self.run / "status.json")["connected"])
+                self.popen.assert_not_called()
+
+    def test_selected_route_recovers_after_empty_catalog(self):
+        core.write_json(self.config / "device.json", {"access_token": "unit-test-token"})
+        self.cloud.side_effect = [
+            {"countries": [], "subscription": {"status": "active"}},
+            {"countries": [{"code": "NL", "name": "Нидерланды"}], "subscription": {"status": "active"}},
+            self.lease(),
+        ]
+        self.assertIn("временно недоступна", engine.poll_cloud())
+        with patch.object(core, "xray_config", return_value={}):
+            self.assertIsNone(engine.poll_cloud())
+        self.assertEqual(core.settings()["country"], "NL")
+        self.assertEqual(self.cloud.call_args_list[-1].args[0].split('&')[0], "/config?country=NL")
 
     def test_unconfirmed_probe_does_not_report_connected(self):
         self.lease()

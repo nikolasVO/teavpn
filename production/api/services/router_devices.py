@@ -541,4 +541,7 @@ async def device_config(db, device, country, *, capabilities=None, router_versio
             "refresh_after": 300, "subscription": subscription}
     if strict:
         result.update(strict)
+    if not strict and assigned is None:
+        from services.relay_routing import route_status
+        result.update(await route_status(db, result['outbound']))
     return result

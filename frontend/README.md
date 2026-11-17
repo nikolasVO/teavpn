@@ -43,6 +43,10 @@ npm run test:terminal-ui
 
 ## Модули
 
+- `config/company.json` и `pages/CompanyPage`: реквизиты продавца из карточки
+  ТОО «Skill Genius», страница `/legal/company`, подвал и данные на странице
+  заказа. `scripts/gen-seo.js` добавляет те же сведения в исходный HTML
+  (JSON-LD и блок без JavaScript). При изменении реквизитов пересоберите сайт.
 - `components/ascii` и `components/routers`: настоящая геометрия Three.js →
   offscreen WebGL framebuffer → яркость пикселей → символы Canvas 2D.
   Drag/touch, клавиатура, пауза вне экрана, reduced motion и ASCII fallback.

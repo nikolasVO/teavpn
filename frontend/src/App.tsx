@@ -21,6 +21,7 @@ import MyRoutersPage from "@/pages/dashboard/MyRoutersPage";
 import OrdersPage from "@/pages/dashboard/OrdersPage";
 import ConnectPage from "@/pages/ConnectPage";
 import LegalPage from "@/pages/LegalPage";
+import CompanyPage from "@/pages/CompanyPage";
 import CheckoutPage from "@/pages/CheckoutPage";
 import CheckoutSuccessPage from "@/pages/CheckoutSuccessPage";
 import CommercePage from "@/pages/CommercePage";
@@ -98,6 +99,7 @@ export default function App() {
                     <Route path="connect/router" element={<RouterSetupPage />} />
                     <Route path="connect/:device" element={<ConnectPage />} />
                     <Route path="connect/:device/:app" element={<ConnectPage />} />
+                    <Route path="legal/company" element={<CompanyPage />} />
                     <Route path="legal/:doc" element={<LegalPage />} />
                     <Route path="help" element={<HelpPage />} />
                     <Route path="support" element={<Navigate to="/help" replace />} />

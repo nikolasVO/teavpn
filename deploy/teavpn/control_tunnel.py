@@ -8,7 +8,7 @@ import asyncio
 import json
 import ssl
 
-TARGETS=[('193.106.175.36','ru-primary'),('10.76.0.3','lv-standby')]
+TARGETS=[('193.106.175.36','ru-primary'),('10.79.0.12','lv2-standby')]
 health={host:False for host,_ in TARGETS}
 active=0
 

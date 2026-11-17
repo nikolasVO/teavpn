@@ -85,7 +85,7 @@ def controller_fixture(tmp_path, monkeypatch, action):
     (tmp_path / "nodes.json").write_text(json.dumps(nodes))
     (tmp_path / "public-nodes.json").write_text(json.dumps({"retired_hosts": ["192.0.2.1"]}))
     def mapped_path(value):
-        if value.startswith("/etc/teavpn/"):
+        if value.startswith(("/etc/teavpn/", "/var/lib/teavpn-control/")):
             return tmp_path / Path(value).name
         return Path(value)
     monkeypatch.setattr(xray_control, "Path", mapped_path)

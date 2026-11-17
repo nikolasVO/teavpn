@@ -55,6 +55,33 @@ def sample(role, probe, *, now=None):
         return updated
     with ThreadPoolExecutor(max_workers=min(4, max(1, len(pool)))) as workers:
         result['pinned_ru']['egresses'] = list(workers.map(check, pool))
+    manifest = result['pinned_ru']
+    if manifest.get('country_failover') is True and manifest.get('routing_scope') == 'pinned_ru_split':
+        try:
+            from country_failover import decide
+        except ImportError:
+            from services.country_failover import decide
+        foreign = manifest.get('foreign_egresses', [])
+        def measure_foreign(node):
+            try:
+                receipt = probe(node['outbound'], {'url': node['probe_url'],
+                    'expected_egress_ips': node['approved_exit_ips']}, timeout_seconds=timeout)
+                return receipt['measured_exit_ip'] in node['approved_exit_ips']
+            except Exception:
+                return False
+        with ThreadPoolExecutor(max_workers=min(4, max(1, len(foreign)))) as workers:
+            samples = dict(zip([n['country_code'] for n in foreign], workers.map(measure_foreign, foreign)))
+        previous = {n['country_code']: n.get('health', {}).get('country_failover', {}) for n in foreign}
+        clock = time.time() if now is None else now
+        states, _ = decide(previous, samples, clock)
+        for node in foreign:
+            state = states[node['country_code']]
+            health = node.setdefault('health', {})
+            health['country_failover'] = state
+            health['status'] = 'UP' if state['available'] else 'NODE_DOWN'
+            health['checked_at'] = clock
+            health['last_success_at'] = state.get('last_success_at')
+            health['consecutive_failures'] = 0 if state['available'] else threshold
     return result
 
 

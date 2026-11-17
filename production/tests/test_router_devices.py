@@ -277,14 +277,14 @@ async def test_current_fleet_exports_scoped_country_routes_through_new_russian_i
     from services.relay_routing import scoped_uuid
     monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).parents[1] / 'api/services/client_template.json')
     database.servers.documents = [
-        {'id': 'tea-nl2', 'status': 'active', 'country_code': 'NL', 'country': 'Netherlands'},
-        {'id': 'tea-de2', 'status': 'active', 'country_code': 'DE', 'country': 'Germany'},
-        {'id': 'tea-pl', 'status': 'active', 'country_code': 'PL', 'country': 'Poland'},
+        {'id': 'tea-gb', 'status': 'active', 'country_code': 'GB', 'country': 'United Kingdom'},
+        {'id': 'tea-de3', 'status': 'active', 'country_code': 'DE', 'country': 'Germany'},
+        {'id': 'tea-pl2', 'status': 'active', 'country_code': 'PL', 'country': 'Poland'},
     ]
     _, _, device = await pair(database)
     state = await service.device_state(database, device)
-    assert {row['code'] for row in state['countries']} == {'NL', 'DE', 'PL'}
-    for country in ('NL', 'DE', 'PL'):
+    assert {row['code'] for row in state['countries']} == {'GB', 'DE', 'PL'}
+    for country in ('GB', 'DE', 'PL'):
         outbound = (await service.device_config(database, device, country))['outbound']
         target = outbound['settings']['vnext'][0]
         assert target['address'] in {'193.106.175.39', '193.106.175.37'}

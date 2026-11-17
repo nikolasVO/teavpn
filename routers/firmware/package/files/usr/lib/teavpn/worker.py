@@ -340,7 +340,8 @@ def probe():
         status(error="Не удалось проверить службу VPN")
         return
     connected = False
-    if running:
+    forwarding = engine.forwarding_ready() if running else None
+    if running and forwarding is True:
         try:
             response = core.command(["curl", "--disable", "--silent", "--output", "/dev/null", "--write-out", "%{http_code}",
                                      "--proxy", "socks5h://127.0.0.1:10808", "--max-time", "6", "--connect-timeout", "4",
@@ -354,13 +355,21 @@ def probe():
         # disable or lease revocation that happened while curl was running.
         current = core.settings()
         current_lease = core.read_json(core.RUN / "lease.json", {})
-        if (latest.get("fingerprint") != generation or config != current or lease != current_lease
-                or not valid_lease(current, current_lease)):
+        unchanged = (latest.get("fingerprint") == generation and config == current and lease == current_lease
+                     and valid_lease(current, current_lease))
+        if not unchanged:
             connected = False
-        if not running:
+        if unchanged and running and forwarding is False:
+            # A WAN/fw4 transition may remove kernel state without changing
+            # our private receipt. Force only a guarded routing reconciliation.
+            latest["firewallGeneration"] = None
+        if not running or (unchanged and forwarding is False):
             latest["retryApplyAt"] = time.time()
             persist(latest)
-        status(connected, None if connected else "Нет подтверждённого соединения через VPN")
+        error = ("Маршрутизация VPN восстанавливается" if running and forwarding is False
+                 else "Не удалось проверить маршрутизацию VPN" if running and forwarding is None
+                 else "Нет подтверждённого соединения через VPN")
+        status(connected, None if connected else error)
 
 
 def cloud():
@@ -371,7 +380,13 @@ def cloud():
         config = core.settings()
         lease = core.read_json(core.RUN / "lease.json", {})
         cached = core.read_json(core.RUN / "cloud.json", {})
-        if (config["enabled"] and not valid_lease(config, lease) and isinstance(cached, dict)
+        recovery = core.read_json(core.RUN / "recover-route.json", {})
+        requested = number(recovery.get("requested_at")) if isinstance(recovery, dict) else None
+        refresh_route = bool(config["enabled"] and requested is not None
+                             and time.time() - 90 <= requested <= time.time() + 5
+                             and recovery.get("country") == config["country"])
+        (core.RUN / "recover-route.json").unlink(missing_ok=True)
+        if (config["enabled"] and (not valid_lease(config, lease) or refresh_route) and isinstance(cached, dict)
                 and cached.get("refresh_at") and not confirmed_no_access(cached)):
             cached["refresh_at"] = 0
             core.write_json(core.RUN / "cloud.json", cached)

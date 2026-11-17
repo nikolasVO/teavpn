@@ -119,6 +119,11 @@
       "0.5"
     ],
     [
+      "/legal/company",
+      "monthly",
+      "0.5"
+    ],
+    [
       "/legal/terms",
       "yearly",
       "0.3"

@@ -103,7 +103,7 @@ def compile_gateway(config, manifest, active_owner_ids, *, now=None):
             measured = public_ip(node.get('observed_exit_ip'))
             if measured not in {public_ip(ip) for ip in node.get('approved_exit_ips', [])}:
                 raise PolicyError('foreign_egress_ip_mismatch')
-            # A selected country never falls back to a different foreign exit.
+            # Foreign reserves remain separate from every mandatory RU rule.
             health = node.get('health', {})
             healthy = (not node.get('admin_deny') and not node.get('maintenance')
                        and health.get('status') == 'UP' and health.get('last_success_at')
@@ -165,8 +165,16 @@ def compile_gateway(config, manifest, active_owner_ids, *, now=None):
                     if routing_scope == 'pinned_ru_split':
                         # Only a restored domain reaches this rule. Raw IPs,
                         # unknown destinations and stale FakeIPs stay RU/BLOCK.
-                        strict_rules.append({**scope, 'domain': ['regexp:.'],
-                            'outboundTag': foreign_tags.get(country, 'block')})
+                        foreign = foreign_tags.get(country, 'block')
+                        if foreign == 'block' and manifest.get('country_failover') is True:
+                            alternatives = list(profile['countries'])
+                            approved_reserves = manifest.get('country_fallbacks', {}).get(country, [])
+                            if not isinstance(approved_reserves, list) or any(code not in foreign_tags for code in approved_reserves):
+                                raise PolicyError('unapproved_foreign_country_reserve')
+                            alternatives += approved_reserves
+                            foreign = next((foreign_tags[code] for code in alternatives
+                                            if foreign_tags.get(code, 'block') != 'block'), 'block')
+                        strict_rules.append({**scope, 'domain': ['regexp:.'], 'outboundTag': foreign})
                     if target != 'block':
                         node = next(n for n in egresses if egress_tags[n['id']] == target)
                         if node.get('supports_udp') is not True:

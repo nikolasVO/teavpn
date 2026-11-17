@@ -1,0 +1,58 @@
+:root { color-scheme: dark; font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #edf8f4; background: #101b22; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: radial-gradient(ellipse at 10% 0, #20392e 0, transparent 50%), #101b22; min-height: 100vh; }
+main { max-width: 860px; margin: auto; }
+header, .section-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+header { padding: 8px 0 24px; }
+.brand { color: #edf8f4; font-size: 24px; font-weight: 850; text-decoration: none; }
+.brand span { color: #81dbb1; }
+h1 { font-size: 32px; margin: 0 0 8px; letter-spacing: -.7px; }
+h2 { margin: 0 0 16px; font-size: 20px; }
+p { color: #adc0bd; margin: 0 0 20px; }
+.card { border: 1px solid #30443f; background: #14242b; padding: 28px; border-radius: 20px; margin: 20px 0; }
+#login-panel { max-width: 460px; }
+label { display: block; margin: 16px 0 6px; font-size: 14px; }
+input { width: 100%; border: 1px solid #486359; background: #101b22; color: #edf8f4; border-radius: 9px; padding: 12px; font: inherit; min-width: 0; }
+button { border: 0; border-radius: 9px; background: #81dbb1; color: #10251b; padding: 12px 18px; font: inherit; font-weight: 650; cursor: pointer; }
+form > button { margin-top: 24px; }
+button.secondary { background: transparent; border: 1px solid #486359; color: #c9dbd7; }
+button.danger { background: transparent; border: 1px solid #925a52; color: #ffb3a7; }
+.profile-actions { display: flex; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
+.profile-actions { max-width: 55%; justify-content: flex-end; }
+button:disabled { opacity: .6; cursor: wait; }
+button:hover:not(:disabled) { filter: brightness(1.12); }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #81dbb1; outline-offset: 3px; }
+.copy-row { display: flex; gap: 10px; }
+.copy-row input { font-size: 13px; }
+.hint, .muted { color: #adc0bd; font-size: 13px; }
+.hint { margin-top: 12px; }
+#status { min-height: 24px; margin: 12px 0; color: #edf8f4; }
+#status.error { color: #ffb3a7; }
+.profile { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid #30443f; }
+.profile strong { overflow-wrap: anywhere; }
+.profile-details { flex: 1; min-width: 0; }
+.profile-link { margin-top: 10px; font-size: 12px; }
+.profile p { margin: 4px 0 0; font-size: 13px; }
+.payment p { margin-bottom: 0; }
+dialog { color: #edf8f4; background: #14242b; border: 1px solid #486359; border-radius: 20px; padding: 28px; width: min(1000px, calc(100% - 32px)); max-height: 90vh; }
+dialog::backdrop { background: #050c10cc; }
+dialog h2 { margin-bottom: 0; }
+dialog h3 { margin: 24px 0 10px; font-size: 18px; }
+.inspector-tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 20px 0; }
+.inspector-tools label { margin: 0; }
+select { font: inherit; color: #edf8f4; background: #101b22; border: 1px solid #486359; border-radius: 8px; padding: 10px; }
+.traffic-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.traffic-summary div { background: #101b22; border-radius: 10px; padding: 14px; }
+.traffic-summary dt { color: #adc0bd; font-size: 13px; }
+.traffic-summary dd { margin: 6px 0 0; font-size: 21px; font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #30443f; overflow-wrap: anywhere; }
+th { color: #adc0bd; font-weight: 600; }
+.inspector-pagination { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.inspector-pagination p { margin: 0; }
+.observation-note { color: #ffd38a; }
+.failure { padding: 12px 0; border-bottom: 1px solid #30443f; }
+.failure p { margin: 4px 0; }
+[hidden] { display: none !important; }
+@media(max-width: 540px) { body { padding: 16px; } .card { padding: 20px; } h1 { font-size: 28px; } .copy-row { flex-direction: column; } .profile { align-items: flex-start; flex-direction: column; } .profile-details { width: 100%; } .profile-actions { max-width: 100%; justify-content: flex-start; } dialog { padding: 18px; } .traffic-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

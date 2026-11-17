@@ -737,6 +737,8 @@ async def vpn_config(db, payload, data):
                                   capabilities=body.capabilities, client_version=body.client_version)
     if strict:
         outbound = strict['outbound']
+    from services.relay_routing import route_status
+    observed_route = await route_status(db, outbound) if not strict and assigned is None else {}
     outbound["tag"] = "proxy"
     config = {"log": {"loglevel": "warning"}, "inbounds": [],
         "dns": {"queryStrategy": "UseIPv4", "servers": ["https://1.1.1.1/dns-query"]},
@@ -756,7 +758,8 @@ async def vpn_config(db, payload, data):
     await validate_session(db, payload)
     await db.mobile_sessions.update_one({"id": session["id"], "status": "active"},
         {"$set": {"profile_id": client["id"], "country": body.country, "last_seen_at": now().isoformat()}})
-    return {"profile_id": client["id"], "country": body.country, "config": config, "expires_at": expires.isoformat(), "refresh_after": 300}
+    return {"profile_id": client["id"], "country": body.country, "config": config, "expires_at": expires.isoformat(), "refresh_after": 300,
+            **observed_route}
 
 
 async def revoke_device(db, payload, device_id):

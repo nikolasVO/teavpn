@@ -59,7 +59,7 @@ def _ssh_services(server: dict):
     return control('health',server['name'])[server['name']]
 
 
-async def _collect() -> list:
+async def _collect(db=None) -> list:
     from services.subscriptions import build_config
     from services.relay_routing import country_for_tag
     configuration = build_config({'uuid': '00000000-0000-4000-8000-000000000000'})
@@ -68,7 +68,11 @@ async def _collect() -> list:
         # A valid REALITY camouflage handshake does not prove authenticated forwarding.
         from pathlib import Path
         try:
-            receipt = json.loads(Path('/var/lib/teavpn/canary.json').read_text())
+            # The collector runs as the API user; the root canary's private
+            # local receipt is deliberately 0600. Use its published Mongo
+            # observation, as route selection already does, on both API hosts.
+            receipt = (await db.release_checks.find_one({'id': 'data-plane-canary'}, {'_id': 0}) or {}
+                       if db is not None else json.loads(Path('/var/lib/teavpn/canary.json').read_text()))
             age = (datetime.now(timezone.utc) - datetime.fromisoformat(receipt['checked_at'])).total_seconds()
         except (OSError, ValueError, KeyError, TypeError):
             receipt, age = {}, 999999
@@ -79,7 +83,9 @@ async def _collect() -> list:
             rows.append({'key': tag, 'name': tag.replace('proxy-', '').upper(),
                          'server': tag.split('-')[1].upper(), 'location': country,
                          'up': state.get('up') is True, 'latency_ms': state.get('latency_ms'),
-                         'error': None if state.get('up') is True else state.get('error', 'No recent authenticated probe')})
+                         'error': None if state.get('up') is True else state.get('error', 'No recent authenticated probe'),
+                         'effective_country': state.get('effective_country'),
+                         'failover_active': state.get('failover_active', False)})
         return rows
     loop = asyncio.get_running_loop()
     remotes = _remote_servers()
@@ -142,7 +148,7 @@ async def _alert(text: str, db=None):
 
 async def run_health_check(db):
     now = datetime.now(timezone.utc).isoformat()
-    results = await _collect()
+    results = await _collect(db)
     went_down, went_up = [], []
     for r in results:
         prev = await db.node_health.find_one({"key": r["key"]}, {"_id": 0}) or {}
@@ -154,6 +160,7 @@ async def run_health_check(db):
         if r["up"] and was_down:
             went_up.append(r)
         doc = {"key": r["key"], "name": r["name"], "server": r["server"], "location": r["location"],
+               "effective_country": r.get("effective_country"), "failover_active": r.get("failover_active", False),
                "status": status, "latency_ms": r.get("latency_ms"), "error": r.get("error"),
                "fail_count": fails, "checked_at": now,
                "last_up_at": now if r["up"] else prev.get("last_up_at"),
@@ -178,7 +185,7 @@ async def get_status(db, public: bool = False) -> dict:
     order = {c["key"]: i for i, c in enumerate(CHANNELS)}
     docs.sort(key=lambda d: order.get(d["key"], 99))
     if public:
-        docs = [{k: d.get(k) for k in ("key", "name", "server", "location", "status", "latency_ms", "checked_at")} for d in docs]
+        docs = [{k: d.get(k) for k in ("key", "name", "server", "location", "status", "latency_ms", "checked_at", "effective_country", "failover_active")} for d in docs]
     up = sum(1 for d in docs if d.get("status") == "up")
     return {"channels": docs, "up": up, "total": len(docs),
             "checked_at": max((d.get("checked_at") or "" for d in docs), default=None)}

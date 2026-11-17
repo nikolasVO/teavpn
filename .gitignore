@@ -21,6 +21,7 @@
 # Native and web build products
 frontend/screenshots/
 production/web/build-infrastructure/
+production/web/admin-profiles-build/
 production/web/verification/
 node_modules/
 build/
