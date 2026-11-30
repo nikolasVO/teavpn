@@ -15,6 +15,7 @@ class Writer:
         self.closed = False
         self.aborted = False
         self.transport = self
+        self.shutdown_started = asyncio.Event()
 
     def close(self):
         self.closed = True
@@ -23,6 +24,7 @@ class Writer:
         self.aborted = True
 
     async def wait_closed(self):
+        self.shutdown_started.set()
         if self.shutdown == 'stalled':
             await asyncio.Event().wait()
         if self.shutdown == 'error':
@@ -79,6 +81,20 @@ class BridgeShutdownTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(writer.aborted)
         finally:
             udp.close()
+
+    async def test_cancel_during_tls_shutdown_aborts_transport_and_propagates(self):
+        writer = Writer('stalled')
+        task = asyncio.create_task(self.run_bridge(writer))
+        try:
+            await asyncio.wait_for(writer.shutdown_started.wait(), 0.5)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 0.5)
+            self.assertTrue(writer.closed)
+            self.assertTrue(writer.aborted)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 if __name__ == '__main__':

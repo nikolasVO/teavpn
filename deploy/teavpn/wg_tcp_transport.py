@@ -47,6 +47,9 @@ async def bridge(reader, writer, udp, target=None):
         writer.close()
         try:
             await asyncio.wait_for(writer.wait_closed(), TLS_SHUTDOWN_TIMEOUT)
+        except asyncio.CancelledError:
+            writer.transport.abort()
+            raise
         except (OSError, asyncio.TimeoutError):
             # A vanished peer may never finish TLS shutdown; release its socket
             # so the client can reconnect and the server can accept it again.
