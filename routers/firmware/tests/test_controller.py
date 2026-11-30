@@ -11,7 +11,7 @@ class ControllerTests(unittest.TestCase):
         harness = Path(__file__).with_name("controller_harness.mjs")
         result = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(result.stdout.count("ok - "), 24, result.stdout)
+        self.assertEqual(result.stdout.count("ok - "), 25, result.stdout)
 
 
 if __name__ == "__main__":

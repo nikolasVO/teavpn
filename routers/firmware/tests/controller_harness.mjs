@@ -89,9 +89,10 @@ function setup({ settings = {}, lease = {}, staleResult = null, native = false }
       }
     },
     moveWallClock(delta) { epoch += delta; },
-    changed(scope) {
+    changed(scope, args = { scope }) {
       let result;
-      methods.changed.call({ reply(value) { result = value; }, error(code) { result = { code }; } }, { scope });
+      // libubus invokes the handler with one request; payload lives in args.
+      methods.changed.call({ args, reply(value) { result = value; }, error(code) { result = { code }; } });
       return result;
     },
     finish(process = this.pending()[0], values = {}, code = 0) {
@@ -386,6 +387,18 @@ test('marker reads reject malformed and oversized data without work or log expos
   app.advance(5);
   assert.equal(app.processes.length, before);
   assert.equal(app.warnings.length, 0);
+});
+
+test('ubus request payload validation cannot crash or schedule work for malformed changes', () => {
+  const app = setup(); app.finish(); app.advance(1); app.finish();
+  const snapshots = app.snapshots.length;
+  for (const args of [null, {}, { scope: null }, { scope: 3 }, { scope: 'unknown' }, ['settings']]) {
+    assert.equal(app.changed(null, args).code, 2);
+  }
+  assert.equal(app.snapshots.length, snapshots);
+  assert.equal(app.changed('settings').ok, true);
+  app.advance(1);
+  assert.equal(app.pending()[0].args[1], 'apply');
 });
 
 function nextHealthProbe(app, until) {

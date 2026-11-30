@@ -23,6 +23,8 @@ SERVICE = "/etc/init.d/teavpn-xray"
 STATE = "runtime-state.json"
 RESULT = "worker-result.json"
 RETRY_SECONDS = 5
+RECOVERY_COOLDOWN = 120
+FALLBACK_PROBE = "https://cp.cloudflare.com/generate_204"
 
 
 class WorkerTimeout(BaseException):
@@ -156,8 +158,9 @@ def protect(state, enabled, intercept=False, deadline=None, portal=None):
     return True
 
 
-def status(connected=False, error=None):
-    core.write_json(core.RUN / "status.json", {"connected": bool(connected), "checked_at": time.time(), "error": error})
+def status(connected=False, error=None, ru_available=None):
+    core.write_json(core.RUN / "status.json", {"connected": bool(connected), "checked_at": time.time(), "error": error,
+                                              **({'ru_available': ru_available} if isinstance(ru_available, bool) else {})})
 
 
 def valid_lease(config, lease):
@@ -205,7 +208,22 @@ def seal_portal_access():
         return changed, True
 
 
-def apply():
+def recovery_ready(health, generation, country):
+    """Only sustained egress failure with working WAN permits a tunnel reset."""
+    if not isinstance(health, dict) or not isinstance(generation, str):
+        return False
+    checked = number(health.get("checked_at"))
+    since = number(health.get("failed_since"))
+    failures = number(health.get("failures"))
+    now = time.time()
+    return bool(health.get("generation") == generation and health.get("country") == country
+                and health.get("reason") == "vpn_unavailable" and health.get("internet_online") is True
+                and checked is not None and 0 <= now - checked <= 45
+                and since is not None and 40 <= now - since <= 300
+                and failures is not None and failures >= 3)
+
+
+def apply(recovery_generation=None):
     """Reconcile once; unchanged leases never allocate a second Xray runtime."""
     changed, refresh_portal = seal_portal_access()
     # Name resolution belongs to this bounded one-shot worker and runs only
@@ -259,7 +277,12 @@ def apply():
             wanted = digest(rendered)
             saved = core.read_json(core.RUN / "xray.json", None)
             same = state.get("fingerprint") == wanted and isinstance(saved, dict) and digest(saved) == wanted
-            if not same or not running:
+            last_recovery = number(state.get("lastRecoveryAt"))
+            recover = bool(recovery_generation == wanted and same and running
+                           and recovery_ready(core.read_json(core.RUN / "probe-health.json", {}), wanted, config["country"])
+                           and core.read_json(core.RUN / "status.json", {}).get("connected") is False
+                           and (last_recovery is None or time.time() - last_recovery >= RECOVERY_COOLDOWN))
+            if not same or not running or recover:
                 if number(state.get("retryApplyAt")) and state["retryApplyAt"] > time.time():
                     persist(state)
                     return changed
@@ -275,6 +298,10 @@ def apply():
                 # when service.list currently has no live instance.
                 stop_service(state, running=True)
                 state["retryApplyAt"] = time.time() + RETRY_SECONDS
+                if recover:
+                    state["lastRecoveryAt"] = time.time()
+                core.write_json(core.RUN / "probe-health.json", {"checked_at": time.time(), "failures": 0,
+                                "generation": wanted, "country": config["country"], "reason": "starting"})
                 persist(state)  # no stale fingerprint survives a crash
                 core.write_json(core.RUN / "xray.json", rendered)
                 core.command(["xray", "run", "-test", "-config", str(core.RUN / "xray.json")], timeout=15)
@@ -322,6 +349,35 @@ def apply():
             raise
 
 
+def probe_egress(port, *, direct=False):
+    """Use an independent HTTPS origin before declaring the path unavailable.
+
+    Keep only bounded status codes; curl stderr may contain private addresses.
+    Each request is bounded and the fallback is only used after a failed first
+    origin, so healthy probes retain their normal one-request cost.
+    """
+    rows = []
+    targets = [("primary", core.defaults()["probe_url"]), ("fallback", FALLBACK_PROBE)]
+    if direct:
+        targets = targets[1:]
+    for name, url in targets:
+        args = ["curl", "--disable", "--silent", "--output", "/dev/null", "--write-out", "%{http_code}",
+                "--max-time", "6", "--connect-timeout", "4", "--proto", "=https"]
+        if not direct:
+            args += ["--proxy", "socks5h://127.0.0.1:" + str(port)]
+        try:
+            result = core.command(args + [url], timeout=8, check=False)
+            code = result.stdout.strip()
+            code = code if len(code) == 3 and code.isdigit() else "000"
+            row = {"target": name, "curl_code": result.returncode, "http_code": code}
+        except core.Error:
+            row = {"target": name, "curl_code": None, "http_code": "000"}
+        rows.append(row)
+        if row["curl_code"] == 0 and row["http_code"] == "204":
+            return True, rows
+    return False, rows
+
+
 def probe():
     """Observe actual SOCKS egress only; never rebuild config or firewall."""
     with core.lock():
@@ -340,15 +396,16 @@ def probe():
         status(error="Не удалось проверить службу VPN")
         return
     connected = False
+    observations, ru_observations, direct_observations = [], [], []
+    internet_online = None
     forwarding = engine.forwarding_ready() if running else None
     if running and forwarding is True:
-        try:
-            response = core.command(["curl", "--disable", "--silent", "--output", "/dev/null", "--write-out", "%{http_code}",
-                                     "--proxy", "socks5h://127.0.0.1:10808", "--max-time", "6", "--connect-timeout", "4",
-                                     "--proto", "=https", core.defaults()["probe_url"]], timeout=8, check=False)
-            connected = response.returncode == 0 and response.stdout.strip() == "204"
-        except core.Error:
-            connected = False
+        connected, observations = probe_egress(10808)
+        if not connected:
+            internet_online, direct_observations = probe_egress(None, direct=True)
+    ru_available = None
+    if connected and lease.get('resilience'):
+        ru_available, ru_observations = probe_egress(10809)
     with core.lock():
         latest = runtime()
         # A delayed result must not assert connectivity after a country change,
@@ -366,10 +423,33 @@ def probe():
         if not running or (unchanged and forwarding is False):
             latest["retryApplyAt"] = time.time()
             persist(latest)
+        if unchanged:
+            previous = core.read_json(core.RUN / "probe-health.json", {})
+            previous = previous if isinstance(previous, dict) else {}
+            previous_at = number(previous.get("checked_at"))
+            previous_count = number(previous.get("failures")) or 0
+            sustained = (previous.get("generation") == generation and previous.get("reason") == "vpn_unavailable"
+                         and previous_at is not None and 0 <= time.time() - previous_at <= 90)
+            reason = ("healthy" if connected else "service_unavailable" if not running
+                      else "routing_unavailable" if forwarding is False
+                      else "routing_unknown" if forwarding is None
+                      else "internet_unavailable" if internet_online is False else "vpn_unavailable")
+            failed = reason == "vpn_unavailable" and internet_online is True
+            health = {"checked_at": time.time(), "generation": generation, "country": config["country"],
+                      "connected": connected, "reason": reason, "internet_online": internet_online,
+                      "failures": int(min(previous_count + 1, 1000)) if failed and sustained else 1 if failed else 0,
+                      "failed_since": previous.get("failed_since") if failed and sustained else time.time() if failed else None,
+                      "vpn": observations, "ru": ru_observations, "direct": direct_observations}
+            core.write_json(core.RUN / "probe-health.json", health)
+            if not connected or previous.get("connected") is not True:
+                history = core.read_json(core.RUN / "probe-events.json", {})
+                events = history.get("events", []) if isinstance(history, dict) else []
+                events = events if isinstance(events, list) else []
+                core.write_json(core.RUN / "probe-events.json", {"events": (events + [health])[-64:]})
         error = ("Маршрутизация VPN восстанавливается" if running and forwarding is False
                  else "Не удалось проверить маршрутизацию VPN" if running and forwarding is None
                  else "Нет подтверждённого соединения через VPN")
-        status(connected, None if connected else error)
+        status(connected, None if connected else error, ru_available if unchanged else None)
 
 
 def cloud():
@@ -385,6 +465,7 @@ def cloud():
         refresh_route = bool(config["enabled"] and requested is not None
                              and time.time() - 90 <= requested <= time.time() + 5
                              and recovery.get("country") == config["country"])
+        generation = runtime().get("fingerprint") if refresh_route else None
         (core.RUN / "recover-route.json").unlink(missing_ok=True)
         if (config["enabled"] and (not valid_lease(config, lease) or refresh_route) and isinstance(cached, dict)
                 and cached.get("refresh_at") and not confirmed_no_access(cached)):
@@ -395,7 +476,7 @@ def cloud():
         state = runtime()
         state["cloudRetryAt"] = time.time() + 30 if error else None
         persist(state)
-    return apply(), error
+    return apply(recovery_generation=generation), error
 
 
 def fleet():
