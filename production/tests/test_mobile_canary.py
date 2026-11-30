@@ -186,6 +186,8 @@ def stub_probe_runtime(monkeypatch, responses):
     def run(args, **kwargs):
         if args[0] != 'curl':
             return SimpleNamespace(returncode=0)
+        assert args[args.index('--write-out') + 1] == (
+            '\n%{http_code}\t%{time_appconnect}\t%{time_starttransfer}\t%{time_total}')
         calls.append(args[-1])
         code, body = next(remaining)
         return SimpleNamespace(returncode=code, stdout=body)
@@ -221,9 +223,54 @@ def test_literal_success_cannot_hide_domain_timeout_redirect_or_missing_trace(mo
 def test_literal_failure_still_fails_before_domain_probe(monkeypatch):
     calls = stub_probe_runtime(monkeypatch, [(28, '\n000')])
     result = canary.probe({'protocol': 'blackhole'})
-    assert result == {'up': False, 'domain_resolution_verified': False,
-                      'error': 'authenticated_data_probe_failed', 'probe_code': 28}
+    assert not result['up'] and not result['domain_resolution_verified']
+    assert result['error'] == 'authenticated_data_probe_failed' and result['probe_code'] == 28
+    assert result['rtt_ms'] is None
+    assert result['route_probe_duration_ms'] >= 0
+    assert result['https_probes'] == {'literal_ip': dict.fromkeys(canary.HTTPS_TIMING_FIELDS)}
     assert len(calls) == 1
+
+
+def test_route_duration_is_two_request_scenario_not_ping_or_one_http_timing(monkeypatch):
+    stub_probe_runtime(monkeypatch, [
+        (0, 'ip=144.31.24.103\nprivate_token=must-not-publish\n\n200\t0.100\t0.150\t0.600'),
+        (0, 'ip=144.31.24.103\n\n200\t0.300\t0.900\t1.200')])
+    clock = iter((10, 12.5))
+    monkeypatch.setattr(canary.time, 'monotonic', lambda: next(clock))
+    result = canary.probe({'protocol': 'blackhole'})
+    assert result['up'] is True
+    assert result['route_probe_duration_ms'] == result['latency_ms'] == 2500
+    assert result['rtt_ms'] is None
+    assert result['latency_measurement'] == 'authenticated_route_probe_duration'
+    assert result['https_probes'] == {
+        'literal_ip': {'tls_ready_after_ms': 100, 'first_byte_after_ms': 150, 'request_duration_ms': 600},
+        'domain': {'tls_ready_after_ms': 300, 'first_byte_after_ms': 900, 'request_duration_ms': 1200}}
+    assert 'must-not-publish' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('trailer', [
+    '200', '200\t1\t2', '200\t1\t2\t3\textra', '200\tnan\t2\t3',
+    '200\t-inf\t2\t3', '200\t-1\t2\t3', '200\t2\t1\t3',
+    '200\t0\t4\t3', '200\t1\t2\t61', '200\tsecret-token\t2\t3'])
+def test_missing_or_invalid_timing_metadata_is_not_published(monkeypatch, trailer):
+    stub_probe_runtime(monkeypatch, [
+        (0, 'ip=144.31.24.103\n\n' + trailer),
+        (0, 'ip=144.31.24.103\n\n200')])
+    result = canary.probe({'protocol': 'blackhole'})
+    assert result['up'] is True  # Authenticated HTTP health is independent of timing metadata.
+    assert result['https_probes']['literal_ip'] == dict.fromkeys(canary.HTTPS_TIMING_FIELDS)
+    assert result['rtt_ms'] is None
+    assert 'secret-token' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('body,status', [('not-a-trace', '200'), ('ip=144.31.24.103', '403')])
+def test_valid_timing_metadata_never_replaces_authenticated_http_checks(monkeypatch, body, status):
+    stub_probe_runtime(monkeypatch, [(0, body + '\n' + status + '\t0.01\t0.02\t0.03')])
+    result = canary.probe({'protocol': 'blackhole'})
+    assert result['up'] is False
+    assert result['domain_resolution_verified'] is False
+    assert result['error'] == 'authenticated_data_probe_failed'
+    assert result['https_probes']['literal_ip']['request_duration_ms'] == 30
 
 
 @pytest.mark.parametrize('domain_ip, allowed, up', [

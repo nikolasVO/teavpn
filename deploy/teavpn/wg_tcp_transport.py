@@ -14,6 +14,7 @@ import ssl
 from pathlib import Path
 
 MAX_PACKET = 2048  # WG MTU 1420 plus authenticated transport headers.
+TLS_SHUTDOWN_TIMEOUT = 5
 
 
 async def read_packet(reader):
@@ -44,8 +45,12 @@ async def bridge(reader, writer, udp, target=None):
         for task in tasks: task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         writer.close()
-        try: await writer.wait_closed()
-        except OSError: pass
+        try:
+            await asyncio.wait_for(writer.wait_closed(), TLS_SHUTDOWN_TIMEOUT)
+        except (OSError, asyncio.TimeoutError):
+            # A vanished peer may never finish TLS shutdown; release its socket
+            # so the client can reconnect and the server can accept it again.
+            writer.transport.abort()
 
 
 async def server(allowed=None, tls_dir='/etc/teavpn/overlay-tls'):

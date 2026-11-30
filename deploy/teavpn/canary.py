@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Authenticated data-plane probes using the pre-existing service identity; no customer accounts."""
-import concurrent.futures,hashlib,json,os,re,socket,stat,subprocess,sys,tempfile,time
+import concurrent.futures,hashlib,json,math,os,re,socket,stat,subprocess,sys,tempfile,time
 from copy import deepcopy
 from datetime import datetime,timezone
 from pathlib import Path
@@ -10,6 +10,35 @@ BRIDGE_HASH='66b0fbba82204266f873efafb04089095e230d334bd382f02512455008c7ca8c'
 MOBILE_ENTRIES=Path('/etc/teavpn/mobile-entries.json')
 MANAGEMENT={'ru3':'10.76.0.6','ru4':'10.76.0.7'}
 FAMILIES={'proxy':'reality','mobile':'xhttp_tls','max':'reality_max'}
+HTTPS_TIMING_FIELDS=('tls_ready_after_ms','first_byte_after_ms','request_duration_ms')
+
+
+def https_timings(trailer):
+    """Return HTTP status and allowlisted curl timings, never response contents.
+
+    These are cumulative times from request start, through a local SOCKS proxy.
+    In particular, TLS-ready time includes tunnel establishment; it is not an
+    isolated TLS handshake duration or a network round-trip measurement.
+    Older receipts without timing fields remain usable for authenticated health.
+    """
+    parts=trailer.split('\t')
+    status=parts[0]
+    empty=dict.fromkeys(HTTPS_TIMING_FIELDS)
+    if len(parts)!=4:return status,empty
+    try:
+        values=[float(value)*1000 for value in parts[1:]]
+    except (ValueError,OverflowError):
+        return status,empty
+    if (any(not math.isfinite(value) or not 0<=value<=60000 for value in values)
+            or values!=sorted(values)):
+        return status,empty
+    return status,dict(zip(HTTPS_TIMING_FIELDS,(round(value,3) for value in values)))
+
+
+def probe_measurements(started,requests):
+    return {'route_probe_duration_ms':int((time.monotonic()-started)*1000),
+            'latency_measurement':'authenticated_route_probe_duration',
+            'rtt_ms':None,'https_probes':requests}
 
 
 def route_identity(tag):
@@ -144,26 +173,33 @@ def probe(outbound):
             # A literal public IP cannot be redirected by hostname-specific RU
             # exceptions. This measures the EU tunnel even when the web site
             # used by an earlier probe is legitimately using RU fallback.
-            traces=[]
-            for index,destination in enumerate(('https://1.1.1.1/cdn-cgi/trace',
-                                                'https://www.cloudflare.com/cdn-cgi/trace')):
+            traces=[];requests={}
+            for index,(target,destination) in enumerate((('literal_ip','https://1.1.1.1/cdn-cgi/trace'),
+                                                ('domain','https://www.cloudflare.com/cdn-cgi/trace'))):
                 try:
                     response=subprocess.run(['curl','-fsS','--max-time','18','--connect-timeout','10',
-                        '--socks5-hostname','127.0.0.1:'+str(port),'--write-out','\n%{http_code}',
+                        '--socks5-hostname','127.0.0.1:'+str(port),'--write-out',
+                        '\n%{http_code}\t%{time_appconnect}\t%{time_starttransfer}\t%{time_total}',
                         destination],capture_output=True,text=True,timeout=22)
-                    body,_,status=response.stdout.rpartition('\n')
+                    body,_,trailer=response.stdout.rpartition('\n')
+                    status,requests[target]=https_timings(trailer)
                     fields=dict(line.split('=',1) for line in body.splitlines() if '=' in line)
                     code=response.returncode
                 except subprocess.TimeoutExpired:
                     status='';fields={};code=124
+                    requests[target]=dict.fromkeys(HTTPS_TIMING_FIELDS)
                 if code or status!='200' or not fields.get('ip'):
                     failure={'up':False,'domain_resolution_verified':False,
                              'error':'authenticated_dns_probe_failed' if index else 'authenticated_data_probe_failed',
-                             'dns_probe_code' if index else 'probe_code':code}
+                             'dns_probe_code' if index else 'probe_code':code,
+                             **probe_measurements(started,requests)}
                     if traces:failure['egress_ip']=traces[0]
                     return failure
                 traces.append(fields['ip'])
-            return {'up':True,'latency_ms':int((time.monotonic()-started)*1000),
+            metrics=probe_measurements(started,requests)
+            # Compatibility alias for existing route selectors. This has always
+            # timed both HTTPS checks, never ICMP/TCP RTT; use the named field.
+            return {'up':True,'latency_ms':metrics['route_probe_duration_ms'],**metrics,
                     'egress_ip':traces[0],'domain_egress_ip':traces[1],'domain_resolution_verified':True}
         finally:
             child.terminate()

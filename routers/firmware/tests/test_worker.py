@@ -373,6 +373,33 @@ class WorkerTests(unittest.TestCase):
             self.assertTrue(worker.cloud()[0])
         self.assertTrue(self.alive)
 
+    def test_sustained_failure_remains_recoverable_after_five_minutes(self):
+        worker.apply()
+        self.fail_tunnel()
+        generation = worker.runtime()['fingerprint']
+        # A delayed recovery request must still use current failed probes,
+        # even if this continuous outage began more than five minutes ago.
+        health = core.read_json(core.RUN / 'probe-health.json')
+        health['failed_since'] = self.now - 600
+        core.write_json(core.RUN / 'probe-health.json', health)
+        self.reset_observers()
+        self.assertTrue(worker.apply(recovery_generation=generation))
+        self.assertIn([worker.SERVICE, 'stop'], self.events)
+        self.assertIn([worker.SERVICE, 'start'], self.events)
+
+    def test_long_outage_still_requires_a_recent_successful_wan_probe(self):
+        worker.apply()
+        self.fail_tunnel()
+        generation = worker.runtime()['fingerprint']
+        health = core.read_json(core.RUN / 'probe-health.json')
+        health['failed_since'] = self.now - 600
+        for changes in [{'checked_at': self.now - 46}, {'internet_online': False},
+                        {'internet_online': None}, {'reason': 'internet_unavailable'}]:
+            core.write_json(core.RUN / 'probe-health.json', {**health, **changes})
+            self.reset_observers()
+            self.assertFalse(worker.apply(recovery_generation=generation))
+            self.command.assert_not_called()
+
     def test_recovery_cooldown_prevents_repeated_restarts_and_resets_with_generation(self):
         worker.apply()
         self.fail_tunnel()

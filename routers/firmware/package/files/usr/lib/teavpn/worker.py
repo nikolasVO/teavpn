@@ -219,7 +219,10 @@ def recovery_ready(health, generation, country):
     return bool(health.get("generation") == generation and health.get("country") == country
                 and health.get("reason") == "vpn_unavailable" and health.get("internet_online") is True
                 and checked is not None and 0 <= now - checked <= 45
-                and since is not None and 40 <= now - since <= 300
+                # The latest probe, rather than the beginning of a continuous
+                # outage, must be fresh. Otherwise a stalled tunnel becomes
+                # permanently ineligible for recovery after five minutes.
+                and since is not None and 40 <= now - since
                 and failures is not None and failures >= 3)
 
 
