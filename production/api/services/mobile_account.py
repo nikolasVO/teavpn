@@ -755,6 +755,14 @@ async def vpn_config(db, payload, data):
     if strict:
         config['teavpn'] = {key: value for key, value in strict.items() if key != 'outbound'}
         config['teavpn'].update(kill_switch=True, selected_country=body.country)
+    elif assigned is None and 'ru-foreign-fallback-v1' in (body.capabilities or []):
+        base = build_config(client)
+        spec = base.get('teavpn', {}).get('resilience')
+        if spec:
+            spec = copy.deepcopy(spec)
+            from services.managed_transports import managed_routes
+            spec['ru_routes'] = await managed_routes(db, client, base, body.country, countries[body.country]['outbounds'])
+            config.setdefault('teavpn', {}).update(kill_switch=True, resilience=spec)
     await validate_session(db, payload)
     await db.mobile_sessions.update_one({"id": session["id"], "status": "active"},
         {"$set": {"profile_id": client["id"], "country": body.country, "last_seen_at": now().isoformat()}})

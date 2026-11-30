@@ -544,4 +544,10 @@ async def device_config(db, device, country, *, capabilities=None, router_versio
     if not strict and assigned is None:
         from services.relay_routing import route_status
         result.update(await route_status(db, result['outbound']))
+        spec = config.get('teavpn', {}).get('resilience')
+        if spec and 'ru-foreign-fallback-v1' in (capabilities or []):
+            spec = copy.deepcopy(spec)
+            from services.managed_transports import managed_routes
+            spec['ru_routes'] = await managed_routes(db, client, config, country, countries[country]['outbounds'])
+            result['resilience'] = spec
     return result

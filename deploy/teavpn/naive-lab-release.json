@@ -1,0 +1,10 @@
+{
+  "client_tag": "v154.0.8037.49-5",
+  "server_tag": "v2.11.7-naive2",
+  "assets": {
+    "mac-x64-x64": "a3904193bd8d099eb034366c19a019f22573171aeece34e8d0206a92f0b8141d",
+    "mac-arm64-arm64": "8b330140e0fed15fae71732cefee16f052325c30352ae3e5638a1e9f9d54d542",
+    "linux-x64": "80214dfea1767f6ecf63a3a79dc9f48b203460f51abc609357fff48dd5844c7d",
+    "caddy-forwardproxy-naive": "c273dc07dd79c5919f97639cbdcb559d40ce90475dbd8aac80641b0a8c8065ff"
+  }
+}

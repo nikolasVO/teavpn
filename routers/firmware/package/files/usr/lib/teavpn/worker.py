@@ -378,6 +378,133 @@ def probe_egress(port, *, direct=False):
     return False, rows
 
 
+def path_endpoints(config):
+    """Inspect only validated lease endpoints; never probe arbitrary targets.
+
+    REALITY is deliberately tested at TCP only: a Python TLS handshake would
+    not test REALITY authentication and could give a misleading result.
+    """
+    import ipaddress
+    endpoints = {}
+    for route in config['outbounds']:
+        if route.get('protocol') != 'vless':
+            continue
+        peer = route['settings']['vnext'][0]
+        try:
+            address = ipaddress.ip_address(peer['address'])
+        except ValueError:
+            continue  # DNS endpoints need a separately bounded resolver.
+        if not address.is_global or address.is_multicast:
+            continue
+        if type(peer['port']) is not int or not 1 <= peer['port'] <= 65535:
+            continue
+        stream = route['streamSettings']
+        if stream.get('security') not in ('reality', 'tls'):
+            continue
+        https = stream['network'] == 'xhttp' and stream['security'] == 'tls'
+        name = core.domain_name(stream.get('tlsSettings', {}).get('serverName', '')) if https else ''
+        key = (str(address), peer['port'], name)
+        endpoints[key] = {'address': str(address), 'port': peer['port'], 'server_name': name,
+                          'transport': 'xhttp-tls' if https else 'reality-tcp'}
+    return list(endpoints.values())[:16]
+
+
+def probe_endpoint(endpoint):
+    """No credentials, URLs, response bodies or curl stderr enter the receipt."""
+    import socket
+    address, port = endpoint['address'], endpoint['port']
+    identity = hashlib.sha256(json.dumps(endpoint, sort_keys=True).encode()).hexdigest()[:16]
+    row = {'endpoint_id': identity, 'transport': endpoint['transport']}
+    if not endpoint['server_name']:
+        try:
+            family = socket.AF_INET6 if ':' in address else socket.AF_INET
+            with socket.socket(family, socket.SOCK_STREAM) as connection:
+                connection.settimeout(2)
+                connection.connect((address, port))
+            row['stage'] = 'tcp_reachable'
+        except OSError:
+            row['stage'] = 'tcp_unreachable'
+        return row
+    name = endpoint['server_name']
+    resolved = '[' + address + ']' if ':' in address else address
+    args = ['curl', '--disable', '--silent', '--head', '--output', '/dev/null',
+            '--noproxy', '*', '--proxy', '', '--proto', '=https', '--max-time', '3',
+            '--connect-timeout', '2', '--resolve', name + ':' + str(port) + ':' + resolved,
+            '--write-out', '%{http_code} %{time_connect} %{time_appconnect}',
+            'https://' + name + ':' + str(port) + '/']
+    try:
+        result = core.command(args, timeout=4, check=False)
+        parts = result.stdout.split()
+        if len(parts) != 3 or not (len(parts[0]) == 3 and parts[0].isdigit()):
+            raise ValueError()
+        tcp, tls = float(parts[1]), float(parts[2])
+        if not all(math.isfinite(value) and 0 <= value <= 10 for value in (tcp, tls)):
+            raise ValueError()
+        row.update(curl_code=result.returncode, http_code=parts[0])
+        row['stage'] = ('https_reachable' if result.returncode == 0 and 100 <= int(parts[0]) <= 599
+                        else 'http_unavailable' if tls > 0 else 'tls_unavailable' if tcp > 0
+                        else 'tcp_unreachable')
+    except (core.Error, ValueError, TypeError):
+        row['stage'] = 'unknown'
+    return row
+
+
+def diagnose_paths(config, lease, generation, failed):
+    """Rate-limited first-hop evidence, separate from authenticated VPN health.
+
+    At most four endpoints and twelve seconds per round. Rotate through larger
+    pools, keep only RAM receipts, and discard results after any lease change.
+    A successful website HEAD never proves that its XHTTP tunnel works.
+    """
+    if pinned_ru.enrolled(lease):
+        return  # Strict policy has its own authorized service probes.
+    try:
+        with core.lock():
+            if (core.settings() != config or core.read_json(core.RUN / 'lease.json', {}) != lease
+                    or runtime().get('fingerprint') != generation or not valid_lease(config, lease)):
+                return
+        source = core.RUN / 'xray.json'
+        if source.stat().st_size > 262144:
+            return
+        raw = source.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != runtime().get('xrayFileDigest'):
+            return
+        endpoints = path_endpoints(json.loads(raw))
+        if not endpoints:
+            return
+        wan = core.ubus('network.interface.wan', 'status', check=False)
+        if not wan.get('up') or not wan.get('ipv4-address'):
+            return
+        network = {key: wan.get(key) for key in ('l3_device', 'ipv4-address', 'route')}
+        network_id = hashlib.sha256(json.dumps(network, sort_keys=True).encode()).hexdigest()[:16]
+        previous = core.read_json(core.RUN / 'path-health.json', {})
+        previous = previous if isinstance(previous, dict) else {}
+        same = previous.get('network_id') == network_id and previous.get('generation') == generation
+        checked = number(previous.get('checked_at'))
+        interval = 300 if failed else 1800
+        if same and checked is not None and 0 <= time.time() - checked < interval:
+            return
+        cursor = previous.get('next_endpoint', 0) if same else 0
+        cursor = cursor if type(cursor) is int and 0 <= cursor < len(endpoints) else 0
+        selected = (endpoints + endpoints)[cursor:cursor + min(4, len(endpoints))]
+        rows = [probe_endpoint(endpoint) for endpoint in selected]
+        with core.lock():
+            if (core.settings() != config or core.read_json(core.RUN / 'lease.json', {}) != lease
+                    or runtime().get('fingerprint') != generation or not valid_lease(config, lease)):
+                return
+            receipt = {'version': 1, 'checked_at': time.time(), 'network_id': network_id,
+                       'generation': generation, 'country': config['country'],
+                       'vpn_failed': bool(failed), 'endpoint_count': len(endpoints),
+                       'next_endpoint': (cursor + len(selected)) % len(endpoints), 'endpoints': rows}
+            core.write_json(core.RUN / 'path-health.json', receipt)
+            history = core.read_json(core.RUN / 'path-events.json', {})
+            events = history.get('events', []) if isinstance(history, dict) else []
+            events = events if isinstance(events, list) else []
+            core.write_json(core.RUN / 'path-events.json', {'events': (events + [receipt])[-16:]})
+    except (core.Error, OSError, ValueError, TypeError, KeyError, AttributeError, IndexError):
+        pass  # Optional evidence must not invalidate successful VPN health.
+
+
 def probe():
     """Observe actual SOCKS egress only; never rebuild config or firewall."""
     with core.lock():
@@ -450,6 +577,8 @@ def probe():
                  else "Не удалось проверить маршрутизацию VPN" if running and forwarding is None
                  else "Нет подтверждённого соединения через VPN")
         status(connected, None if connected else error, ru_available if unchanged else None)
+    if unchanged and running and forwarding is True:
+        diagnose_paths(config, lease, generation, not connected or ru_available is False)
 
 
 def cloud():
