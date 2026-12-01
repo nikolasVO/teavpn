@@ -5,6 +5,7 @@ on:
     branches: ['codex/ios-release-*']
     paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   pull_request:
+    types: [opened, reopened, ready_for_review]
     paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   workflow_dispatch:
 
