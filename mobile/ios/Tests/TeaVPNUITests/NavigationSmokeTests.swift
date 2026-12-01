@@ -71,6 +71,11 @@ final class NavigationSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab.settings"].waitForExistence(timeout: 5))
         app.buttons["tab.settings"].tap()
         XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 3))
+        let settled = NSPredicate { [self] _, _ in
+            let window = app.windows.firstMatch.frame
+            return window.width > window.height && abs(app.buttons["settings.account"].frame.midX - window.midX) < 3
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10), .completed)
         capture("iPad-landscape-settings")
     }
     func testStorePurchasePolicyInSubscriptionScreen() {
