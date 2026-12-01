@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Combine
 
 struct AppNotice: Identifiable {
     let id = UUID()
@@ -45,6 +46,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var refreshing = false
     let routerAccount: RouterAccountModel
     let nativeAccount: NativeAccountModel
+    let phoneVPN = PhoneVPNModel()
+    private var vpnCredentialObserver: AnyCancellable?
     let configuration: IntegrationConfiguration
     var exampleExpiry: Date { demoState.exampleExpiry }
     private let demoRepository: OfflineDemoRepository
@@ -74,6 +77,12 @@ final class AppModel: ObservableObject {
         self.access = demo.access
         self.acceptedDemoExplanation = demo.explanationAccepted
         self.devices = demo.otherDevicesRemoved ? DemoData.devices.filter { $0.isCurrent } : DemoData.devices
+        var observedVPNToken = sharedRouterAccount.credential?.token
+        vpnCredentialObserver = sharedRouterAccount.$credential.sink { [weak self] credential in
+            guard credential?.token != observedVPNToken else { return }
+            observedVPNToken = credential?.token
+            self?.phoneVPN.disconnect(clearSession: true)
+        }
     }
     func t(_ ru: String, _ en: String) -> String { settings.language.text(ru, en) }
     var language: AppLanguage { settings.language }

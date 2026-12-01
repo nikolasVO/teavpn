@@ -1,7 +1,7 @@
 {
   "status": "passed",
-  "checks": 449,
-  "swift_app_sources": 33,
+  "checks": 500,
+  "swift_app_sources": 36,
   "figma_assets": 27,
   "asset_rasters": 81,
   "native_build_performed": false,
@@ -61,6 +61,14 @@
     },
     {
       "check": "Referenced path exists: TeaVPN/Configuration/Info.plist",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: F6A438738551270F29BE9400",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Configuration/TeaVPN.entitlements",
       "passed": true
     },
     {
@@ -348,6 +356,18 @@
       "passed": true
     },
     {
+      "check": "Group child exists: 494881FF2206C9F9C7562743",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 45577F79D3365E6C649EB57C",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/PhoneVPN/PhoneVPNModel.swift",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 63E0734A76A1651816E00F8E",
       "passed": true
     },
@@ -360,6 +380,26 @@
       "passed": true
     },
     {
+      "check": "Group child exists: A1D278116EF4AC7B9BC80DA0",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 6EA385ADDB589A9AE28CAD3A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Resources/Licenses/Xray-core-LICENSE.txt",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 127B4C2E9734FC38119DC1FF",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: TeaVPN/Resources/Licenses/libXray-LICENSE.txt",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 7F9B30D6C74B07F48D5F1D6A",
       "passed": true
     },
@@ -368,7 +408,87 @@
       "passed": true
     },
     {
+      "check": "Group child exists: 9CF3E056E36C106DBE026573",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: C4D7E9E5B94C45CA59CD3958",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: VPNShared/PhoneVPNContract.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: B0D3CD63F029825377C4B047",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: VPNShared/PhoneVPNKeychain.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 53BE21EAC82DD446B795F732",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: BB710B1E02BDF9E367C508A6",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: PacketTunnel/Info.plist",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: F99D437CC95359B1EB37117C",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: PacketTunnel/PacketTunnel.entitlements",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 8E97026629D05F1D3B7F27AC",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: PacketTunnel/PacketTunnelProvider.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: C5526D4A78DA3EA6FFD9867D",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: PacketTunnel/XrayEngine.swift",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 9FDCB2F441FCDD2E24E21BF8",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: 0906B749B14B0E518651939A",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Vendor/LibXray.xcframework",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 156052F04525D0F710673CF0",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: EDD4C19CCE2F10B8422B97EE",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: CF7BB42C5BEB88D6F2F5737E",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Tests/PhoneVPNCoreTests/PhoneVPNTests.swift",
       "passed": true
     },
     {
@@ -464,6 +584,14 @@
       "passed": true
     },
     {
+      "check": "Group child exists: D7F684304574B3FCFB6B1392",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/fetch-vpn-core.py",
+      "passed": true
+    },
+    {
       "check": "Group child exists: 5B30501474823BC3AC50EC3F",
       "passed": true
     },
@@ -477,6 +605,14 @@
     },
     {
       "check": "Referenced path exists: Scripts/guard-release.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: DBFD162E8EA398F0D04C0CD0",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/release-preflight.py",
       "passed": true
     },
     {
@@ -509,6 +645,14 @@
     },
     {
       "check": "Referenced path exists: Scripts/test-native-account-offline.sh",
+      "passed": true
+    },
+    {
+      "check": "Group child exists: CB8D43EB612758529DBAD525",
+      "passed": true
+    },
+    {
+      "check": "Referenced path exists: Scripts/test-phone-vpn-offline.sh",
       "passed": true
     },
     {
@@ -556,7 +700,7 @@
       "passed": true
     },
     {
-      "check": "Build file points to local source/resource",
+      "check": "Group child exists: CF45E6D374154763C3F59986",
       "passed": true
     },
     {
@@ -696,7 +840,31 @@
       "passed": true
     },
     {
-      "check": "All and only application Swift sources are compiled",
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "Build file points to local source/resource",
+      "passed": true
+    },
+    {
+      "check": "All application and shared VPN Swift sources are compiled",
       "passed": true
     },
     {
@@ -1700,7 +1868,19 @@
       "passed": true
     },
     {
-      "check": "Phone VPN remains explicitly unconfigured",
+      "check": "Phone VPN uses the system NetworkExtension manager",
+      "passed": true
+    },
+    {
+      "check": "Packet Tunnel is an extension target",
+      "passed": true
+    },
+    {
+      "check": "Extension compiles provider, engine and shared contracts",
+      "passed": true
+    },
+    {
+      "check": "Application embeds its VPN extension",
       "passed": true
     },
     {
@@ -1720,11 +1900,11 @@
       "passed": true
     },
     {
-      "check": "Phone screen clearly discloses unprotected traffic",
+      "check": "Phone screen distinguishes connected and disconnected system states",
       "passed": true
     },
     {
-      "check": "Unavailable phone VPN has no simulated connect action",
+      "check": "Phone connection uses the system VPN model",
       "passed": true
     },
     {
@@ -1777,6 +1957,30 @@
     },
     {
       "check": "Scheme includes native UI tests: TeaVPN Store Preview",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN",
+      "passed": true
+    },
+    {
+      "check": "Scheme target resolves: TeaVPN",
+      "passed": true
+    },
+    {
+      "check": "Scheme includes native UI tests: TeaVPN",
       "passed": true
     },
     {

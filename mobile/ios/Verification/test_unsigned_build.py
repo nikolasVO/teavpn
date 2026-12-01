@@ -25,6 +25,7 @@ class UnsignedDeviceBuildTests(unittest.TestCase):
         (self.ios / "TeaVPN.xcodeproj").mkdir()
         self.script = self.ios / "Scripts/build-device-unsigned.sh"
         shutil.copyfile(SOURCE, self.script)
+        (self.ios / 'Scripts/fetch-vpn-core.py').write_text('pass\n')
         self.tools = self.root / "tools"
         self.tools.mkdir()
         self.args = self.root / "build-arguments.json"
@@ -53,13 +54,18 @@ if args == ['-version']:
 pathlib.Path(os.environ['TEST_ARGS']).write_text(json.dumps(args))
 if os.environ.get('TEST_BUILD_FAIL'): sys.exit(65)
 derived = pathlib.Path(args[args.index('-derivedDataPath') + 1])
-app = derived / 'Build/Products/Debug-iphoneos/TeaVPN.app'
+app = derived / 'Build/Products/Release-iphoneos/TeaVPN.app'
 app.mkdir(parents=True)
 info = {'DTPlatformName': os.environ.get('TEST_PLATFORM', 'iphoneos'),
         'CFBundleSupportedPlatforms': ['iPhoneOS'],
-        'CFBundleIdentifier': 'app.teavpn.ios.demo', 'CFBundleExecutable': 'TeaVPN'}
+        'CFBundleIdentifier': 'app.teavpn.ios', 'CFBundleExecutable': 'TeaVPN'}
 (app / 'Info.plist').write_bytes(plistlib.dumps(info))
 (app / 'TeaVPN').write_bytes(b'Unsigned fixture executable')
+if not os.environ.get('TEST_MISSING_EXTENSION'):
+    extension = app / 'PlugIns/PacketTunnel.appex'
+    extension.mkdir(parents=True)
+    (extension / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier': 'app.teavpn.ios.PacketTunnel'}))
+    (extension / 'PacketTunnel').write_bytes(b'Unsigned fixture provider')
 if os.environ.get('TEST_SIGNED'): (app / '_CodeSignature').mkdir()
 """)
 
@@ -76,7 +82,7 @@ if os.environ.get('TEST_SIGNED'): (app / '_CodeSignature').mkdir()
         result = self.run_build()
         self.assertEqual(result.returncode, 0, result.stderr)
         arguments = json.loads(self.args.read_text())
-        for key, expected in (("-scheme", "TeaVPN Demo"), ("-configuration", "Debug"),
+        for key, expected in (("-scheme", "TeaVPN"), ("-configuration", "Release"),
                               ("-sdk", "iphoneos"), ("-destination", "generic/platform=iOS")):
             self.assertEqual(arguments[arguments.index(key) + 1], expected)
         for flag in ("ARCHS=arm64", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO",
@@ -87,6 +93,7 @@ if os.environ.get('TEST_SIGNED'): (app / '_CodeSignature').mkdir()
         with zipfile.ZipFile(ipa) as archive:
             self.assertIn("Payload/TeaVPN.app/Info.plist", archive.namelist())
             self.assertIn("Payload/TeaVPN.app/TeaVPN", archive.namelist())
+            self.assertIn("Payload/TeaVPN.app/PlugIns/PacketTunnel.appex/PacketTunnel", archive.namelist())
         self.assertEqual(self.out.joinpath("SHA256SUMS").read_text().split()[0],
                          hashlib.sha256(ipa.read_bytes()).hexdigest())
         self.assertIn("source_commit=" + "a" * 40, (self.out / "BUILD.txt").read_text())
@@ -110,7 +117,7 @@ if os.environ.get('TEST_SIGNED'): (app / '_CodeSignature').mkdir()
 
     def test_simulator_or_wrong_architecture_or_signed_output_is_rejected(self):
         for changes in ({"TEST_PLATFORM": "iphonesimulator"}, {"TEST_ARCHS": "x86_64"},
-                        {"TEST_SIGNED": "1"}):
+                        {"TEST_SIGNED": "1"}, {"TEST_MISSING_EXTENSION": "1"}):
             with self.subTest(changes=changes):
                 result = self.run_build(**changes)
                 self.assertNotEqual(result.returncode, 0)

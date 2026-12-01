@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v xcodebuild >/dev/null || { echo 'Run this script on macOS with Xcode.' >&2; exit 1; }
 SCHEME="${1:-TeaVPN Demo}"
-case "$SCHEME" in 'TeaVPN Demo'|'TeaVPN Store Preview') ;; *) echo 'Unknown scheme.' >&2; exit 2;; esac
+case "$SCHEME" in 'TeaVPN Demo'|'TeaVPN Store Preview'|'TeaVPN') ;; *) echo 'Unknown scheme.' >&2; exit 2;; esac
 mkdir -p build
 xcrun simctl list devices available --json > build/available-simulators.json
 DEVICE_ID="${SIMULATOR_UDID:-$(python3 - <<'PY'

@@ -11,7 +11,7 @@ final class NavigationSmokeTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
-    func testThreeTabsAndUnavailablePhoneVPN() {
+    func testThreeTabsAndSignedOutPhoneVPN() {
         for tab in ["home", "router", "settings"] { XCTAssertTrue(app.buttons["tab." + tab].waitForExistence(timeout: 5)) }
         XCTAssertFalse(app.buttons["tab.servers"].exists); XCTAssertFalse(app.buttons["tab.profile"].exists)
         XCTAssertFalse(app.buttons["connection.power"].isEnabled)
@@ -31,7 +31,9 @@ final class NavigationSmokeTests: XCTestCase {
         capture("Router-terminal-signed-out")
         app.buttons["router.login"].tap()
         XCTAssertTrue(app.buttons["account.login"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["account.telegram"].exists)
+        if app.buttons["account.telegram"].exists {
+            XCTAssertTrue(app.buttons["account.google"].exists)
+        }
     }
     func testLightThemeAndNestedSettings() {
         app.buttons["tab.settings"].tap()

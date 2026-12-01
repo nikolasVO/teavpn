@@ -58,3 +58,9 @@ __pycache__/
 .DS_Store
 ._*
 *.log
+
+# iOS release preparation
+mobile/ios/Vendor/
+!mobile/ios/Release/
+!mobile/ios/Release/**
+mobile/ios/Release/private/
