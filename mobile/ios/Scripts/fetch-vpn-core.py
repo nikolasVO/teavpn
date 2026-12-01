@@ -28,17 +28,17 @@ def main():
                 temporary.replace(archive)
             finally:
                 temporary.unlink(missing_ok=True)
-    with zipfile.ZipFile(archive) as contents:
-        for entry in contents.infolist():
-            path = pathlib.PurePosixPath(entry.filename)
-            if path.is_absolute() or ".." in path.parts or (entry.external_attr >> 16) & 0o170000 == 0o120000:
-                raise ValueError("Unsafe archive member")
-        contents.extractall(vendor)
-    frameworks = list(vendor.rglob("LibXray.xcframework"))
-    if len(frameworks) != 1:
-        raise ValueError("Expected exactly one LibXray.xcframework")
-    expected = vendor / "LibXray.xcframework"
-    if frameworks[0] != expected:
+    with tempfile.TemporaryDirectory(dir=vendor) as work:
+        with zipfile.ZipFile(archive) as contents:
+            for entry in contents.infolist():
+                path = pathlib.PurePosixPath(entry.filename)
+                if path.is_absolute() or ".." in path.parts or (entry.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise ValueError("Unsafe archive member")
+            contents.extractall(work)
+        frameworks = list(pathlib.Path(work).rglob("LibXray.xcframework"))
+        if len(frameworks) != 1:
+            raise ValueError("Expected exactly one LibXray.xcframework")
+        expected = vendor / "LibXray.xcframework"
         if expected.exists():
             shutil.rmtree(expected)
         shutil.move(str(frameworks[0]), expected)

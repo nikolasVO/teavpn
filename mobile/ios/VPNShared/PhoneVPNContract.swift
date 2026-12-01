@@ -142,8 +142,13 @@ enum PhoneVPNConfiguration {
 }
 
 final class PhoneVPNLeaseClient: NSObject, URLSessionTaskDelegate {
+    private let configuration: URLSessionConfiguration
+    init(configuration: URLSessionConfiguration = .ephemeral) {
+        self.configuration = configuration.copy() as! URLSessionConfiguration
+        super.init()
+    }
     private lazy var session: URLSession = {
-        let config = URLSessionConfiguration.ephemeral
+        let config = configuration
         config.urlCache = nil; config.httpCookieStorage = nil; config.httpShouldSetCookies = false
         config.timeoutIntervalForRequest = 15; config.timeoutIntervalForResource = 20
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
@@ -168,6 +173,7 @@ final class PhoneVPNLeaseClient: NSObject, URLSessionTaskDelegate {
         try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse, http.url == url else { throw PhoneVPNError.service }
         if [401, 403].contains(http.statusCode) { throw PhoneVPNError.unauthorized }
+        if http.statusCode == 426 { throw PhoneVPNError.unsupportedPolicy }
         guard http.statusCode == 200 else { throw PhoneVPNError.service }
         return try PhoneVPNLease.parse(data, country: country)
     }

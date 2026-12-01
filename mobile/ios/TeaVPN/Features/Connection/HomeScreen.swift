@@ -28,12 +28,6 @@ struct HomeScreen: View {
                     TeaText("›",size:27).foregroundStyle(c.accentText)
                 }.padding(16).frame(minHeight:72).terminalBorder(dashed:false)
             }.buttonStyle(.plain).accessibilityIdentifier("connection.region")
-            HStack {
-                TeaText("↓ —",size:15).frame(maxWidth:.infinity)
-                TeaText("│",size:15).foregroundStyle(c.border)
-                TeaText("↑ —",size:15).frame(maxWidth:.infinity)
-            }.foregroundStyle(c.muted).padding(13).terminalBorder()
-                .accessibilityLabel(model.t("Измерения скорости недоступны", "Speed measurements unavailable"))
             if let issue = vpn.issue { InfoCard(title: model.t("Подключение", "Connection"), message: issue, warning: true) }
             TeaButton(title: vpn.active ? model.t("ОТКЛЮЧИТЬ", "DISCONNECT") : model.t("ПОДКЛЮЧИТЬ", "CONNECT"), busy: vpn.busy) {
                 if vpn.active { connectionTask?.cancel(); vpn.disconnect() }
@@ -42,6 +36,11 @@ struct HomeScreen: View {
                 else { connect() }
             }.disabled(vpn.busy || vpn.status == .disconnecting || (!vpn.active && !canConnect))
                 .accessibilityIdentifier("connection.power")
+            if vpn.busy {
+                TeaButton(title: model.t("ОТМЕНИТЬ", "CANCEL"), kind: .secondary) {
+                    connectionTask?.cancel(); vpn.disconnect(clearSession: true)
+                }.accessibilityIdentifier("connection.cancel")
+            }
             TeaText(model.t("VPN телефона и VPN домашнего роутера управляются отдельно. При смене страны подключите VPN заново.", "Phone VPN and home router VPN are controlled separately. Reconnect after changing country."),size:12)
                 .foregroundStyle(c.muted).multilineTextAlignment(.center).frame(maxWidth:.infinity)
         }.refreshable { await account.refresh() }

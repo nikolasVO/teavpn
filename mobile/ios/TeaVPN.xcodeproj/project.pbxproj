@@ -506,6 +506,12 @@
 			"path" = "Vendor";
 			"sourceTree" = "<group>";
 		};
+		"4B10B68D7BC2316DBA72F548" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PhoneVPNHTTPTests.swift";
+			"sourceTree" = "<group>";
+		};
 		"CF7BB42C5BEB88D6F2F5737E" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -515,6 +521,7 @@
 		"EDD4C19CCE2F10B8422B97EE" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"4B10B68D7BC2316DBA72F548",
 				"CF7BB42C5BEB88D6F2F5737E",
 			);
 			"path" = "PhoneVPNCoreTests";
