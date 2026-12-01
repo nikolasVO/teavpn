@@ -1,10 +1,12 @@
 import XCTest
+import UIKit
 
 /// Run on an iOS simulator through Scripts/test-ios.sh. No customer credential is loaded.
 final class NavigationSmokeTests: XCTestCase {
     var app: XCUIApplication!
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication(); app.launchArguments = ["-ui-testing"]; app.launch()
     }
     private func capture(_ name: String) {
@@ -50,5 +52,21 @@ final class NavigationSmokeTests: XCTestCase {
         app.buttons["language.en"].tap(); app.buttons["tab.home"].tap()
         XCTAssertEqual(app.staticTexts["connection.status"].label, "□ VPN IS OFF")
         XCTAssertFalse(app.buttons["connection.power"].isEnabled)
+    }
+    func testHomeSignInAndLegalDisclosure() {
+        XCTAssertTrue(app.buttons["connection.login"].waitForExistence(timeout: 5))
+        app.buttons["connection.login"].tap()
+        XCTAssertTrue(app.buttons["account.login"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Конфиденциальность"].exists)
+        XCTAssertTrue(app.buttons["Условия"].exists)
+        capture("Account-data-disclosure")
+    }
+    func testIPadLandscape() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad-only orientation check") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["tab.settings"].waitForExistence(timeout: 5))
+        app.buttons["tab.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 3))
+        capture("iPad-landscape-settings")
     }
 }

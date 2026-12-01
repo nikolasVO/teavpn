@@ -1,5 +1,22 @@
 # TeaVPN iOS — ASCII Terminal
 
+**Current candidate: 1 December 2026.** The app now includes a Packet Tunnel extension,
+checksum-locked Apple libXray v26.10.31, Keychain session sharing, background lease
+renewal and a production `TeaVPN` scheme (`app.teavpn.ios`, iOS 17+).
+The App Store candidate uses email/password for existing accounts and has no purchase
+or registration flow. Social sign-in remains in the development scheme only.
+The API origin is `https://teavpn.cc`. Public privacy/terms/support links are configured.
+
+Read [release preparation](Docs/APP_STORE.md), [device QA](Release/DEVICE_QA.md),
+[review notes](Release/REVIEW_NOTES.md) and [verification](Docs/VERIFICATION.md).
+Run `python3 Scripts/fetch-vpn-core.py` before opening the Xcode project.
+Vendor binaries, IPA, signing material and build results stay outside version control.
+The candidate is **not submission-ready until physical-device QA, signing and review
+declarations are completed**. Strict pinned-RU/resilience profiles are not supported;
+the client refuses them without weakening the server policy.
+
+The following description records the earlier redesign and is historical.
+
 Native SwiftUI for iPhone and iPad, with exactly three sections: **VPN / Router / Settings**. The supplied reference defines the muted sage palette, monospaced text, dashed outlines, dotted globe/router, and full light theme. See [shared design and integration limits](../ASCII_TERMINAL.md).
 
 Real account data uses `https://vpntea.store/api/mobile/v1`: email, Telegram PKCE sign-in and Google browser sign-in, subscription, account sessions and available countries. The account shares a device-only Keychain credential with the owner router API. Passwords are never saved.

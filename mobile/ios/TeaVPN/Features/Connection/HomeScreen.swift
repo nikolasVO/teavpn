@@ -29,6 +29,12 @@ struct HomeScreen: View {
                 }.padding(16).frame(minHeight:72).terminalBorder(dashed:false)
             }.buttonStyle(.plain).accessibilityIdentifier("connection.region")
             if let issue = vpn.issue { InfoCard(title: model.t("Подключение", "Connection"), message: issue, warning: true) }
+            if !account.authenticated {
+                TeaButton(title: model.t("ВОЙТИ В АККАУНТ", "SIGN IN"), kind: .secondary) { model.navigate(.authentication) }
+                    .accessibilityIdentifier("connection.login")
+            } else if account.snapshot?.subscription.status != "active" && !account.loading {
+                InfoCard(title: model.t("Нет активного доступа", "No active access"), message: model.t("Обновите статус подписки в настройках или обратитесь в поддержку.", "Refresh subscription status in Settings or contact support."))
+            }
             TeaButton(title: vpn.active ? model.t("ОТКЛЮЧИТЬ", "DISCONNECT") : model.t("ПОДКЛЮЧИТЬ", "CONNECT"), busy: vpn.busy) {
                 if vpn.active { connectionTask?.cancel(); vpn.disconnect() }
                 else if !account.authenticated { model.navigate(.authentication) }

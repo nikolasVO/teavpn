@@ -51,7 +51,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 } catch {
                     await self.engine.stop()
                     if self.revision == ticket { self.client?.close(); self.client = nil; self.startup = nil }
-                    completionHandler(error is CancellationError ? PhoneVPNError.cancelled : error)
+                    completionHandler(error is CancellationError ? PhoneVPNError.cancelled : ((error as? PhoneVPNError) ?? PhoneVPNError.service))
                 }
             }
         }

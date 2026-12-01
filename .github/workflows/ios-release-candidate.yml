@@ -44,12 +44,27 @@ jobs:
           bash mobile/ios/Scripts/test-model-offline.sh
           bash mobile/ios/Scripts/test-router-offline.sh
           bash mobile/ios/Scripts/test-native-account-offline.sh
+          bash mobile/ios/Scripts/test-phone-vpn-offline.sh
+          bash mobile/ios/Scripts/test-xray-macos.sh
       - name: Build current Release iPhone app and VPN extension
         run: bash mobile/ios/Scripts/build-device-unsigned.sh
       - name: iOS Simulator UI tests (development)
         run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Demo'
       - name: iOS Simulator UI tests (store policy)
         run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Store Preview'
+      - name: iPad Simulator UI tests (store policy)
+        env:
+          SIMULATOR_DEVICE_NAME_PREFIX: iPad
+        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Store Preview'
+      - name: Export screenshots for visual review
+        if: always()
+        run: |
+          for result in mobile/ios/build/*.xcresult; do
+            [ -d "$result" ] || continue
+            output="mobile/ios/build/screenshots/$(basename "$result" .xcresult)"
+            mkdir -p "$output"
+            xcrun xcresulttool export attachments --path "$result" --output-path "$output"
+          done
       - name: Keep private build and test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -58,5 +73,6 @@ jobs:
           path: |
             mobile/ios/build/device-unsigned/
             mobile/ios/build/*.xcresult
+            mobile/ios/build/screenshots/
           if-no-files-found: ignore
           retention-days: 7
