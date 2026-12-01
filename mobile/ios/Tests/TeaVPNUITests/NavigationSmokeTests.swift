@@ -33,9 +33,13 @@ final class NavigationSmokeTests: XCTestCase {
         capture("Router-terminal-signed-out")
         app.buttons["router.login"].tap()
         XCTAssertTrue(app.buttons["account.login"].waitForExistence(timeout: 3))
-        if app.buttons["account.telegram"].exists {
-            XCTAssertTrue(app.buttons["account.google"].exists)
-        }
+        #if DEBUG && !APP_STORE_PREVIEW
+        XCTAssertTrue(app.buttons["account.telegram"].exists)
+        XCTAssertTrue(app.buttons["account.google"].exists)
+        #else
+        XCTAssertFalse(app.buttons["account.telegram"].exists)
+        XCTAssertFalse(app.buttons["account.google"].exists)
+        #endif
     }
     func testLightThemeAndNestedSettings() {
         app.buttons["tab.settings"].tap()
@@ -47,7 +51,7 @@ final class NavigationSmokeTests: XCTestCase {
         app.buttons["tab.home"].tap()
         XCTAssertFalse(app.buttons["connection.power"].isEnabled)
     }
-    func testLanguageDoesNotEnableAnUnavailableVPN() {
+    func testSignedOutVPNRemainsDisabledAfterLanguageChange() {
         app.buttons["tab.settings"].tap(); app.buttons["settings.language"].tap()
         app.buttons["language.en"].tap(); app.buttons["tab.home"].tap()
         XCTAssertEqual(app.staticTexts["connection.status"].label, "□ VPN IS OFF")
@@ -68,5 +72,14 @@ final class NavigationSmokeTests: XCTestCase {
         app.buttons["tab.settings"].tap()
         XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 3))
         capture("iPad-landscape-settings")
+    }
+    func testStorePurchasePolicyInSubscriptionScreen() {
+        app.buttons["tab.settings"].tap()
+        app.buttons["settings.subscription"].tap()
+        #if DEBUG && !APP_STORE_PREVIEW
+        XCTAssertTrue(app.buttons["access.website"].exists)
+        #else
+        XCTAssertFalse(app.buttons["access.website"].exists)
+        #endif
     }
 }

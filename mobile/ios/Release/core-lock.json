@@ -5,5 +5,17 @@
   "url": "https://github.com/XTLS/libXray/releases/download/v26.10.31/libxray-apple-cgo.zip",
   "sha256": "2666babc1a91d8570a49bc817487338e7a71f17618e02a601e861928d254b95a",
   "license": "MIT; bundled Xray-core MPL-2.0",
-  "strict_pinned_ru_supported": false
+  "strict_pinned_ru_supported": false,
+  "files_sha256": {
+    "Info.plist": "ca1ff84ebae37e691d5d7a821edba93d2f86e3a788ec95edd9d753e3db75350a",
+    "ios-arm64/Headers/libXray.h": "9d1374d9570ab21bc658efe638dc39eab9e424660d28669e009b8b87821db27c",
+    "ios-arm64/Headers/module.modulemap": "2352d2fa3aa2107d06f3e52e6566df9e5bb09d7fd4363cfdc24c5ef3768e7d46",
+    "ios-arm64/libXray.a": "6e18c78eb4eb50dd45eca739809f00a4e1760391cbb2c2eed3c6c0116df84e66",
+    "ios-arm64_x86_64-simulator/Headers/libXray.h": "9d1374d9570ab21bc658efe638dc39eab9e424660d28669e009b8b87821db27c",
+    "ios-arm64_x86_64-simulator/Headers/module.modulemap": "2352d2fa3aa2107d06f3e52e6566df9e5bb09d7fd4363cfdc24c5ef3768e7d46",
+    "ios-arm64_x86_64-simulator/libXray.a": "f00733df0000e662b8f70fada07864bd766f2f84f234ec7e0222943e96d094bd",
+    "macos-arm64_x86_64/Headers/libXray.h": "9d1374d9570ab21bc658efe638dc39eab9e424660d28669e009b8b87821db27c",
+    "macos-arm64_x86_64/Headers/module.modulemap": "2352d2fa3aa2107d06f3e52e6566df9e5bb09d7fd4363cfdc24c5ef3768e7d46",
+    "macos-arm64_x86_64/libXray.a": "58fcbc2051e48205d0eea21422bd30358cd475f1d10677f8747fb91c4f33c242"
+  }
 }

@@ -3,16 +3,16 @@ name: iOS release candidate verification
 on:
   push:
     branches: ['codex/ios-release-*']
-    paths: ['mobile/ios/**', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
+    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   pull_request:
-    paths: ['mobile/ios/**', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
+    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-candidate-${{ github.ref }}
+  group: ios-candidate-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
