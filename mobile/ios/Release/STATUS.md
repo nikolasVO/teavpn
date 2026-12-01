@@ -34,10 +34,20 @@ commit `d2bf629aa97c651ba4a451b63cb65bb4c53fd095`: добавлены iPad Pro 1
 проверка входа с раскрытием данных и экспорт скриншотов. Снимки экрана iPhone
 и iPad просмотрены; ожидание завершения поворота iPad затем усилено отдельно.
 
-Финальный прогон усиленных проверок:
-[run 46747292821](https://github.com/nikolasVO/teavpn/actions/runs/46747292821),
-source commit `4344986c8ce9f37b69f4d6ba534b5332265990bb`.
-Его результат и checksum итогового IPA фиксируются после завершения.
+Финальный прогон усиленных проверок **успешен**:
+[run 46747890809](https://github.com/nikolasVO/teavpn/actions/runs/46747890809),
+source commit `ed93aa45bd96f7dae89a899b6ef3cb2887f536f6`.
+Xcode 26.3: 133 XCTest, Release arm64 iPhone app/extension, 8 UI-тестов Debug
+на iPhone (1 iPad-only skip), 8 Store Preview на iPhone (1 iPad-only skip),
+8 Store Preview на iPad без пропусков. Итого 22 выполненных UI-запуска,
+2 неприменимых к iPhone пропущены; ошибок нет. Проверены отсутствие стороннего
+входа/внешней покупки в магазинной схеме и центрированная компоновка iPad после
+завершения поворота. Экспортированы xcresult и скриншоты.
+
+Итоговый unsigned IPA скачан в `build/ci/46747890809/device-unsigned/` и проверен
+по сопровождающему checksum: `c1f0e9a8d92d44f7e5f2cd42316526890b2653ee13cf8c49a2d483f744b54c7b`.
+Внутри проверены `app.teavpn.ios` и `app.teavpn.ios.PacketTunnel`, версия 0.3.0,
+SDK iPhoneOS 26.2. Этот IPA не подписан и не установлен на физическое устройство.
 
 Локально прошли проверка типов SwiftUI с macOS SDK, 506 структурных проверок,
 23 проверки VPN-конфигурации/lease, 14 repository config tests, 4 теста упаковки
