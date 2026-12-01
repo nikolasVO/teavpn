@@ -593,6 +593,12 @@
 			"path" = "Tests";
 			"sourceTree" = "<group>";
 		};
+		"7FC118D9AF7D0E4D482DFC47" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "archive-app-store.sh";
+			"sourceTree" = "<group>";
+		};
 		"0B2E095A49BF6CCC742614C2" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
@@ -698,6 +704,7 @@
 		"C3BBE33D2D6E650AB8728D33" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"7FC118D9AF7D0E4D482DFC47",
 				"0B2E095A49BF6CCC742614C2",
 				"74243D0CA8BB6DFB8B87732B",
 				"0614A234901EE738FD6ACDB7",

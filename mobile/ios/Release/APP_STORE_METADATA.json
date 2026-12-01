@@ -1,0 +1,24 @@
+{
+  "status": "draft; verify against the signed and device-tested candidate before submission",
+  "bundle_id": "app.teavpn.ios",
+  "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
+  "version": "0.3.0",
+  "name": "TeaVPN",
+  "primary_category": "Utilities",
+  "privacy_policy_url": "https://teavpn.cc/legal/privacy",
+  "support_url": "https://teavpn.cc/help",
+  "localizations": {
+    "ru": {
+      "subtitle": "VPN и управление роутером",
+      "description": "TeaVPN подключает iPhone и iPad к VPN и позволяет управлять привязанными домашними роутерами. Выберите доступную страну, подключите системный VPN и проверяйте состояние своего аккаунта и подписки. Во вкладке роутера доступны состояние устройства, переключение VPN и управление исключениями при поддержке прошивкой. Для работы нужен существующий аккаунт TeaVPN с действующим доступом. VPN телефона и домашнего роутера управляются отдельно. Покупки и регистрация в приложении не предусмотрены.",
+      "keywords": "vpn,роутер,подключение,сеть,приватность",
+      "whats_new": "Первый выпуск для iPhone и iPad."
+    },
+    "en-US": {
+      "subtitle": "VPN and router control",
+      "description": "TeaVPN connects your iPhone and iPad to VPN and controls your linked home routers. Choose an available country, connect the system VPN and view your account and subscription status. The Router tab provides device status, VPN control and domain exceptions when supported by the router firmware. An existing TeaVPN account with active access is required. Phone VPN and home router VPN are controlled separately. The app does not offer purchases or account registration.",
+      "keywords": "vpn,router,connection,network,privacy",
+      "whats_new": "First release for iPhone and iPad."
+    }
+  }
+}
