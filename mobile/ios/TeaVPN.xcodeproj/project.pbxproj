@@ -677,6 +677,12 @@
 			"path" = "test-router-view-macos.sh";
 			"sourceTree" = "<group>";
 		};
+		"03E6D15B13510BEDF798524C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "test-xray-macos.sh";
+			"sourceTree" = "<group>";
+		};
 		"EA9EE03DF80C45D1CD3A9664" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
@@ -706,6 +712,7 @@
 				"CB8D43EB612758529DBAD525",
 				"5B92CF5161DE8C394FD2532F",
 				"90677D3BE880AD2F7348BF8F",
+				"03E6D15B13510BEDF798524C",
 				"EA9EE03DF80C45D1CD3A9664",
 				"0CC5C6388DD0620BE77B296E",
 			);

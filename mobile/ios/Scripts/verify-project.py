@@ -127,5 +127,5 @@ check('guard-release.sh' in (ROOT/'TeaVPN.xcodeproj/project.pbxproj').read_text(
 for forbidden in ['*.ttf','*.otf','*.p12','*.mobileprovision','*.pem']:
  check(not [p for p in ROOT.rglob(forbidden) if not {'Vendor','build','private','.build'} & set(p.relative_to(ROOT).parts)],'No private keys/certificates or bundled fonts: '+forbidden)
 result={'status':'passed','checks':len(checks),'swift_app_sources':len(compiled),'figma_assets':len(asset_manifest),'asset_rasters':asset_checks,'native_build_performed':False,'native_ui_tests_performed':False,'checks_detail':checks}
-out=ROOT/'Docs/Checks/static-audit.json';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+out=ROOT/'build/verification/static-audit.json';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps({k:v for k,v in result.items() if k!='checks_detail'},ensure_ascii=False,indent=2))
