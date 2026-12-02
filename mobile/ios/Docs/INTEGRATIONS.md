@@ -1,7 +1,13 @@
 > Monorepo: source of public configuration is `config/public.json` at repository root.
 > Run `python3 scripts/configure.py` there after edits. The phone VPN remains a placeholder; router management is integrated separately.
 
-# Что подключать после демо
+# Исторический план интеграций демоверсии
+
+С 1 декабря 2026 этот документ является архивным. Аккаунт, подписка и роутеры уже
+подключены к `https://teavpn.cc`; подготовлен Packet Tunnel target с Apple Xray.
+Текущее состояние и оставшиеся обязательные проверки описаны в [APP_STORE.md](APP_STORE.md),
+[VERIFICATION.md](VERIFICATION.md) и [протоколе физического устройства](../Release/DEVICE_QA.md).
+Нижеследующие заявления об отсутствии авторизации/Keychain/extension относятся к прежней версии.
 
 Раздел «Роутер» с 6 ноября 2026 использует настоящий API **https://vpntea.store**.
 Остальные экраны телефона продолжают работать как локальное демо.

@@ -16,7 +16,7 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("settings.subscription")
             }
             section(model.t("ПОДКЛЮЧЕНИЕ", "CONNECTION")) {
-                MenuRow(title: model.t("VPN на телефоне", "Phone VPN"), subtitle: model.t("Недоступен в этой сборке", "Unavailable in this build"), icon: "shield") { model.navigate(.vpnSettings) }
+                MenuRow(title: model.t("VPN на телефоне", "Phone VPN"), subtitle: model.t("Системное подключение", "System VPN connection"), icon: "shield") { model.navigate(.vpnSettings) }
             }
             section(model.t("РОУТЕР", "ROUTER")) {
                 MenuRow(title: model.t("Мой роутер", "My router"), subtitle: router.selected?.name ?? model.t("Устройства аккаунта", "Account devices"), icon: "monitor") { model.selectTab(.router) }
@@ -27,7 +27,6 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("settings.appearance")
                 MenuRow(title: model.t("Язык приложения", "App language"), subtitle: languageName(model.settings.language, model: model), icon: "globe") { model.navigate(.language) }
                     .accessibilityIdentifier("settings.language")
-                MenuRow(title: model.t("Уведомления", "Notifications"), subtitle: model.t("Пока недоступны", "Currently unavailable"), icon: "bell") { model.navigate(.notifications) }
                 MenuRow(title: model.t("О приложении", "About"), subtitle: model.t("Версия ", "Version ") + appVersion, icon: "info") { model.navigate(.about) }
                     .accessibilityIdentifier("settings.about")
             }

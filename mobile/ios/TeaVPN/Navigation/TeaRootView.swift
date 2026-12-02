@@ -10,10 +10,12 @@ struct TeaRootView: View {
                 .navigationDestination(for: AppRoute.self) { route in TeaScaffold { destination(route) } }
         }
         .environmentObject(model.routerAccount).environmentObject(model.nativeAccount)
+        .environmentObject(model.phoneVPN)
         .environment(\.tea, palette)
         .environment(\.locale, Locale(identifier: model.language.resolved() == .ru ? "ru_RU" : "en_US"))
         .tint(palette.accentText)
         .task { if model.nativeAccount.authenticated { await model.nativeAccount.refresh() } }
+        .task { await model.phoneVPN.restore() }
         .alert(item: $model.notice) { notice in
             Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text(model.t("Понятно", "Got it"))))
         }

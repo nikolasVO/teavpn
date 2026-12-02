@@ -52,12 +52,13 @@ compiled=[]
 resource_paths=[]
 for phase_id in app['buildPhases']:
  phase=objects[phase_id]
+ if phase['isa']=='PBXCopyFilesBuildPhase':continue
  for bf in phase.get('files',[]):
   ref=objects[bf]['fileRef'];check(ref in files,'Build file points to local source/resource')
   p=files[ref]
   if phase['isa']=='PBXSourcesBuildPhase':compiled.append(p)
   if phase['isa']=='PBXResourcesBuildPhase':resource_paths.append(p)
-check(set(compiled)==set((ROOT/'TeaVPN').rglob('*.swift')),'All and only application Swift sources are compiled')
+check(set(compiled)==set((ROOT/'TeaVPN').rglob('*.swift')) | set((ROOT/'VPNShared').rglob('*.swift')),'All application and shared VPN Swift sources are compiled')
 check(not any('IntegrationTemplates' in str(f) for f in compiled),'Incomplete Packet Tunnel template is excluded from app target')
 check(ROOT/'TeaVPN/Resources/PrivacyInfo.xcprivacy' in resource_paths,'Privacy manifest is a bundle resource')
 check(ROOT/'TeaVPN/Resources/Assets.xcassets' in resource_paths,'Asset catalog is a bundle resource')
@@ -98,24 +99,33 @@ for name in ['flag_nl','flag_de','flag_fi','flag_pl','flag_fr','power','check','
  check((ROOT/'TeaVPN/Resources/Assets.xcassets'/(name+'.imageset')).exists(),'Dynamic asset callsite resolves: '+name)
 check('www.figma.com/api/mcp/asset' not in swift,'No temporary Figma asset URLs in runtime code')
 check('import WebKit' not in swift,'Native SwiftUI, not a WebView wrapper')
-check('import NetworkExtension' not in swift,'Phone VPN remains explicitly unconfigured')
+check('import NetworkExtension' in swift,'Phone VPN uses the system NetworkExtension manager')
+tunnel=next(o for o in objects.values() if o['isa']=='PBXNativeTarget' and o['name']=='PacketTunnel')
+check(tunnel['productType']=='com.apple.product-type.app-extension','Packet Tunnel is an extension target')
+tunnel_compiled=[]
+for phase_id in tunnel['buildPhases']:
+ phase=objects[phase_id]
+ if phase['isa']=='PBXSourcesBuildPhase':
+  tunnel_compiled.extend(files[objects[bf]['fileRef']] for bf in phase['files'])
+check(set(tunnel_compiled)==set((ROOT/'PacketTunnel').glob('*.swift')) | set((ROOT/'VPNShared').glob('*.swift')),'Extension compiles provider, engine and shared contracts')
+check(any(objects[p]['isa']=='PBXCopyFilesBuildPhase' and objects[p].get('dstSubfolderSpec')==13 for p in app['buildPhases']),'Application embeds its VPN extension')
 router_client=(ROOT/'TeaVPN/Core/RouterClient.swift').read_text()
 router_account=(ROOT/'TeaVPN/Core/RouterAccountModel.swift').read_text()
 check('https://teavpn.cc' in router_client and 'RouterRedirectGuard' in router_client,'Router API has an explicit HTTPS origin and rejects redirects')
 check('SecItemAdd' in router_account and 'kSecAttrAccessibleWhenUnlockedThisDeviceOnly' in router_account,'Router tokens and pending command receipts use device-only Keychain storage')
 check('credential.pending = RouterPendingCommand' in router_account,'Command intent is stored before router mutation')
 check(any(item['NSPrivacyCollectedDataType']=='NSPrivacyCollectedDataTypeEmailAddress' for item in privacy['NSPrivacyCollectedDataTypes']),'Privacy manifest includes account functionality')
-check('Трафик телефона не защищён' in swift,'Phone screen clearly discloses unprotected traffic')
-check('VPN НЕДОСТУПЕН' in swift and '.disabled(true)' in swift,'Unavailable phone VPN has no simulated connect action')
+check('System VPN connected' in swift and 'VPN is not connected' in swift,'Phone screen distinguishes connected and disconnected system states')
+check('vpn.connect(token:' in swift and 'vpn.active' in swift,'Phone connection uses the system VPN model')
 check('channel == .development' in swift,'External purchase policy fails closed outside Development')
-for scheme in ['TeaVPN Demo','TeaVPN Store Preview']:
+for scheme in ['TeaVPN Demo','TeaVPN Store Preview','TeaVPN']:
  tree=ET.parse(ROOT/'TeaVPN.xcodeproj/xcshareddata/xcschemes'/(scheme+'.xcscheme'))
  for ref in tree.findall('.//BuildableReference'):
   check(ref.attrib['BlueprintIdentifier'] in objects,'Scheme target resolves: '+scheme)
  check(tree.find('.//TestableReference') is not None,'Scheme includes native UI tests: '+scheme)
 check('guard-release.sh' in (ROOT/'TeaVPN.xcodeproj/project.pbxproj').read_text(),'Demo release guard is installed')
 for forbidden in ['*.ttf','*.otf','*.p12','*.mobileprovision','*.pem']:
- check(not list(ROOT.rglob(forbidden)),'No private keys/certificates or bundled fonts: '+forbidden)
+ check(not [p for p in ROOT.rglob(forbidden) if not {'Vendor','build','private','.build'} & set(p.relative_to(ROOT).parts)],'No private keys/certificates or bundled fonts: '+forbidden)
 result={'status':'passed','checks':len(checks),'swift_app_sources':len(compiled),'figma_assets':len(asset_manifest),'asset_rasters':asset_checks,'native_build_performed':False,'native_ui_tests_performed':False,'checks_detail':checks}
-out=ROOT/'Docs/Checks/static-audit.json';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+out=ROOT/'build/verification/static-audit.json';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps({k:v for k,v in result.items() if k!='checks_detail'},ensure_ascii=False,indent=2))

@@ -1,0 +1,37 @@
+{
+  "report_date": "2026-12-02",
+  "timezone": "Europe/Moscow",
+  "status": "verified unsigned candidate; not ready for submission",
+  "submission_ready": false,
+  "source_commit": "ed93aa45bd96f7dae89a899b6ef3cb2887f536f6",
+  "pull_request": "https://github.com/nikolasVO/teavpn/pull/1",
+  "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/46747890809",
+  "ci_conclusion": "success",
+  "xcode": "26.3 (17C529)",
+  "device_sdk": "iphoneos26.2",
+  "app_version": "0.3.0",
+  "bundle_id": "app.teavpn.ios",
+  "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
+  "xctest_cases_passed": 133,
+  "ui_cases_executed_passed": 22,
+  "ui_cases_skipped_as_inapplicable": 2,
+  "test_failures": 0,
+  "ui_destinations": ["iPhone development scheme", "iPhone store-preview scheme", "iPad store-preview scheme"],
+  "unsigned_ipa": {
+    "local_path_relative_to_ios": "build/ci/46747890809/device-unsigned/TeaVPN-unsigned.ipa",
+    "sha256": "c1f0e9a8d92d44f7e5f2cd42316526890b2653ee13cf8c49a2d483f744b54c7b",
+    "checksum_verified_after_download": true,
+    "signed": false,
+    "installed_on_physical_device": false
+  },
+  "physical_device_vpn_verified": false,
+  "strict_pinned_ru_and_resilience_supported": false,
+  "publication_performed": false,
+  "remaining": [
+    "Apple team signing, provisioning and signed archive validation",
+    "physical iPhone VPN traffic, DNS/IPv6/NAT64, network switching, background, memory and access-expiry QA",
+    "Go required-reason API privacy review and final service privacy declarations",
+    "independent public API/legal-page availability check; local HTTPS probes timed out",
+    "App Store Connect metadata, reviewer access, storefront/payment and export-compliance declarations"
+  ]
+}

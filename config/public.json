@@ -1,10 +1,10 @@
 {
   "website_url": "https://teavpn.cc",
-  "api_base_url": "",
+  "api_base_url": "https://teavpn.cc/api",
   "checkout_url": "",
-  "support_username": "",
-  "privacy_url": "",
-  "terms_url": "",
+  "support_username": "vpn_tea_support_bot",
+  "privacy_url": "https://teavpn.cc/legal/privacy",
+  "terms_url": "https://teavpn.cc/legal/terms",
   "google_client_id": "",
   "telegram_client_id": "",
   "allow_development_website_link": true

@@ -1,0 +1,79 @@
+name: iOS release candidate verification
+
+on:
+  push:
+    branches: ['codex/ios-release-*']
+    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-candidate-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: Verified native library
+        run: python3 mobile/ios/Scripts/fetch-vpn-core.py
+      - name: Reproducible project and public configuration
+        run: |
+          python3 scripts/configure.py --check
+          python3 mobile/ios/Scripts/generate-project.py
+          git diff --exit-code -- mobile/ios/TeaVPN.xcodeproj
+          python3 mobile/ios/Scripts/verify-project.py
+          python3 mobile/ios/Scripts/release-preflight.py --build
+      - name: Swift package unit tests
+        run: swift test --package-path mobile/ios
+      - name: Offline model and account regression checks
+        run: |
+          bash mobile/ios/Scripts/test-core-offline.sh
+          bash mobile/ios/Scripts/test-model-offline.sh
+          bash mobile/ios/Scripts/test-router-offline.sh
+          bash mobile/ios/Scripts/test-native-account-offline.sh
+          bash mobile/ios/Scripts/test-phone-vpn-offline.sh
+          bash mobile/ios/Scripts/test-xray-macos.sh
+      - name: Build current Release iPhone app and VPN extension
+        run: bash mobile/ios/Scripts/build-device-unsigned.sh
+      - name: iOS Simulator UI tests (development)
+        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Demo'
+      - name: iOS Simulator UI tests (store policy)
+        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Store Preview'
+      - name: iPad Simulator UI tests (store policy)
+        env:
+          SIMULATOR_DEVICE_NAME_PREFIX: iPad
+        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Store Preview'
+      - name: Export screenshots for visual review
+        if: always()
+        run: |
+          for result in mobile/ios/build/*.xcresult; do
+            [ -d "$result" ] || continue
+            output="mobile/ios/build/screenshots/$(basename "$result" .xcresult)"
+            mkdir -p "$output"
+            xcrun xcresulttool export attachments --path "$result" --output-path "$output"
+          done
+      - name: Keep private build and test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-release-candidate-${{ github.run_id }}
+          path: |
+            mobile/ios/build/device-unsigned/
+            mobile/ios/build/*.xcresult
+            mobile/ios/build/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

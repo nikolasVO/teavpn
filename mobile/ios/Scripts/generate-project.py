@@ -18,7 +18,7 @@ file_refs={}
 def reference(path):
  p=Path(path);pstr=str(p)
  if pstr in file_refs:return file_refs[pstr]
- typ={'.swift':'sourcecode.swift','.plist':'text.plist.xml','.xcprivacy':'text.xml','.md':'net.daringfireball.markdown','.json':'text.json','.sh':'text.script.sh','.py':'text.script.python','.xcassets':'folder.assetcatalog'}.get(p.suffix,'text')
+ typ={'.swift':'sourcecode.swift','.plist':'text.plist.xml','.entitlements':'text.plist.entitlements','.txt':'text','.xcframework':'wrapper.xcframework','.xcprivacy':'text.xml','.md':'net.daringfireball.markdown','.json':'text.json','.sh':'text.script.sh','.py':'text.script.python','.xcassets':'folder.assetcatalog'}.get(p.suffix,'text')
  f=obj('file:'+pstr,'PBXFileReference',lastKnownFileType=typ,path=p.name,sourceTree='<group>')
  file_refs[pstr]=f;return f
 def make_group(path,include=None):
@@ -28,22 +28,29 @@ def make_group(path,include=None):
   if c.name.startswith('.') or c.name in ['Checks','__pycache__']:continue
   if c.suffix=='.xcassets': children.append(reference(rel))
   elif c.is_dir(): children.append(make_group(rel))
-  elif c.suffix in ['.swift','.plist','.xcprivacy','.md','.json','.sh','.py']:children.append(reference(rel))
+  elif c.suffix in ['.swift','.plist','.entitlements','.txt','.xcprivacy','.md','.json','.sh','.py']:children.append(reference(rel))
  return obj('group:'+str(path),'PBXGroup',children=children,path=str(Path(path).name),sourceTree='<group>')
 app_group=make_group(Path('TeaVPN'))
+shared_group=make_group(Path('VPNShared'))
+tunnel_group=make_group(Path('PacketTunnel'))
+core_ref=reference(Path('Vendor/LibXray.xcframework'))
+vendor_group=obj('vendor','PBXGroup',children=[core_ref],path='Vendor',sourceTree='<group>')
 tests_group=make_group(Path('Tests'))
 scripts_group=make_group(Path('Scripts'))
 app_product=obj('product:app','PBXFileReference',explicitFileType='wrapper.application',includeInIndex=0,path='TeaVPN.app',sourceTree='BUILT_PRODUCTS_DIR')
 ui_product=obj('product:ui','PBXFileReference',explicitFileType='wrapper.cfbundle',includeInIndex=0,path='TeaVPNUITests.xctest',sourceTree='BUILT_PRODUCTS_DIR')
-products=obj('products','PBXGroup',children=[app_product,ui_product],name='Products',sourceTree='<group>')
-main_group=obj('main','PBXGroup',children=[app_group,tests_group,scripts_group,products],sourceTree='<group>')
-app_sources=[];test_sources=[];resources=[]
+tunnel_product=obj('product:tunnel','PBXFileReference',explicitFileType='wrapper.app-extension',includeInIndex=0,path='PacketTunnel.appex',sourceTree='BUILT_PRODUCTS_DIR')
+products=obj('products','PBXGroup',children=[app_product,ui_product,tunnel_product],name='Products',sourceTree='<group>')
+main_group=obj('main','PBXGroup',children=[app_group,shared_group,tunnel_group,vendor_group,tests_group,scripts_group,products],sourceTree='<group>')
+app_sources=[];test_sources=[];resources=[];tunnel_sources=[]
 for path,ref in file_refs.items():
- if path.endswith('.swift') and path.startswith('TeaVPN/'):
+ if path.endswith('.swift') and path.startswith(('TeaVPN/','VPNShared/')):
   app_sources.append(obj('build:'+path,'PBXBuildFile',fileRef=ref))
+ if path.endswith('.swift') and path.startswith(('PacketTunnel/','VPNShared/')):
+  tunnel_sources.append(obj('tunnel-build:'+path,'PBXBuildFile',fileRef=ref))
  if path.endswith('.swift') and path.startswith('Tests/TeaVPNUITests/'):
   test_sources.append(obj('build:'+path,'PBXBuildFile',fileRef=ref))
- if path.endswith('.xcassets') or path.endswith('.xcprivacy'):
+ if path.endswith('.xcassets') or path.endswith('.xcprivacy') or path.startswith('TeaVPN/Resources/Licenses/'):
   resources.append(obj('build:'+path,'PBXBuildFile',fileRef=ref))
 def phase(key,typ,files):return obj(key,typ,buildActionMask=2147483647,files=files,runOnlyForDeploymentPostprocessing=0)
 app_src=phase('app:sources','PBXSourcesBuildPhase',app_sources)
@@ -52,7 +59,11 @@ app_fw=phase('app:frameworks','PBXFrameworksBuildPhase',[])
 test_src=phase('ui:sources','PBXSourcesBuildPhase',test_sources)
 test_res=phase('ui:resources','PBXResourcesBuildPhase',[])
 test_fw=phase('ui:frameworks','PBXFrameworksBuildPhase',[])
-guard=obj('app:guard','PBXShellScriptBuildPhase',buildActionMask=2147483647,files=[],inputPaths=['$(SRCROOT)/Scripts/guard-release.sh'],outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath='/bin/sh',shellScript='"${SRCROOT}/Scripts/guard-release.sh"\n',name='Prevent accidental demo release',alwaysOutOfDate=1)
+tunnel_src=phase('tunnel:sources','PBXSourcesBuildPhase',tunnel_sources)
+tunnel_res=phase('tunnel:resources','PBXResourcesBuildPhase',[obj('tunnel:privacy','PBXBuildFile',fileRef=file_refs['TeaVPN/Resources/PrivacyInfo.xcprivacy'])])
+tunnel_fw=phase('tunnel:frameworks','PBXFrameworksBuildPhase',[obj('tunnel:core','PBXBuildFile',fileRef=core_ref)])
+embed=obj('app:embed','PBXCopyFilesBuildPhase',buildActionMask=2147483647,files=[obj('embed:tunnel','PBXBuildFile',fileRef=tunnel_product,settings={'ATTRIBUTES':['RemoveHeadersOnCopy']})],dstPath='',dstSubfolderSpec=13,name='Embed VPN extension',runOnlyForDeploymentPostprocessing=0)
+guard=obj('app:guard','PBXShellScriptBuildPhase',buildActionMask=2147483647,files=[],inputPaths=['$(SRCROOT)/Scripts/guard-release.sh'],outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath='/bin/sh',shellScript='"${SRCROOT}/Scripts/guard-release.sh"\n',name='Validate release prerequisites',alwaysOutOfDate=1)
 
 def config_list(owner):
  cs=[]
@@ -67,31 +78,39 @@ def config_list(owner):
     'ONLY_ACTIVE_ARCH':'YES' if config!='Release' else 'NO','ENABLE_TESTABILITY':'YES' if config!='Release' else 'NO'
   }
   if owner=='project': settings=project
-  elif owner=='app': settings={
+  elif owner in ['app','tunnel']: settings={
     'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon','CODE_SIGN_STYLE':'Automatic',
-    'DEVELOPMENT_TEAM':'','CURRENT_PROJECT_VERSION':'1','MARKETING_VERSION':'0.1.0',
+    'DEVELOPMENT_TEAM':'','CURRENT_PROJECT_VERSION':'1','MARKETING_VERSION':'0.3.0',
     'GENERATE_INFOPLIST_FILE':'NO','INFOPLIST_FILE':'TeaVPN/Configuration/Info.plist',
-    'PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios.demo','PRODUCT_NAME':'$(TARGET_NAME)',
+    'PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios','PRODUCT_NAME':'$(TARGET_NAME)',
+    'CODE_SIGN_ENTITLEMENTS':'TeaVPN/Configuration/TeaVPN.entitlements',
     'SUPPORTED_PLATFORMS':'iphoneos iphonesimulator','TARGETED_DEVICE_FAMILY':'1,2',
     'SUPPORTS_MACCATALYST':'NO','SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD':'NO',
     'LD_RUNPATH_SEARCH_PATHS':['$(inherited)','@executable_path/Frameworks'],
-    'ENABLE_PREVIEWS':'YES','SWIFT_EMIT_LOC_STRINGS':'NO','ALLOW_DEMO_ARCHIVE':'NO'
+    'ENABLE_PREVIEWS':'YES','SWIFT_EMIT_LOC_STRINGS':'NO',
+    'OTHER_LDFLAGS':['$(inherited)','-lresolv','-framework','Security','-framework','SystemConfiguration'],
   }
   else: settings={
     'CODE_SIGN_STYLE':'Automatic','DEVELOPMENT_TEAM':'','GENERATE_INFOPLIST_FILE':'YES',
-    'PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios.demo.uitests','PRODUCT_NAME':'$(TARGET_NAME)',
+    'PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios.uitests','PRODUCT_NAME':'$(TARGET_NAME)',
     'TARGETED_DEVICE_FAMILY':'1,2','TEST_TARGET_NAME':'TeaVPN',
     'LD_RUNPATH_SEARCH_PATHS':['$(inherited)','@executable_path/Frameworks','@loader_path/Frameworks']
   }
+  if owner=='tunnel':
+   settings.update({'INFOPLIST_FILE':'PacketTunnel/Info.plist','PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios.PacketTunnel','CODE_SIGN_ENTITLEMENTS':'PacketTunnel/PacketTunnel.entitlements','APPLICATION_EXTENSION_API_ONLY':'YES','SKIP_INSTALL':'YES'})
+   settings.pop('ASSETCATALOG_COMPILER_APPICON_NAME',None)
   cs.append(obj('config:'+owner+':'+config,'XCBuildConfiguration',name=config,buildSettings=settings))
  return obj('configs:'+owner,'XCConfigurationList',buildConfigurations=cs,defaultConfigurationIsVisible=0,defaultConfigurationName='Debug')
-proj_configs=config_list('project');app_configs=config_list('app');ui_configs=config_list('ui')
-project_id=uid('project');app_id=uid('target:app');ui_id=uid('target:ui')
+proj_configs=config_list('project');app_configs=config_list('app');ui_configs=config_list('ui');tunnel_configs=config_list('tunnel')
+project_id=uid('project');app_id=uid('target:app');ui_id=uid('target:ui');tunnel_id=uid('target:tunnel')
 proxy=obj('ui:proxy','PBXContainerItemProxy',containerPortal=project_id,proxyType=1,remoteGlobalIDString=app_id,remoteInfo='TeaVPN')
 dep=obj('ui:dependency','PBXTargetDependency',target=app_id,targetProxy=proxy)
-obj('target:app','PBXNativeTarget',buildConfigurationList=app_configs,buildPhases=[guard,app_src,app_fw,app_res],buildRules=[],dependencies=[],name='TeaVPN',productName='TeaVPN',productReference=app_product,productType='com.apple.product-type.application')
+tunnel_proxy=obj('tunnel:proxy','PBXContainerItemProxy',containerPortal=project_id,proxyType=1,remoteGlobalIDString=tunnel_id,remoteInfo='PacketTunnel')
+tunnel_dep=obj('tunnel:dependency','PBXTargetDependency',target=tunnel_id,targetProxy=tunnel_proxy)
+obj('target:app','PBXNativeTarget',buildConfigurationList=app_configs,buildPhases=[guard,app_src,app_fw,app_res,embed],buildRules=[],dependencies=[tunnel_dep],name='TeaVPN',productName='TeaVPN',productReference=app_product,productType='com.apple.product-type.application')
+obj('target:tunnel','PBXNativeTarget',buildConfigurationList=tunnel_configs,buildPhases=[tunnel_src,tunnel_fw,tunnel_res],buildRules=[],dependencies=[],name='PacketTunnel',productName='PacketTunnel',productReference=tunnel_product,productType='com.apple.product-type.app-extension')
 obj('target:ui','PBXNativeTarget',buildConfigurationList=ui_configs,buildPhases=[test_src,test_fw,test_res],buildRules=[],dependencies=[dep],name='TeaVPNUITests',productName='TeaVPNUITests',productReference=ui_product,productType='com.apple.product-type.bundle.ui-testing')
-obj('project','PBXProject',attributes={'BuildIndependentTargetsInParallel':'YES','LastUpgradeCheck':'1600','TargetAttributes':{app_id:{'CreatedOnToolsVersion':'16.0'},ui_id:{'CreatedOnToolsVersion':'16.0','TestTargetID':app_id}}},buildConfigurationList=proj_configs,compatibilityVersion='Xcode 14.0',developmentRegion='ru',hasScannedForEncodings=0,knownRegions=['ru','en','Base'],mainGroup=main_group,productRefGroup=products,projectDirPath='',projectRoot='',targets=[app_id,ui_id])
+obj('project','PBXProject',attributes={'BuildIndependentTargetsInParallel':'YES','LastUpgradeCheck':'2600','TargetAttributes':{app_id:{'CreatedOnToolsVersion':'26.0'},tunnel_id:{'CreatedOnToolsVersion':'26.0'},ui_id:{'CreatedOnToolsVersion':'26.0','TestTargetID':app_id}}},buildConfigurationList=proj_configs,compatibilityVersion='Xcode 14.0',developmentRegion='ru',hasScannedForEncodings=0,knownRegions=['ru','en','Base'],mainGroup=main_group,productRefGroup=products,projectDirPath='',projectRoot='',targets=[app_id,ui_id,tunnel_id])
 root={'archiveVersion':1,'classes':{},'objectVersion':56,'objects':objects,'rootObject':project_id}
 project=R/'TeaVPN.xcodeproj';project.mkdir(exist_ok=True)
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n'+encode(root)+'\n')
@@ -99,7 +118,7 @@ project=R/'TeaVPN.xcodeproj';project.mkdir(exist_ok=True)
 (project/'project.xcworkspace/contents.xcworkspacedata').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<Workspace version="1.0"><FileRef location="self:"/></Workspace>\n')
 
 scheme_dir=project/'xcshareddata/xcschemes';scheme_dir.mkdir(parents=True,exist_ok=True)
-for name,config in [('TeaVPN Demo','Debug'),('TeaVPN Store Preview','StorePreview')]:
+for name,config in [('TeaVPN Demo','Debug'),('TeaVPN Store Preview','StorePreview'),('TeaVPN','Release')]:
  scheme=ET.Element('Scheme',LastUpgradeVersion='1600',version='1.7')
  build=ET.SubElement(scheme,'BuildAction',parallelizeBuildables='YES',buildImplicitDependencies='YES')
  entries=ET.SubElement(build,'BuildActionEntries')
