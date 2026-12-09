@@ -1369,7 +1369,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "5";
-				"MARKETING_VERSION" = "0.4.0";
+				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios";
@@ -1403,7 +1403,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "5";
-				"MARKETING_VERSION" = "0.4.0";
+				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios";
@@ -1437,7 +1437,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "5";
-				"MARKETING_VERSION" = "0.4.0";
+				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios";
@@ -1544,7 +1544,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "5";
-				"MARKETING_VERSION" = "0.4.0";
+				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.PacketTunnel";
@@ -1579,7 +1579,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "5";
-				"MARKETING_VERSION" = "0.4.0";
+				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.PacketTunnel";
@@ -1614,7 +1614,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "5";
-				"MARKETING_VERSION" = "0.4.0";
+				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.PacketTunnel";

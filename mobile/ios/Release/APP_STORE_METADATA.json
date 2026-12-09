@@ -1,8 +1,8 @@
 {
-  "status": "draft; free KG pool and iPhone LTE egress verified; Telegram confirmed by owner; email OTP enabled on both API hosts with Gmail delivery verified, in-app owner check pending; Apple key, final signed archive, complete QA and privacy/export review pending",
+  "status": "draft; free KG pool and iPhone LTE egress verified; Telegram and email sign-in confirmed by owner; Apple configured on both API hosts and client secret accepted by Apple; physical Apple sign-in, final 0.5.0 signed archive, CI, complete QA and privacy/export review pending",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "TeaVPN",
   "primary_category": "Utilities",
   "privacy_policy_url": "https://teavpn.cc/legal/privacy",

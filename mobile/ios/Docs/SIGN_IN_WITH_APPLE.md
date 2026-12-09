@@ -1,4 +1,4 @@
-# Native Sign in with Apple (0.4.0)
+# Native Sign in with Apple (0.5.0)
 
 ## Protocol
 

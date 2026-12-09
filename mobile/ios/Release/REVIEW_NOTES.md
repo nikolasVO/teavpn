@@ -1,4 +1,4 @@
-# Draft App Review notes — 0.4.0
+# Draft App Review notes — 0.5.0
 
 TeaVPN uses NetworkExtension and libXray v26.10.31 in a separate Packet Tunnel
 provider. A guest can earn free VPN seconds through TEA BREW and use them through

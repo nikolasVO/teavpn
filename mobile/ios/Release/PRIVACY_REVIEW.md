@@ -1,4 +1,4 @@
-# Privacy review of the iOS candidate 0.4.0
+# Privacy review of the iOS candidate 0.5.0
 
 This inventory is not a declaration that production data handling has been audited.
 The manifest declares email/UserID, installation DeviceID, router exception content,

@@ -1,6 +1,6 @@
 # TeaVPN iOS — ASCII Terminal
 
-**Current development version: 0.4.0 / TEA BREW, 5 December 2026.**
+**Current development version: 0.5.0 / TEA BREW, 9 December 2026.**
 Four tabs: VPN, Tea, Router, Settings. TEA BREW includes a 3D ASCII cup, server-owned
 free-time wallet, calendar, tasks, cosmetic cups and a gated monthly league.
 Guest play/free VPN do not require registration. Optional account methods are
