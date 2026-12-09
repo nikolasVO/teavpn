@@ -18,11 +18,12 @@ Reviewer credentials and instructions must match the enabled production features
 Update 9 December 2026: the free pool is enabled and development-signed iPhone
 LTE traffic through KG2 is verified. Full device QA and the final distribution
 binary remain unverified; a Cloudflare-specific TLS failure is unresolved.
-Apple is currently disabled pending its Sign in with Apple key. Telegram login is
-confirmed by the owner. Email OTP is enabled through Resend on both API hosts;
-Gmail accepted the test message. The owner's in-app email login check is pending.
-Do not submit these notes as a claim that all providers work. Complete the selected
-sign-in flow and its Guideline 4.8 requirements before submission.
+Apple is configured on both API hosts. Physical-iPhone registration with Hide My
+Email, repeat sign-in, test-account deletion with actual Apple token revocation,
+and explicit linking to the existing email account have been checked with the owner.
+Telegram and in-app email login are also confirmed. A signed 0.5.0/build 5 App Store
+export is prepared; it has not been uploaded or tested through TestFlight.
+See APPLE_SIGNIN_READINESS.md for precise evidence and remaining publication checks.
 See [current status](STATUS.md) and [device evidence](../Docs/VERIFICATION.md).
 
 Before submission supply a dedicated reviewer account with working email/password,
