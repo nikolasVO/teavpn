@@ -1,5 +1,5 @@
 {
-  "status": "draft; free KG pool and iPhone LTE egress verified; Telegram and email sign-in confirmed by owner; Apple configured on both API hosts and client secret accepted by Apple; physical Apple sign-in, final 0.5.0 signed archive, CI, complete QA and privacy/export review pending",
+  "status": "draft; 0.5.0 build 5 exported; Apple enabled on both API hosts; physical registration, repeat sign-in and Hide My Email verified; Telegram and email confirmed by owner; APPLE_SIGNIN_READINESS.md contains current release evidence and remaining publication checks",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "version": "0.5.0",

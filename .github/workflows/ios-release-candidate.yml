@@ -3,10 +3,10 @@ name: iOS release candidate verification
 on:
   push:
     branches: ['main', 'codex/ios-release-*', 'feature/tea-brew-gamification']
-    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
+    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/APP_STORE_METADATA.json', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
+    paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/APP_STORE_METADATA.json', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   workflow_dispatch:
 
 permissions:
