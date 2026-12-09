@@ -24,4 +24,3 @@ class PrivateRoute(APIRoute):
                                       'X-Content-Type-Options': 'nosniff'})
             return response
         return handler
-

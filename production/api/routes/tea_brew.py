@@ -148,5 +148,3 @@ async def node_sync(node_id: str, body: models.NodeSync, secret: str | None = He
     if not re.fullmatch(r"[A-Za-z0-9_-]{3,48}", node_id):
         mobile_account.fail(404, "Узел не найден")
     return await vpn.node_sync(get_db(), node_id, secret, body)
-
-
