@@ -285,3 +285,35 @@ UI-тесты реального подключения на iOS 27.2.1 зави
 способом, без диагностического флага. Прошли подписанная iPhone Debug-сборка,
 SwiftUI typecheck и 7 тестов границ BREW deployment. Отчёты и неуспешные
 xcresult хранятся в исключённом из Git `artifacts/brew-pool-20261209/`.
+
+## Синхронизация main — 9 декабря 2026
+
+Все накопленные исходники объединены с пятью более новыми коммитами `origin/main`;
+конфликты в mobile account, worker и controller tests разрешены с сохранением
+актуальных функций обеих сторон. Секреты, приватные данные и сборки исключены.
+
+Локальные результаты после объединения:
+
+- Production API: **1602 passed, 67 skipped**, ошибок нет. Пропущенные проверки
+  требуют явного включения интеграционной инфраструктуры; это не live production QA.
+- Swift Package: **161 XCTest**, ошибок нет. iOS Release app + PacketTunnel arm64
+  собраны без подписи; исходный commit бинарника и SHA-256 указаны в APP_STORE.md.
+- Android: core 1 и app 154 unit-теста, ошибок нет; WebsiteDebug APK собран.
+- Frontend: 37 contract tests и production build успешны. Admin office: 5 tests,
+  сборки office/fleet успешны. Firmware UI: typecheck и build успешны.
+- Station: 230 тестов; deploy: 40 тестов и 25 subtests; Apple GOST archive: 3 теста;
+  iOS packaging: 4 теста — успешны.
+- В общих firmware-прогонах были таймауты на нагруженном Mac. Все затронутые
+  группы отдельно повторены успешно: mobile runtime install 6, OTA runtime 35,
+  bootstrap split 3, final installation 19 тестов. Общий firmware-прогон целиком
+  после этого не повторялся.
+- `scripts/check.py`, синхронизация конфигурации, воспроизводимость Xcode project,
+  release input preflight и `git diff --check` успешны. Аудит исходников больше
+  не обходит игнорируемые SDK/артефакты; разрешены только известные публичный
+  policy key и лицензированный шрифт. Исторические тестовые каталоги используют
+  явный fixture; старые migration scripts по-прежнему отклоняют новые baseline.
+
+Git-синхронизация не означает готовность App Store. Для публикации остаются
+[шаги APP_STORE.md](APP_STORE.md), включая signed candidate QA, privacy/export,
+Organization и App Store Connect. Новый полный iOS UI CI на main запускается
+отдельно; исторический успешный CI 0.3.0 не проверяет текущую 0.4.0.
