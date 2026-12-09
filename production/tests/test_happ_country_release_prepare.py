@@ -293,12 +293,14 @@ async def conflicting_endpoint(token: str):
             preparation.prepare_subscriptions(modified)
 
 
-def test_current_canonical_sources_remain_idempotent():
+def test_current_subscription_is_newer_than_legacy_country_menu_migration():
     api = Path(__file__).resolve().parents[1] / 'api'
-    for path, prepare in ((api / 'server.py', preparation.prepare_server),
-                          (api / 'services/subscriptions.py', preparation.prepare_subscriptions)):
-        text = path.read_text()
-        assert prepare(prepare(text)) == prepare(text)
+    server = (api / 'server.py').read_text()
+    assert preparation.prepare_server(server) == server
+    # The canonical subscription now has retail/resilience policy hooks. The
+    # historical migration deliberately recognizes only its reviewed baseline.
+    with pytest.raises(ValueError, match='Unknown mobile subscription function baseline'):
+        preparation.prepare_subscriptions((api / 'services/subscriptions.py').read_text())
 
 
 def test_cli_prepares_private_candidates_and_never_changes_live_inputs(tmp_path):

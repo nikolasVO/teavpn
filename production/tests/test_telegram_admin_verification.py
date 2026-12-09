@@ -33,7 +33,9 @@ class ReadOnlyCollection:
 
 
 @pytest.fixture
-def database():
+def database(monkeypatch):
+    from services import subscriptions
+    monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).with_name('fixtures') / 'legacy_client_template.json')
     user = {"id": "user-id", "telegram_id": TG, "identity_key": "telegram:" + TG, "status": "active", "auth_methods": ["telegram"]}
     admin = {**user, "id": "admin-id", "role": "superadmin"}
     grant = {"id": "grant-id", "operation_key": "telegram-admin:" + TG, "telegram_id": TG,

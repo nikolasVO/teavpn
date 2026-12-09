@@ -27,12 +27,26 @@ def main() -> int:
     for path in required:
         if not (ROOT / path).is_file():
             print(f"Missing required file: {path}", file=sys.stderr); return 1
-    paths = [p for p in ROOT.rglob("*") if p.is_file() and not any(part in {".git", ".venv", "venv", "node_modules", ".build", "build", "artifacts", ".gradle", ".stage", "release", "dist", "test-results", "playwright-report"} for part in p.relative_to(ROOT).parts)]
+    # Inspect distributable sources, without traversing private artifacts,
+    # downloaded SDKs or build directories that may change during a build.
+    sources = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=ROOT
+    ).decode().split("\0")
+    paths = [ROOT / name for name in sorted(set(sources)) if name and (ROOT / name).is_file()]
     forbidden = {".ttf", ".otf", ".woff", ".woff2", ".p12", ".p8", ".pem", ".key", ".jks", ".mobileprovision"}
     for path in paths:
         if path.name == ".DS_Store" or path.name.startswith("._"):
             continue  # Finder metadata is ignored by Git, not part of the source project.
-        if path.suffix.lower() in forbidden:
+        public_policy_key = (
+            path.relative_to(ROOT).as_posix() == "routers/firmware/package/files/etc/teavpn/policy-keys/teavpn-policy-20261113.pem"
+            and path.read_text().startswith("-----BEGIN PUBLIC KEY-----\n")
+            and "PRIVATE KEY" not in path.read_text()
+        )
+        licensed_font = (
+            path.relative_to(ROOT).as_posix() == "tv/web/public/fonts/IBMPlexMono-Regular.ttf"
+            and (path.parent / "OFL.txt").is_file()
+        )
+        if path.suffix.lower() in forbidden and not (public_policy_key or licensed_font):
             print(f"Remove private/font/desktop artifact before distribution: {path.relative_to(ROOT)}", file=sys.stderr); return 1
         if path.suffix == ".py": ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     print(f"Repository paths / Python syntax / excluded artifact checks: PASS ({len(paths)} source files)", flush=True)

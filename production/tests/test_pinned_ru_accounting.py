@@ -42,7 +42,7 @@ def sample(up, down, *, generation='g1', sampled=1, billable=True):
 @pytest.mark.parametrize('path', ['local_ru', 'remote_ru', 'foreign'])
 async def test_transit_is_not_charged_and_replayed_snapshots_do_not_double_bill(monkeypatch, path):
     db = SimpleNamespace(xray_clients=Collection([{'uuid': OWNER, 'name': 'fixture', 'traffic_used_bytes': 0}]),
-        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection())
+        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection(), retail_entitlements=Collection())
     async def transaction(db, operation): return await operation(None)
     monkeypatch.setattr(collector, 'transaction', transaction)
     current = {'entry_a': sample(100, 200)}
@@ -65,7 +65,7 @@ async def test_transit_is_not_charged_and_replayed_snapshots_do_not_double_bill(
 @pytest.mark.asyncio
 async def test_dedicated_process_has_independent_billable_generation_and_transit_is_excluded(monkeypatch):
     db = SimpleNamespace(xray_clients=Collection([{'uuid': OWNER, 'name': 'fixture', 'traffic_used_bytes': 0}]),
-        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection())
+        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection(), retail_entitlements=Collection())
     async def transaction(db, operation): return await operation(None)
     monkeypatch.setattr(collector, 'transaction', transaction)
     current = {'entry': sample(10, 20), 'exit': sample(0, 0)}
@@ -85,7 +85,7 @@ async def test_dedicated_process_has_independent_billable_generation_and_transit
 @pytest.mark.asyncio
 async def test_drained_final_sample_replays_once_without_a_live_legacy_core(monkeypatch):
     db = SimpleNamespace(xray_clients=Collection([{'uuid': OWNER, 'name': 'fixture', 'traffic_used_bytes': 0}]),
-        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection())
+        traffic_snapshots=Collection(), xray_traffic_daily=Collection(), node_traffic_daily=Collection(), retail_entitlements=Collection())
     async def transaction(db, operation): return await operation(None)
     monkeypatch.setattr(collector, 'transaction', transaction)
     current = {'entry': sample(10, 20)}

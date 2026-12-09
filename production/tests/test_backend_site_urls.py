@@ -92,13 +92,16 @@ async def test_current_mobile_config_uses_scoped_new_ingress_and_rejects_retired
     monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).parents[1] / 'api/services/client_template.json')
     own = await profile(database)
     database.servers.documents = [{'id':'tea-'+country.lower(),'status':'active','country_code':country,'country':country}
-                                  for country in ('NL','DE','PL')]
+                                  for country in ('KG','DE','PL')]
     _, payload = await login(database)
-    for country in ('NL','DE','PL'):
+    for country in ('KG','DE','PL'):
         response = await mobile_account.vpn_config(database, payload, {'country':country,'profile_id':own['id']})
         target = response['config']['outbounds'][0]['settings']['vnext'][0]
         assert target['address'] in {'193.106.175.39','193.106.175.37'}
         assert target['users'][0]['id'] == scoped_uuid(own['uuid'],country)
+    with pytest.raises(HTTPException) as error:
+        await mobile_account.vpn_config(database,payload,{'country':'NL','profile_id':own['id']})
+    assert error.value.status_code == 422
     with pytest.raises(HTTPException) as error:
         await mobile_account.vpn_config(database,payload,{'country':'EE','profile_id':own['id']})
     assert error.value.status_code == 422

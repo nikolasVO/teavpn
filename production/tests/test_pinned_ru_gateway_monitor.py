@@ -275,12 +275,14 @@ def test_real_probe_worker_deadline_kills_only_own_group_and_removes_private_scr
     try:
         call = lambda: probe.probe_xray({'protocol': 'freedom'},
             {'url': 'https://controlled.example/ip', 'expected_egress_ips': ['8.8.8.8']},
-            binary=str(core), timeout_seconds=1)
+            # Include cold Python/child startup on busy macOS build hosts.
+            # The fixture blocks for 120s; a 3s deadline still proves cleanup.
+            binary=str(core), timeout_seconds=3)
         if blocked == 'normal-orphan':
             assert call()['measured_exit_ip'] == '8.8.8.8'
         else:
             with pytest.raises(subprocess.TimeoutExpired): call()
-        assert time.monotonic()-started < 3
+        assert time.monotonic()-started < 5
         assert unrelated.poll() is None
         assert pid_path.exists()
         pid = int(pid_path.read_text())

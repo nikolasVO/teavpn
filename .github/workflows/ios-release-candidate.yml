@@ -2,10 +2,10 @@ name: iOS release candidate verification
 
 on:
   push:
-    branches: ['codex/ios-release-*', 'feature/tea-brew-gamification']
+    branches: ['main', 'codex/ios-release-*', 'feature/tea-brew-gamification']
     paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: ['mobile/ios/**', '!mobile/ios/Docs/**', '!mobile/ios/README*.md', '!mobile/ios/Release/*.md', '!mobile/ios/Release/verification.json', 'config/public.json', '.github/workflows/ios-release-candidate.yml']
   workflow_dispatch:
 

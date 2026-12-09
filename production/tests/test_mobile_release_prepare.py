@@ -79,11 +79,14 @@ def test_legacy_subscription_changes_only_response_and_keeps_normal_lines():
     assert prepare_subscriptions(result) == result
 
 
-def test_canonical_sources_are_already_idempotent_without_replacing_live_hooks():
+def test_current_server_is_newer_than_legacy_mobile_migration():
     api = Path(__file__).resolve().parents[1] / 'api'
     server = (api / 'server.py').read_text()
     subscriptions = (api / 'services/subscriptions.py').read_text()
-    assert prepare_server(server) == server
+    # The current route accepts additional countries. This historical patcher
+    # must refuse that unreviewed baseline instead of replacing its live hooks.
+    with pytest.raises(ValueError, match='Existing mobile route differs'):
+        prepare_server(server)
     assert prepare_subscriptions(subscriptions) == subscriptions
 
 

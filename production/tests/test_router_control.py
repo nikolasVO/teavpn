@@ -29,6 +29,10 @@ class OwnerCollection(Collection):
 @pytest.fixture
 def database(monkeypatch):
     db = Database()
+    # These owner-control transitions use the historical DE/NL catalog below.
+    from pathlib import Path
+    from services import subscriptions
+    monkeypatch.setattr(subscriptions, 'TEMPLATE', Path(__file__).with_name('fixtures') / 'legacy_client_template.json')
     for name in ("router_devices", "router_rate_limits", "users", "xray_clients", "orders", "servers"):
         setattr(db, name, OwnerCollection(("id",)))
     db.router_fleet_agents.unique += ("owner_device_id",)

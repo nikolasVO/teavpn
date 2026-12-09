@@ -128,7 +128,9 @@ async def test_unassigned_profile_keeps_canonical_routes_and_current_subscriptio
     assert json.loads(response.body) == build_mobile_config(client, legacy)
     assert build_config(client) == legacy
     assert legacy["routing"]["balancers"][0]["strategy"]["type"] == "leastPing"
-    assert {"proxy-ru3-de", "proxy-ru4-de", "proxy-ru3-nl", "proxy-ru4-nl"} <= {o["tag"] for o in legacy["outbounds"]}
+    tags = {o["tag"] for o in legacy["outbounds"]}
+    assert {"proxy-ru3-de", "proxy-ru4-de", "proxy-ru3-kg", "proxy-ru4-kg"} <= tags
+    assert not {"proxy-ru3-nl", "proxy-ru4-nl"} & tags
 
 
 @pytest.mark.asyncio
