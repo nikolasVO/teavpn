@@ -13,6 +13,7 @@ original_check=base.check_api
 original_restore=base.restore
 GAME_FILES={'api/routes/tea_brew.py','api/services/private_api.py','api/services/mobile_account.py',
     'api/services/tea_brew/__init__.py','api/services/tea_brew/models.py','api/services/tea_brew/auth.py',
+    'api/services/tea_brew/email_delivery.py',
     'api/services/tea_brew/service.py','api/services/tea_brew/vpn.py','api/services/tea_brew/league.py',
     'api/services/tea_brew/worker.py'}
 

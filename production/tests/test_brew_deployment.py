@@ -22,7 +22,7 @@ def test_payload_rejects_unrelated_admin_code_even_with_valid_hashes(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("# synthetic reviewed overlay\n")
     manifest(tmp_path)
-    assert len(deploy.validate_payload(tmp_path)["files"]) == 15
+    assert len(deploy.validate_payload(tmp_path)["files"]) == 16
     (tmp_path / "api/routes/admin_console.py").write_text("# unrelated work\n")
     manifest(tmp_path)
     with pytest.raises(ValueError, match="Only the public TEA BREW"):

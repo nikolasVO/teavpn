@@ -10,11 +10,8 @@ import json
 import os
 import re
 import secrets
-import smtplib
-import ssl
 import uuid
 from datetime import timedelta
-from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import urlencode
 import urllib.request
@@ -31,6 +28,7 @@ from services.billing import transaction
 from services.customer_identity import canonical_customer
 from . import service
 from .models import Guest
+from .email_delivery import configuration as email_configuration, send_code
 
 JWKS = jwt.PyJWKClient("https://appleid.apple.com/auth/keys", timeout=8, lifespan=300)
 
@@ -80,8 +78,7 @@ def apple_configured():
 
 
 def providers():
-    return {"apple": {"enabled": apple_configured()}, "email_otp": {"enabled": all(os.environ.get(k) for k in (
-            "TEAVPN_SMTP_HOST","TEAVPN_SMTP_FROM","TEAVPN_SMTP_USERNAME","TEAVPN_SMTP_PASSWORD"))},
+    return {"apple": {"enabled": apple_configured()}, "email_otp": {"enabled": email_configuration() is not None},
             "telegram": {"enabled": bool(mobile._bot_token())}}
 
 
@@ -180,26 +177,6 @@ async def telegram_customer(db, telegram_id, session):
     return await create_customer(db, "telegram:" + str(telegram_id), session, telegram_id=str(telegram_id))
 
 
-async def send_code(email, code):
-    host = os.environ.get("TEAVPN_SMTP_HOST")
-    sender = os.environ.get("TEAVPN_SMTP_FROM")
-    if not host or not sender:
-        mobile.fail(503, "Вход по коду пока не настроен. Используйте email и пароль.")
-    message = EmailMessage()
-    message["From"], message["To"], message["Subject"] = sender, email, "TeaVPN · код входа"
-    message.set_content("Код входа в TeaVPN: " + code + "\nДействует 10 минут. Никому его не сообщайте. Если вы не запрашивали вход, проигнорируйте письмо.")
-    def deliver():
-        # Always authenticated TLS, no plaintext fallback or message logging.
-        with smtplib.SMTP(host, int(os.environ.get("TEAVPN_SMTP_PORT", "587")), timeout=10) as smtp:
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.login(os.environ["TEAVPN_SMTP_USERNAME"], os.environ["TEAVPN_SMTP_PASSWORD"])
-            smtp.send_message(message)
-    try:
-        await asyncio.to_thread(deliver)
-    except Exception:
-        mobile.fail(503, "Не удалось отправить код. Повторите позже.")
-
-
 async def email_start(db, body, address):
     await router_devices.rate_limit(db, "brew-otp-ip:" + address, 5)
     email = str(body.email).lower()
@@ -212,7 +189,12 @@ async def email_start(db, body, address):
     await db.brew_auth_requests.insert_one({"_id": identity, "email": email, "proof": proof, "attempts": 0,
         "status": "pending", "challenge": body.code_challenge, "device": body.model_dump(exclude={"email", "code_challenge"}),
         "expires_at": expires.isoformat(), "purge_at": expires})
-    await send_code(email, code)
+    try:
+        await send_code(email, code)
+    except Exception:
+        await db.brew_auth_requests.update_one({"_id": identity, "status": "pending"},
+            {"$set": {"status": "delivery_failed"}, "$unset": {"proof": ""}})
+        raise
     return {"request_id": identity, "expires_at": expires.isoformat()}
 
 

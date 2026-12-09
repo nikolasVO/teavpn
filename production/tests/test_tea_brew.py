@@ -302,6 +302,43 @@ async def test_email_registration_and_single_use_session(db, monkeypatch):
         await auth.email_complete(database, body, "synthetic-ip")
 
 
+@pytest.mark.asyncio
+async def test_failed_email_delivery_invalidates_the_challenge(db, monkeypatch):
+    database, _ = db
+    async def unavailable(email, code):
+        raise HTTPException(503, 'Synthetic provider unavailable')
+    monkeypatch.setattr(auth, 'send_code', unavailable)
+    body = auth.EmailStart(email='delivery-failed@example.com', installation_id=str(uuid.uuid4()),
+        code_challenge=mobile.challenge('v' * 64))
+    with pytest.raises(HTTPException) as error:
+        await auth.email_start(database, body, 'synthetic-ip')
+    assert error.value.status_code == 503
+    row = await database.brew_auth_requests.find_one({'email': 'delivery-failed@example.com'})
+    assert row['status'] == 'delivery_failed' and 'proof' not in row
+    assert await database.users.count_documents({'email': 'delivery-failed@example.com'}) == 0
+
+
+@pytest.mark.asyncio
+async def test_email_relogin_reuses_account_and_rejects_another_verifier(db, monkeypatch):
+    database, _ = db
+    codes = []
+    async def send(email, code): codes.append(code)
+    monkeypatch.setattr(auth, 'send_code', send)
+    users = []
+    for i in range(2):
+        verifier = ('a' if i == 0 else 'b') * 64
+        challenge = await auth.email_start(database, auth.EmailStart(email='same-owner@example.com',
+            installation_id=str(uuid.uuid4()), platform='ios', code_challenge=mobile.challenge(verifier)), 'synthetic-ip')
+        complete = dict(request_id=challenge['request_id'], code_verifier=verifier, code=codes[-1])
+        with pytest.raises(HTTPException) as error:
+            await auth.email_complete(database, auth.EmailComplete(**{**complete, 'code_verifier': 'c' * 64}), 'synthetic-ip')
+        assert error.value.status_code == 401
+        result = await auth.email_complete(database, auth.EmailComplete(**complete), 'synthetic-ip')
+        users.append(result['user']['id'])
+    assert users[0] == users[1]
+    assert await database.users.count_documents({'email': 'same-owner@example.com'}) == 1
+
+
 def apple_key(monkeypatch):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     monkeypatch.setattr(auth.JWKS, "get_signing_key_from_jwt", lambda _: SimpleNamespace(key=key.public_key()))
