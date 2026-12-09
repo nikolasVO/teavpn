@@ -583,6 +583,111 @@ async def test_apple_code_exchange_single_use_and_no_email_auto_link(db, monkeyp
     with pytest.raises(HTTPException): await auth.apple_complete(database, body, "synthetic-ip")
 
 
+@pytest.fixture
+def native_apple(monkeypatch):
+    from cryptography.fernet import Fernet
+    key = apple_key(monkeypatch)
+    crypt = Fernet(Fernet.generate_key())
+    monkeypatch.setattr(auth, "apple_configured", lambda: True)
+    monkeypatch.setattr(auth, "cipher", lambda: crypt)
+    async def request(database, clock, subject, *, owner=None, email=None, exchange_subject=None):
+        verifier = "v" * 64
+        start = await auth.apple_start(database, auth.AppleStart(installation_id=str(uuid.uuid4()), platform="ios",
+            code_challenge=mobile.challenge(verifier)), "synthetic-ip", owner=owner)
+        claims = {"iss": "https://appleid.apple.com", "aud": auth.APPLE_CLIENT_ID, "sub": subject,
+            "nonce": start["nonce"], "iat": clock.value, "exp": clock.value + timedelta(minutes=5)}
+        if email:
+            claims.update(email=email, email_verified="true", is_private_email="true")
+        token = jwt.encode(claims, key, algorithm="RS256")
+        exchanged = jwt.encode({**claims, "sub": exchange_subject or subject}, key, algorithm="RS256")
+        refresh = "synthetic-refresh-" + str(uuid.uuid4())
+        monkeypatch.setattr(auth, "apple_request", lambda *_: {"id_token": exchanged, "refresh_token": refresh})
+        body = auth.AppleComplete(request_id=start["request_id"], code_verifier=verifier, identity_token=token,
+                                 authorization_code="synthetic-authorization-code")
+        return body, refresh
+    return request, crypt
+
+
+@pytest.mark.asyncio
+async def test_hide_my_email_and_repeat_login_without_email_use_same_account(db, native_apple):
+    database, clock = db
+    request, crypt = native_apple
+    body, first_refresh = await request(database, clock, "relay-user", email="synthetic@privaterelay.appleid.com")
+    first = await auth.apple_complete(database, body, "synthetic-ip")
+    user = await database.users.find_one({"id": first["user"]["id"]})
+    assert user["email"] == "synthetic@privaterelay.appleid.com" and user["email_verified"]
+    assert crypt.decrypt(user["apple_refresh_encrypted"].encode()).decode() == first_refresh
+    body, next_refresh = await request(database, clock, "relay-user")
+    again = await auth.apple_complete(database, body, "synthetic-ip")
+    assert again["user"]["id"] == first["user"]["id"]
+    assert await database.users.count_documents({"apple_sub": "relay-user"}) == 1
+    user = await database.users.find_one({"id": first["user"]["id"]})
+    assert user["email"] == "synthetic@privaterelay.appleid.com"
+    assert crypt.decrypt(user["apple_refresh_encrypted"].encode()).decode() == next_refresh
+
+
+@pytest.mark.asyncio
+async def test_apple_email_conflict_requires_explicit_owner_link(db, native_apple):
+    database, clock = db
+    request, _ = native_apple
+    existing = await auth.create_customer(database, "email:existing@example.com", None, email="existing@example.com")
+    body, _ = await request(database, clock, "link-apple", email="existing@example.com")
+    with pytest.raises(HTTPException) as error:
+        await auth.apple_complete(database, body, "synthetic-ip")
+    assert error.value.status_code == 409 and await database.users.count_documents({"apple_sub": "link-apple"}) == 0
+    body, _ = await request(database, clock, "link-apple", owner=existing["id"], email="existing@example.com")
+    with pytest.raises(HTTPException) as error:
+        await auth.apple_complete(database, body, "synthetic-ip")
+    assert error.value.status_code == 401  # An anonymous completion cannot use an owner's challenge.
+    linked = await auth.apple_complete(database, body, "synthetic-ip", owner=existing["id"])
+    assert linked["user"]["id"] == existing["id"]
+    other = await auth.create_customer(database, "email:other@example.com", None, email="other@example.com")
+    body, _ = await request(database, clock, "link-apple", owner=other["id"])
+    with pytest.raises(HTTPException) as error:
+        await auth.apple_complete(database, body, "synthetic-ip", owner=other["id"])
+    assert error.value.status_code == 409
+    body, _ = await request(database, clock, "another-apple", owner=existing["id"])
+    with pytest.raises(HTTPException) as error:
+        await auth.apple_complete(database, body, "synthetic-ip", owner=existing["id"])
+    assert error.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_apple_code_subject_and_pkce_must_match_before_creating_session(db, native_apple):
+    database, clock = db
+    request, _ = native_apple
+    body, _ = await request(database, clock, "original-apple", exchange_subject="other-apple")
+    with pytest.raises(HTTPException) as error:
+        await auth.apple_complete(database, body, "synthetic-ip")
+    assert error.value.status_code == 401
+    wrong = body.model_copy(update={"code_verifier": "x" * 64})
+    with pytest.raises(HTTPException) as error:
+        await auth.apple_complete(database, wrong, "synthetic-ip")
+    assert error.value.status_code == 401
+    assert await database.mobile_sessions.count_documents({}) == 0
+    assert await database.users.count_documents({}) == 0
+
+
+@pytest.mark.asyncio
+async def test_apple_revocation_retries_then_erases_token_and_is_idempotent(db, native_apple, monkeypatch):
+    database, _ = db
+    _, crypt = native_apple
+    await database.brew_identity_revocations.insert_one({"_id": "synthetic-delete", "status": "pending",
+        "refresh_encrypted": crypt.encrypt(b"synthetic-refresh").decode()})
+    def unavailable(*_): raise RuntimeError("synthetic outage")
+    monkeypatch.setattr(auth, "apple_request", unavailable)
+    await auth.revoke_pending(database)
+    row = await database.brew_identity_revocations.find_one({"_id": "synthetic-delete"})
+    assert row["status"] == "pending" and "refresh_encrypted" in row
+    calls = []
+    monkeypatch.setattr(auth, "apple_request", lambda path, fields: calls.append((path, fields)))
+    await auth.revoke_pending(database)
+    await auth.revoke_pending(database)
+    row = await database.brew_identity_revocations.find_one({"_id": "synthetic-delete"})
+    assert row["status"] == "revoked" and "refresh_encrypted" not in row
+    assert len(calls) == 1 and calls[0] == ("revoke", {"token": "synthetic-refresh", "token_type_hint": "refresh_token"})
+
+
 @pytest.mark.asyncio
 async def test_telegram_can_register_only_after_signed_explicit_consent(db, monkeypatch):
     import hashlib

@@ -1,8 +1,12 @@
 import SwiftUI
+#if os(iOS)
+import AuthenticationServices
+#endif
 
 struct TeaRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         let palette = model.tab == .brew || colorScheme == .dark ? TeaPalette.dark : TeaPalette.light
         NavigationStack(path: $model.path) {
@@ -16,6 +20,14 @@ struct TeaRootView: View {
         .environment(\.locale, Locale(identifier: model.language.resolved() == .ru ? "ru_RU" : "en_US"))
         .tint(palette.accentText)
         .task { if model.nativeAccount.authenticated { await model.nativeAccount.refresh() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await model.nativeAccount.refresh() } }
+        }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+            Task { await model.nativeAccount.refresh() }
+        }
+        #endif
         .task { await model.phoneVPN.restore() }
         #if DEBUG
         // Explicit device diagnostic without XCTest accessibility injection.

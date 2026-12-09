@@ -344,14 +344,49 @@ private actor NativeFakeAPI: NativeAccountAPI {
 
 @MainActor
 final class NativeAccountModelTests: XCTestCase {
-    private func setup(store: NativeMemoryStore = NativeMemoryStore(), api: NativeFakeAPI = NativeFakeAPI()) -> (NativeAccountModel, RouterAccountModel, UserDefaults, String) {
+    private func setup(store: NativeMemoryStore = NativeMemoryStore(), api: NativeFakeAPI = NativeFakeAPI(),
+                       appleCheck: @escaping (String) async throws -> Bool = { _ in true }) -> (NativeAccountModel, RouterAccountModel, UserDefaults, String) {
         let suite = "tea.native.tests." + UUID().uuidString; let preferences = UserDefaults(suiteName: suite)!
         let router = RouterAccountModel(api: NativeRouterStub(), store: store)
-        return (NativeAccountModel(routerAccount: router, api: api, preferences: preferences), router, preferences, suite)
+        return (NativeAccountModel(routerAccount: router, api: api, preferences: preferences, appleCredentialCheck: appleCheck), router, preferences, suite)
     }
     private func wait(_ condition: () async -> Bool) async {
         for _ in 0..<1000 { if await condition() { return }; await Task.yield() }
         XCTFail("controlled async operation did not reach expected state")
+    }
+    func testAppleCredentialMigrationAndRevocationClearSharedSession() async throws {
+        let legacy = try JSONDecoder().decode(RouterCredential.self, from: Data("{\"token\":\"synthetic\",\"email\":\"synthetic@example.test\"}".utf8))
+        XCTAssertNil(legacy.appleUserID)
+        let api = NativeFakeAPI()
+        let store = NativeMemoryStore(value: .init(token: nativeTestToken, email: "relay@example.test", appleUserID: "synthetic.apple"))
+        let (model, router, preferences, suite) = setup(store: store, api: api, appleCheck: { user in
+            XCTAssertEqual(user, "synthetic.apple"); return false
+        })
+        defer { preferences.removePersistentDomain(forName: suite) }
+        await model.refresh()
+        XCTAssertFalse(model.authenticated); XCTAssertFalse(router.authenticated); XCTAssertNil(store.value)
+        XCTAssertNil(model.snapshot); XCTAssertNotNil(model.issue)
+        let counts = await api.counts(); XCTAssertEqual(counts.1, 0)
+    }
+    func testAppleCredentialCheckFailureKeepsSessionAndLateRevocationCannotClearAnotherLogin() async throws {
+        let store = NativeMemoryStore(value: .init(token: nativeTestToken, email: "relay@example.test", appleUserID: "synthetic.apple"))
+        var waiter: CheckedContinuation<Bool, Error>?
+        var fail = true
+        let (model, router, preferences, suite) = setup(store: store, appleCheck: { _ in
+            if fail { throw URLError(.notConnectedToInternet) }
+            return try await withCheckedThrowingContinuation { waiter = $0 }
+        })
+        defer { preferences.removePersistentDomain(forName: suite) }
+        await model.refresh()
+        XCTAssertTrue(model.authenticated); XCTAssertNotNil(model.issue)
+        fail = false
+        let oldRefresh = Task { await model.refresh() }
+        await wait { waiter != nil }
+        try router.adoptCredential(.init(token: "synthetic-new-email-session", email: "other@example.test"))
+        waiter?.resume(returning: false)
+        await oldRefresh.value
+        XCTAssertTrue(model.authenticated); XCTAssertEqual(router.credential?.token, "synthetic-new-email-session")
+        XCTAssertNil(router.credential?.appleUserID)
     }
     func testGuestWithoutFreeTimeNeedsSignIn() {
         let (model, _, preferences, suite) = setup()

@@ -58,7 +58,8 @@ struct HomeScreen: View {
             }
             TeaText(model.t("VPN телефона и VPN домашнего роутера управляются отдельно. При смене страны подключите VPN заново.", "Phone VPN and home router VPN are controlled separately. Reconnect after changing country."),size:12)
                 .foregroundStyle(c.muted).multilineTextAlignment(.center).frame(maxWidth:.infinity)
-        }.refreshable { await account.refresh() }
+        }.accessibilityIdentifier("connection.scroll")
+            .refreshable { await account.refresh() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await account.refresh(); await vpn.restore() } }
             }

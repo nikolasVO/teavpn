@@ -93,6 +93,7 @@ public struct RouterCredential: Codable, Equatable, Sendable {
     public let token: String
     public let email: String
     public var pending: RouterPendingCommand? = nil
+    public var appleUserID: String? = nil
 }
 public enum RouterIssue: Error, Equatable, Sendable {
     case invalidDomain, invalidCountry, invalidCredentials, unauthenticated, forbidden, offline, conflict, notFound, rateLimited, unavailable, invalidResponse, network, storage, uncertain

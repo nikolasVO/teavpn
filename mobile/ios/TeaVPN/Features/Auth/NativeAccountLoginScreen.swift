@@ -47,7 +47,7 @@ struct NativeAccountLoginScreen: View {
                     submitted = true
                     loginTask = Task {
                         await account.completeBrewLogin(path:linkApple ? "/auth/apple/link/complete" : "/auth/apple/complete", body:["request_id":pending.requestId,
-                            "code_verifier":appleVerifier, "identity_token":token, "authorization_code":authorizationCode],linking:linkApple)
+                            "code_verifier":appleVerifier, "identity_token":token, "authorization_code":authorizationCode],linking:linkApple,appleUserID:credential.user)
                         apple = nil
                         await prepareApple()
                     }

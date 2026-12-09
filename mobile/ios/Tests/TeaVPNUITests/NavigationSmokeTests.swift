@@ -239,10 +239,22 @@ final class NavigationSmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["brew.cup"].exists)
         capture("VPN-connect-needs-account")
         app.buttons["navigation.back"].tap()
+        let scroll = app.scrollViews["connection.scroll"]
         let brew = app.buttons["connection.brew"]
-        if !brew.isHittable { app.swipeUp() }
+        XCTAssertTrue(scroll.waitForExistence(timeout: 3))
+        XCTAssertTrue(brew.waitForExistence(timeout: 3))
+        // XCTest can call a partially covered button hittable while its center
+        // is under the fixed tab bar. Scroll the whole button above that bar.
+        for _ in 0..<4 {
+            if brew.frame.minY >= scroll.frame.minY && brew.frame.maxY <= app.buttons["tab.home"].frame.minY - 8 { break }
+            scroll.swipeUp()
+        }
+        XCTAssertGreaterThanOrEqual(brew.frame.minY, scroll.frame.minY)
+        XCTAssertLessThanOrEqual(brew.frame.maxY, app.buttons["tab.home"].frame.minY - 8)
+        XCTAssertTrue(brew.isHittable)
         brew.tap()
         XCTAssertTrue(app.buttons["brew.cup"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["tab.brew"].isSelected)
         XCTAssertFalse(app.buttons["account.email.code"].exists)
         capture("Brew-guest-offline")
     }

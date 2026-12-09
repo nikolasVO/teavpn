@@ -43,6 +43,8 @@ struct NativeAccountChecks {
         await http.testInvalidTokensNeverReachTransportAndExpiredLoginIsRejected(); http.tearDown()
         try await http.testAccountRejectsDuplicateAndNonCanonicalCountries(); http.tearDown()
         let model = NativeAccountModelTests()
+        try await model.testAppleCredentialMigrationAndRevocationClearSharedSession()
+        try await model.testAppleCredentialCheckFailureKeepsSessionAndLateRevocationCannotClearAnotherLogin()
         await model.testGoogleAvailabilityAndApprovalShareTheExistingKeychainCustomer()
         try await model.testCancelledGoogleApprovalCannotRestoreAnOldSession()
         try await model.testLoginSharesKeychainCredentialNormalizesEmailAndLoadsRealAccount()
@@ -57,6 +59,6 @@ struct NativeAccountChecks {
         try await model.testPendingRouterIntentBlocksSessionReplacementWithoutLosingReceipt()
         await model.testTelegramApprovalSharesCredentialAndRefreshesAccount()
         try await model.testCancellingTelegramRejectsLateApproval()
-        print("PASS: \(counter.passed) native account assertions (30 tests, real Core and backend fixture, offline; no iOS build).")
+        print("PASS: \(counter.passed) native account assertions (32 tests, real Core and backend fixture, offline; no iOS build).")
     }
 }

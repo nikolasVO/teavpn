@@ -1,5 +1,22 @@
 import Foundation
 import Combine
+#if os(iOS)
+import AuthenticationServices
+#endif
+
+public enum NativeAppleCredential {
+    public static func authorized(userID: String) async throws -> Bool {
+        #if os(iOS)
+        switch try await ASAuthorizationAppleIDProvider().credentialState(forUserID: userID) {
+        case .authorized: return true
+        case .revoked, .notFound, .transferred: return false
+        @unknown default: throw NativeAccountIssue.invalidResponse
+        }
+        #else
+        return true
+        #endif
+    }
+}
 
 public enum NativeConnectionAccess: Equatable {
     case signIn, refreshAccount, paid, free, unavailable, needsTime
@@ -24,14 +41,17 @@ public final class NativeAccountModel: ObservableObject {
     private let api: any NativeAccountAPI
     private let preferences: UserDefaults
     private let installationID: UUID
+    private let appleCredentialCheck: (String) async throws -> Bool
     private var observedToken: String?
     private var observedSession: UUID
     private var credentialSubscription: AnyCancellable?
     private var sessionSubscription: AnyCancellable?
     private var signInRevision = UUID()
     private var telegramTask: Task<Void, Never>?
-    public init(routerAccount: RouterAccountModel, api: any NativeAccountAPI = NativeAccountHTTPClient(), preferences: UserDefaults = .standard) {
+    public init(routerAccount: RouterAccountModel, api: any NativeAccountAPI = NativeAccountHTTPClient(), preferences: UserDefaults = .standard,
+                appleCredentialCheck: @escaping (String) async throws -> Bool = NativeAppleCredential.authorized) {
         self.routerAccount = routerAccount; self.api = api; self.preferences = preferences
+        self.appleCredentialCheck = appleCredentialCheck
         let id = preferences.string(forKey: "native.installationID").flatMap(UUID.init(uuidString:)) ?? UUID()
         installationID = id; preferences.set(id.uuidString, forKey: "native.installationID")
         selectedCountry = preferences.string(forKey: "native.selectedCountry")
@@ -62,7 +82,7 @@ public final class NativeAccountModel: ObservableObject {
         return freeTimeAvailable ? .free : .needsTime
     }
     public var installationIdentifier: UUID { installationID }
-    public func completeBrewLogin(path: String, body: [String: Any], linking:Bool = false) async {
+    public func completeBrewLogin(path: String, body: [String: Any], linking:Bool = false, appleUserID: String? = nil) async {
         guard !signingIn else { return }
         guard !routerAccount.hasPendingCommand else { issue = NativeAccountIssue.pendingRouterCommand.message; return }
         cancelTelegram()
@@ -73,7 +93,7 @@ public final class NativeAccountModel: ObservableObject {
             let result: NativeAccountLogin = try await BrewHTTPClient.shared.request(path, token:linking ? routerAccount.credential?.token : nil, method: "POST", body: body, snakeKeys: false)
             try Task.checkCancellation()
             guard revision == signInRevision, session == routerAccount.sessionID else { return }
-            try adopt(result)
+            try adopt(result, appleUserID: appleUserID)
             await refresh()
         } catch is CancellationError { return }
         catch { if revision == signInRevision { issue = error.localizedDescription } }
@@ -100,9 +120,9 @@ public final class NativeAccountModel: ObservableObject {
         } catch is CancellationError { return }
         catch { if revision == signInRevision { handle(error) } }
     }
-    private func adopt(_ login: NativeAccountLogin) throws {
+    private func adopt(_ login: NativeAccountLogin, appleUserID: String? = nil) throws {
         let label = login.user.email ?? login.user.username.map { "@" + $0 } ?? login.user.name
-        do { try routerAccount.adoptCredential(.init(token: login.token, email: label)) }
+        do { try routerAccount.adoptCredential(.init(token: login.token, email: label, appleUserID: appleUserID)) }
         catch RouterIssue.conflict { throw NativeAccountIssue.pendingRouterCommand }
         catch { throw NativeAccountIssue.storage }
     }
@@ -112,6 +132,16 @@ public final class NativeAccountModel: ObservableObject {
         loading = true
         defer { if revision == routerAccount.sessionID { loading = false } }
         do {
+            if let appleUserID = routerAccount.credential?.appleUserID {
+                let authorized = try await appleCredentialCheck(appleUserID)
+                try Task.checkCancellation()
+                guard revision == routerAccount.sessionID, token == routerAccount.credential?.token else { return }
+                if !authorized {
+                    logout()
+                    issue = "Вход через Apple отозван. Войдите в аккаунт повторно."
+                    return
+                }
+            }
             let response = try await api.account(token: token)
             try Task.checkCancellation()
             guard revision == routerAccount.sessionID, token == routerAccount.credential?.token else { return }

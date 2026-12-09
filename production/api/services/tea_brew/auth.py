@@ -17,6 +17,8 @@ from urllib.parse import urlencode
 import urllib.request
 
 from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import Depends, Header
 from fastapi.security import HTTPAuthorizationCredentials
 import jwt
@@ -31,6 +33,19 @@ from .models import Guest
 from .email_delivery import configuration as email_configuration, send_code
 
 JWKS = jwt.PyJWKClient("https://appleid.apple.com/auth/keys", timeout=8, lifespan=300)
+APPLE_CLIENT_ID = "app.teavpn.ios"
+
+
+def apple_private_key():
+    # Read a bounded PKCS#8 PEM from the server filesystem, never app resources.
+    with Path(os.environ["TEAVPN_APPLE_PRIVATE_KEY_FILE"]).open("rb") as source:
+        raw = source.read(16385)
+    if len(raw) > 16384 or not raw.startswith(b"-----BEGIN PRIVATE KEY-----"):
+        raise ValueError("Invalid Apple key format")
+    key = serialization.load_pem_private_key(raw, password=None)
+    if not isinstance(key, ec.EllipticCurvePrivateKey) or not isinstance(key.curve, ec.SECP256R1):
+        raise ValueError("Apple requires a P-256 private key")
+    return key
 
 
 class EmailStart(mobile.DeviceInfo):
@@ -71,10 +86,12 @@ def apple_configured():
     if not all(os.environ.get(k) for k in keys):return False
     try:
         Fernet(os.environ["TEAVPN_IDENTITY_ENCRYPTION_KEY"].encode())
-        return (bool(re.fullmatch(r"[A-Z0-9]{10}",os.environ["TEAVPN_APPLE_TEAM_ID"]))
-            and bool(re.fullmatch(r"[A-Z0-9]{10}",os.environ["TEAVPN_APPLE_KEY_ID"]))
-            and Path(os.environ["TEAVPN_APPLE_PRIVATE_KEY_FILE"]).is_file())
-    except (ValueError, OSError):return False
+        if not (re.fullmatch(r"[A-Z0-9]{10}", os.environ["TEAVPN_APPLE_TEAM_ID"])
+                and re.fullmatch(r"[A-Z0-9]{10}", os.environ["TEAVPN_APPLE_KEY_ID"])):
+            return False
+        apple_private_key()
+        return True
+    except (ValueError, OSError, TypeError):return False
 
 
 def providers():
@@ -240,26 +257,48 @@ def verify_apple(token, nonce):
     try:
         key = JWKS.get_signing_key_from_jwt(token)
         value = jwt.decode(token, key.key, algorithms=["RS256"], issuer="https://appleid.apple.com",
-            audience="app.teavpn.ios", options={"require": ["iss", "aud", "sub", "iat", "exp", "nonce"]})
-        if (value["nonce"] != nonce or value["aud"] != "app.teavpn.ios" or not isinstance(value["sub"], str)
+            audience=APPLE_CLIENT_ID, options={"require": ["iss", "aud", "sub", "iat", "exp", "nonce"]})
+        if (value["nonce"] != nonce or value["aud"] != APPLE_CLIENT_ID or not isinstance(value["sub"], str)
                 or not re.fullmatch(r"[A-Za-z0-9._-]{1,255}", value["sub"])):
             raise ValueError()
         return value
-    except (jwt.PyJWTError, ValueError, KeyError):
-        mobile.fail(401, "Не удалось подтвердить Apple ID")
+    except (jwt.PyJWTError, ValueError, KeyError, TypeError):
+        pass
+    mobile.fail(401, "Не удалось подтвердить Apple ID")
+
+
+class AppleNoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def apple_client_secret():
+    stamp = mobile.now()
+    return jwt.encode({"iss": os.environ["TEAVPN_APPLE_TEAM_ID"], "iat": stamp,
+        "exp": stamp + timedelta(minutes=5), "aud": "https://appleid.apple.com", "sub": APPLE_CLIENT_ID},
+        apple_private_key(), algorithm="ES256", headers={"kid": os.environ["TEAVPN_APPLE_KEY_ID"]})
 
 
 def apple_request(path, fields):
-    private = Path(os.environ["TEAVPN_APPLE_PRIVATE_KEY_FILE"]).read_text()
-    client_secret = jwt.encode({"iss": os.environ["TEAVPN_APPLE_TEAM_ID"], "iat": mobile.now(),
-        "exp": mobile.now() + timedelta(minutes=5), "aud": "https://appleid.apple.com", "sub": "app.teavpn.ios"},
-        private, algorithm="ES256", headers={"kid": os.environ["TEAVPN_APPLE_KEY_ID"]})
-    request = urllib.request.Request("https://appleid.apple.com/auth/" + path,
-        data=urlencode({"client_id": "app.teavpn.ios", "client_secret": client_secret, **fields}).encode(),
-        headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=10) as response:
-        data = response.read(32768)
-    return json.loads(data) if data else {}
+    try:
+        if path not in {"token", "revoke"} or {"client_id", "client_secret"} & fields.keys():
+            raise ValueError("Invalid Apple request")
+        request = urllib.request.Request("https://appleid.apple.com/auth/" + path,
+            data=urlencode({**fields, "client_id": APPLE_CLIENT_ID, "client_secret": apple_client_secret()}).encode(),
+            headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), AppleNoRedirect())
+        with opener.open(request, timeout=10) as response:
+            data = response.read(32769)
+            if response.status != 200 or len(data) > 32768:
+                raise ValueError("Invalid Apple response")
+        result = json.loads(data) if data else {}
+        if not isinstance(result, dict) or "error" in result:
+            raise ValueError("Apple request rejected")
+        return result
+    except Exception:
+        pass
+    # Do not propagate provider errors, which may contain tokens or form data.
+    raise RuntimeError("Apple request failed")
 
 
 async def apple_complete(db, body, address, owner=None):
@@ -269,12 +308,16 @@ async def apple_complete(db, body, address, owner=None):
             or not hmac.compare_digest(row["challenge"], mobile.challenge(body.code_verifier))):
         mobile.fail(401, "Запрос Apple истёк или использован")
     claims = await asyncio.to_thread(verify_apple, body.identity_token, row["nonce"])
+    exchange = None
     try:
         exchange = await asyncio.to_thread(apple_request, "token", {"code": body.authorization_code, "grant_type": "authorization_code"})
     except Exception:
+        pass
+    if not isinstance(exchange, dict):
         mobile.fail(401, "Не удалось обменять код Apple. Начните вход заново.")
     exchanged = await asyncio.to_thread(verify_apple, exchange.get("id_token", ""), row["nonce"])
-    if exchanged["sub"] != claims["sub"] or not exchange.get("refresh_token"):
+    if (exchanged["sub"] != claims["sub"] or not isinstance(exchange.get("refresh_token"), str)
+            or not 1 <= len(exchange["refresh_token"]) <= 16384):
         mobile.fail(401, "Подтверждения Apple не совпадают")
     encrypted = cipher().encrypt(exchange["refresh_token"].encode()).decode()
     async def operation(session):
