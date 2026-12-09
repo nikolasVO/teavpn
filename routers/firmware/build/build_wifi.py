@@ -161,6 +161,15 @@ def build_pair(args, lock):
     for name in ('profiles', 'initial_image', 'imagebuilder'):
         source = cache / lock[name]['name']
         os.link(source, input_cache / source.name)
+    old_cache = artifacts / 'imagebuilder-work' / lock['imagebuilder']['name'].removesuffix('.tar.zst') / 'dl'
+    for item in lock.get('package_archives', {}).values():
+        source = old_cache / item['name']
+        if source.is_file() and not source.is_symlink():
+            if build.sha256(source) != item['sha256']:
+                raise ValueError('Reviewed pinned package archive checksum mismatch')
+            package_cache = inputs / 'package-cache'
+            package_cache.mkdir(exist_ok=True)
+            os.link(source, package_cache / source.name)
     volume = args.work_volume
     if not re.fullmatch(r'teavpn-[a-zA-Z0-9_.-]+', volume):
         raise ValueError('Invalid build volume')

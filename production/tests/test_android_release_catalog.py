@@ -34,10 +34,10 @@ def prepared(tmp_path):
     previous = {'release': '20261113', 'baseUrl': 'https://teavpn.cc/downloads/apps/20261113/', 'artifacts': artifacts}
     (old / 'manifest.json').write_text(json.dumps(previous))
     catalog = deepcopy(previous); catalog.update(release='20261114', baseUrl='https://teavpn.cc/downloads/apps/20261114/')
-    body = b'reviewed-signed-apk-bytes'; (payload / 'TeaVPN-Android-0.2.4.apk').write_bytes(body)
-    catalog['artifacts']['android'] = {'file': 'TeaVPN-Android-0.2.4.apk', 'bytes': len(body),
+    body = b'reviewed-signed-apk-bytes'; (payload / 'TeaVPN-Android-0.2.8.apk').write_bytes(body)
+    catalog['artifacts']['android'] = {'file': 'TeaVPN-Android-0.2.8.apk', 'bytes': len(body),
         'sha256': hashlib.sha256(body).hexdigest(), 'certificate_sha256': CERTIFICATE,
-        'application_id': 'app.teavpn.android', 'version': '0.2.4', 'version_code': 6}
+        'application_id': 'app.teavpn.android', 'version': '0.2.8', 'version_code': 10}
     (payload / 'README.txt').write_text('Public installation instructions\n')
     (payload / 'manifest.json').write_text(json.dumps(catalog))
     (payload / 'publication-plan.json').write_text(json.dumps({'previous': previous, 'catalog': catalog}))
@@ -57,7 +57,7 @@ def test_verified_publish_preserves_old_builds_and_does_not_publish_control_plan
     target = downloads / '20261114'
     assert not (target / 'publication-plan.json').exists()
     assert stat.S_IMODE(target.stat().st_mode) == 0o755
-    assert stat.S_IMODE((target / 'TeaVPN-Android-0.2.4.apk').stat().st_mode) == 0o644
+    assert stat.S_IMODE((target / 'TeaVPN-Android-0.2.8.apk').stat().st_mode) == 0o644
     assert {path.name: path.read_bytes() for path in old.iterdir()} == before
     assert (target / 'windows.bin').stat().st_ino == (old / 'windows.bin').stat().st_ino
 

@@ -424,7 +424,12 @@ def dispatch(request):
     if action == 'strict_stats_ack':
         from pinned_ru_stats import ack
         return ack(request.get('spool_ids'))
-    if action == 'sync': return sync(request['clients'])
+    if action == 'sync':
+        result = sync(request['clients'])
+        role = json.loads(RELAY_ROLE.read_text()) if RELAY_ROLE.exists() else {}
+        if result.get('ready') and role.get('mode') == 'exit' and role.get('direct_fallback_country'):
+            result['direct_fallback_ready'] = True
+        return result
     if action == 'expire': return sync(json.loads(MANIFEST.read_text())) if MANIFEST.exists() else {'ready':False}
     if action == 'domains': return domains()
     if action == 'health':
@@ -445,7 +450,13 @@ def dispatch(request):
                 raise
             return {'pinned_ru': strict, 'legacy_error': type(error).__name__, 'sampled_ns': time.time_ns()}
         generation = subprocess.run(['systemctl','show','xray','-p','InvocationID','--value'],capture_output=True,text=True,timeout=5,check=True).stdout.strip()
-        return {'generation':generation,'xray':json.loads(r.stdout),'hysteria':hysteria_stats(),'sampled_ns':time.time_ns(),
+        stats = json.loads(r.stdout)
+        sampled_ns = time.time_ns()
+        emergency = [row for row in stats.get('stat', []) if re.fullmatch(
+            r'user>>>[0-9a-f-]{36}_emergency_[A-Z]{2}>>>traffic>>>(?:uplink|downlink)', row.get('name', ''))]
+        return {'generation':generation,'xray':stats,'hysteria':hysteria_stats(),'sampled_ns':sampled_ns,
+                **({'emergency': {'billable': True, 'generation': generation, 'sampled_ns': sampled_ns,
+                                  'xray': {'stat': emergency}}} if emergency else {}),
                 **({'pinned_ru': strict} if strict else {}),
                 **({'pinned_ru_error': strict_error} if strict_error else {})}
     if action == 'info':

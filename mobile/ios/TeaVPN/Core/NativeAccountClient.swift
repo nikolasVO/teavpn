@@ -169,7 +169,7 @@ public final class NativeAccountHTTPClient: NativeAccountAPI, @unchecked Sendabl
     }
     init(session: URLSession) { self.session = session; redirectGuard = RouterRedirectGuard() }
     deinit { session.invalidateAndCancel() }
-    private func request<T: Decodable>(_ path: String, token: String? = nil, body: [String: String]? = nil) async throws -> T {
+    private func request<T: Decodable>(_ path: String, token: String? = nil, body: [String: Any]? = nil) async throws -> T {
         guard path.hasPrefix("/api/mobile/v1/"), !path.contains(".."), !path.contains("?"), !path.contains("#"),
               let url = URL(string: path, relativeTo: RouterHTTPClient.origin)?.absoluteURL,
               url.scheme == "https", url.host == "teavpn.cc", url.port == nil else { throw NativeAccountIssue.invalidResponse }
@@ -203,7 +203,7 @@ public final class NativeAccountHTTPClient: NativeAccountAPI, @unchecked Sendabl
         do { return try JSONDecoder().decode(T.self, from: data) }
         catch { throw NativeAccountIssue.invalidResponse }
     }
-    private func identity(_ installationID: UUID) -> [String: String] {
+    private func identity(_ installationID: UUID) -> [String: Any] {
         ["platform": "ios", "device_name": "TeaVPN iOS", "installation_id": installationID.uuidString.lowercased()]
     }
     public func providers() async throws -> NativeAuthProviders { try await request("/api/mobile/v1/auth/providers") }
@@ -252,6 +252,7 @@ public final class NativeAccountHTTPClient: NativeAccountAPI, @unchecked Sendabl
             let user_code: String; let expires_at: String; let interval: Int
         }
         var body = identity(installationID); body["code_challenge"] = try NativeAccountPKCE.challenge(verifier)
+        body["allow_registration"] = true
         let result: Reply = try await request("/api/mobile/v1/auth/telegram/start", body: body)
         guard result.request_id.range(of: "^mra_[A-Za-z0-9_-]{24}$", options: .regularExpression) != nil,
               result.device_code.range(of: "^mdd_[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil,

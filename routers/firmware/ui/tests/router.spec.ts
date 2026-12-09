@@ -32,6 +32,19 @@ test('reserve exit is shown while the selected country remains the user preferen
   expect(writes).toEqual([]);
 });
 
+test('RU outage warning clears after recovery without changing the selected country', async ({ page }) => {
+  const state = fixture();
+  Object.assign(state.vpn, { enabled: true, connected: true, selectedCountry: 'DE', directFallbackActive: true, russianServicesAvailable: false });
+  const writes = await mock(page, state);
+  await openVpn(page);
+  await expect(page.getByRole('alert').filter({ hasText: 'Резервный VPN' })).toBeVisible();
+  await expect(page.getByLabel('Страна VPN')).toHaveValue('DE');
+  Object.assign(state.vpn, { directFallbackActive: false, russianServicesAvailable: true });
+  await page.reload();
+  await expect(page.getByText(/Резервный VPN: российские серверы недоступны/)).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
 async function mock(page: Page, state: State, extra?: (route: Route, endpoint: string) => Promise<boolean>) {
   const writes: { endpoint: string; method: string; body: Record<string, unknown> }[] = [];
   await page.route('**/cgi-bin/teavpn/**', async route => {

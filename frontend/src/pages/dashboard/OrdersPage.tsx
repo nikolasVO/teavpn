@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { Seo } from '@/components/common/Seo';
 import { DataBoundary } from '@/components/common/DataBoundary';
 import { useServiceQuery } from '@/hooks/useServiceQuery';

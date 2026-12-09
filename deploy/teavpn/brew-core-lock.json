@@ -1,0 +1,6 @@
+{
+  "version": "26.10.31",
+  "linux_amd64_url": "https://github.com/XTLS/Xray-core/releases/download/v26.10.31/Xray-linux-64.zip",
+  "linux_amd64_sha256": "e4bd9119f50ae7c41658b1abd0679ae06f98bd864a2907ff33f2f2cf7081b214",
+  "source": "https://api.github.com/repos/XTLS/Xray-core/releases/tags/v26.10.31"
+}

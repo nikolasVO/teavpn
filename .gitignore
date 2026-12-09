@@ -17,11 +17,18 @@
 **/credentials.json
 **/*token.json
 **/ACCESS.txt
+**/brew-node.json
+**/brew-node-secret*
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Native and web build products
 frontend/screenshots/
+frontend/public/offer.html
 production/web/build-infrastructure/
 production/web/admin-profiles-build/
+production/web/admin-office-build/
 production/web/verification/
 node_modules/
 build/
@@ -35,6 +42,7 @@ playwright-report/
 coverage/
 .gradle/
 .kotlin/
+.cxx/
 .build/
 .swiftpm/
 DerivedData/
@@ -45,6 +53,10 @@ xcuserdata/
 *.aab
 *.aar
 *.ipa
+mobile/ios/Vendor/
+!mobile/ios/Release/
+!mobile/ios/Release/**
+mobile/ios/Release/private/
 
 # Python and editors
 .venv/

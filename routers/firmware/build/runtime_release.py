@@ -21,8 +21,8 @@ import time
 ID = r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}"
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 8 * 1024 * 1024
-LIB_FILES = {"pinned_ru.py", "pinned_ru_domains.txt", "pinned_ru_contract.json", "api.py", "cgi.py", "controller.uc", "core.py", "devices.py", "engine.py",
-             "firewall-hook", "fleet_agent.py", "luci_bridge.py", "networking.py", "portal.py",
+LIB_FILES = {"pinned_ru.py", "pinned_ru_domains.txt", "pinned_ru_contract.json", "resilience.py", "api.py", "cgi.py", "controller.uc", "core.py", "devices.py", "engine.py",
+             "firewall-hook", "fleet_agent.py", "fleet-controller.uc", "service_console.py", "luci_bridge.py", "networking.py", "portal.py",
              "portal-api.uc", "read-api.uc", "state.uc", "worker.py", "xray-gate.uc", "xray-launch"}
 FORBIDDEN = {"etc/teavpn/bootstrap.json", "etc/teavpn/device.json", "etc/teavpn/fleet.json",
              "etc/teavpn/settings.json", "etc/teavpn/devices.json", "etc/config/network",

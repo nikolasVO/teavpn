@@ -136,7 +136,7 @@ class ManualProvisioningTests(unittest.TestCase):
         approved = cloud.manual_approve("ABCD-1234", PROFILE, plan)
         self.assertEqual(approved["device_id"], DEVICE)
         request = opener.requests[-1]
-        self.assertEqual(request.full_url, "https://vpntea.store/api/admin/routers/provisioning/manual-approve")
+        self.assertEqual(request.full_url, "https://teavpn.cc/api/admin/routers/provisioning/manual-approve")
         body = json.loads(request.data)
         self.assertEqual(body["idempotency_key"], plan.operation_id)
         self.assertEqual(body["profile_name"], "TeaFather")
@@ -146,7 +146,7 @@ class ManualProvisioningTests(unittest.TestCase):
         self.assertEqual(len(opener.requests), 2)
 
     def test_http_auth_failure_does_not_echo_admin_password_or_body(self):
-        opener = Opener([urllib.error.HTTPError("https://vpntea.store/api/auth/admin/login", 401,
+        opener = Opener([urllib.error.HTTPError("https://teavpn.cc/api/auth/admin/login", 401,
                                                ADMIN_SECRET, {}, io.BytesIO(ADMIN_SECRET.encode()))])
         with self.assertRaises(StationError) as raised:
             CloudAccountClient(opener=opener).admin_login("owner", ADMIN_SECRET)

@@ -44,14 +44,33 @@
 			"path" = "Info.plist";
 			"sourceTree" = "<group>";
 		};
+		"F6A438738551270F29BE9400" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.entitlements";
+			"path" = "TeaVPN.entitlements";
+			"sourceTree" = "<group>";
+		};
 		"577930599F727184909838D7" = {
 			"isa" = "PBXGroup";
 			"children" = (
 				"4335C13DEE9C1042FC881EDD",
 				"B31C18490CDA231987FFD9FE",
 				"EDB83251E7B20C1D43D4487A",
+				"F6A438738551270F29BE9400",
 			);
 			"path" = "Configuration";
+			"sourceTree" = "<group>";
+		};
+		"064D436403634B91114BD821" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BrewClient.swift";
+			"sourceTree" = "<group>";
+		};
+		"29BD6CE2DCEEBA7610024936" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BrewModel.swift";
 			"sourceTree" = "<group>";
 		};
 		"B55E41BFED7B87DE6EBBC014" = {
@@ -111,6 +130,8 @@
 		"EB7DC1E666C1B6026FBB303D" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"064D436403634B91114BD821",
+				"29BD6CE2DCEEBA7610024936",
 				"B55E41BFED7B87DE6EBBC014",
 				"181DD5398717446DFBE5850A",
 				"9AF786C627904F28ABE8D9F7",
@@ -178,6 +199,34 @@
 				"F049E35FE5F081206F1CF8D0",
 			);
 			"path" = "Auth";
+			"sourceTree" = "<group>";
+		};
+		"FA7C1D8C72906A1FD0045DC1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "AsciiBrewCup.swift";
+			"sourceTree" = "<group>";
+		};
+		"C57E6BC1BA1B36B795BDA207" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BrewDetailsScreen.swift";
+			"sourceTree" = "<group>";
+		};
+		"57119903BFC2D31F2443BA2B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BrewScreen.swift";
+			"sourceTree" = "<group>";
+		};
+		"331F78A356FAC81E963F4B42" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"FA7C1D8C72906A1FD0045DC1",
+				"C57E6BC1BA1B36B795BDA207",
+				"57119903BFC2D31F2443BA2B",
+			);
+			"path" = "Brew";
 			"sourceTree" = "<group>";
 		};
 		"3584B8D27109F04553F888A7" = {
@@ -331,6 +380,7 @@
 			"isa" = "PBXGroup";
 			"children" = (
 				"7716176FBEBEF1748ECBC64C",
+				"331F78A356FAC81E963F4B42",
 				"C527A9094032589191AEDD4F",
 				"E80FE1D1589B44ADE9391307",
 				"610E0B0AA48463ED2339D502",
@@ -357,10 +407,66 @@
 			"path" = "Navigation";
 			"sourceTree" = "<group>";
 		};
+		"45577F79D3365E6C649EB57C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PhoneVPNModel.swift";
+			"sourceTree" = "<group>";
+		};
+		"494881FF2206C9F9C7562743" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"45577F79D3365E6C649EB57C",
+			);
+			"path" = "PhoneVPN";
+			"sourceTree" = "<group>";
+		};
 		"B3AEC0B4EB9162AA05EDB805" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "folder.assetcatalog";
 			"path" = "Assets.xcassets";
+			"sourceTree" = "<group>";
+		};
+		"15DB7A2D9C7EF535CE51E71D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "OpenSSL-LICENSE.txt";
+			"sourceTree" = "<group>";
+		};
+		"6EA385ADDB589A9AE28CAD3A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "Xray-core-LICENSE.txt";
+			"sourceTree" = "<group>";
+		};
+		"1CDF19906E73B76A09176177" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "gost-engine-LICENSE.txt";
+			"sourceTree" = "<group>";
+		};
+		"127B4C2E9734FC38119DC1FF" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "libXray-LICENSE.txt";
+			"sourceTree" = "<group>";
+		};
+		"A77D4377214D16489E0F3CD2" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text";
+			"path" = "libprov-LICENSE.txt";
+			"sourceTree" = "<group>";
+		};
+		"A1D278116EF4AC7B9BC80DA0" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"15DB7A2D9C7EF535CE51E71D",
+				"6EA385ADDB589A9AE28CAD3A",
+				"1CDF19906E73B76A09176177",
+				"127B4C2E9734FC38119DC1FF",
+				"A77D4377214D16489E0F3CD2",
+			);
+			"path" = "Licenses";
 			"sourceTree" = "<group>";
 		};
 		"7F9B30D6C74B07F48D5F1D6A" = {
@@ -373,6 +479,7 @@
 			"isa" = "PBXGroup";
 			"children" = (
 				"B3AEC0B4EB9162AA05EDB805",
+				"A1D278116EF4AC7B9BC80DA0",
 				"7F9B30D6C74B07F48D5F1D6A",
 			);
 			"path" = "Resources";
@@ -387,9 +494,128 @@
 				"35407196D0FCC2C85108B2BF",
 				"910F2EC3C7B4F4C4CC1DFCC0",
 				"5931066E58C2868FE9CE3741",
+				"494881FF2206C9F9C7562743",
 				"63E0734A76A1651816E00F8E",
 			);
 			"path" = "TeaVPN";
+			"sourceTree" = "<group>";
+		};
+		"061FACDE94267EE47F6255D5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BrewSentinel.swift";
+			"sourceTree" = "<group>";
+		};
+		"13D24B60468D2CDD93A64BC0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "GostTLS.swift";
+			"sourceTree" = "<group>";
+		};
+		"C4D7E9E5B94C45CA59CD3958" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PhoneVPNContract.swift";
+			"sourceTree" = "<group>";
+		};
+		"B0D3CD63F029825377C4B047" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PhoneVPNKeychain.swift";
+			"sourceTree" = "<group>";
+		};
+		"9CF3E056E36C106DBE026573" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"061FACDE94267EE47F6255D5",
+				"13D24B60468D2CDD93A64BC0",
+				"C4D7E9E5B94C45CA59CD3958",
+				"B0D3CD63F029825377C4B047",
+			);
+			"path" = "VPNShared";
+			"sourceTree" = "<group>";
+		};
+		"BB710B1E02BDF9E367C508A6" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"F99D437CC95359B1EB37117C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.entitlements";
+			"path" = "PacketTunnel.entitlements";
+			"sourceTree" = "<group>";
+		};
+		"8E97026629D05F1D3B7F27AC" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PacketTunnelProvider.swift";
+			"sourceTree" = "<group>";
+		};
+		"C5526D4A78DA3EA6FFD9867D" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "XrayEngine.swift";
+			"sourceTree" = "<group>";
+		};
+		"53BE21EAC82DD446B795F732" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"BB710B1E02BDF9E367C508A6",
+				"F99D437CC95359B1EB37117C",
+				"8E97026629D05F1D3B7F27AC",
+				"C5526D4A78DA3EA6FFD9867D",
+			);
+			"path" = "PacketTunnel";
+			"sourceTree" = "<group>";
+		};
+		"0906B749B14B0E518651939A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "wrapper.xcframework";
+			"path" = "LibXray.xcframework";
+			"sourceTree" = "<group>";
+		};
+		"C3E4C0C29511C79300EE9751" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "wrapper.xcframework";
+			"path" = "TeaGOST.xcframework";
+			"sourceTree" = "<group>";
+		};
+		"9FDCB2F441FCDD2E24E21BF8" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"0906B749B14B0E518651939A",
+				"C3E4C0C29511C79300EE9751",
+			);
+			"path" = "Vendor";
+			"sourceTree" = "<group>";
+		};
+		"4B10B68D7BC2316DBA72F548" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PhoneVPNHTTPTests.swift";
+			"sourceTree" = "<group>";
+		};
+		"CF7BB42C5BEB88D6F2F5737E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "PhoneVPNTests.swift";
+			"sourceTree" = "<group>";
+		};
+		"EDD4C19CCE2F10B8422B97EE" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"4B10B68D7BC2316DBA72F548",
+				"CF7BB42C5BEB88D6F2F5737E",
+			);
+			"path" = "PhoneVPNCoreTests";
+			"sourceTree" = "<group>";
+		};
+		"50022E169250F3479B12334F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BrewTests.swift";
 			"sourceTree" = "<group>";
 		};
 		"7C10BB6C0C1DC65819B679B4" = {
@@ -431,6 +657,7 @@
 		"9AB7CEA28F698585DA17E17F" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"50022E169250F3479B12334F",
 				"7C10BB6C0C1DC65819B679B4",
 				"5E79ACB6BE79DEAF873FC0DB",
 				"BC2FA393C8482DECEE1D46D0",
@@ -458,16 +685,29 @@
 		"156052F04525D0F710673CF0" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"EDD4C19CCE2F10B8422B97EE",
 				"9AB7CEA28F698585DA17E17F",
 				"21C41590E27845ACAA817203",
 			);
 			"path" = "Tests";
 			"sourceTree" = "<group>";
 		};
+		"7FC118D9AF7D0E4D482DFC47" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "archive-app-store.sh";
+			"sourceTree" = "<group>";
+		};
 		"0B2E095A49BF6CCC742614C2" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
 			"path" = "build-device-unsigned.sh";
+			"sourceTree" = "<group>";
+		};
+		"16B2FE2884194FDB85374DF1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.python";
+			"path" = "build-gost-core.py";
 			"sourceTree" = "<group>";
 		};
 		"74243D0CA8BB6DFB8B87732B" = {
@@ -482,6 +722,12 @@
 			"path" = "build-simulator.sh";
 			"sourceTree" = "<group>";
 		};
+		"D7F684304574B3FCFB6B1392" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.python";
+			"path" = "fetch-vpn-core.py";
+			"sourceTree" = "<group>";
+		};
 		"5B30501474823BC3AC50EC3F" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.python";
@@ -492,6 +738,24 @@
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
 			"path" = "guard-release.sh";
+			"sourceTree" = "<group>";
+		};
+		"DBFD162E8EA398F0D04C0CD0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.python";
+			"path" = "release-preflight.py";
+			"sourceTree" = "<group>";
+		};
+		"FA7C55B9CF7C333BD4D33F9E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "render-brew-evidence-macos.sh";
+			"sourceTree" = "<group>";
+		};
+		"6858F292CA1F22C371C2E6EF" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "render-brew-macos.sh";
 			"sourceTree" = "<group>";
 		};
 		"FED1A02F64E837D881A2206A" = {
@@ -518,6 +782,12 @@
 			"path" = "test-native-account-offline.sh";
 			"sourceTree" = "<group>";
 		};
+		"CB8D43EB612758529DBAD525" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "test-phone-vpn-offline.sh";
+			"sourceTree" = "<group>";
+		};
 		"5B92CF5161DE8C394FD2532F" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
@@ -528,6 +798,12 @@
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
 			"path" = "test-router-view-macos.sh";
+			"sourceTree" = "<group>";
+		};
+		"03E6D15B13510BEDF798524C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "test-xray-macos.sh";
 			"sourceTree" = "<group>";
 		};
 		"EA9EE03DF80C45D1CD3A9664" = {
@@ -545,17 +821,25 @@
 		"C3BBE33D2D6E650AB8728D33" = {
 			"isa" = "PBXGroup";
 			"children" = (
+				"7FC118D9AF7D0E4D482DFC47",
 				"0B2E095A49BF6CCC742614C2",
+				"16B2FE2884194FDB85374DF1",
 				"74243D0CA8BB6DFB8B87732B",
 				"0614A234901EE738FD6ACDB7",
+				"D7F684304574B3FCFB6B1392",
 				"5B30501474823BC3AC50EC3F",
 				"50AD368E2B886DC7C821AE2B",
+				"DBFD162E8EA398F0D04C0CD0",
+				"FA7C55B9CF7C333BD4D33F9E",
+				"6858F292CA1F22C371C2E6EF",
 				"FED1A02F64E837D881A2206A",
 				"C9CE020AB682D00BC3480839",
 				"7F074A17B78BE65CE664723A",
 				"D17213A7CC1DFB9EE60EBD9E",
+				"CB8D43EB612758529DBAD525",
 				"5B92CF5161DE8C394FD2532F",
 				"90677D3BE880AD2F7348BF8F",
+				"03E6D15B13510BEDF798524C",
 				"EA9EE03DF80C45D1CD3A9664",
 				"0CC5C6388DD0620BE77B296E",
 			);
@@ -576,11 +860,19 @@
 			"path" = "TeaVPNUITests.xctest";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
+		"CF45E6D374154763C3F59986" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.app-extension";
+			"includeInIndex" = 0;
+			"path" = "PacketTunnel.appex";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
 		"FBDC4F23F93125BBEEAE800C" = {
 			"isa" = "PBXGroup";
 			"children" = (
 				"B6CDB6E5D160E013280D3C68",
 				"6876384C1F14AB301558A48A",
+				"CF45E6D374154763C3F59986",
 			);
 			"name" = "Products";
 			"sourceTree" = "<group>";
@@ -589,6 +881,9 @@
 			"isa" = "PBXGroup";
 			"children" = (
 				"46F3D479983DB0C14096FF51",
+				"9CF3E056E36C106DBE026573",
+				"53BE21EAC82DD446B795F732",
+				"9FDCB2F441FCDD2E24E21BF8",
 				"156052F04525D0F710673CF0",
 				"C3BBE33D2D6E650AB8728D33",
 				"FBDC4F23F93125BBEEAE800C",
@@ -610,6 +905,14 @@
 		"67E536F950812FF761EC2616" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "B31C18490CDA231987FFD9FE";
+		};
+		"7DCFE37B5E7A677DC6F9EA22" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "064D436403634B91114BD821";
+		};
+		"5AFD3C978BEB457B6CE192A1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "29BD6CE2DCEEBA7610024936";
 		};
 		"2E3733F83D4C433BA9430B85" = {
 			"isa" = "PBXBuildFile";
@@ -671,6 +974,18 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "F049E35FE5F081206F1CF8D0";
 		};
+		"E0C54B593439914B935D2340" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "FA7C1D8C72906A1FD0045DC1";
+		};
+		"420A125CCC32D3D376013B7E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C57E6BC1BA1B36B795BDA207";
+		};
+		"51B977D6F8D49737E469AED3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "57119903BFC2D31F2443BA2B";
+		};
 		"20117B4346D92226722BBF0A" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "3584B8D27109F04553F888A7";
@@ -727,13 +1042,77 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "D5CB46E0524A2CFBA935CD74";
 		};
+		"432F7E431E9F7E1C1DCA9975" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "45577F79D3365E6C649EB57C";
+		};
 		"AA57C1290BDD75C76DC72D1B" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "B3AEC0B4EB9162AA05EDB805";
 		};
+		"F5A776F1135CCE92EDDB8E02" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "15DB7A2D9C7EF535CE51E71D";
+		};
+		"686650E5F36CF1B94BB15673" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6EA385ADDB589A9AE28CAD3A";
+		};
+		"C38D60ED9D82295549D9DF48" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1CDF19906E73B76A09176177";
+		};
+		"2D2BF85DEF70576864B63CFA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "127B4C2E9734FC38119DC1FF";
+		};
+		"12975ED24D0D8D220E626BD3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A77D4377214D16489E0F3CD2";
+		};
 		"93484E112D91D14E410220F6" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "7F9B30D6C74B07F48D5F1D6A";
+		};
+		"B7A1FC64604983177F4B7A34" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "061FACDE94267EE47F6255D5";
+		};
+		"F244F6774442DD6925EE7961" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "061FACDE94267EE47F6255D5";
+		};
+		"D087159C1D723479F30642C9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "13D24B60468D2CDD93A64BC0";
+		};
+		"DA45830A739D06F6F9747168" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "13D24B60468D2CDD93A64BC0";
+		};
+		"58D76DB0145A15FD457ACE49" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C4D7E9E5B94C45CA59CD3958";
+		};
+		"2E40329D513C2D5CA62E855B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C4D7E9E5B94C45CA59CD3958";
+		};
+		"1C21D9FF4B53D416307DA598" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B0D3CD63F029825377C4B047";
+		};
+		"8D241A262FB2D2855F1B83B5" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B0D3CD63F029825377C4B047";
+		};
+		"08EA2D1C9EE82F92E6525714" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8E97026629D05F1D3B7F27AC";
+		};
+		"03F1A0CA59FC8A4BDE6C5917" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C5526D4A78DA3EA6FFD9867D";
 		};
 		"D7193B1F4A629E90F385B0D6" = {
 			"isa" = "PBXBuildFile";
@@ -747,6 +1126,8 @@
 				"013B30768D191617262568C1",
 				"C9A3F2D7E1471C054F61A207",
 				"67E536F950812FF761EC2616",
+				"7DCFE37B5E7A677DC6F9EA22",
+				"5AFD3C978BEB457B6CE192A1",
 				"2E3733F83D4C433BA9430B85",
 				"E7EC713BB8BE502E50FD7C0A",
 				"ABF2B6EB8AD54CF967CAB1D2",
@@ -762,6 +1143,9 @@
 				"9090164469BD10B13CEC127D",
 				"3026022F1F3E7C90D1096DAE",
 				"EF6D5D2331C920330B9362D4",
+				"E0C54B593439914B935D2340",
+				"420A125CCC32D3D376013B7E",
+				"51B977D6F8D49737E469AED3",
 				"20117B4346D92226722BBF0A",
 				"6E743D11C5732B0D7780A9A4",
 				"4DF1199DC27ADA1ED6F9C848",
@@ -776,6 +1160,11 @@
 				"8DA86932CC8C4518B00AF686",
 				"3295CE990A9AFBA7EB192BFA",
 				"16A5EF79D84D54F10870FAB8",
+				"432F7E431E9F7E1C1DCA9975",
+				"B7A1FC64604983177F4B7A34",
+				"D087159C1D723479F30642C9",
+				"58D76DB0145A15FD457ACE49",
+				"1C21D9FF4B53D416307DA598",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
@@ -784,14 +1173,24 @@
 			"buildActionMask" = 2147483647;
 			"files" = (
 				"AA57C1290BDD75C76DC72D1B",
+				"F5A776F1135CCE92EDDB8E02",
+				"686650E5F36CF1B94BB15673",
+				"C38D60ED9D82295549D9DF48",
+				"2D2BF85DEF70576864B63CFA",
+				"12975ED24D0D8D220E626BD3",
 				"93484E112D91D14E410220F6",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"10137782179459005A9DD41E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C3E4C0C29511C79300EE9751";
 		};
 		"FA3C5073B463D1BB4154A72F" = {
 			"isa" = "PBXFrameworksBuildPhase";
 			"buildActionMask" = 2147483647;
 			"files" = (
+				"10137782179459005A9DD41E",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
@@ -817,6 +1216,68 @@
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
+		"77222BEDC8D8651972465EB0" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"F244F6774442DD6925EE7961",
+				"DA45830A739D06F6F9747168",
+				"2E40329D513C2D5CA62E855B",
+				"8D241A262FB2D2855F1B83B5",
+				"08EA2D1C9EE82F92E6525714",
+				"03F1A0CA59FC8A4BDE6C5917",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"187DF2BFC97E5541E5D74722" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7F9B30D6C74B07F48D5F1D6A";
+		};
+		"A3146699885EE5D27911C1DB" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"187DF2BFC97E5541E5D74722",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"60B53F4BD1BDC369AE232B82" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0906B749B14B0E518651939A";
+		};
+		"563EDF17BF86FC39D7415A24" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "C3E4C0C29511C79300EE9751";
+		};
+		"7B0F5B3B5952039D7AD5EBEE" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"60B53F4BD1BDC369AE232B82",
+				"563EDF17BF86FC39D7415A24",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"027AA2964093D8BF91A798E3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "CF45E6D374154763C3F59986";
+			"settings" = {
+				"ATTRIBUTES" = (
+					"RemoveHeadersOnCopy",
+				);
+			};
+		};
+		"6C73EA520D04B12BCBCA1861" = {
+			"isa" = "PBXCopyFilesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"027AA2964093D8BF91A798E3",
+			);
+			"dstPath" = "";
+			"dstSubfolderSpec" = 13;
+			"name" = "Embed VPN extension";
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
 		"4AF1A85F037B93F71C1B99D8" = {
 			"isa" = "PBXShellScriptBuildPhase";
 			"buildActionMask" = 2147483647;
@@ -830,7 +1291,7 @@
 			"runOnlyForDeploymentPostprocessing" = 0;
 			"shellPath" = "/bin/sh";
 			"shellScript" = "\"${SRCROOT}/Scripts/guard-release.sh\"\n";
-			"name" = "Prevent accidental demo release";
+			"name" = "Validate release prerequisites";
 			"alwaysOutOfDate" = 1;
 		};
 		"877A6BA951A2EA0025A2ABE8" = {
@@ -906,13 +1367,14 @@
 			"buildSettings" = {
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"CODE_SIGN_STYLE" = "Automatic";
-				"DEVELOPMENT_TEAM" = "";
+				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "1";
-				"MARKETING_VERSION" = "0.1.0";
+				"MARKETING_VERSION" = "0.4.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.demo";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios";
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CODE_SIGN_ENTITLEMENTS" = "TeaVPN/Configuration/TeaVPN.entitlements";
 				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
 				"SUPPORTS_MACCATALYST" = "NO";
@@ -923,7 +1385,14 @@
 				);
 				"ENABLE_PREVIEWS" = "YES";
 				"SWIFT_EMIT_LOC_STRINGS" = "NO";
-				"ALLOW_DEMO_ARCHIVE" = "NO";
+				"OTHER_LDFLAGS" = (
+					"$(inherited)",
+					"-lresolv",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+				);
 			};
 		};
 		"B18EB8A44A13ECC984A0B7FF" = {
@@ -932,13 +1401,14 @@
 			"buildSettings" = {
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"CODE_SIGN_STYLE" = "Automatic";
-				"DEVELOPMENT_TEAM" = "";
+				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "1";
-				"MARKETING_VERSION" = "0.1.0";
+				"MARKETING_VERSION" = "0.4.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.demo";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios";
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CODE_SIGN_ENTITLEMENTS" = "TeaVPN/Configuration/TeaVPN.entitlements";
 				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
 				"SUPPORTS_MACCATALYST" = "NO";
@@ -949,7 +1419,14 @@
 				);
 				"ENABLE_PREVIEWS" = "YES";
 				"SWIFT_EMIT_LOC_STRINGS" = "NO";
-				"ALLOW_DEMO_ARCHIVE" = "NO";
+				"OTHER_LDFLAGS" = (
+					"$(inherited)",
+					"-lresolv",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+				);
 			};
 		};
 		"23FB2CAEB38545C3793097DD" = {
@@ -958,13 +1435,14 @@
 			"buildSettings" = {
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"CODE_SIGN_STYLE" = "Automatic";
-				"DEVELOPMENT_TEAM" = "";
+				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
 				"CURRENT_PROJECT_VERSION" = "1";
-				"MARKETING_VERSION" = "0.1.0";
+				"MARKETING_VERSION" = "0.4.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.demo";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios";
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CODE_SIGN_ENTITLEMENTS" = "TeaVPN/Configuration/TeaVPN.entitlements";
 				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
 				"SUPPORTS_MACCATALYST" = "NO";
@@ -975,7 +1453,14 @@
 				);
 				"ENABLE_PREVIEWS" = "YES";
 				"SWIFT_EMIT_LOC_STRINGS" = "NO";
-				"ALLOW_DEMO_ARCHIVE" = "NO";
+				"OTHER_LDFLAGS" = (
+					"$(inherited)",
+					"-lresolv",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+				);
 			};
 		};
 		"9EA62D25DFD1EFBA21F6DE7B" = {
@@ -995,7 +1480,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "";
 				"GENERATE_INFOPLIST_FILE" = "YES";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.demo.uitests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.uitests";
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
 				"TEST_TARGET_NAME" = "TeaVPN";
@@ -1013,7 +1498,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "";
 				"GENERATE_INFOPLIST_FILE" = "YES";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.demo.uitests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.uitests";
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
 				"TEST_TARGET_NAME" = "TeaVPN";
@@ -1031,7 +1516,7 @@
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "";
 				"GENERATE_INFOPLIST_FILE" = "YES";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.demo.uitests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.uitests";
 				"PRODUCT_NAME" = "$(TARGET_NAME)";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
 				"TEST_TARGET_NAME" = "TeaVPN";
@@ -1052,6 +1537,121 @@
 			"defaultConfigurationIsVisible" = 0;
 			"defaultConfigurationName" = "Debug";
 		};
+		"1D3E64E9C3458C67BB18F2A2" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.4.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.PacketTunnel";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CODE_SIGN_ENTITLEMENTS" = "PacketTunnel/PacketTunnel.entitlements";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD" = "NO";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"ENABLE_PREVIEWS" = "YES";
+				"SWIFT_EMIT_LOC_STRINGS" = "NO";
+				"OTHER_LDFLAGS" = (
+					"$(inherited)",
+					"-lresolv",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+				);
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"SKIP_INSTALL" = "YES";
+			};
+		};
+		"A546807528EC77AEA9E5CF4F" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "StorePreview";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.4.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.PacketTunnel";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CODE_SIGN_ENTITLEMENTS" = "PacketTunnel/PacketTunnel.entitlements";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD" = "NO";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"ENABLE_PREVIEWS" = "YES";
+				"SWIFT_EMIT_LOC_STRINGS" = "NO";
+				"OTHER_LDFLAGS" = (
+					"$(inherited)",
+					"-lresolv",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+				);
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"SKIP_INSTALL" = "YES";
+			};
+		};
+		"1737187925D8CB51B463046D" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.4.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.teavpn.ios.PacketTunnel";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CODE_SIGN_ENTITLEMENTS" = "PacketTunnel/PacketTunnel.entitlements";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"SUPPORTS_MACCATALYST" = "NO";
+				"SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD" = "NO";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"ENABLE_PREVIEWS" = "YES";
+				"SWIFT_EMIT_LOC_STRINGS" = "NO";
+				"OTHER_LDFLAGS" = (
+					"$(inherited)",
+					"-lresolv",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+				);
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"SKIP_INSTALL" = "YES";
+			};
+		};
+		"69EBBB56A8DE101986C60050" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"1D3E64E9C3458C67BB18F2A2",
+				"A546807528EC77AEA9E5CF4F",
+				"1737187925D8CB51B463046D",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Debug";
+		};
 		"B05E26206D047F3C5F2B3E8B" = {
 			"isa" = "PBXContainerItemProxy";
 			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
@@ -1064,6 +1664,18 @@
 			"target" = "29C7B681C8D62CBAC94D51C0";
 			"targetProxy" = "B05E26206D047F3C5F2B3E8B";
 		};
+		"8D2F0A7FA6508AAEAE57E8F6" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "94A62CCA0949C1267AA59055";
+			"remoteInfo" = "PacketTunnel";
+		};
+		"A458424EC8D8868571AEB3FB" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "94A62CCA0949C1267AA59055";
+			"targetProxy" = "8D2F0A7FA6508AAEAE57E8F6";
+		};
 		"29C7B681C8D62CBAC94D51C0" = {
 			"isa" = "PBXNativeTarget";
 			"buildConfigurationList" = "9EA62D25DFD1EFBA21F6DE7B";
@@ -1072,15 +1684,34 @@
 				"FDBEB636160CC4A63F780304",
 				"FA3C5073B463D1BB4154A72F",
 				"2BF5DE592226D457D3BCDAC0",
+				"6C73EA520D04B12BCBCA1861",
 			);
 			"buildRules" = (
 			);
 			"dependencies" = (
+				"A458424EC8D8868571AEB3FB",
 			);
 			"name" = "TeaVPN";
 			"productName" = "TeaVPN";
 			"productReference" = "B6CDB6E5D160E013280D3C68";
 			"productType" = "com.apple.product-type.application";
+		};
+		"94A62CCA0949C1267AA59055" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "69EBBB56A8DE101986C60050";
+			"buildPhases" = (
+				"77222BEDC8D8651972465EB0",
+				"7B0F5B3B5952039D7AD5EBEE",
+				"A3146699885EE5D27911C1DB",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"name" = "PacketTunnel";
+			"productName" = "PacketTunnel";
+			"productReference" = "CF45E6D374154763C3F59986";
+			"productType" = "com.apple.product-type.app-extension";
 		};
 		"4125057379AE12C52671CDDE" = {
 			"isa" = "PBXNativeTarget";
@@ -1104,13 +1735,16 @@
 			"isa" = "PBXProject";
 			"attributes" = {
 				"BuildIndependentTargetsInParallel" = "YES";
-				"LastUpgradeCheck" = "1600";
+				"LastUpgradeCheck" = "2600";
 				"TargetAttributes" = {
 					"29C7B681C8D62CBAC94D51C0" = {
-						"CreatedOnToolsVersion" = "16.0";
+						"CreatedOnToolsVersion" = "26.0";
+					};
+					"94A62CCA0949C1267AA59055" = {
+						"CreatedOnToolsVersion" = "26.0";
 					};
 					"4125057379AE12C52671CDDE" = {
-						"CreatedOnToolsVersion" = "16.0";
+						"CreatedOnToolsVersion" = "26.0";
 						"TestTargetID" = "29C7B681C8D62CBAC94D51C0";
 					};
 				};
@@ -1131,6 +1765,7 @@
 			"targets" = (
 				"29C7B681C8D62CBAC94D51C0",
 				"4125057379AE12C52671CDDE",
+				"94A62CCA0949C1267AA59055",
 			);
 		};
 	};

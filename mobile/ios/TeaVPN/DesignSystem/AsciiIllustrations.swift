@@ -55,9 +55,12 @@ struct AsciiGlobe: View {
 }
 
 struct AsciiRouter: View {
+    var variant: String = "ULTRA"
     @Environment(\.tea) private var c
     private struct Dot { let x,y: Double }
-    private static let dots: [Dot] = {
+    private static let ultraDots = makeDots(ultra:true)
+    private static let maxDots = makeDots(ultra:false)
+    private static func makeDots(ultra:Bool) -> [Dot] {
         var output: [Dot] = []
         func line(_ a: (Double,Double), _ b: (Double,Double), spacing: Double = 0.014) {
             let distance = hypot(b.0-a.0,b.1-a.1); let count = max(1,Int(distance/spacing))
@@ -67,7 +70,8 @@ struct AsciiRouter: View {
             }
         }
         // Four individually outlined antennas and a shallow perspective chassis.
-        for antenna in [(0.23,0.12,0.54),(0.43,0.08,0.51),(0.64,0.08,0.53),(0.85,0.12,0.56)] {
+        let antennas = ultra ? [(0.23,0.12,0.54),(0.43,0.08,0.51),(0.64,0.08,0.53),(0.85,0.12,0.56)] : [(0.23,0.12,0.54),(0.85,0.12,0.56)]
+        for antenna in antennas {
             line((antenna.0,antenna.1+0.025),(antenna.0,antenna.2))
             line((antenna.0+0.022,antenna.1+0.025),(antenna.0+0.022,antenna.2))
             line((antenna.0,antenna.1+0.025),(antenna.0+0.01,antenna.1))
@@ -82,11 +86,11 @@ struct AsciiRouter: View {
             line((a.0+(d.0-a.0)*t,a.1+(d.1-a.1)*t),(b.0+(e.0-b.0)*t,b.1+(e.1-b.1)*t),spacing:0.027)
         }
         return output
-    }()
+    }
     var body: some View {
         Canvas { context, size in
             let glyph=Text("·").font(.system(size: max(6,size.width/50),weight:.bold,design:.monospaced)).foregroundColor(c.accentText)
-            for dot in Self.dots { context.draw(glyph,at:CGPoint(x:dot.x*size.width,y:dot.y*size.height)) }
+            for dot in (variant.hasSuffix("MAX") ? Self.maxDots : Self.ultraDots) { context.draw(glyph,at:CGPoint(x:dot.x*size.width,y:dot.y*size.height)) }
             let light=Text("●  ●  ●  ●").font(.system(size:7,design:.monospaced)).foregroundColor(c.accentText)
             context.draw(light,at:CGPoint(x:size.width*0.5,y:size.height*0.868))
         }.aspectRatio(1.5,contentMode:.fit).accessibilityHidden(true)

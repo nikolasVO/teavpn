@@ -96,7 +96,8 @@ class HttpNativeAccountApi(
     override suspend fun config(token: String, country: String, profileId: String?): NativeVpnLease {
         require(country.matches(Regex("[A-Z]{2}")))
         val body = JSONObject().put("country", country).put("client_version", app.teavpn.android.BuildConfig.VERSION_CODE)
-            .put("capabilities", org.json.JSONArray(app.teavpn.android.vpn.PinnedRuPolicy.capabilities))
+            .put("capabilities", org.json.JSONArray(app.teavpn.android.vpn.PinnedRuPolicy.capabilities + "ru-foreign-fallback-v1" +
+                if (app.teavpn.android.vpn.GostNative.available) listOf("gost-tls-v1", "gost-tls-v2") else emptyList<String>()))
         profileId?.let { body.put("profile_id", it) }
         val response = transport.request("POST", "$base/vpn/config", token, body)
         require(response.getString("country") == country)

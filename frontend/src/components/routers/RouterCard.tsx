@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { RouterViewer } from "@/components/routers/RouterViewer";
 import { routerStockLabel, type RouterProduct } from "@/config/routerCatalog";
 import { formatCatalogMoney } from "@/config/subscriptionPresentation";

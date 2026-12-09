@@ -89,7 +89,7 @@ export default function BrandPage() {
   return (
     <>
       <Seo title="Бренд-материалы" path="/brand" description="Логотип и анимации VPN TEA для Telegram-ботов." noindex />
-      <section className="pb-16 pt-28 sm:pt-36">
+      <section className="brand-page pb-16 pt-28 sm:pt-36">
         <div className="container-x max-w-5xl space-y-12">
           <LogoMark animated className="size-20" />
           <SectionHeading as="h1" testId="brand-title" eyebrow="Бренд" title="Бренд-материалы VPN TEA" description="Аватарки и анимации для Telegram-ботов, логотип в SVG и PNG." />

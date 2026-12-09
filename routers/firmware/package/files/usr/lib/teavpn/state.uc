@@ -242,6 +242,11 @@ function vpn_public(defaults, context) {
         connected: !!(config.enabled && runtime.connected && runtime.checked_at > now - 45 && runtime.checked_at <= now + 5),
         error: text(runtime.error, 512), selectedCountry: text(config.country, 64),
         effectiveCountry: effective, failoverActive: !!(effective && effective != config.country),
+        directFallbackActive: !!(config.enabled && lease.resilience && timestamp(lease.valid_until) > now
+            && runtime.connected && runtime.checked_at > now - 45 && runtime.checked_at <= now + 5
+            && runtime.ru_available === false),
+        russianServicesAvailable: lease.resilience && runtime.checked_at > now - 45
+            && runtime.checked_at <= now + 5 && type(runtime.ru_available) == 'bool' ? runtime.ru_available : null,
         countries: map(slice(array(cached.countries), 0, 256), country => ({id: text(country.code, 64), name: text(country.name, 128)})),
         subscription: {status, label: text(subscription.label, 128), expired, expiresAt: text(subscription.expires_at, 128), paymentUrl: text(defaults.website_url, 2048)},
         pairing, bypassDomains: filter(slice(array(config.bypass_domains), 0, 256), value => type(value) == 'string')};

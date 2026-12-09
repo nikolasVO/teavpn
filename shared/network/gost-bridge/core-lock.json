@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "openssl": {
+    "upstream": "https://github.com/openssl/openssl",
+    "version": "3.5.10",
+    "commit": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+    "sha256": "d02b6e969838d102887af8f3956e2710472dae2a070b4d943f5c76d1885a5672"
+  },
+  "engine": {
+    "upstream": "https://github.com/gost-engine/engine",
+    "commit": "6d625ce1112685ecc2ec0c8e6123bb33938259e2",
+    "sha256": "96e94120857d4d0443f1a95c1f9f3278d14b384ffdf12e8cd79197a198e63a69"
+  },
+  "libprov": {
+    "upstream": "https://github.com/provider-corner/libprov",
+    "commit": "d5d381f71c90fe0c91f861784b715b189554f1f2",
+    "sha256": "8514c1b4b1f88242c487d2afce4f1d8953f94294f37bfbf029c9b43175030666"
+  },
+  "patch": {
+    "file": "openssl-3.5.10-gost.patch",
+    "sha256": "c94488b67a39abbf399f40f6b732fc0f522deb9fd5af6ffd4fb9a88615508d47",
+    "origin": "Four gost-engine upstream patches rebased onto 3.5.10. Preserve LTS fixes, adapt formatting and parameter-name prefixes; regenerate object tables with make update. Requires integration and upstream regression checks."
+  },
+  "verification": "Pinned official source commits and SHA-256; rebased GOST patches require validation. No certification or ISP bypass claim."
+}

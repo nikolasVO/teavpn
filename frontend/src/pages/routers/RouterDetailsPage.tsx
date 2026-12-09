@@ -1,4 +1,5 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { accountDestination, AccountLink as Link } from "@/lib/accountNavigation";
 import { Seo } from "@/components/common/Seo";
 import { RouterViewer } from "@/components/routers/RouterViewer";
 import { RouterSelector } from "@/components/routers/RouterSelector";
@@ -9,6 +10,7 @@ import "@/styles/catalog.css";
 export default function RouterDetailsPage() {
   const { model } = useParams();
   const navigate = useNavigate();
+  const mini = useLocation().pathname.startsWith("/tg");
   const product = getRouterProduct(model);
   if (!product) return <div className="catalog-page"><section className="catalog-section catalog-status"><h1>[ 404 ] Устройство не найдено</h1><Link to="/routers" className="catalog-button">К РОУТЕРАМ ↗</Link></section></div>;
   return <div className="catalog-page">
@@ -16,7 +18,7 @@ export default function RouterDetailsPage() {
     <section className="catalog-section catalog-device-hero">
       <Link to="/routers" className="catalog-text-link catalog-back">&lt; КАТАЛОГ РОУТЕРОВ</Link>
       <div className="catalog-device-grid">
-        <div className="catalog-device-stage"><div className="catalog-panel-top"><span>DEVICE_{product.model.toUpperCase()} / ASCII VIEWPORT</span><span>[ 360° ]</span></div><div className="catalog-device-view" key={product.model}><RouterViewer variant={product.model} interactive autoRotate /></div><div className="catalog-model-caption">&lt; ВРАЩАЙТЕ МЫШЬЮ ИЛИ ПАЛЬЦЕМ &gt;</div><RouterSelector value={product.model} onChange={(next) => navigate(`/routers/${next}`)} /><p className="catalog-model-note">{product.designNote}</p></div>
+        <div className="catalog-device-stage"><div className="catalog-panel-top"><span>DEVICE_{product.model.toUpperCase()} / ASCII VIEWPORT</span><span>[ 360° ]</span></div><div className="catalog-device-view" key={product.model}><RouterViewer variant={product.model} interactive autoRotate /></div><div className="catalog-model-caption">&lt; ВРАЩАЙТЕ МЫШЬЮ ИЛИ ПАЛЬЦЕМ &gt;</div><RouterSelector value={product.model} onChange={(next) => navigate(accountDestination(`/routers/${next}`, mini))} /><p className="catalog-model-note">{product.designNote}</p></div>
         <div className="catalog-device-information"><span className="catalog-kicker">&gt; DEVICE_INFORMATION_</span><h1>TeaVPN Router<br /><em>{product.model.toUpperCase()}<span aria-hidden="true">_</span></em></h1><p className="catalog-device-description">{product.description}</p><dl className="catalog-device-status"><div><dt>STATUS</dt><dd>{routerStockLabel(product.stock)}</dd></div><div><dt>VPN</dt><dd>{product.softwareStatus === "confirmed" ? "В прошивке TeaVPN" : "Конфигурация уточняется"}</dd></div><div><dt>SETUP</dt><dd>{product.softwareStatus === "confirmed" ? "Подготовленная прошивка" : "Уточняется"}</dd></div></dl><div className="catalog-device-price"><span>РОУТЕР + 3 МЕСЯЦА VPN</span><strong>{product.price === null ? "Уточняется" : formatCatalogMoney(product.price, product.currency)}</strong></div><Link to={`/routers/${product.model}/order`} className="catalog-button catalog-button-primary" data-testid="router-order-button">ВЫБРАТЬ КОМПЛЕКТ <span>↗</span></Link><p className="catalog-footnote">Наличие и итоговая комплектация подтверждаются до оплаты.</p></div>
       </div>
     </section>

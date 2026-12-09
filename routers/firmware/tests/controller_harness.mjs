@@ -30,6 +30,7 @@ function setup({ settings = {}, lease = {}, staleResult = null, native = false }
   const processes = [];
   const snapshots = [];
   const warnings = [];
+  const syslogs = [];
   const methods = {};
   const signals = {};
   const fakeFs = {
@@ -73,10 +74,12 @@ function setup({ settings = {}, lease = {}, staleResult = null, native = false }
     index: (values, value) => values.indexOf(value), push: (values, value) => values.push(value),
     splice: (values, start, count) => values.splice(start, count),
     warn: value => warnings.push(value), die: value => { throw new Error(value); },
+    LOG_DAEMON: 24, LOG_NOTICE: 5, LOG_WARNING: 4,
+    syslog: (priority, message) => { syslogs.push({ priority, message }); return true; },
   });
   vm.runInContext(source, context, { timeout: 1000 });
   const api = {
-    files, processes, snapshots, warnings, signals,
+    files, processes, snapshots, warnings, syslogs, signals,
     get epoch() { return epoch; }, get mono() { return mono; },
     pending() { return processes.filter(process => !process.done &&
       (process.executable === '/usr/bin/python3' || process.executable === '/usr/sbin/teavpnd')); },
@@ -89,9 +92,10 @@ function setup({ settings = {}, lease = {}, staleResult = null, native = false }
       }
     },
     moveWallClock(delta) { epoch += delta; },
-    changed(scope) {
+    changed(scope, args = { scope }) {
       let result;
-      methods.changed.call({ reply(value) { result = value; }, error(code) { result = { code }; } }, { scope });
+      // libubus invokes the handler with one request; payload lives in args.
+      methods.changed.call({ args, reply(value) { result = value; }, error(code) { result = { code }; } });
       return result;
     },
     finish(process = this.pending()[0], values = {}, code = 0) {
@@ -388,6 +392,18 @@ test('marker reads reject malformed and oversized data without work or log expos
   assert.equal(app.warnings.length, 0);
 });
 
+test('ubus request payload validation cannot crash or schedule work for malformed changes', () => {
+  const app = setup(); app.finish(); app.advance(1); app.finish();
+  const snapshots = app.snapshots.length;
+  for (const args of [null, {}, { scope: null }, { scope: 3 }, { scope: 'unknown' }, ['settings']]) {
+    assert.equal(app.changed(null, args).code, 2);
+  }
+  assert.equal(app.snapshots.length, snapshots);
+  assert.equal(app.changed('settings').ok, true);
+  app.advance(1);
+  assert.equal(app.pending()[0].args[1], 'apply');
+});
+
 function nextHealthProbe(app, until) {
   for (let i = 0; i < 65; i++) {
     const pending = app.pending()[0];
@@ -419,6 +435,22 @@ test('repeated failed probes refresh the same authorized country with cooldown',
   app.finish(probe, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
   assert.equal(app.files.has('/tmp/teavpn/recover-route.json'), false, 'no repeated refresh inside cooldown');
   assert.equal(JSON.parse(app.files.get('/tmp/teavpn/health-events.json')).events.length, 1);
+});
+
+test('health recovery logs notice while a failed path logs warning without stderr', () => {
+  const app = setup({settings: {enabled: true, country: 'GB'},
+    lease: {country: 'GB', valid_until: new Date(2000000600 * 1000).toISOString()}});
+  const until = app.epoch + 600;
+  for (const connected of [false, true, true]) {
+    const probe = nextHealthProbe(app, until);
+    app.files.set(STATUS, JSON.stringify({connected, checked_at: app.epoch}));
+    app.finish(probe, {leaseExpiresAt: until, nextCloudAt: app.epoch + 300, nextFleetAt: null});
+  }
+  assert.deepEqual(app.syslogs, [
+    {priority: 28, message: 'TeaVPN: VPN path unavailable'},
+    {priority: 29, message: 'TeaVPN: VPN path recovered'},
+  ]);
+  assert.equal(app.warnings.length, 0);
 });
 
 test('native health periodically yields to the kernel forwarding audit', () => {

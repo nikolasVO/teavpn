@@ -30,6 +30,11 @@ def build_config(client):
     except (ValueError, TypeError, KeyError, AttributeError):
         raise HTTPException(503, 'VPN topology temporarily unavailable') from None
     config['remarks'] = 'VPN TEA '+client.get('name','VPN')
+    from services.vpn_resilience import specification
+    spec = specification(client, [row for row in config['outbounds']
+                                 if row.get('protocol') == 'vless'])
+    if spec:
+        config.setdefault('teavpn', {})['resilience'] = spec
     return config
 
 
@@ -63,7 +68,9 @@ async def subscription_response(db,token,format='links',country=None):
     from services.vpn_infrastructure.distribution import managed_config
     managed = await managed_config(db, client, country=None if format=='mobile' else country, config_format='awg' if format=='awg' else 'xray')
     info=f"upload={int(client.get('traffic_up_bytes',0))}; download={int(client.get('traffic_down_bytes',0))}"
-    if client.get('traffic_limit_gb'): info+=f"; total={int(float(client['traffic_limit_gb'])*1073741824)}"
+    if client.get('retail_entitlement_id'):
+        info=f"upload=0; download={int(client.get('retail_group_used_bytes',0))}; total={int(client.get('retail_group_limit_bytes',0))}"
+    elif client.get('traffic_limit_gb'): info+=f"; total={int(float(client['traffic_limit_gb'])*1073741824)}"
     if client.get('expires_at'):info+=f"; expire={int(datetime.fromisoformat(client['expires_at'].replace('Z','+00:00')).timestamp())}"
     headers={'cache-control':'no-store','subscription-userinfo':info,'profile-update-interval':'1','profile-title':'VPN TEA'}
     # Happ country menu: preserve the token and the selected country's boundary.

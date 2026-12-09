@@ -166,7 +166,7 @@ export function TgScreen({ title, back, testId, children }: TgScreenProps) {
   useTelegramBackButton(!!back && inTg, goBack);
 
   return (
-    <div data-testid={testId}>
+    <div data-testid={testId} className="tg-screen">
       <Seo title={`${title} · Mini App`} path={pathname} description="Telegram Mini App" noindex />
       <header className="sticky top-0 z-20 flex h-[60px] items-center gap-2.5 bg-background px-[22px]">
         {back && !inTg && (

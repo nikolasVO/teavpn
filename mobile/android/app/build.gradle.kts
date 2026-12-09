@@ -37,6 +37,7 @@ val phoneCoreLock = JsonSlurper().parse(rootProject.file("docs/native/libXray-ar
 val phoneCoreArtifact = (phoneCoreLock["aar_file"] as? String) ?: "libXray-26.10.31.aar"
 check(phoneCoreArtifact.matches(Regex("libXray-[A-Za-z0-9._-]+\\.aar"))) { "Invalid locked core artifact name" }
 val phoneCoreSha256 = phoneCoreLock["aar_sha256"] as String
+val enableGost = providers.gradleProperty("enableGostTransport").orNull == "true"
 
 android {
     namespace = "app.teavpn.android"
@@ -46,10 +47,11 @@ android {
         applicationId = "app.teavpn.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.2.4"
+        versionCode = 10
+        versionName = "0.2.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "DEMO_MODE", "false")
+        buildConfigField("boolean", "GOST_TRANSPORT", enableGost.toString())
         for (key in listOf("WEBSITE_URL", "CHECKOUT_URL", "SUPPORT_USERNAME", "PRIVACY_URL", "TERMS_URL", "API_BASE_URL", "GOOGLE_CLIENT_ID", "TELEGRAM_CLIENT_ID")) {
             buildConfigField("String", key, "\"${publicValue("TEA_$key")}\"")
         }
@@ -95,6 +97,13 @@ android {
     kotlinOptions { jvmTarget = "17" }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     lint { abortOnError = true; checkReleaseBuilds = true }
+    if (enableGost) externalNativeBuild {
+        cmake {
+            path = rootProject.file("../../shared/network/gost-bridge/android/CMakeLists.txt")
+            version = "4.5.1"
+        }
+    }
+    if (enableGost) ndkVersion = "27.2.12479018"
 }
 
 // Packaging a signed candidate does not publish it or claim physical-device validation.

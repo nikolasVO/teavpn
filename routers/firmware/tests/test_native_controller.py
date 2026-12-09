@@ -37,6 +37,9 @@ let processes = [];
 let timers = [];
 let snapshots = [];
 let warnings = [];
+let syslogs = [];
+const LOG_DAEMON = 24, LOG_NOTICE = 5, LOG_WARNING = 4;
+const syslog = (priority, message) => { push(syslogs, {priority, message}); return true; };
 let published = {};
 let shutdown_flags = {disconnected: false, loop_done: false};
 const time = () => test_epoch;
@@ -112,6 +115,7 @@ function run_checks() {
     complete(native, 0);
     check(length(pending()) == 0, 'native completion callback resolves finish');
     check(status_value().connected, 'native successful probe preserves observed health');
+    check(syslogs[0]?.priority == (LOG_DAEMON | LOG_NOTICE), 'recovery uses syslog notice');
     check(files['/tmp/teavpn/worker-result.json'] == null, 'native result consumed exactly once');
     advance(10);
     let fleet = only_pending();

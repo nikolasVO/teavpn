@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as uloop from 'uloop';
 import { connect } from 'ubus';
+import { syslog, LOG_DAEMON, LOG_NOTICE, LOG_WARNING } from 'log';
 import { refresh } from './state.uc';
 
 const RUN = '/tmp/teavpn';
@@ -13,7 +14,9 @@ const RESULT = RUN + '/worker-result.json';
 const WORKER = '/usr/lib/teavpn/worker.py';
 const NATIVE = '/usr/sbin/teavpnd';
 const XRAY_SERVICE = '/etc/init.d/teavpn-xray';
-const TASKS = ['apply', 'cloud', 'fleet', 'probe'];
+const TASKS = fs.stat('/usr/lib/teavpn/fleet-controller.uc') &&
+    match(fs.readfile('/etc/init.d/teavpn-fleet', 8192) || '', /fleet-controller\.uc/)
+    ? ['apply', 'cloud', 'probe'] : ['apply', 'cloud', 'fleet', 'probe'];
 const SCOPES = ['settings', 'identity', 'network', 'devices', 'fleet'];
 const ENV = { PATH: '/usr/sbin:/usr/bin:/sbin:/bin', PYTHONUNBUFFERED: '1',
     GOMEMLIMIT: '64MiB', GOGC: '50' };
@@ -118,6 +121,9 @@ let previous_health = null;
 let finish;
 
 function native_probe_available() {
+    /* The generic native probe does not inspect the separate RU-only pool. */
+    if (read_object(RUN + '/lease.json')?.resilience)
+        return false;
     if (time() < native_retry_at || !fs.stat(NATIVE))
         return false;
     /* Native SOCKS health cannot observe lost TPROXY rules. Periodically use
@@ -296,7 +302,8 @@ finish = function(record, code) {
                     push(history.events, { at: time(), connected, country: config.country });
                     if (length(history.events) > 64) splice(history.events, 0, length(history.events) - 64);
                     private_json(RUN + '/health-events.json', history);
-                    warn(connected ? 'TeaVPN: VPN path recovered\n' : 'TeaVPN: VPN path unavailable\n');
+                    syslog(LOG_DAEMON | (connected ? LOG_NOTICE : LOG_WARNING),
+                        connected ? 'TeaVPN: VPN path recovered' : 'TeaVPN: VPN path unavailable');
                     previous_health = connected;
                 }
                 path_failures = connected ? 0 : path_failures + 1;
@@ -395,8 +402,10 @@ function recover_changes() {
 const service = conn.publish('teavpn', {
     changed: {
         args: { scope: 'string' },
-        call: (request, message) => {
-            if (!changed(message.scope)) {
+        call: (request) => {
+            /* libubus passes one request, with the payload in request.args. */
+            let args = request.args;
+            if (type(args) != 'object' || type(args.scope) != 'string' || !changed(args.scope)) {
                 request.error(2);
                 return;
             }

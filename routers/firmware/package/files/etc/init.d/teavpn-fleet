@@ -1,18 +1,23 @@
 #!/bin/sh /etc/rc.common
-START=99
-STOP=10
+USE_PROCD=1
+START=19
+STOP=89
 
-start() {
-    /etc/init.d/teavpn start
-    ubus call teavpn changed '{"scope":"fleet"}' >/dev/null 2>&1
+start_service() {
+    mkdir -p /tmp/teavpn
+    chmod 700 /tmp/teavpn
+    procd_open_instance management
+    procd_set_param command /usr/bin/ucode -S /usr/lib/teavpn/fleet-controller.uc
+    procd_set_param respawn 3600 5 0
+    procd_set_param stdout 0
+    procd_set_param stderr 1
+    procd_close_instance
 }
 
-stop() {
-    # Enrollment/revocation is persisted by fleet_agent; this compatibility
-    # entry point never starts another resident Python process.
-    ubus call teavpn changed '{"scope":"fleet"}' >/dev/null 2>&1
+service_triggers() {
+    procd_add_reload_trigger network
 }
 
-reload() {
-    start
+reload_service() {
+    ubus call teavpn.management poll '{}' >/dev/null 2>&1
 }

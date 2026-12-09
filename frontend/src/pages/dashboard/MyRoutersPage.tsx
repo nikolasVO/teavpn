@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { getAccountRouter, getAccountRouters, getRouterCommand, setRouterLan, type AccountRouter, type LanAction } from '@/services/routerAccount';
 import { readSession, SESSION_EVENT } from '@/services/api/session';
 import { ApiError } from '@/services/errors';
@@ -87,7 +87,7 @@ function RouterCard({ initial }: { initial: AccountRouter }) {
   }
   const networks = router.networks;
   const canChange = router.online && router.management_available && router.can_set_lan_vpn && router.observed_at && !pending && !busy;
-  return <article className="terminal-panel">
+  return <article className="terminal-panel account-router-card">
     <span className="terminal-kicker">TEAVPN ROUTER / {router.online ? 'ONLINE' : 'OFFLINE'}</span>
     <h2>{router.name || 'TeaVPN Router'}</h2>
     <dl>

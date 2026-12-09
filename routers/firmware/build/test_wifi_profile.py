@@ -145,8 +145,16 @@ class PrivateProfileTests(unittest.TestCase):
                 self.assertFalse(target.exists())
         for value in ('12345678', 'A' * 63, 'with inner space'):
             self.assertEqual(wifi_profile.validate_psk(value), value)
-        for value in ('123456789012', 'A' * 128):
+        for value in ('00000000', '123456789012', 'A' * 128):
             self.assertEqual(wifi_profile.validate_root_password(value), value)
+
+    def test_eight_zeroes_are_preserved_and_hashed_for_both_router_passwords(self):
+        directory, _ = wifi_profile.create_profile(self.root / 'simple-passwords', hasher=self.hasher,
+                                                   psk='00000000', root_password='00000000')
+        self.hasher.assert_called_with('00000000')
+        self.assertEqual(json.loads((directory / 'profile.json').read_text())['psk'], '00000000')
+        self.assertIn('Пароль панели / SSH: 00000000\n', (directory / 'ACCESS.txt').read_text())
+        wifi_profile.validate_overlay(directory)
 
     def test_generated_profiles_remain_unique_without_custom_settings(self):
         other, _ = wifi_profile.create_profile(self.directory.parent, hasher=self.hasher)

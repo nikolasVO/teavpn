@@ -30,7 +30,7 @@ class FleetDeploymentTests(unittest.TestCase):
         self.put(self.previous, "api/server.py", 'async def startup():\n    await ensure_router_indexes(db)\n    keep_live_worker()\n')
         self.put(self.previous, "web/index.html", '<body><script src="/assets/existing.js"></script></body>')
         self.put(self.previous, "web/assets/existing.js", '// preserve live /admin/xray and all user routes')
-        for relative in ("api/routes/router_fleet.py", "api/services/router_fleet.py", "web/admin/routers/index.html"):
+        for relative in ("api/routes/router_fleet.py", "api/services/router_fleet.py", "api/services/router_support.py", "api/services/router_installation.py", "web/admin/routers/index.html"):
             self.put(self.payload, relative, '# synthetic fleet payload')
         self.put(self.payload, "web/admin/routers/assets/router-fleet-fixture.js", '// fixture')
         tools = self.payload / 'web/router-tools'; tools.mkdir(parents=True)
@@ -65,6 +65,31 @@ class FleetDeploymentTests(unittest.TestCase):
         self.assertIn('keep_live_worker()', (target / 'api/server.py').read_text())
         self.assertEqual(self.current.resolve(), self.previous)
         self.assertEqual(metadata['status'], 'candidate_passed')
+
+    def test_current_ha_admin_routes_and_public_spa_are_preserved(self):
+        text = '''server {
+    root /opt/teavpn/current/web;
+    location = /admin { root /opt/teavpn/current/web; try_files /legacy/index.html =404; }
+    location = /admin/ { root /opt/teavpn/current/web; try_files /legacy/index.html =404; }
+    location = /admin/routers { root /opt/teavpn/current/web; try_files /admin/routers/index.html =404; }
+}
+'''
+        self.config.write_text(text)
+        self.put(self.previous, 'web/legacy/index.html', '<body><script src="/legacy/assets/admin.js"></script></body>')
+        public_before = (self.previous/'web/index.html').read_bytes()
+        metadata = self.prepare(); target = Path(metadata['target'])
+        self.assertEqual((target/'web/index.html').read_bytes(), public_before)
+        self.assertIn('data-teavpn-fleet-navigation', (target/'web/legacy/index.html').read_text())
+        self.assertEqual(self.config.read_text(), text)
+        self.assertEqual(deploy.patch_nginx(text), text)
+        def request(_base, url):
+            self.assertNotEqual(url, '/', 'The independently deployed public site is not an API asset')
+            relative = 'web/admin/routers/index.html' if url == '/admin/routers/' else 'web' + url
+            return 200, (target/relative).read_bytes(), {}
+        with patch.object(deploy, 'request', side_effect=request):
+            deploy.check_web(target)
+        with self.assertRaises(ValueError):
+            deploy.patch_nginx(text.replace('try_files /legacy/index.html', 'try_files /unexpected.html', 1))
 
     def test_personal_images_or_unrelated_api_files_cannot_enter_payload(self):
         self.put(self.payload, 'api/routes/auth.py', '# unrelated auth replacement')

@@ -5,3 +5,11 @@
 /* Keep absolutely positioned accessible table labels inside their scroll area. */
 .fleet-table-scroll{position:relative}
 .fleet-inventory table{min-width:900px}.fleet-inventory .fleet-client{min-width:125px}.fleet-inventory .fleet-firmware{min-width:95px}.fleet-table-hint{display:none}@media(max-width:800px){.fleet-table-hint{display:block;padding:11px 18px;font-size:9px;line-height:1.6;color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border))}}
+
+.router-service-console { display: grid; gap: 1rem; min-width: 0; }
+.router-service-console > p { font-size: .875rem; line-height: 1.6; }
+.router-service-console textarea { width: 100%; min-height: 5rem; padding: .75rem; font: .875rem ui-monospace, monospace; border: 1px solid var(--border, #475569); border-radius: .5rem; background: transparent; }
+.router-service-console button { min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--border, #475569); border-radius: .5rem; }
+.router-service-console button:disabled { opacity: .5; cursor: not-allowed; }
+.router-service-console .fleet-result { max-height: 22rem; overflow: auto; }
+.router-service-console .fleet-result pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }

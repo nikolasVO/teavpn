@@ -145,8 +145,11 @@ class AccountPlan:
         return value
 
 
+SITE_ORIGIN = "https://teavpn.cc"
+
+
 class CloudAccountClient:
-    def __init__(self, origin="https://vpntea.store", *, context=None, opener=None):
+    def __init__(self, origin=SITE_ORIGIN, *, context=None, opener=None):
         parsed = urllib.parse.urlsplit(origin)
         if (any(ord(c) <= 32 or ord(c) == 127 for c in origin)
                 or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
@@ -163,6 +166,7 @@ class CloudAccountClient:
 
     def request(self, method, path, body=None, *, token=None, timeout=30):
         allowed = {("POST", "/auth/login-email"), ("POST", "/auth/admin/login"),
+                   ("POST", "/admin/routers/installation"), ("POST", "/admin/routers/jobs"),
                    ("POST", "/mobile/v1/auth/telegram/start"), ("POST", "/mobile/v1/auth/telegram/poll"),
                    ("GET", "/mobile/v1/account"),
                    ("GET", "/admin/routers/provisioning/catalog"), ("POST", "/admin/routers/provisioning/accounts"),
@@ -174,7 +178,8 @@ class CloudAccountClient:
         status_path = method == "GET" and re.fullmatch(r"/admin/routers/provisioning/accounts/[0-9a-f-]{36}", path)
         manual_devices_path = method == "GET" and re.fullmatch(r"/admin/routers/provisioning/manual-profiles/[A-Za-z0-9_-]{1,100}/devices", path)
         mobile_revoke = method == "DELETE" and re.fullmatch(r"/mobile/v1/devices/[0-9a-f-]{36}", path)
-        if (method, path) not in allowed and not status_path and not manual_devices_path and not mobile_revoke:
+        fleet_detail = method == "GET" and re.fullmatch(r"/admin/routers/[0-9a-f-]{36}", path)
+        if (method, path) not in allowed and not status_path and not manual_devices_path and not mobile_revoke and not fleet_detail:
             raise StationError("ACCOUNT_ENDPOINT_FORBIDDEN")
         headers = {"Accept": "application/json", "User-Agent": "TeaVPN-Installer/0.1"}
         if body is not None:
@@ -400,6 +405,7 @@ class RouterPanelClient:
 
     def request(self, method, path, body=None):
         allowed = {("GET", "bootstrap"), ("POST", "login"), ("POST", "logout"), ("GET", "vpn"),
+                   ("GET", "fleet"), ("POST", "fleet/enroll"),
                    ("POST", "vpn"), ("POST", "pair")}
         if (method, path) not in allowed:
             raise StationError("PANEL_ENDPOINT_FORBIDDEN")
@@ -574,7 +580,7 @@ def finalize_operator(plan, cloud, panel, state, *, choose_client=None, remember
 
 def finalize_account(plan, panel_password, *, router_ip="192.168.32.1", cloud=None, panel=None,
                      choose_client=None, remember_profile=None, telegram_notify=None, remember_selection=None,
-                     operator_notify=None,
+                     operator_notify=None, management=None,
                      sleep=time.sleep, attempts=30):
     """Return public paired state; enable VPN for a confirmed active subscription.
 
@@ -588,6 +594,10 @@ with multiple slots. New-account grants are created after firmware is ready.
     telegram_session = None
     operator_session = None
     identity = None
+    def finish(result):
+        if management is not None:
+            result["management"] = management(cloud, panel)
+        return result
     try:
         panel.login(panel_password)
         state = panel.request("POST", "vpn", {"enabled": False, "allowDirect": False})
@@ -597,18 +607,18 @@ with multiple slots. New-account grants are created after firmware is ready.
         if plan.mode == "unbound":
             if already_paired:
                 raise StationError("ROUTER_ALREADY_BOUND")
-            return {"mode": "unbound", "paired": False, "vpn_enabled": False}
+            return finish({"mode": "unbound", "paired": False, "vpn_enabled": False})
         if plan.mode == "manual":
-            return finalize_manual(plan, cloud, panel, state, choose_client=choose_client,
-                                   remember_profile=remember_profile, sleep=sleep, attempts=attempts)
+            return finish(finalize_manual(plan, cloud, panel, state, choose_client=choose_client,
+                                   remember_profile=remember_profile, sleep=sleep, attempts=attempts))
         if plan.mode == "operator":
             if plan.admin_auth == "telegram":
                 operator_session = TelegramAdminLogin(cloud, sleep=sleep)
                 operator_session.login(notify=operator_notify)
             else:
                 cloud.admin_login(plan.admin_username, plan.admin_password)
-            return finalize_operator(plan, cloud, panel, state, choose_client=choose_client,
-                                     remember_selection=remember_selection, sleep=sleep, attempts=attempts)
+            return finish(finalize_operator(plan, cloud, panel, state, choose_client=choose_client,
+                                     remember_selection=remember_selection, sleep=sleep, attempts=attempts))
         if plan.mode == "new":
             created = cloud.create(plan)
         if plan.mode == "telegram":
@@ -703,13 +713,13 @@ with multiple slots. New-account grants are created after firmware is ready.
                     if plan.mode == "new" and status != NEW_SUBSCRIPTION_STATUS[plan.subscription]:
                         raise StationError("ACCOUNT_SUBSCRIPTION_PLAN_MISMATCH")
                     if selection is not None:
-                        return complete_account(panel, {"mode": "telegram", **selection, "device_id": expected_device, "paired": True,
+                        return finish(complete_account(panel, {"mode": "telegram", **selection, "device_id": expected_device, "paired": True,
                                 "vpn_enabled": False, "source": "telegram_account",
                                 "subscription": {"status": status, "label": subscription.get("label"),
-                                                 "expires_at": subscription.get("expiresAt")}})
-                    return complete_account(panel, {"mode": plan.mode, "email": plan.email.strip().lower(), "paired": True,
+                                                 "expires_at": subscription.get("expiresAt")}}))
+                    return finish(complete_account(panel, {"mode": plan.mode, "email": plan.email.strip().lower(), "paired": True,
                             "vpn_enabled": False, "subscription": {key: subscription.get(key) for key in ("status", "label", "expiresAt")},
-                            "account_created": bool(created), "operation_id": plan.operation_id if created else None})
+                            "account_created": bool(created), "operation_id": plan.operation_id if created else None}))
             if index + 1 < attempts:
                 sleep(5)
         raise StationError("ACCOUNT_PAIRING_PENDING")

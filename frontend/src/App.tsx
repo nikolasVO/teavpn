@@ -26,6 +26,7 @@ import CheckoutPage from "@/pages/CheckoutPage";
 import CheckoutSuccessPage from "@/pages/CheckoutSuccessPage";
 import CommercePage from "@/pages/CommercePage";
 import PurchaseInstructionsPage from "@/pages/PurchaseInstructionsPage";
+import PurchaseStatusPage from "@/pages/PurchaseStatusPage";
 import LoginPage from "@/pages/LoginPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import HelpPage from "@/pages/HelpPage";
@@ -41,6 +42,7 @@ import { DevicesPage, ServersPage } from "@/pages/dashboard/DevicesServersPages"
 import { SupportPage, SupportThreadPage } from "@/pages/dashboard/PaymentsSupportPages";
 import { SettingsPage } from "@/pages/dashboard/SettingsPage";
 import { TelegramMiniAppLayout } from "@/miniapp/TgLayout";
+import { useTelegramInit } from "@/telegram";
 import { TgBuyScreen, TgHomeScreen } from "@/miniapp/screens/HomeBuy";
 import { TgCheckoutRoute, TgReadyScreen } from "@/miniapp/screens/Checkout";
 import {
@@ -62,12 +64,18 @@ function TelegramEntry() {
   return null;
 }
 
+function AccountAlias({ site, mini }: { site: string; mini: string }) {
+  const { ready, inTelegram } = useTelegramInit();
+  if (!ready) return <div className="terminal-loading" role="status">Открываем ваш кабинет…</div>;
+  return <Navigate to={inTelegram ? mini : site} replace />;
+}
+
 function ThemedToaster() {
   const { theme } = useTheme();
   return <Toaster theme={theme} position="top-center" richColors />;
 }
 
-function MiniMode({preview,live}:{preview:ReactNode;live:ReactNode}){const {demoMode}=useDemoMode();return demoMode?<>{preview}</>:<div className="live-mini-content">{live}</div>;}
+function MiniMode({preview,live}:{preview:ReactNode;live:ReactNode}){const {demoMode}=useDemoMode();return demoMode?<>{preview}</>:<>{live}</>;}
 
 export default function App() {
   return (
@@ -81,15 +89,16 @@ export default function App() {
                 <Routes>
                   <Route path="login" element={<LoginPage />} />
                   <Route path="app-login/:requestId" element={<AppLoginPage />} />
-                  <Route path="my-vpns" element={<Navigate to="/dashboard/subscriptions" replace />} />
-                  <Route path="instructions" element={<Navigate to="/connect" replace />} />
-                  <Route path="payments" element={<Navigate to="/dashboard/payments" replace />} />
+                  <Route path="my-vpns" element={<AccountAlias site="/dashboard/subscriptions" mini="/tg/subscriptions" />} />
+                  <Route path="instructions" element={<AccountAlias site="/connect" mini="/tg/connect" />} />
+                  <Route path="payments" element={<AccountAlias site="/dashboard/payments" mini="/tg/history" />} />
                   <Route element={<Layout />}>
                     <Route index element={<HomePage />} />
                     <Route path="apps" element={<AppsPage />} />
                     <Route path="tariffs" element={<CommercePage />} />
                     <Route path="shop" element={<CommercePage />} />
                     <Route path="purchase/:orderId/instructions" element={<PurchaseInstructionsPage />} />
+                    <Route path="purchase/:orderId/status" element={<PurchaseStatusPage />} />
                     <Route path="vip" element={<Navigate to="/tariffs?plan=ultra" replace />} />
                     <Route path="subscriptions" element={<Navigate to="/tariffs" replace />} />
                     <Route path="routers" element={<RoutersPage />} />
@@ -115,9 +124,19 @@ export default function App() {
                   <Route path="tg" element={<TelegramMiniAppLayout />}>
                     <Route index element={<MiniMode preview={<TgHomeScreen />} live={<DashboardHomePage />} />} />
                     <Route path="buy" element={<CommercePage />} />
+                    <Route path="routers" element={<MyRoutersPage />} />
+                    <Route path="router-catalog" element={<RoutersPage />} />
+                    <Route path="router-catalog/:model" element={<RouterDetailsPage />} />
+                    <Route path="router-catalog/:model/order" element={<CommercePage />} />
+                    <Route path="apps" element={<AppsPage />} />
+                    <Route path="connect" element={<HowToConnectPage />} />
+                    <Route path="connect/router" element={<RouterSetupPage />} />
+                    <Route path="connect/:device" element={<ConnectPage />} />
+                    <Route path="connect/:device/:app" element={<ConnectPage />} />
                     <Route path="shop" element={<CommercePage />} />
                     <Route path="checkout" element={<CommercePage />} />
                     <Route path="purchase/:orderId/instructions" element={<PurchaseInstructionsPage />} />
+                    <Route path="purchase/:orderId/status" element={<PurchaseStatusPage />} />
                     <Route path="ready" element={<MiniMode preview={<TgReadyScreen />} live={<CheckoutSuccessPage />} />} />
                     <Route path="subscriptions" element={<MiniMode preview={<TgSubscriptionsScreen />} live={<SubscriptionsPage />} />} />
                     <Route path="subscriptions/:id" element={<MiniMode preview={<TgSubscriptionDetailScreen />} live={<SubscriptionDetailPage />} />} />

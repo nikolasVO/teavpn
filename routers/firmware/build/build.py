@@ -39,7 +39,8 @@ REQUIRED_OVERLAY = (
     "etc/hotplug.d/iface/96-teavpn-devices", "usr/lib/teavpn/firewall-hook", "lib/upgrade/keep.d/teavpn",
     "etc/init.d/teavpn-xray", "usr/lib/teavpn/xray-launch", "usr/lib/teavpn/xray-gate.uc",
     "usr/lib/teavpn/controller.uc", "usr/lib/teavpn/state.uc", "usr/lib/teavpn/read-api.uc",
-    "usr/lib/teavpn/worker.py", "usr/lib/teavpn/cgi.py", "usr/lib/teavpn/fleet_agent.py",
+    "usr/lib/teavpn/worker.py", "usr/lib/teavpn/cgi.py", "usr/lib/teavpn/fleet_agent.py", "usr/lib/teavpn/resilience.py",
+    "usr/lib/teavpn/fleet-controller.uc", "usr/lib/teavpn/service_console.py",
     "etc/hotplug.d/iface/97-teavpn-controller",
     "usr/lib/teavpn/portal.py", "usr/lib/teavpn/portal-api.uc", "etc/uci-defaults/91-teavpn-portal",
     "www/teavpn-portal/index.html", "www/teavpn-portal/cgi-bin/teavpn-portal",
@@ -49,7 +50,7 @@ REQUIRED_OVERLAY = (
     "etc/teavpn/ota-keys/stable-2026.pub",
 )
 REQUIRED_PACKAGES = {"xray-core", "python3-light", "python3-urllib", "python3-openssl", "uhttpd", "luci", "kmod-nft-tproxy", "kmod-nft-socket", "ip-full",
-                     "ucode", "ucode-mod-fs", "ucode-mod-ubus", "ucode-mod-uloop", "ucode-mod-rtnl", "ucode-mod-digest", "ucode-mod-math",
+                     "ucode", "ucode-mod-fs", "ucode-mod-ubus", "ucode-mod-uloop", "ucode-mod-rtnl", "ucode-mod-digest", "ucode-mod-math", "ucode-mod-log",
                      "libubus20251202", "libubox20260213", "libblobmsg-json20260213", "libjson-c5", "usign"}
 REQUIRED_EXECUTABLES = ("etc/init.d/teavpn", "etc/init.d/teavpn-fleet", "www/cgi-bin/teavpn",
                        "etc/hotplug.d/iface/95-teavpn-dhcp-recheck", "etc/hotplug.d/iface/96-teavpn-devices",
@@ -386,6 +387,55 @@ def run(command, **kwargs):
     return subprocess.run(list(map(str, command)), check=True, **kwargs)
 
 
+def pinned_package_arguments(lock):
+    versions = lock.get("package_versions", {})
+    if (not isinstance(versions, dict) or any(
+            not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", name)
+            or not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9.+_~:-]+", version)
+            or name not in lock["packages"] for name, version in versions.items())):
+        raise ValueError("Invalid pinned package selection")
+    return [name + "=" + versions[name] if name in versions else name for name in lock["packages"]]
+
+
+def prepare_pinned_packages(builder, lock):
+    """Keep the reviewed APK available after upstream removes an old version.
+
+    The prepared station retains these archives in ImageBuilder's cache. Pin
+    their bytes before indexing them through ImageBuilder's normal local repo;
+    never accept a newer same-name package or an arbitrary cached rebuild.
+    """
+    packages = pinned_package_arguments(lock)
+    archives = lock.get("package_archives", {})
+    if set(archives) != set(lock.get("package_versions", {})):
+        raise ValueError("Every pinned package needs a reviewed archive checksum")
+    for name, item in archives.items():
+        filename = item.get("name", "")
+        expected = item.get("sha256", "")
+        if (not isinstance(filename, str) or Path(filename).name != filename or not filename.endswith(".apk")
+                or not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected)):
+            raise ValueError("Invalid pinned package archive")
+        source = builder / "dl" / filename
+        if source.is_symlink() or not source.is_file() or sha256(source) != expected:
+            raise ValueError("Reviewed pinned package archive missing or modified: " + name)
+        destination = builder / "packages" / (name + "-" + lock["package_versions"][name] + ".apk")
+        if destination.is_symlink():
+            raise ValueError("Pinned package destination cannot be a symlink")
+        if not destination.exists() or sha256(destination) != expected:
+            shutil.copyfile(source, destination)
+    if archives:
+        # The pinned 25.12.6 ImageBuilder leaks pkg_ver into later packages.
+        # Reset it for each unversioned package before passing explicit pins.
+        makefile = builder / "Makefile"
+        original = '$(if $(findstring =,$(pkg)),$(eval pkg_ver:==$(lastword $(subst =, ,$(pkg)))))'
+        fixed = '$(if $(findstring =,$(pkg)),$(eval pkg_ver:==$(lastword $(subst =, ,$(pkg)))),$(eval pkg_ver:=))'
+        text = makefile.read_text()
+        if text.count(original) == 1 and fixed not in text:
+            makefile.write_text(text.replace(original, fixed, 1))
+        elif text.count(fixed) != 1 or original in text:
+            raise ValueError("Unrecognized ImageBuilder package formatter; cannot apply version pins")
+    return packages
+
+
 def container_build(lock):
     cache, output, work = Path("/inputs/cache"), Path("/output"), Path("/work")
     archive = cache / lock["imagebuilder"]["name"]
@@ -407,10 +457,7 @@ def container_build(lock):
         raise ValueError("ImageBuilder does not expose the stock AX3000T profile.")
     environment = os.environ.copy()
     environment.update(SOURCE_DATE_EPOCH=str(lock["source_date_epoch"]), TZ="UTC", LC_ALL="C")
-    # ImageBuilder 25.12.6 FormatPackages retains pkg_ver between entries;
-    # a user package with =version incorrectly pins following packages too.
-    # Enforce the pinned Xray version on the installed manifest below instead.
-    packages = lock["packages"]
+    packages = prepare_pinned_packages(builder, lock)
     run(["make", "image", "PROFILE=" + lock["profile"], "PACKAGES=" + " ".join(packages), "FILES=/inputs/staged-overlay", "BIN_DIR=/output"], cwd=builder, env=environment)
     sysupgrade = list(output.glob("*-xiaomi_mi-router-ax3000t-squashfs-sysupgrade.bin"))
     if len(sysupgrade) != 1:

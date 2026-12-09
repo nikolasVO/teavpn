@@ -39,8 +39,8 @@ export function Header() {
       <Logo />
       <nav className="terminal-nav" aria-label="Основная навигация">{NAV_LINKS.map(l=><NavLink end={l.to==='/'} key={l.id} to={l.to} data-testid={`nav-${l.id}`}>{l.label}</NavLink>)}</nav>
       <div className="terminal-header-actions">
-        <Link className="header-account terminal-muted" style={{fontSize:10}} data-testid={session?'header-dashboard-link':'header-login-link'} to={session?'/dashboard':'/login'} onClick={()=>setOpen(false)}>[ {session?'Кабинет':'Войти'} ]</Link>
-        <Link to="/tariffs" className="terminal-button" data-testid="header-cta-button" onClick={()=>setOpen(false)}>Подключить <span aria-hidden="true">↗</span></Link>
+        <Link className="header-account terminal-muted" style={{fontSize:10}} data-testid={session?'header-dashboard-link':'header-login-link'} to={session?'/dashboard':'/login'} onClick={()=>setOpen(false)}>{session?'Мой VPN':'Войти'}</Link>
+        <Link to="/tariffs" className="terminal-button" data-testid="header-cta-button" onClick={()=>setOpen(false)}>Подключить VPN <span aria-hidden="true">→</span></Link>
         <button ref={trigger} type="button" className="terminal-mobile-trigger" aria-label={open?'Закрыть меню':'Открыть меню'} aria-expanded={open} aria-controls="terminal-mobile-menu" data-testid="mobile-menu-button" onClick={()=>setOpen(value=>!value)}>{open?'[ × ]':'[ = ]'}</button>
       </div>
     </div>

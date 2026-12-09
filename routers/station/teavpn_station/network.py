@@ -31,6 +31,69 @@ def run(args):
     return result.stdout
 
 
+def _macos_ports():
+    ports = {}
+    for block in run(["networksetup", "-listallhardwareports"]).split("\n\n"):
+        name = re.search(r"^Hardware Port: (.+)$", block, re.M)
+        device = re.search(r"^Device: (en[0-9]+)$", block, re.M)
+        if name and device:
+            if re.fullmatch(r"Wi-?Fi|AirPort", name[1], re.I):
+                ports[device[1]] = "wifi"
+            elif re.search(r"Ethernet|LAN|10/|1000", name[1], re.I):
+                ports[device[1]] = "ethernet"
+    return ports
+
+
+def router_target(ip):
+    """Resolve an explicit router address to its physical, direct connection."""
+    ip = str(private_ip(ip))
+    if sys.platform != "darwin":
+        raise StationError("MACOS_OR_WINDOWS_REQUIRED")
+    raw = run(["route", "-n", "get", ip])
+    match = re.search(r"^\s*interface:\s*(en[0-9]+)\s*$", raw, re.M)
+    ports = _macos_ports()
+    if not match or match[1] not in ports:
+        raise StationError("DIRECT_ISOLATED_LAN_REQUIRED")
+    target = {"ip": ip, "interface": match[1], "transport": ports[match[1]]}
+    audit(target)
+    return target
+
+
+def connected_router_targets():
+    """Read connected physical gateways, without scanning or changing the LAN.
+
+    DHCP supplies the router even when a VPN owns the default route. Scoped
+    default routes also cover manually configured IPv4 connections. Every
+    candidate must pass the same direct-LAN audit as an explicitly entered IP.
+    Factory identity is checked separately before selecting any device.
+    """
+    if sys.platform != "darwin":
+        raise StationError("MACOS_OR_WINDOWS_REQUIRED")
+    targets = []
+    for interface, transport in list(_macos_ports().items())[:16]:
+        addresses = []
+        try:
+            addresses.extend(run(["ipconfig", "getoption", interface, "router"]).split())
+        except StationError:
+            pass
+        if not addresses:
+            try:
+                raw = run(["route", "-n", "get", "-ifscope", interface, "default"])
+                match = re.search(r"^\s*gateway:\s*([0-9.]+)\s*$", raw, re.M)
+                if match:
+                    addresses.append(match[1])
+            except StationError:
+                pass
+        for value in dict.fromkeys(addresses):
+            try:
+                target = {"ip": str(private_ip(value)), "interface": interface, "transport": transport}
+                audit(target)
+            except StationError:
+                continue
+            targets.append(target)
+    return targets
+
+
 def evaluate(target, interface, addresses, route_interface, gateway, hardware, active, ambiguous=False):
     ip = private_ip(target)
     if interface != route_interface or gateway or not hardware or not active or ambiguous or VPN.search(interface):

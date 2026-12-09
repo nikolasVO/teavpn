@@ -491,7 +491,7 @@ def initial_script(context, raw, folder):
             + "\nsync\nprintf 'REBOOTING\\n' > " + status + "\nsync\nsleep 3\nreboot\n")
 
 
-def final_guards(context, raw):
+def final_guards(context, raw, check_space=True):
     require(mtd(raw) == table(FINAL_LAYOUT), "INITIAL_OPENWRT_MTD_LAYOUT_MISMATCH")
     q = shlex.quote
     lines = ["board=$(ubus call system board)", 'test "$(printf \'%s\' "$board" | jsonfilter -e \'@.board_name\')" = ' + q(readiness.BOARD),
@@ -507,8 +507,9 @@ def final_guards(context, raw):
     for i, (name, size, offset) in enumerate(FINAL_LAYOUT):
         for key, value in (("name", name), ("size", str(size)), ("erasesize", "131072"), ("offset", str(offset))):
             lines.append('test "$(cat /sys/class/mtd/mtd' + str(i) + '/' + key + ')" = ' + q(value))
-    needed = (context["final"]["size"] + 1023) // 1024 + 16384
-    lines.append('test "$(df -Pk /tmp | tail -n 1 | awk \'{print $4}\')" -ge ' + str(needed))
+    if check_space:
+        needed = (context["final"]["size"] + 1023) // 1024 + 16384
+        lines.append('test "$(df -Pk /tmp | tail -n 1 | awk \'{print $4}\')" -ge ' + str(needed))
     return "\n".join(line + " || exit 41" for line in lines) + "\n"
 
 
@@ -532,6 +533,59 @@ def operator_terminal():
 
 def save_unit(context):
     private.write_json(context["workspace"] / "factory-unit.json", context["unit"])
+
+
+def recover_final_staging(context, connector=SSH):
+    """Recover an interrupted upload only after proving no flash was launched.
+
+    A launched, uncertain or merely in-progress attempt is never rearmed. The
+    next install still requires all original gates and local final approval.
+    """
+    operator_terminal()
+    unit = context["unit"]
+    attempt = unit.get("final_attempt", {})
+    require(attempt.get("state") == "staging_failed" and attempt.get("launch_requested") is not True,
+            "FINAL_TRANSFER_RECOVERY_REQUIRES_REVIEW")
+    target = dict(context["target"], ip=context["lan_ip"])
+    route = network.audit(target)
+    pin = unit.get("initial_fingerprint")
+    require(bool(pin), "UNIT_PHASE_SSH_PIN_REQUIRED")
+    ssh = connector(route, pin)
+    try:
+        ssh.authenticate()
+        raw = ssh.command("cat /proc/mtd")
+        # An incomplete upload can itself consume the free space needed by the
+        # full gate. Only this check is deferred until the partial file is gone.
+        ssh.command("set -eu\n" + final_guards(context, raw, check_space=False))
+        active = ssh.command("processes=$(ps w) || exit 41\nprintf '%s\\n' \"$processes\" | grep -E '[s]ysupgrade|[u]biformat|[/]bin/sh /tmp/teavpn-station\\.[A-Za-z0-9]{6}/install.sh' || true")
+        require(not active.strip(), "FINAL_TRANSFER_RECOVERY_REQUIRES_REVIEW")
+        folders = ssh.command('for folder in /tmp/teavpn-station.??????; do test ! -d "$folder" || printf \'%s\\n\' "$folder"; done').decode("ascii").splitlines()
+        require(len(folders) <= 1 and all(re.fullmatch(r"/tmp/teavpn-station\.[A-Za-z0-9]{6}", folder) for folder in folders),
+                "FINAL_TRANSFER_RECOVERY_REQUIRES_REVIEW")
+        cleanup = ["set -eu"]
+        for folder in folders:
+            q = shlex.quote(folder)
+            files = ssh.command("find " + q + " -mindepth 1 -maxdepth 1 -print").decode("ascii").splitlines()
+            # Any script, status or unexpected artifact needs manual review.
+            require(set(files) <= {folder + "/image.bin"}, "FINAL_TRANSFER_RECOVERY_REQUIRES_REVIEW")
+            cleanup += ["test ! -L " + q,
+                        "test ! -e " + q + "/install.sh", "test ! -e " + q + "/status",
+                        "test ! -L " + q + "/image.bin",
+                        "if test -e " + q + "/image.bin; then test -f " + q + "/image.bin; rm " + q + "/image.bin; fi",
+                        "rmdir " + q]
+        cleanup += ["test ! -L /tmp/teavpn-station-flash.lock",
+                    "if test -e /tmp/teavpn-station-flash.lock; then rmdir /tmp/teavpn-station-flash.lock; fi"]
+        require(network.audit(target) == route, "LOCAL_ROUTE_CHANGED")
+        ssh.command("\n".join(cleanup))
+        ssh.command("set -eu\n" + final_guards(context, raw))
+        require(network.audit(target) == route, "LOCAL_ROUTE_CHANGED")
+        unit.setdefault("final_transfer_history", []).append({**attempt,
+            "recovered_at": datetime.now(timezone.utc).isoformat(), "recovery": "verified_initramfs_upload_only"})
+        del unit["final_attempt"]
+        save_unit(context)
+        print("Прерванная передача образа проверена: запись не запускалась. Частичный файл удалён. Финальная установка снова потребует вашего подтверждения.")
+    finally:
+        ssh.close()
 
 
 def install(context, phase, connector=SSH, confirm_install=None):
@@ -564,10 +618,12 @@ def install(context, phase, connector=SSH, confirm_install=None):
             print("Устройство: " + unit["router_id"] + "; профиль: " + context["profile_id"])
             print("Первый этап пишет только ubi1. Финальный sysupgrade заменяет оба firmware-раздела. Питание не отключать.")
             require(input("Для записи введите " + phrase + ": ").strip() == phrase, "LOCAL_OPERATOR_CONFIRMATION_MISSING")
-        unit[attempt] = {"state": "staging", "created_at": datetime.now(timezone.utc).isoformat()}
+        unit[attempt] = {"state": "staging", "created_at": datetime.now(timezone.utc).isoformat(), "launch_requested": False}
         save_unit(context)
         folder = ssh.command("umask 077; mkdir /tmp/teavpn-station-flash.lock && mktemp -d /tmp/teavpn-station.XXXXXX", limit=256).decode("ascii").strip()
         require(re.fullmatch(r"/tmp/teavpn-station\.[A-Za-z0-9]{6}", folder), "REMOTE_STAGING_PATH_INVALID")
+        unit[attempt]["folder"] = folder
+        save_unit(context)
         stage = context[phase]
         # Re-read the source after approval; an edited local image must not upload.
         require(digest(stage["path"])["sha256"] == stage["sha256"], "IMAGE_CHANGED_AFTER_PLAN")
@@ -580,7 +636,7 @@ def install(context, phase, connector=SSH, confirm_install=None):
         if phase == "final":
             check += "\n/sbin/sysupgrade -T " + shlex.quote(folder + "/image.bin")
         ssh.command(check)
-        unit[attempt].update(state="launching", folder=folder)
+        unit[attempt].update(state="launching", folder=folder, launch_requested=True)
         save_unit(context)
         launched = True
         ssh.command("( trap '' HUP; /bin/sh " + shlex.quote(folder + "/install.sh") + " ) </dev/null >" + shlex.quote(folder + "/install.log") + " 2>&1 &")

@@ -30,6 +30,8 @@ async def settle(db,order_id,source,provider_token=None,user_id=None):
     async def apply(session):
         order=await db.orders.find_one({'id':order_id},session=session)
         if not order or (user_id and order['user_id']!=user_id):raise HTTPException(404,'Order not found')
+        if source=='xhub' and (provider_token!=order.get('payment_token') or order.get('payment_provider')!='xhub'):
+            raise HTTPException(409,'Unknown X-Hub payment')
         if order.get('settled_at'):return {'success':True,'already_processed':True,'order_id':order_id}
         if order['status']!='pending' or not order.get('quote'):raise HTTPException(409,'Order is not payable')
         q=order['quote'];amount=q['wallet_minor'];now=datetime.now(timezone.utc).isoformat()
@@ -39,7 +41,7 @@ async def settle(db,order_id,source,provider_token=None,user_id=None):
             if order.get('type')=='balance_topup':raise HTTPException(400,'Cannot top up using balance')
             result=await db.users.update_one({'id':order['user_id'],'balance_currency':'USD','balance_minor':{'$gte':amount}}, {'$inc':{'balance_minor':-amount,'balance':-amount/100}},session=session)
             if result.modified_count==0 and amount:raise HTTPException(409,'Insufficient wallet balance')
-        elif source!='oxypay':raise HTTPException(400,'Unsupported settlement source')
+        elif source not in ('oxypay','xhub'):raise HTTPException(400,'Unsupported settlement source')
         if order.get('type')=='balance_topup':
             credited=await db.users.update_one({'id':order['user_id'],'balance_currency':'USD'}, {'$inc':{'balance_minor':amount,'balance':amount/100}},session=session)
             if credited.matched_count!=1:raise HTTPException(409,'Wallet requires account reconciliation')
@@ -60,7 +62,7 @@ async def settle(db,order_id,source,provider_token=None,user_id=None):
                 if not result.modified_count:raise HTTPException(409,'Promotion usage limit reached')
             status='paid'
             await db.provisioning_jobs.update_one({'_id':order_id},{'$setOnInsert':{'order_id':order_id,'status':'pending','attempts':0,'created_at':now}},upsert=True,session=session)
-        await db.payment_receipts.insert_one({'_id':('oxypay:'+provider_token) if source=='oxypay' else 'wallet:'+order_id,'order_id':order_id,'source':source,'created_at':now},session=session)
+        await db.payment_receipts.insert_one({'_id':(source+':'+provider_token) if source in ('oxypay','xhub') else 'wallet:'+order_id,'order_id':order_id,'source':source,'created_at':now},session=session)
         await db.wallet_ledger.insert_one({'_id':'order:'+order_id,'user_id':order['user_id'],'order_id':order_id,'currency':'USD','amount_minor':amount if order.get('type')=='balance_topup' else -amount if source=='balance' else 0,'source':source,'created_at':now},session=session)
         await db.orders.update_one({'id':order_id},{'$set':{'status':status,'payment_method':source,'settled_at':now,'paid_at':now}},session=session)
         return {'success':True,'order_id':order_id,'status':status,'amount_paid':amount/100,'currency':'USD'}

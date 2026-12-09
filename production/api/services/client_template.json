@@ -141,6 +141,93 @@
       }
     },
     {
+      "tag": "proxy-ru3-fi",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "193.106.175.39",
+            "port": 443,
+            "users": [
+              {
+                "id": "__UUID__",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.cloudflare.com",
+          "fingerprint": "chrome",
+          "publicKey": "oItGGO66trn2erRk1uYRdfbh30hzVBaQ68GT-PRZjRA",
+          "shortId": "254649b120b2d9f8"
+        }
+      }
+    },
+    {
+      "tag": "proxy-ru3-sg",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "193.106.175.39",
+            "port": 443,
+            "users": [
+              {
+                "id": "__UUID__",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.cloudflare.com",
+          "fingerprint": "chrome",
+          "publicKey": "oItGGO66trn2erRk1uYRdfbh30hzVBaQ68GT-PRZjRA",
+          "shortId": "254649b120b2d9f8"
+        }
+      }
+    },
+    {
+      "tag": "proxy-ru3-kg",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "193.106.175.39",
+            "port": 443,
+            "users": [
+              {
+                "id": "__UUID__",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.cloudflare.com",
+          "fingerprint": "chrome",
+          "publicKey": "oItGGO66trn2erRk1uYRdfbh30hzVBaQ68GT-PRZjRA",
+          "shortId": "254649b120b2d9f8"
+        }
+      }
+    },
+    {
       "tag": "proxy-ru4-de",
       "protocol": "vless",
       "settings": {
@@ -228,6 +315,93 @@
       }
     },
     {
+      "tag": "proxy-ru4-fi",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "193.106.175.37",
+            "port": 443,
+            "users": [
+              {
+                "id": "__UUID__",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.cloudflare.com",
+          "fingerprint": "chrome",
+          "publicKey": "hswMnlXXabG-vtf4DS4G4n1yXyYSuxdeJCSjzfexb0w",
+          "shortId": "c430eef4713a7da9"
+        }
+      }
+    },
+    {
+      "tag": "proxy-ru4-sg",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "193.106.175.37",
+            "port": 443,
+            "users": [
+              {
+                "id": "__UUID__",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.cloudflare.com",
+          "fingerprint": "chrome",
+          "publicKey": "hswMnlXXabG-vtf4DS4G4n1yXyYSuxdeJCSjzfexb0w",
+          "shortId": "c430eef4713a7da9"
+        }
+      }
+    },
+    {
+      "tag": "proxy-ru4-kg",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "193.106.175.37",
+            "port": 443,
+            "users": [
+              {
+                "id": "__UUID__",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "www.cloudflare.com",
+          "fingerprint": "chrome",
+          "publicKey": "hswMnlXXabG-vtf4DS4G4n1yXyYSuxdeJCSjzfexb0w",
+          "shortId": "c430eef4713a7da9"
+        }
+      }
+    },
+    {
       "tag": "direct",
       "protocol": "freedom",
       "settings": {}
@@ -243,9 +417,15 @@
       "proxy-ru3-de",
       "proxy-ru3-pl",
       "proxy-ru3-gb",
+      "proxy-ru3-fi",
+      "proxy-ru3-sg",
+      "proxy-ru3-kg",
       "proxy-ru4-de",
       "proxy-ru4-pl",
-      "proxy-ru4-gb"
+      "proxy-ru4-gb",
+      "proxy-ru4-fi",
+      "proxy-ru4-sg",
+      "proxy-ru4-kg"
     ],
     "pingConfig": {
       "destination": "https://www.gstatic.com/generate_204",
@@ -264,9 +444,15 @@
           "proxy-ru3-de",
           "proxy-ru3-pl",
           "proxy-ru3-gb",
+          "proxy-ru3-fi",
+          "proxy-ru3-sg",
+          "proxy-ru3-kg",
           "proxy-ru4-de",
           "proxy-ru4-pl",
-          "proxy-ru4-gb"
+          "proxy-ru4-gb",
+          "proxy-ru4-fi",
+          "proxy-ru4-sg",
+          "proxy-ru4-kg"
         ],
         "fallbackTag": "proxy-ru3-de",
         "strategy": {

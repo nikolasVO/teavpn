@@ -321,7 +321,7 @@ def poll_cloud():
         if config["enabled"] and config["country"] and state["subscription"].get("status") == "active":
             import pinned_ru
             lease = cloud("/config?country=" + config["country"] + '&router_version=' + pinned_ru.VERSION + '&capabilities='
-                          + ','.join(pinned_ru.CAPABILITIES), token=device["access_token"])
+                          + ','.join([*pinned_ru.CAPABILITIES, 'ru-foreign-fallback-v1']), token=device["access_token"])
             if pinned_ru.enrolled():
                 try:
                     policy = pinned_ru.public_status()

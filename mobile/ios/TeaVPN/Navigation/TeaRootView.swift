@@ -4,16 +4,112 @@ struct TeaRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
     var body: some View {
-        let palette = colorScheme == .dark ? TeaPalette.dark : TeaPalette.light
+        let palette = model.tab == .brew || colorScheme == .dark ? TeaPalette.dark : TeaPalette.light
         NavigationStack(path: $model.path) {
             TeaScaffold { tabContent }
                 .navigationDestination(for: AppRoute.self) { route in TeaScaffold { destination(route) } }
         }
         .environmentObject(model.routerAccount).environmentObject(model.nativeAccount)
+        .environmentObject(model.phoneVPN)
+        .environmentObject(model.brew)
         .environment(\.tea, palette)
         .environment(\.locale, Locale(identifier: model.language.resolved() == .ru ? "ru_RU" : "en_US"))
         .tint(palette.accentText)
         .task { if model.nativeAccount.authenticated { await model.nativeAccount.refresh() } }
+        .task { await model.phoneVPN.restore() }
+        #if DEBUG
+        // Explicit device diagnostic without XCTest accessibility injection.
+        // The owner still connects through the normal disclosure/permission UI.
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-live-free-vpn-check"),
+                  !model.nativeAccount.authenticated else { return }
+            let file=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("free-vpn-check.json")
+            try? FileManager.default.removeItem(at:file)
+            var report:[String:Any]=["connected":false,"https_ok":false,"kg2_exit":false,"country_kg":false]
+            do {
+                var attempted=false
+                for _ in 0..<120 {
+                    try Task.checkCancellation()
+                    if model.phoneVPN.status == .connected { break }
+                    // This explicit development check may reuse consent and a
+                    // system profile already approved by the owner. Earn a
+                    // bounded test budget through the normal tap/outbox API.
+                    if !attempted,!model.phoneVPN.active,model.brew.guest,model.brew.canTap,
+                       UserDefaults.standard.bool(forKey:"phoneVPN.dataDisclosureAccepted.v2") {
+                        attempted=true
+                        var taps=0
+                        for _ in 0..<32 {
+                            if model.brew.tap() { taps+=1 }
+                            try await Task.sleep(nanoseconds:180_000_000)
+                        }
+                        await model.brew.flush()
+                        report["test_taps"]=taps
+                        if model.brew.canConnect,let token=model.brew.token {
+                            await model.phoneVPN.connectBrew(token:token)
+                        }
+                    }
+                    try await Task.sleep(nanoseconds:1_000_000_000)
+                }
+                guard model.phoneVPN.status == .connected,model.phoneVPN.activeCountry == "KG",model.brew.guest else {
+                    throw URLError(.timedOut)
+                }
+                report["connected"]=true
+                let config=URLSessionConfiguration.ephemeral
+                config.timeoutIntervalForRequest=8;config.timeoutIntervalForResource=10
+                let session=URLSession(configuration:config)
+                defer { session.invalidateAndCancel();model.phoneVPN.disconnect() }
+                let nonce=UUID().uuidString.lowercased()
+                report["probe_id"]=nonce
+                var probes:[[String:Any]]=[]
+                for address in ["https://www.cloudflare.com/cdn-cgi/trace","https://api.ipify.org?format=json","https://teavpn.cc/api/health/ios-"+nonce] {
+                    let url=URL(string:address)!
+                    var probe:[String:Any]=["host":url.host!]
+                    do {
+                        let (data,response)=try await session.data(from:url)
+                        let code=(response as? HTTPURLResponse)?.statusCode ?? 0
+                        probe["status"]=code
+                        if code == 200 { report["https_ok"]=true }
+                        let lines=String(decoding:data,as:UTF8.self).split(separator:"\n")
+                        if lines.contains("ip=195.38.165.108") { report["kg2_exit"]=true }
+                        if lines.contains("loc=KG") { report["country_kg"]=true }
+                        if let value=try? JSONSerialization.jsonObject(with:data) as? [String:String],value["ip"] == "195.38.165.108" {
+                            report["kg2_exit"]=true
+                        }
+                    } catch {
+                        var current=error as NSError
+                        var errors:[[String:Any]]=[]
+                        for _ in 0..<4 {
+                            var item:[String:Any]=["code":current.code]
+                            for key in ["_kCFStreamErrorCodeKey","_kCFStreamErrorDomainKey","_kCFNetworkCFStreamSSLErrorOriginalValue"] {
+                                if let value=current.userInfo[key] as? NSNumber { item[key]=value }
+                            }
+                            errors.append(item)
+                            guard let next=current.userInfo[NSUnderlyingErrorKey] as? NSError else { break }
+                            current=next
+                        }
+                        probe["errors"]=errors
+                    }
+                    probes.append(probe)
+                }
+                report["probes"]=probes
+            } catch {
+                report["error_code"]=(error as NSError).code
+            }
+            if let data=try? JSONSerialization.data(withJSONObject:report,options:[.sortedKeys]) {
+                try? data.write(to:file,options:.atomic)
+            }
+        }
+        #endif
+        .task(id: model.routerAccount.credential?.token) {
+            guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
+            let token=model.routerAccount.credential?.token
+            for attempt in 0..<7 {
+                guard !Task.isCancelled,model.routerAccount.credential?.token == token else { return }
+                await model.brew.synchronize(accountToken:token)
+                if model.brew.matchesAccount(token) { return }
+                if attempt<6 { do { try await Task.sleep(nanoseconds:5_000_000_000) } catch { return } }
+            }
+        }
         .alert(item: $model.notice) { notice in
             Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text(model.t("Понятно", "Got it"))))
         }
@@ -21,6 +117,7 @@ struct TeaRootView: View {
     @ViewBuilder private var tabContent: some View {
         switch model.tab {
         case .home: HomeScreen()
+        case .brew: BrewScreen()
         case .router: RouterScreen()
         case .settings: SettingsScreen()
         }
@@ -28,6 +125,7 @@ struct TeaRootView: View {
     @ViewBuilder private func destination(_ route: AppRoute) -> some View {
         switch route {
         case .login, .authentication: NativeAccountLoginScreen()
+        case .linkApple: NativeAccountLoginScreen(linkApple:true)
         case .registration: AuthScreen(registering: true)
         case .passwordReset: PasswordResetScreen()
         case .settings: SettingsScreen()
@@ -110,7 +208,7 @@ struct BottomTabs: View {
                     let selected = model.tab == tab
                     Button { model.selectTab(tab) } label: {
                         VStack(spacing:6) {
-                            Image(systemName: tab == .home ? "house" : (tab == .router ? "wifi.router" : "gearshape"))
+                            Image(systemName: tab == .home ? "house" : (tab == .brew ? "cup.and.saucer" : (tab == .router ? "wifi.router" : "gearshape")))
                                 .font(.system(size:23,weight:.light)).frame(height:26)
                             TeaText(tab.label(model.language),size:11)
                         }.foregroundStyle(selected ? c.accentText : c.muted)

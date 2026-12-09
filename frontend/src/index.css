@@ -28,7 +28,7 @@
   .overline { font-family: 'JetBrains Mono',monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: hsl(var(--primary)); }
   .text-gradient,.logo-gradient-text { color: hsl(var(--primary)); }
 }
-body [class*='rounded-'] { border-radius: 2px; }
+
 .page-aurora,.grain { display: none; }
 .terminal-shell { min-height: 100vh; overflow-x: clip; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 .terminal-container { width: min(1320px, calc(100% - 96px)); margin-inline: auto; }

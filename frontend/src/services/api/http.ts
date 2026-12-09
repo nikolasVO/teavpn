@@ -31,7 +31,7 @@ export class ApiClient {
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
       if (authenticated && response.status === 401) persistSession(null, false, this.baseUrl);
-      const message = typeof payload?.detail === "string" ? payload.detail : `Сервер вернул ошибку ${response.status}`;
+      const message = typeof payload?.detail === "string" ? payload.detail : typeof payload?.detail?.message === "string" ? payload.detail.message : `Сервер вернул ошибку ${response.status}`;
       throw new ApiError(message, response.status);
     }
     if (payload === null && response.status !== 204) throw new ApiError("Сервер вернул некорректный ответ", 502);

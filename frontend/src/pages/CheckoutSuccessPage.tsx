@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Seo } from "@/components/common/Seo";
 import { CopyLinkField } from "@/components/common/CopyLinkField";
@@ -69,7 +70,7 @@ export default function CheckoutSuccessPage() {
         <div className="terminal-actions" style={{ marginTop: 28 }}>
           {orderId && <button className="terminal-button secondary" onClick={query.retry} data-testid="payment-status-refresh">[ ПРОВЕРИТЬ СТАТУС ]</button>}
           <Link className="terminal-button" to={paid ? "/dashboard/subscriptions" : "/dashboard/payments"} data-testid="ready-go-dashboard">[ {paid ? "МОИ ПОДПИСКИ" : "ЗАКАЗЫ И ОПЛАТЫ"} &gt; ]</Link>
-          <Link className="terminal-text-link" to="/support">Поддержка &gt;</Link>
+          <Link className="terminal-text-link" to="/help">Поддержка &gt;</Link>
         </div>
       </div>
     </section>

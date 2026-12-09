@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from core.dependencies import get_admin_user, get_db, security
 from services import router_fleet as service
 from services import router_ota as ota
+from services import router_support as support, router_installation as installation
 
 
 class NoStoreRoute(APIRoute):
@@ -56,6 +57,46 @@ async def routers(admin: dict = Depends(get_admin_user), state: Optional[str] = 
 @admin_router.post("/bulk")
 async def add_inventory(body: service.BulkInput, admin: dict = Depends(get_admin_user)):
     return await service.add_inventory(get_db(), admin, body.model_dump())
+
+
+@admin_router.post("/installation")
+async def prepare_installation(body: installation.InstallationInput, admin: dict = Depends(get_admin_user)):
+    return await installation.prepare(get_db(), admin, body.model_dump())
+
+
+@admin_router.post("/{router_id}/support")
+async def open_support(router_id: str, body: support.SessionInput, admin: dict = Depends(get_admin_user)):
+    return await support.open_session(get_db(), admin, router_id, body.model_dump())
+
+
+@admin_router.get("/{router_id}/support")
+async def list_support(router_id: str, admin: dict = Depends(get_admin_user)):
+    return await support.list_sessions(get_db(), admin, router_id)
+
+
+@admin_router.get("/{router_id}/support/{session_id}")
+async def get_support(router_id: str, session_id: str, admin: dict = Depends(get_admin_user)):
+    return await support.get_session(get_db(), admin, router_id, session_id)
+
+
+@admin_router.delete("/{router_id}/support/{session_id}")
+async def close_support(router_id: str, session_id: str, admin: dict = Depends(get_admin_user)):
+    return await support.close_session(get_db(), admin, router_id, session_id)
+
+
+@admin_router.post("/{router_id}/support/{session_id}/commands")
+async def support_command(router_id: str, session_id: str, body: support.CommandInput, admin: dict = Depends(get_admin_user)):
+    return await support.create_command(get_db(), admin, router_id, session_id, body.model_dump())
+
+
+@agent_router.post("/support/claim")
+async def claim_support(agent: dict = Depends(current_agent)):
+    return await support.claim_command(get_db(), agent)
+
+
+@agent_router.post("/support/commands/{command_id}/result")
+async def support_result(command_id: str, body: support.CommandResult, agent: dict = Depends(current_agent)):
+    return await support.report_command(get_db(), agent, command_id, body.model_dump())
 
 
 @admin_router.get("/stations")

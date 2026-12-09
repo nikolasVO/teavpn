@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { DataBoundary } from "@/components/common/DataBoundary";
@@ -26,6 +27,7 @@ export function SubscriptionsPage() {
   return (
     <>
       <PageHeader path="/dashboard/subscriptions" title="Мои подписки" description="Ваши VPN-профили и подтверждённое сервером состояние доступа." actions={<Button asChild size="sm" data-testid="subscriptions-new-button"><Link to="/tariffs">Новая подписка</Link></Button>} />
+      <p className="mb-5"><Link className="text-primary underline" to="/shop#orders">Покупки и автоплатежи — подключить или отменить автопродление</Link></p>
       <DataBoundary query={query} skeleton={<LoadingSkeleton count={3} />}>
         {(subs) => (
           <div data-testid="subscriptions-list" className="grid grid-cols-1 gap-4 xl:grid-cols-2">

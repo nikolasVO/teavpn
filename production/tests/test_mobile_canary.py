@@ -62,6 +62,40 @@ def test_missing_or_disabled_publication_keeps_exact_six_baseline_routes(publica
         assert metadata == {'mobile_publication': expected_state}
 
 
+def test_helsinki_and_singapore_require_all_attested_transports(publication, monkeypatch):
+    expected = {**EXPECTED, 'FI': ['2.29.223.215'], 'SG': ['5.223.78.246']}
+    monkeypatch.setitem(globals(), 'EXPECTED', expected)
+    path = publication[1](manifest())
+    candidates, metadata = canary.published_candidates(template(), service(), expected, path)
+    assert metadata == {'mobile_publication': 'ready'}
+    assert len(candidates) == 30
+    for country in ('FI', 'SG'):
+        routes = [row for row in candidates if row['tag'].endswith('-' + country.lower())]
+        assert len(routes) == 6
+        assert {canary.route_identity(row['tag'])[0] for row in routes} == {'proxy', 'mobile', 'max'}
+        assert {row['settings']['vnext'][0]['users'][0]['id'] for row in routes} == {
+            relay.scoped_uuid(OWNER, country)}
+
+
+def test_kyrgyzstan_checks_all_transports_and_accepts_either_approved_exit(publication, monkeypatch):
+    expected = {**EXPECTED, 'KG': ['195.38.165.81', '195.38.165.108']}
+    monkeypatch.setitem(globals(), 'EXPECTED', expected)
+    candidates, metadata = canary.published_candidates(
+        template(), service(), expected, publication[1](manifest()))
+    routes = [row for row in candidates if row['tag'].endswith('-kg')]
+    assert len(routes) == 6 and metadata == {'mobile_publication': 'ready'}
+    assert {canary.route_identity(row['tag'])[0] for row in routes} == {'proxy', 'mobile', 'max'}
+    for address in expected['KG']:
+        monkeypatch.setattr(canary, 'probe', lambda _, ip=address:
+                            {'up': True, 'egress_ip': ip, 'domain_egress_ip': ip})
+        results = canary.collect_results(routes, expected)
+        assert all(row['up'] and row['effective_country'] == 'KG'
+                   and not row['failover_active'] for row in results.values())
+    monkeypatch.setattr(canary, 'probe', lambda _:
+                        {'up': True, 'egress_ip': '8.8.8.8', 'domain_egress_ip': '8.8.8.8'})
+    assert all(not row['up'] for row in canary.collect_results(routes, expected).values())
+
+
 @pytest.mark.parametrize('mutation', [
     lambda config: config['outbounds'].pop(0),
     lambda config: config['outbounds'].append(deepcopy(config['outbounds'][0])),
@@ -99,6 +133,22 @@ def test_disabling_one_mobile_ingress_never_removes_baseline_checks(publication)
     assert sum(row['tag'].startswith('proxy-') for row in candidates) == 6
     assert not any(row['tag'].startswith(('mobile-ru3-', 'max-ru3-')) for row in candidates)
     assert metadata['mobile_publication'] == 'ready'
+
+
+def test_emergency_profile_keeps_all_ru_transport_probes_independent(publication):
+    config = template()
+    foreign = deepcopy(config['outbounds'][0])
+    foreign['tag'] = 'tea-foreign-de'
+    config['teavpn'] = {'resilience': {
+        'version': 1, 'ru_routes': [deepcopy(foreign)],
+        'foreign_routes': [foreign], 'blocked_domains': ['example.com']}}
+    original = deepcopy(config)
+    candidates, metadata = canary.published_candidates(
+        config, service(), EXPECTED, publication[1](manifest()))
+    assert metadata == {'mobile_publication': 'ready'}
+    assert len(candidates) == 18
+    assert {canary.route_identity(row['tag'])[0] for row in candidates} == {'proxy', 'mobile', 'max'}
+    assert config == original
 
 
 @pytest.mark.parametrize('value', [[], {}, {'schema_version': 1, 'enabled': 'true'},
@@ -186,6 +236,8 @@ def stub_probe_runtime(monkeypatch, responses):
     def run(args, **kwargs):
         if args[0] != 'curl':
             return SimpleNamespace(returncode=0)
+        assert args[args.index('--write-out') + 1] == (
+            '\n%{http_code}\t%{time_appconnect}\t%{time_starttransfer}\t%{time_total}')
         calls.append(args[-1])
         code, body = next(remaining)
         return SimpleNamespace(returncode=code, stdout=body)
@@ -221,9 +273,54 @@ def test_literal_success_cannot_hide_domain_timeout_redirect_or_missing_trace(mo
 def test_literal_failure_still_fails_before_domain_probe(monkeypatch):
     calls = stub_probe_runtime(monkeypatch, [(28, '\n000')])
     result = canary.probe({'protocol': 'blackhole'})
-    assert result == {'up': False, 'domain_resolution_verified': False,
-                      'error': 'authenticated_data_probe_failed', 'probe_code': 28}
+    assert not result['up'] and not result['domain_resolution_verified']
+    assert result['error'] == 'authenticated_data_probe_failed' and result['probe_code'] == 28
+    assert result['rtt_ms'] is None
+    assert result['route_probe_duration_ms'] >= 0
+    assert result['https_probes'] == {'literal_ip': dict.fromkeys(canary.HTTPS_TIMING_FIELDS)}
     assert len(calls) == 1
+
+
+def test_route_duration_is_two_request_scenario_not_ping_or_one_http_timing(monkeypatch):
+    stub_probe_runtime(monkeypatch, [
+        (0, 'ip=144.31.24.103\nprivate_token=must-not-publish\n\n200\t0.100\t0.150\t0.600'),
+        (0, 'ip=144.31.24.103\n\n200\t0.300\t0.900\t1.200')])
+    clock = iter((10, 12.5))
+    monkeypatch.setattr(canary.time, 'monotonic', lambda: next(clock))
+    result = canary.probe({'protocol': 'blackhole'})
+    assert result['up'] is True
+    assert result['route_probe_duration_ms'] == result['latency_ms'] == 2500
+    assert result['rtt_ms'] is None
+    assert result['latency_measurement'] == 'authenticated_route_probe_duration'
+    assert result['https_probes'] == {
+        'literal_ip': {'tls_ready_after_ms': 100, 'first_byte_after_ms': 150, 'request_duration_ms': 600},
+        'domain': {'tls_ready_after_ms': 300, 'first_byte_after_ms': 900, 'request_duration_ms': 1200}}
+    assert 'must-not-publish' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('trailer', [
+    '200', '200\t1\t2', '200\t1\t2\t3\textra', '200\tnan\t2\t3',
+    '200\t-inf\t2\t3', '200\t-1\t2\t3', '200\t2\t1\t3',
+    '200\t0\t4\t3', '200\t1\t2\t61', '200\tsecret-token\t2\t3'])
+def test_missing_or_invalid_timing_metadata_is_not_published(monkeypatch, trailer):
+    stub_probe_runtime(monkeypatch, [
+        (0, 'ip=144.31.24.103\n\n' + trailer),
+        (0, 'ip=144.31.24.103\n\n200')])
+    result = canary.probe({'protocol': 'blackhole'})
+    assert result['up'] is True  # Authenticated HTTP health is independent of timing metadata.
+    assert result['https_probes']['literal_ip'] == dict.fromkeys(canary.HTTPS_TIMING_FIELDS)
+    assert result['rtt_ms'] is None
+    assert 'secret-token' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('body,status', [('not-a-trace', '200'), ('ip=144.31.24.103', '403')])
+def test_valid_timing_metadata_never_replaces_authenticated_http_checks(monkeypatch, body, status):
+    stub_probe_runtime(monkeypatch, [(0, body + '\n' + status + '\t0.01\t0.02\t0.03')])
+    result = canary.probe({'protocol': 'blackhole'})
+    assert result['up'] is False
+    assert result['domain_resolution_verified'] is False
+    assert result['error'] == 'authenticated_data_probe_failed'
+    assert result['https_probes']['literal_ip']['request_duration_ms'] == 30
 
 
 @pytest.mark.parametrize('domain_ip, allowed, up', [

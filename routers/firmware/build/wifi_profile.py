@@ -57,8 +57,8 @@ def validate_psk(value):
 
 
 def validate_root_password(value):
-    if not isinstance(value, str) or not re.fullmatch(r'[ -~]{12,128}', value) or value != value.strip(' '):
-        raise ValueError('Panel password must contain 12–128 printable ASCII characters without edge spaces')
+    if not isinstance(value, str) or not re.fullmatch(r'[ -~]{8,128}', value) or value != value.strip(' '):
+        raise ValueError('Panel password must contain 8–128 printable ASCII characters without edge spaces')
     return value
 
 

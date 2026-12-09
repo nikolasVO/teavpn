@@ -26,11 +26,14 @@ from deploy_router_release import (CURRENT, RELEASES, PYTHON, ENVIRONMENT, PUBLI
     contained_destination, request, wait_health, check_api as check_existing_api, switch)
 
 STATE = Path('/var/backups/teavpn/fleet-deployments')
-PATCHED = {'api/routes/__init__.py', 'api/server.py', 'web/index.html'}
-PREFIXES = ('api/routes/router_fleet.py', 'api/services/router_fleet.py',
+PATCHED = {'api/routes/__init__.py', 'api/server.py', 'web/index.html', 'web/legacy/index.html'}
+PREFIXES = ('api/routes/router_fleet.py', 'api/services/router_fleet.py', 'api/services/router_support.py', 'api/services/router_installation.py',
+            'api/services/router_ota.py',
             'web/admin/routers/', 'web/router-tools/')
 PORT = 18003
-NGINX = Path('/etc/nginx/sites-enabled/vpntea')
+PUBLIC = 'https://teavpn.cc'
+NGINX = Path('/etc/nginx/sites-enabled/teavpn-ha')
+PRESERVE_CONFIGS = tuple(dict.fromkeys((*PRESERVE_CONFIGS, NGINX)))
 ROUTING = '''    # TeaVPN fleet: exact SPA routes avoid directory redirects on the origin port.
     location = /admin { add_header Cache-Control "no-cache" always; try_files /index.html =404; }
     location = /admin/ { add_header Cache-Control "no-cache" always; try_files /index.html =404; }
@@ -39,6 +42,16 @@ ROUTING = '''    # TeaVPN fleet: exact SPA routes avoid directory redirects on t
 
 
 def patch_nginx(text):
+    # The current HA vhosts already serve the separate legacy admin SPA.
+    # Accept only the audited exact bodies, preserving the entire nginx file.
+    ha_routes = {'/admin': '/legacy/index.html', '/admin/': '/legacy/index.html', '/admin/routers': '/admin/routers/index.html'}
+    ha_matches = []
+    for route, entry in ha_routes.items():
+        blocks = re.findall(r'location\s*=\s*' + re.escape(route) + r'\s*\{([^{}]*)\}', text)
+        expected = 'root /opt/teavpn/current/web; try_files ' + entry + ' =404;'
+        ha_matches.append(bool(blocks) and all(' '.join(block.split()) == expected for block in blocks))
+    if all(ha_matches):
+        return text
     if '# TeaVPN fleet:' in text:
         if text.count(ROUTING) != 1:
             raise ValueError('Unexpected existing fleet routing')
@@ -115,7 +128,8 @@ def check_admin_routes(target):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             return None
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-    for url, relative in (('/admin', 'web/index.html'), ('/admin/', 'web/index.html'),
+    admin_entry = 'web/legacy/index.html' if (target / 'web/legacy/index.html').is_file() else 'web/index.html'
+    for url, relative in (('/admin', admin_entry), ('/admin/', admin_entry),
                           ('/admin/routers', 'web/admin/routers/index.html')):
         matched = False
         # A successful reload returns before old nginx workers have drained.
@@ -190,6 +204,8 @@ def check_api(base):
         ('/api/router/fleet/v1/agent/heartbeat', 'POST', {}),
         ('/api/router/fleet/v1/agent/jobs/claim', 'POST', {}),
         ('/api/router/fleet/v1/agent/revoke', 'POST', {}),
+        ('/api/router/fleet/v1/agent/support/claim', 'POST', {}),
+        ('/api/admin/routers/probe/support', 'POST', {'reason': 'Security probe', 'idempotency_key': '11111111-2222-4333-8444-555555555555'}),
     ):
         status, _, headers = request(base, path, method, body)
         if status != 401 or headers.get('Cache-Control', '').lower() != 'no-store':
@@ -200,7 +216,7 @@ def check_api(base):
 
 def validate_payload(payload):
     inputs = tree_hashes(payload)
-    required = ('api/routes/router_fleet.py', 'api/services/router_fleet.py',
+    required = ('api/routes/router_fleet.py', 'api/services/router_fleet.py', 'api/services/router_support.py', 'api/services/router_installation.py',
                 'web/admin/routers/index.html', 'web/router-tools/station-package.json')
     if not all(name in inputs for name in required):
         raise ValueError('Incomplete fleet payload')
@@ -229,6 +245,10 @@ def prepare(payload, expected):
     previous = CURRENT.resolve(strict=True)
     if previous != Path(expected).resolve(strict=True):
         raise RuntimeError('Active release changed before preparation')
+    # Validate routing before switching the API, including on migrated hosts.
+    if not NGINX.is_file():
+        raise RuntimeError('Expected the current teavpn-ha nginx site')
+    patch_nginx(NGINX.read_text())
     payload = Path(payload).resolve(strict=True)
     inputs, navigation = validate_payload(payload)
     with socket.socket() as check:
@@ -252,7 +272,7 @@ def prepare(payload, expected):
     for relative, patch in (('api/routes/__init__.py', patch_routes), ('api/server.py', patch_startup)):
         path = target / relative
         path.write_text(patch(path.read_text())); path.chmod(0o644)
-    index = target / 'web/index.html'
+    index = target / ('web/legacy/index.html' if (target / 'web/legacy/index.html').is_file() else 'web/index.html')
     index.write_text(patch_navigation(index.read_text(), navigation)); index.chmod(0o644)
     run([PYTHON, '-m', 'compileall', '-q', str(target / 'api')],
         env={**os.environ, 'PYTHONPYCACHEPREFIX': '/tmp/teavpn-fleet-compile'})
@@ -287,7 +307,10 @@ def verify_state(metadata):
 
 
 def check_web(target):
-    names = ['web/admin/routers/index.html', 'web/index.html']
+    # HA serves the public site from its own release pointer. The API release's
+    # legacy/index.html is the admin SPA; its unused index is not the homepage.
+    admin_entry = 'web/legacy/index.html' if (target / 'web/legacy/index.html').is_file() else 'web/index.html'
+    names = ['web/admin/routers/index.html', admin_entry]
     names += [str(path.relative_to(target)) for path in (target / 'web/admin/routers/assets').iterdir() if path.is_file()]
     manifest = json.loads((target / 'web/router-tools/station-package.json').read_text())
     names += ['web/router-tools/station-package.json', 'web/router-tools/' + manifest['filename']]
@@ -311,7 +334,9 @@ def activate(tag):
         check_api('http://127.0.0.1:8001'); check_api(PUBLIC); check_web(target); check_admin_routes(target); verify_state(metadata)
         metadata.update(status='active', activated_at=datetime.now(timezone.utc).isoformat())
         write_json(file, metadata)
-    except Exception:
+    except Exception as error:
+        metadata['activation_error'] = {'type': type(error).__name__, 'message': str(error)[:1000]}
+        write_json(file, metadata)
         try:
             restore_previous(metadata)
         except Exception:

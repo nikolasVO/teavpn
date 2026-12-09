@@ -56,16 +56,18 @@ async function main() {
         return reply({detail:'Test fixture has no endpoint'},404);
       });
       await page.goto(origin+'/shop?kind=combined',{waitUntil:'domcontentloaded'});
-      await page.getByRole('heading',{name:'Ваш заказ'}).waitFor();
+      await page.getByRole('heading',{name:'Роутер + отдельный VPN',exact:true}).waitFor();
       await page.getByLabel('Срок доступа',{exact:false}).selectOption('6');
-      await page.getByLabel('Срок подписки',{exact:false}).selectOption('3');
+      await page.getByRole('radio',{name:/90 дней/}).check();
+      await page.getByText('Добавить устройства или трафик',{exact:false}).click();
       await page.getByLabel('Дополнительные устройства',{exact:false}).fill('1');
-      await page.getByRole('button',{name:'ПОДТВЕРДИТЬ СОСТАВ ЗАКАЗА'}).click();
+      await page.getByRole('button',{name:/Продолжить ·/}).click();
       assert.equal(created,results.length,'Empty delivery cannot create an order');
       for(const [name,value] of Object.entries({recipient:'Тестовый покупатель',phone:'+79991234567',email:'buyer@example.org',country:'Россия',city:'Москва',postal_code:'123456',address:'Тестовая улица, дом 1'}))await page.locator(`[name="${name}"]`).fill(value);
-      await page.getByRole('button',{name:'ПОДТВЕРДИТЬ СОСТАВ ЗАКАЗА'}).click();
+      await page.getByRole('button',{name:/Продолжить ·/}).click();
       await page.getByText(/Заказ fixture-/).waitFor();
-      assert.equal(await page.getByRole('button',{name:/Рубли/}).isDisabled(),true);
+      await page.getByText('Другие способы оплаты',{exact:false}).click();
+      assert.equal(await page.getByRole('button',{name:/СБП/}).isDisabled(),true);
       assert.equal(await page.getByRole('button',{name:/Криптовалюта/}).isDisabled(),true);
       assert.equal(await page.getByRole('button',{name:/Telegram Stars/}).isDisabled(),true);
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);assert.equal(overflow,false);
@@ -75,7 +77,7 @@ async function main() {
       await page.getByRole('alert').filter({hasText:'после подтверждения оплаты'}).waitFor();
       paid=true;await page.reload({waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'Роутер TeaVPN',exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:'App Store — скоро'}).isDisabled(),true);
-      await page.goto(origin+'/tg/shop',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'Ваш заказ'}).waitFor();
+      await page.goto(origin+'/tg/shop',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'VPN',exact:true}).waitFor();
       results.push({width,delivery_required:true,combined_order:true,disabled_payments:true,paid_gated_guide:true,mini_app:true});
       await context.close();
     }

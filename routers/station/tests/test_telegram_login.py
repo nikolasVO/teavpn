@@ -43,7 +43,7 @@ class Clock:
 
 def started(**changes):
     value = {"request_id": REQUEST, "device_code": DEVICE_CODE, "user_code": "ABCD-1234", "purpose": "user",
-             "verification_url": "https://vpntea.store/api/mobile/v1/auth/telegram/open/" + REQUEST,
+             "verification_url": "https://teavpn.cc/api/mobile/v1/auth/telegram/open/" + REQUEST,
              "expires_at": datetime.fromtimestamp(EPOCH + 600, timezone.utc).isoformat(), "interval": 3}
     value.update(changes)
     return value
@@ -99,13 +99,13 @@ class TelegramLoginTests(unittest.TestCase):
         self.assertIsNone(self.cloud.token)
 
     def test_browser_url_rejects_other_origin_credentials_queries_fragments_and_redirect_paths(self):
-        for url in ("http://vpntea.store/api/mobile/v1/auth/telegram/open/" + REQUEST,
+        for url in ("http://teavpn.cc/api/mobile/v1/auth/telegram/open/" + REQUEST,
                     "https://evil.example/api/mobile/v1/auth/telegram/open/" + REQUEST,
-                    "https://user:pass@vpntea.store/api/mobile/v1/auth/telegram/open/" + REQUEST,
+                    "https://user:pass@teavpn.cc/api/mobile/v1/auth/telegram/open/" + REQUEST,
                     started()["verification_url"] + "?next=https://evil.example", started()["verification_url"] + "#x",
-                    "https://vpntea.store/api/mobile/v1/auth/telegram/open/../" + REQUEST):
+                    "https://teavpn.cc/api/mobile/v1/auth/telegram/open/../" + REQUEST):
             with self.subTest(url=url), self.assertRaises(StationError):
-                validate_verification_url("https://vpntea.store", url, REQUEST)
+                validate_verification_url("https://teavpn.cc", url, REQUEST)
 
     def test_admin_purpose_or_malformed_start_never_opens_browser_or_polls(self):
         for changes in ({"purpose": "admin"}, {"device_code": 123}, {"user_code": []}, {"request_id": True},
@@ -118,7 +118,7 @@ class TelegramLoginTests(unittest.TestCase):
             self.assertEqual(shown, [])
 
     def test_rate_limit_waits_again_with_same_pkce_and_never_tight_loops(self):
-        rate = urllib.error.HTTPError("https://vpntea.store/api/mobile/v1/auth/telegram/poll", 429,
+        rate = urllib.error.HTTPError("https://teavpn.cc/api/mobile/v1/auth/telegram/poll", 429,
                                      "private-device-code", {}, io.BytesIO(b"secret-error"))
         login = self.setup_login([started(), rate, approved(), account(), {"revoked": True}])
         login.login(); login.close()
@@ -129,7 +129,7 @@ class TelegramLoginTests(unittest.TestCase):
     def test_expired_denied_and_consumed_requests_have_fixed_errors_without_tokens(self):
         for response, expected in (({"status": "denied"}, "TELEGRAM_LOGIN_DENIED"),
                                    ({"status": "expired"}, "TELEGRAM_LOGIN_EXPIRED"),
-                                   (urllib.error.HTTPError("https://vpntea.store/api/mobile/v1/auth/telegram/poll", 410,
+                                   (urllib.error.HTTPError("https://teavpn.cc/api/mobile/v1/auth/telegram/poll", 410,
                                     TOKEN, {}, io.BytesIO(DEVICE_CODE.encode())), "TELEGRAM_LOGIN_EXPIRED_OR_DENIED")):
             login = self.setup_login([started(), response])
             with self.subTest(expected=expected), self.assertRaisesRegex(StationError, expected) as raised:
@@ -176,7 +176,7 @@ class TelegramLoginTests(unittest.TestCase):
             self.assertIsNone(self.cloud.token)
 
     def test_known_cleanup_failure_is_reported_and_token_is_discarded(self):
-        error = urllib.error.HTTPError("https://vpntea.store/api/mobile/v1/devices/" + MOBILE, 503, TOKEN, {}, io.BytesIO())
+        error = urllib.error.HTTPError("https://teavpn.cc/api/mobile/v1/devices/" + MOBILE, 503, TOKEN, {}, io.BytesIO())
         login = self.setup_login([started(), approved(), account(), error])
         login.login()
         with self.assertRaisesRegex(StationError, "TELEGRAM_SESSION_CLEANUP_PENDING"):
@@ -185,7 +185,7 @@ class TelegramLoginTests(unittest.TestCase):
 
 
 class UserCloud:
-    origin = "https://vpntea.store"
+    origin = "https://teavpn.cc"
     def __init__(self):
         self.token = self.admin_token = None
         self.operations = []

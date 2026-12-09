@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Combine
 
 struct AppNotice: Identifiable {
     let id = UUID()
@@ -7,12 +8,13 @@ struct AppNotice: Identifiable {
     let message: String
 }
 enum MainTab: String, CaseIterable, Identifiable {
-    case home, router, settings
+    case home, brew, router, settings
     var id: String { rawValue }
-    var asset: String { switch self { case .home: return "home"; case .router: return "monitor"; case .settings: return "settings" } }
+    var asset: String { switch self { case .home: return "home"; case .brew: return "cup.and.saucer"; case .router: return "monitor"; case .settings: return "settings" } }
     func label(_ l: AppLanguage) -> String {
         switch self {
         case .home: return "VPN"
+        case .brew: return l.text("Чай", "Brew")
         case .router: return l.text("Роутер", "Router")
         case .settings: return l.text("Настройки", "Settings")
         }
@@ -21,7 +23,7 @@ enum MainTab: String, CaseIterable, Identifiable {
 enum AppRoute: String, Hashable {
     case login, registration, passwordReset, settings, appearance, language, vpnSettings
     case notifications, devices, help, about, demoLab, permission, activated, router
-    case regions, routerRegions, routerExceptions, profile, subscription, authentication
+    case regions, routerRegions, routerExceptions, profile, subscription, authentication, linkApple
     var isAuthentication: Bool { self == .login || self == .registration || self == .passwordReset }
     var isAuthenticationEntry: Bool { self == .login || self == .registration }
 }
@@ -45,6 +47,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var refreshing = false
     let routerAccount: RouterAccountModel
     let nativeAccount: NativeAccountModel
+    let phoneVPN = PhoneVPNModel()
+    let brew: BrewModel
+    private var vpnCredentialObserver: AnyCancellable?
     let configuration: IntegrationConfiguration
     var exampleExpiry: Date { demoState.exampleExpiry }
     private let demoRepository: OfflineDemoRepository
@@ -60,9 +65,10 @@ final class AppModel: ObservableObject {
          configuration: IntegrationConfiguration = AppConfiguration.current,
          authentication: any AuthenticationGateway = NotConfiguredAuthentication(),
          demoRepository: OfflineDemoRepository = OfflineDemoRepository(),
-         routerAccount: RouterAccountModel? = nil) {
+         routerAccount: RouterAccountModel? = nil, brew: BrewModel? = nil) {
         let sharedRouterAccount = routerAccount ?? RouterAccountModel()
         self.routerAccount = sharedRouterAccount
+        self.brew = brew ?? BrewModel()
         self.nativeAccount = NativeAccountModel(routerAccount: sharedRouterAccount)
         self.demoRepository = demoRepository
         let demo = demoRepository.load()
@@ -74,6 +80,12 @@ final class AppModel: ObservableObject {
         self.access = demo.access
         self.acceptedDemoExplanation = demo.explanationAccepted
         self.devices = demo.otherDevicesRemoved ? DemoData.devices.filter { $0.isCurrent } : DemoData.devices
+        var observedVPNToken = sharedRouterAccount.credential?.token
+        vpnCredentialObserver = sharedRouterAccount.$credential.sink { [weak self] credential in
+            guard credential?.token != observedVPNToken else { return }
+            observedVPNToken = credential?.token
+            self?.phoneVPN.disconnect(clearSession: true)
+        }
     }
     func t(_ ru: String, _ en: String) -> String { settings.language.text(ru, en) }
     var language: AppLanguage { settings.language }

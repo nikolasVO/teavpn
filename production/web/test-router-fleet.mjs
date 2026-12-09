@@ -42,7 +42,8 @@ const defaultRouters = [device('1', 'TEA-001', true), device('2', 'TEA-002', fal
 async function fixture(viewport = { width: 1440, height: 1100 }, { readonly = false, failList = false, authenticated = true } = {}) {
   const context = await browser.newContext({ viewport, locale: 'ru-RU', timezoneId: 'Europe/Moscow' });
   if (authenticated) await context.addInitScript(value => localStorage.setItem('vpn_admin_token', value), token);
-  const page = await context.newPage(); const writes = []; const errors = []; let routers = structuredClone(defaultRouters), jobs = [], releases = [], campaigns = [];
+  const page = await context.newPage(); const writes = []; const errors = []; let routers = structuredClone(defaultRouters), jobs = [], releases = [], campaigns = [], supportSession = null, supportCommands = [];
+  routers[0].service_console_ready = true;
   page.on('pageerror', error => errors.push(error.message));
   await page.route(`${base}/router-tools/station-package.json`, async route => {
     assert.equal(route.request().headers().authorization, undefined, 'Public download manifest must not receive an administrator bearer token');
@@ -54,6 +55,17 @@ async function fixture(viewport = { width: 1440, height: 1100 }, { readonly = fa
     assert.equal(request.headers().authorization, `Bearer ${token}`);
     const body = request.method() === 'GET' ? null : request.postDataJSON();
     if (body) writes.push({ path, body });
+    if (path === '/1/support' && request.method() === 'GET') return route.fulfill({ json: { sessions: supportSession ? [supportSession] : [] } });
+    if (path === '/1/support' && request.method() === 'POST') {
+      supportSession = { id: 'support-fixture', router_id: '1', status: 'active', reason: body.reason, expires_at: new Date(Date.now() + 900000).toISOString() };
+      return route.fulfill({ json: supportSession });
+    }
+    if (path === '/1/support/support-fixture' && request.method() === 'GET') return route.fulfill({ json: { session: supportSession, commands: supportCommands } });
+    if (path === '/1/support/support-fixture' && request.method() === 'DELETE') { supportSession.status = 'closed'; return route.fulfill({ json: { closed: true } }); }
+    if (path === '/1/support/support-fixture/commands') {
+      const command = { id: 'command-fixture', command: body.command, status: 'finished', exit_code: 0, output: 'fixture-command-complete' };
+      supportCommands = [command]; return route.fulfill({ json: command });
+    }
     if (path === '' && failList) return route.fulfill({ status: 503, json: { detail: 'Fixture unavailable' } });
     if (path === '') return route.fulfill({ json: { routers, stats: { total: routers.length, online: 1 }, permissions: { write: !readonly, diagnostics: true }, capabilities: { max_batch: 100, actions: ['diagnostics', 'refresh', 'vpn_enable', 'vpn_disable', 'set_country', 'reboot'], station_actions: ['inspect', 'prepare'], countries: [{ id: 'DE', name: 'Германия' }, { id: 'NL', name: 'Нидерланды' }], prepare: true, runtime_update: true, firmware_update: false } } });
     if (path === '/stations') return route.fulfill({ json: { stations: [{ id: 'station-1', name: 'Рабочее место 1', platform: 'macos', status: 'active', online: true, last_seen_at: now, created_at: now, capabilities: ['inspect', 'prepare'] }] } });
@@ -93,6 +105,19 @@ try {
   const desktop = await fixture(); const { page, writes, errors } = desktop;
   await page.getByRole('button', { name: 'TEA-001 Xiaomi AX3000T · RD23', exact: true }).waitFor();
   assert.equal(writes.length, 0, 'No mutation may happen merely by opening the page'); checks++;
+  await page.getByRole('button', { name: 'TEA-001 Xiaomi AX3000T · RD23', exact: true }).click();
+  await page.getByRole('button', { name: 'Сервисная консоль', exact: true }).click();
+  assert.equal(writes.length, 0, 'Opening the console tab does not grant root access');
+  await page.getByRole('button', { name: 'Открыть сервисный сеанс', exact: true }).click();
+  await page.getByRole('button', { name: 'Состояние WAN', exact: true }).waitFor();
+  assert.equal(writes.at(-1).body.minutes, 15);
+  await page.getByRole('button', { name: 'Состояние WAN', exact: true }).click();
+  await page.getByRole('button', { name: 'Выполнить', exact: true }).click();
+  await page.getByText('fixture-command-complete', { exact: true }).waitFor();
+  assert.equal(writes.at(-1).body.command, 'ubus call network.interface.wan status');
+  await page.getByRole('button', { name: 'Закрыть доступ', exact: true }).click();
+  await page.getByRole('button', { name: 'Открыть сервисный сеанс', exact: true }).waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click(); checks++;
   await page.getByRole('checkbox', { name: 'Выбрать TEA-001' }).check();
   await page.getByRole('button', { name: 'Изменить страну VPN', exact: true }).click();
   await page.getByRole('dialog').getByRole('combobox').selectOption('DE');

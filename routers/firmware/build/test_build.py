@@ -58,6 +58,64 @@ class ProfileGuardTests(unittest.TestCase):
                         build.validate_sysupgrade_archive(path, self.lock)
 
 
+class PackagePinningTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.builder = Path(self.temp.name)
+        (self.builder / 'dl').mkdir()
+        (self.builder / 'packages').mkdir()
+        self.archive = self.builder / 'dl/xray-core-26.10.21-r1.fixture.apk'
+        self.archive.write_bytes(b'reviewed package fixture')
+        self.lock = {'packages': ['xray-core', 'python3-light'],
+                     'package_versions': {'xray-core': '26.10.21-r1'},
+                     'package_archives': {'xray-core': {'name': self.archive.name,
+                                                      'sha256': build.sha256(self.archive)}}}
+        self.makefile = self.builder / 'Makefile'
+        self.makefile.write_text('''define FormatPackages
+$(strip $(foreach pkg,$(strip $(subst ",,$(1))),
+  $(eval pkg_name:=$(firstword $(subst =, ,$(pkg))))
+  $(if $(findstring =,$(pkg)),$(eval pkg_ver:==$(lastword $(subst =, ,$(pkg)))))
+  $(pkg_name)$(call GetABISuffix,$(pkg_name))$(pkg_ver)
+))
+endef
+all:
+\t@echo $(call FormatPackages,$(PACKAGES))
+''')
+
+    def test_reviewed_old_package_is_selected_and_version_does_not_leak_to_next_package(self):
+        packages = build.prepare_pinned_packages(self.builder, self.lock)
+        self.assertEqual(packages, ['xray-core=26.10.21-r1', 'python3-light'])
+        result = subprocess.check_output(['make', '-s', 'PACKAGES=' + ' '.join(packages)],
+                                         cwd=self.builder, text=True).strip()
+        self.assertEqual(result, 'xray-core=26.10.21-r1 python3-light')
+        staged = self.builder / 'packages/xray-core-26.10.21-r1.apk'
+        self.assertEqual(staged.read_bytes(), self.archive.read_bytes())
+        self.assertEqual(build.prepare_pinned_packages(self.builder, self.lock), packages)
+
+    def test_cached_rebuild_or_missing_old_archive_is_rejected_before_installation(self):
+        self.archive.write_bytes(b'same version but different package')
+        with self.assertRaisesRegex(ValueError, 'missing or modified'):
+            build.prepare_pinned_packages(self.builder, self.lock)
+        self.archive.unlink()
+        with self.assertRaisesRegex(ValueError, 'missing or modified'):
+            build.prepare_pinned_packages(self.builder, self.lock)
+        self.assertEqual(list((self.builder / 'packages').iterdir()), [])
+
+    def test_unrecognized_formatter_is_rejected_instead_of_silently_dropping_pin(self):
+        self.makefile.write_text('unrecognized future formatter\n')
+        with self.assertRaisesRegex(ValueError, 'Unrecognized ImageBuilder'):
+            build.prepare_pinned_packages(self.builder, self.lock)
+
+    def test_version_pin_requires_exact_archive_and_selected_package(self):
+        del self.lock['package_archives']['xray-core']
+        with self.assertRaisesRegex(ValueError, 'reviewed archive'):
+            build.prepare_pinned_packages(self.builder, self.lock)
+        self.lock['package_versions']['unknown'] = '1-r1'
+        with self.assertRaisesRegex(ValueError, 'Invalid pinned package'):
+            build.pinned_package_arguments(self.lock)
+
+
 class OverlayTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()

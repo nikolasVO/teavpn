@@ -20,7 +20,8 @@ struct VPNSettingsScreen: View {
     var body: some View {
         ScreenBody {
             PageHeading(title: model.t("Подключение", "Connection"), subtitle: "")
-            InfoCard(title: model.t("VPN на iPhone пока недоступен", "Phone VPN unavailable"), message: model.t("В этой сборке нет подключённого VPN-провайдера. Автоподключение и восстановление станут доступны вместе с ним. VPN домашней сети управляется отдельно во вкладке «Роутер».", "This build has no configured phone VPN provider. Auto-connect and recovery require that provider. Manage your home network VPN separately in Router."))
+            InfoCard(title: model.t("VPN телефона", "Phone VPN"), message: model.t("Выберите страну и нажмите «Подключить» во вкладке VPN. При первом подключении iOS запросит разрешение добавить VPN. Доступ проверяется сервером и обновляется расширением в фоне. Управление роутером находится в отдельной вкладке.", "Choose a country and tap Connect in VPN. On the first connection iOS asks permission to add a VPN configuration. The server verifies access and the extension renews it in the background. Router control is in a separate tab."))
+            InfoCard(title: model.t("Блокировка трафика", "Traffic blocking"), message: model.t("При подключённом VPN включена системная маршрутизация всего трафика. При ручном отключении, отзыве доступа или завершении расширения VPN прекращает работу. Постоянная блокировка интернета после отключения VPN не обещается.", "While connected, VPN requests system routing for all traffic. Manual disconnection, revoked access or extension termination ends the VPN. Persistent internet blocking after VPN disconnection is not guaranteed."))
         }
     }
 }

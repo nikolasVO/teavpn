@@ -25,12 +25,14 @@ data class PhoneVpnState(
     val oldConnectionsResetAtMillis: Long? = null,
     val policyApplicationStatus: String? = null,
     val routingScope: String? = null,
+    val directFallbackActive: Boolean = false,
 ) {
     /** Keep the last verified policy visible while its native worker is unavailable. */
     internal fun withFailure(code: String, strictEnrolled: Boolean = strictMode,
                              lockdown: Boolean = systemLockdown,
                              receivedVersion: Long? = receivedPolicyVersion): PhoneVpnState = copy(
         status = PhoneVpnStatus.ERROR, errorCode = code, startedAtMillis = null,
+        directFallbackActive = false,
         strictMode = strictEnrolled, systemLockdown = lockdown,
         receivedPolicyVersion = receivedVersion,
         policyApplicationStatus = when {

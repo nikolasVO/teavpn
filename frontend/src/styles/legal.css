@@ -1,0 +1,17 @@
+.legal-page { overflow-wrap: anywhere; }
+.legal-page article { line-height: 1.8; }
+.legal-page article section > div > p { font-size: 1rem; }
+.legal-page article section { scroll-margin-top: 110px; }
+.legal-edition { margin-top: 16px; color: var(--terminal-dim); font-size: 1rem; }
+.legal-actions { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; }
+.legal-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--terminal-green); text-decoration: underline; text-underline-offset: 4px; font-size: 1rem; }
+.legal-table-scroll { max-width: 100%; overflow-x: auto; margin-top: 24px; }
+.legal-table-scroll:focus-visible { outline: 2px solid var(--terminal-green); outline-offset: 4px; }
+.legal-table-scroll table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.6; }
+.legal-table-scroll caption { text-align: left; padding-bottom: 12px; font-weight: 600; }
+.legal-table-scroll th, .legal-table-scroll td { text-align: left; vertical-align: top; border: 1px solid var(--terminal-line); padding: 12px; min-width: 104px; }
+.legal-table-scroll th { font-weight: 600; }
+.legal-table-scroll tbody th { min-width: 160px; }
+@media (max-width: 640px) {
+  .legal-page article { padding: 24px 16px; }
+}

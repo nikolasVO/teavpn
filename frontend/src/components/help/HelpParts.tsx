@@ -1,8 +1,7 @@
-import { Link } from "react-router-dom";
-import { AlertCircle, ChevronRight, ExternalLink, MessageCircle, Search } from "lucide-react";
+import { AccountLink as Link } from "@/lib/accountNavigation";
+import { AlertCircle, ChevronRight, MessageCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SITE_URL } from "@/config/brand";
 import { supportDeepLink } from "@/config/support";
 import type { HelpArticle } from "@/content/help";
 import { cn } from "@/lib/utils";
@@ -36,7 +35,7 @@ export function HelpArticleList({ articles, hrefFor, testIdPrefix = "help-articl
   );
 }
 
-export function HelpArticleBody({ article, inMiniApp = false }: { article: HelpArticle; inMiniApp?: boolean }) {
+export function HelpArticleBody({ article }: { article: HelpArticle; inMiniApp?: boolean }) {
   return (
     <div data-testid="help-article-body" className="space-y-5 text-sm leading-relaxed">
       {article.intro && <p>{article.intro}</p>}
@@ -58,13 +57,7 @@ export function HelpArticleBody({ article, inMiniApp = false }: { article: HelpA
       )}
       {article.links && (
         <div className="flex flex-wrap gap-2">
-          {article.links.map((l) =>
-            inMiniApp ? (
-              <Button key={l.to} size="sm" variant="outline" onClick={() => telegram.openLink(`${SITE_URL}${l.to}`)}><ExternalLink /> {l.label}</Button>
-            ) : (
-              <Button key={l.to} asChild size="sm" variant="outline"><Link to={l.to}>{l.label} <ChevronRight /></Link></Button>
-            ),
-          )}
+          {article.links.map((l) => <Button key={l.to} asChild size="sm" variant="outline"><Link to={l.to}>{l.label} <ChevronRight /></Link></Button>)}
         </div>
       )}
     </div>

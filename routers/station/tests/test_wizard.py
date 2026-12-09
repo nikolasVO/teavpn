@@ -120,8 +120,19 @@ class WizardTests(unittest.TestCase):
         self.installer = wizard.Installer(self.home, console=self.console, adapter=self.adapter, finalize=self.finalizer)
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
+        def management(state, *_):
+            state["management"] = {"verified": True, "router_id": "fixture-fleet-router", "agent_id": "fixture-agent"}
+            return state["management"]
+        self.management_setup = self.patch(wizard.Installer, "management_setup", side_effect=management)
+        def finalize_with_management(*args, **kwargs):
+            result = self.finalizer(*args, **kwargs)
+            kwargs["management"](None, None)
+            return result
+        self.installer.finalize = finalize_with_management
         self.patch(wizard.factory, "operator_terminal", return_value=None)
-        self.patch(wizard, "default_interface", return_value="en0")
+        self.connected_targets = self.patch(wizard.network, "connected_router_targets", return_value=[dict(self.context["target"])])
+        self.factory_candidate = self.patch(wizard.readiness, "factory_identity", return_value={
+            "model": "RD23", "firmware_version": "1.0.90", "serial": "FIXTURE-RD23-UNIT-01"})
         self.patch(wizard.network, "audit", return_value={"source_ip": "192.168.32.100", "target": "192.168.32.1"})
         self.network_diagnose = self.patch(wizard.network, "diagnose", return_value={
             "target": "192.168.32.1", "interface": "en0", "addresses": ["192.168.1.22/24"],
@@ -230,21 +241,61 @@ class WizardTests(unittest.TestCase):
         self.install.assert_not_called()
 
     def test_default_vpn_ssid_and_card_explain_both_ordinary_wifi_bands(self):
-        original = self.console.ask
-        with patch.object(self.console, "ask", side_effect=lambda text, default="": default if "Новое имя Wi-Fi" in text else original(text, default)):
-            _state, credentials = self.installer.collect()
+        _state, credentials = self.installer.collect()
         self.assertEqual(credentials["ssid"], "teavpn_5")
+        for question in self.console.questions:
+            self.assertFalse(any(value in question for value in (
+                "Новое имя Wi-Fi", "Адрес нового роутера", "Адрес панели Xiaomi",
+                "Как компьютер подключён", "Сетевой интерфейс")))
         card = self.installer.card.read_text()
         for label in ("5 ГГц с VPN: teavpn_5", "5 ГГц без VPN: tea_5", "2,4 ГГц без VPN: tea_2.4",
                       "http://192.168.33.1/teavpn/", "http://192.168.32.1/teavpn/"):
             self.assertIn(label, card)
 
-    def test_protected_wifi_accepts_exactly_eight_characters_and_does_not_lower_panel_minimum(self):
-        answers = iter(["12345678", "12345678", CREDENTIALS["root_password"], CREDENTIALS["root_password"]])
+    def test_both_router_passwords_accept_eight_zeroes_without_complexity_rules(self):
+        answers = iter(["00000000"] * 4)
         with patch.object(self.console, "secret", side_effect=lambda _: next(answers)):
             _state, credentials = self.installer.collect()
-        self.assertEqual(credentials["psk"], "12345678")
-        self.assertEqual(credentials["root_password"], CREDENTIALS["root_password"])
+        self.assertEqual(credentials["psk"], "00000000")
+        self.assertEqual(credentials["root_password"], "00000000")
+
+    def test_manual_ip_fallback_still_resolves_connection_and_checks_factory_identity(self):
+        self.connected_targets.return_value = []
+        target = {"ip": "192.168.50.1", "interface": "en7", "transport": "ethernet"}
+        original = self.console.ask
+        with patch.object(self.console, "ask", side_effect=lambda text, default="":
+                          target["ip"] if text == "Адрес панели Xiaomi" else original(text, default)), \
+                patch.object(wizard.network, "router_target", return_value=target) as resolve:
+            state, _credentials = self.installer.collect()
+        resolve.assert_called_once_with("192.168.50.1")
+        selected = state["config"]["targets"][state["router_id"]]
+        for key, value in target.items():
+            self.assertEqual(selected[key], value)
+        self.adapter.detect.assert_called_once()
+        self.install.assert_not_called()
+
+    def test_multiple_supported_gateways_require_explicit_selection_by_serial(self):
+        second = {"ip": "192.168.50.1", "interface": "en7", "transport": "ethernet"}
+        self.connected_targets.return_value.append(second)
+        self.factory_candidate.side_effect = [{"serial": "FIRST-UNIT"}, {"serial": "SECOND-UNIT"}]
+        original = self.console.choose
+        with patch.object(self.console, "choose", side_effect=lambda text, choices:
+                          choices[1][0] if text.startswith("Обнаружено несколько") else original(text, choices)) as choose:
+            state, _credentials = self.installer.collect()
+        selected = state["config"]["targets"][state["router_id"]]
+        self.assertEqual(selected["ip"], second["ip"])
+        self.assertEqual(selected["interface"], second["interface"])
+        labels = choose.call_args_list[0].args[1]
+        self.assertIn("FIRST-UNIT", labels[0][1])
+        self.assertIn("SECOND-UNIT", labels[1][1])
+        self.install.assert_not_called()
+
+    def test_existing_router_gateway_is_not_selected_as_new_factory_router(self):
+        second = {"ip": "192.168.50.1", "interface": "en7", "transport": "ethernet"}
+        self.connected_targets.return_value.append(second)
+        self.factory_candidate.side_effect = [None, {"serial": "NEW-UNIT"}]
+        state, _credentials = self.installer.collect()
+        self.assertEqual(state["config"]["targets"][state["router_id"]]["ip"], second["ip"])
 
     def test_final_write_enter_confirmation_is_scoped_to_own_profile_and_can_be_cancelled(self):
         state, _ = self.persisted(profile_id="0123456789abcdef")
@@ -257,6 +308,20 @@ class WizardTests(unittest.TestCase):
         with self.assertRaisesRegex(StationError, "UNIT_IDENTITY_INVALID"):
             self.installer.confirm_install("another-router", "final", "0123456789abcdef")
         self.install.assert_not_called()
+
+    def test_failed_final_upload_is_recovered_before_an_explicit_final_install_without_repeating_initial(self):
+        self.persisted(phase='initial_scheduled', initial_attempt={'state': 'scheduled'},
+                       initial_fingerprint='SHA256:' + 'A' * 43, final_attempt={'state': 'staging_failed'})
+        def recovered(*_args, **_kwargs):
+            self.order.append('recover-upload')
+            del self.unit['final_attempt']
+        with patch.object(wizard.factory, 'recover_final_staging', side_effect=recovered) as recovery:
+            self.installer.run()
+        recovery.assert_called_once()
+        self.assertEqual([call.args[1] for call in self.install.call_args_list], ['final'])
+        self.assertLess(self.order.index('recover-upload'), self.order.index('install-final'))
+        self.adapter.enable_ssh.assert_not_called()
+        self.backup.assert_not_called()
 
     def test_operator_can_select_any_canonical_customer_id_without_a_prepared_customer_login_pin(self):
         self.console.mode = "operator"
@@ -460,7 +525,7 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(self.order[-len(expected):], expected)
         self.assertEqual([call.args[1] for call in self.install.call_args_list], ["initial", "final"])
         self.assertGreaterEqual(len(self.console.pauses), 3)
-        self.assertEqual(self.profile.call_args.kwargs, {"ssid": CREDENTIALS["ssid"], "psk": CREDENTIALS["psk"],
+        self.assertEqual(self.profile.call_args.kwargs, {"ssid": "teavpn_5", "psk": CREDENTIALS["psk"],
                                                         "root_password": CREDENTIALS["root_password"]})
         public = "\n".join(self.console.messages) + output.getvalue()
         for secret in (CREDENTIALS["psk"], CREDENTIALS["root_password"], "Public-Fixture-Factory-Password"):
@@ -811,7 +876,7 @@ class WizardTests(unittest.TestCase):
     def test_telegram_browser_handoff_checks_exact_origin_and_does_not_persist_comparison_code(self):
         self.firmware_done(mode="telegram")
         request_id = "mra_" + "A" * 24
-        url = "https://vpntea.store/api/mobile/v1/auth/telegram/open/" + request_id
+        url = "https://teavpn.cc/api/mobile/v1/auth/telegram/open/" + request_id
         challenge = {"request_id": request_id, "verification_url": url, "user_code": "ABCD-1234",
                      "expires_at": "2026-11-07T12:00:00+00:00"}
         self.installer.telegram_notify(challenge)
@@ -827,7 +892,7 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(self.console.opened, [url])
 
     def test_console_browser_open_uses_argument_vector_without_a_shell(self):
-        url = "https://vpntea.store/api/mobile/v1/auth/telegram/open/mra_" + "A" * 24
+        url = "https://teavpn.cc/api/mobile/v1/auth/telegram/open/mra_" + "A" * 24
         with patch.object(wizard.sys, "platform", "darwin"), patch.object(wizard.subprocess, "run") as run:
             wizard.Console().open(url)
         run.assert_called_once_with(["open", url], capture_output=True, timeout=10)
@@ -907,7 +972,7 @@ class WizardTests(unittest.TestCase):
 
     def test_complete_session_restores_missing_or_stale_card_without_repeating_network_work(self):
         state, credentials = self.firmware_done(mode="existing")
-        state.update(complete=True, phase="complete", account_result={"mode": "existing", "paired": True, "vpn_enabled": False})
+        state.update(complete=True, phase="complete", management={"verified": True}, account_result={"mode": "existing", "paired": True, "vpn_enabled": False})
         self.installer.save(state)
         self.installer.card.unlink()
         self.installer.run()

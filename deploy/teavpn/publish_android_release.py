@@ -32,14 +32,14 @@ def publish(payload, downloads, certificate):
     plan = json.loads((payload / 'publication-plan.json').read_text())
     previous, catalog = plan['previous'], plan['catalog']
     old_id, new_id = previous['release'], catalog['release']
-    if not all(re.fullmatch('20[0-9]{6}', value) for value in (old_id, new_id)) or new_id <= old_id:
+    if not all(re.fullmatch(r'20[0-9]{6}(?:-[1-9][0-9]*)?', value) for value in (old_id, new_id)) or new_id <= old_id:
         raise ValueError('Expected a new immutable release')
     if catalog['baseUrl'] != f'https://teavpn.cc/downloads/apps/{new_id}/':
         raise ValueError('Noncanonical public download origin')
     if not re.fullmatch('[0-9a-f]{64}', certificate): raise ValueError('Expected certificate fingerprint')
     android = catalog['artifacts']['android']
     if (android.get('certificate_sha256') != certificate or android.get('application_id') != 'app.teavpn.android'
-            or android.get('version') != '0.2.4' or android.get('version_code') != 6):
+            or android.get('version') != '0.2.8' or android.get('version_code') != 10):
         raise ValueError('Unexpected signed Android release identity')
     keys = {'android', 'windows', 'macIntel', 'macArm', 'linux', 'androidTv', 'webos'}
     if set(catalog['artifacts']) != keys or set(previous['artifacts']) != keys:

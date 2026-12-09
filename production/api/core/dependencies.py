@@ -4,7 +4,7 @@ Shared dependencies and utilities
 import os
 import logging
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
-from fastapi import Depends, HTTPException, Header
+from fastapi import Depends, HTTPException, Header, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
 from datetime import datetime, timezone, timedelta
@@ -40,7 +40,7 @@ def get_db() -> AsyncIOMotorDatabase:
     return _db
 
 
-def create_jwt_token(user_id: str, role: str = "user", *, customer_identity_id: str = None) -> str:
+def create_jwt_token(user_id: str, role: str = "user", *, customer_identity_id: str = None, admin_version: int = None) -> str:
     """Create JWT token"""
     payload = {
         "sub": user_id,
@@ -54,6 +54,10 @@ def create_jwt_token(user_id: str, role: str = "user", *, customer_identity_id: 
             raise ValueError("Customer identity requires a customer token")
         if customer_identity_id != user_id:
             payload["customer_identity_id"] = customer_identity_id
+    if admin_version is not None:
+        if role == 'user' or type(admin_version) is not int or admin_version < 0:
+            raise ValueError('Invalid administrator session version')
+        payload['admin_version'] = admin_version
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
@@ -117,20 +121,28 @@ async def _verified_administrator(credentials, roles):
     if payload.get("role") not in roles:
         raise HTTPException(status_code=403, detail="Admin access required")
 
-    admin = await get_db().admins.find_one({"id": payload["sub"]}, {"_id": 0, "role": 1, "status": 1})
+    admin = await get_db().admins.find_one({"id": payload["sub"]}, {"_id": 0, "role": 1, "status": 1, "session_version": 1})
     if not admin or admin.get("status", "active") != "active" or admin.get("role") != payload.get("role"):
         raise HTTPException(status_code=401, detail="Administrator is unavailable")
+    if payload.get('admin_version', 0) != admin.get('session_version', 0):
+        raise HTTPException(status_code=401, detail="Administrator session has been revoked")
     return payload
 
 
-async def get_admin_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_admin_user(credentials: HTTPAuthorizationCredentials = Depends(security), request: Request = None):
     """General administration remains unavailable to profile issuers."""
-    return await _verified_administrator(credentials, ("superadmin", "support"))
+    payload = await _verified_administrator(credentials, ("superadmin", "support"))
+    from services.admin_console.security import check_legacy
+    check_legacy(payload, request)
+    return payload
 
 
-async def get_profile_operator(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_profile_operator(credentials: HTTPAuthorizationCredentials = Depends(security), request: Request = None):
     """Only explicitly opted-in profile routes accept the sales role."""
-    return await _verified_administrator(credentials, ("superadmin", "support", "sales"))
+    payload = await _verified_administrator(credentials, ("superadmin", "support", "sales"))
+    from services.admin_console.security import check_legacy
+    check_legacy(payload, request)
+    return payload
 
 
 # Trust levels configuration

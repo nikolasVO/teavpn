@@ -43,6 +43,8 @@ export interface VpnState {
   selectedCountry: string | null;
   effectiveCountry?: string | null;
   failoverActive?: boolean;
+  directFallbackActive?: boolean;
+  russianServicesAvailable?: boolean | null;
   countries: Country[];
   subscription: { status: 'lifetime' | 'annual' | 'unpaid' | 'active' | 'unknown'; expired?: boolean; label?: string; expiresAt?: string | null; paymentUrl?: string };
   pairing: Pairing;
@@ -136,6 +138,8 @@ function validResponse(path: string, value: Record<string, unknown>): boolean {
     && (value.error == null || text(value.error)) && (value.selectedCountry == null || text(value.selectedCountry))
     && (value.effectiveCountry == null || typeof value.effectiveCountry === 'string' && /^[A-Z]{2}$/.test(value.effectiveCountry))
     && (value.failoverActive === undefined || typeof value.failoverActive === 'boolean')
+    && (value.directFallbackActive === undefined || typeof value.directFallbackActive === 'boolean')
+    && (value.russianServicesAvailable == null || typeof value.russianServicesAvailable === 'boolean')
     && Array.isArray(value.countries) && value.countries.length <= 300
     && value.countries.every(item => object(item) && text(item.id) && text(item.name) && (item.flag == null || text(item.flag, 32)))
     && object(value.subscription) && ['lifetime', 'annual', 'unpaid', 'active', 'unknown'].includes(String(value.subscription.status))

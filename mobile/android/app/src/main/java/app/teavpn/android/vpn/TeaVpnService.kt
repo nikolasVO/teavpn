@@ -56,6 +56,7 @@ class TeaVpnService : VpnService() {
     private var boundGuardNetwork: Network? = null
     private var managedRetries = 0
     private var strictActive = false
+    private var gostBridge: GostBridges? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getLongExtra(EXTRA_GENERATION, -1L) ?: -1L
@@ -122,17 +123,28 @@ class TeaVpnService : VpnService() {
                     // No packet processing has started; this TUN is a guard.
                     if (strictActive && (Build.VERSION.SDK_INT < 29 || !isAlwaysOn || !isLockdownEnabled))
                         throw VpnFailure("pinned_lockdown_required")
+                    GostProfile.parseAll(request.config).takeIf { it.isNotEmpty() }?.let { gostBridge = GostBridges(this@TeaVpnService, it) }
                     val config = PhoneVpnConfig.prepare(request.config, tun!!.fd, strictVerified = strictPolicy != null,
                         persistentFakeDnsStateDir = fakeDnsDirectory?.absolutePath,
                         mandatoryDomains = strictPolicy?.mandatoryDomains.orEmpty(),
-                        safeRuOnly = strictPolicy?.routingScope == "all_public_ru_safe")
+                        safeRuOnly = strictPolicy?.routingScope == "all_public_ru_safe", gostLocalPorts = gostBridge?.ports.orEmpty())
                     invoke("runXray", JSONObject().put("xrayJson", config))
                     running = true
                     if (!coreRunning()) throw VpnFailure("core_stopped")
                     if (!PhoneVpnManager.isCurrent(id)) { shutdown(keepTun = killSwitch); return@withLock }
                     // This Java HTTPS socket is deliberately NOT protected/excluded. It can
                     // return only after traffic has travelled through the native TUN and node.
-                    if (!probe(id)) throw VpnFailure("tunnel_unreachable")
+                    val resilient = JSONObject(request.config).optJSONObject("teavpn")?.has("resilience") == true
+                    var verified = probe(id)
+                    // A leastPing pool starts with no observations. Keep the
+                    // blocking TUN while its first authenticated probes finish.
+                    val observationDeadline = SystemClock.elapsedRealtime() + 12_000
+                    while (resilient && !verified && PhoneVpnManager.isCurrent(id)
+                        && !PhoneVpnManager.leaseExpired(id) && SystemClock.elapsedRealtime() < observationDeadline) {
+                        delay(500)
+                        verified = probe(id)
+                    }
+                    if (!verified) throw VpnFailure("tunnel_unreachable")
                     if (PhoneVpnManager.leaseExpired(id)) throw VpnFailure("access_expired")
                     if (!PhoneVpnManager.isCurrent(id)) { shutdown(keepTun = killSwitch); return@withLock }
                     strictPolicy?.let { store.applied(it) }
@@ -144,7 +156,7 @@ class TeaVpnService : VpnService() {
                         policyApplicationStatus = if (strictActive) "applied" else null, routingScope = routingScope))
                     managedRetries = 0
                     foreground("VPN подключён")
-                    monitor(id, request.leaseProvider)
+                    monitor(id, request.leaseProvider, resilient)
                     request.leaseProvider?.let { renewalJob = renew(id, it) }
                 } catch (failure: Throwable) {
                     shutdown(keepTun = killSwitch)
@@ -189,7 +201,7 @@ class TeaVpnService : VpnService() {
         }
     }
 
-    private fun monitor(id: Long, provider: (suspend () -> PhoneVpnLease)?) = scope.launch {
+    private fun monitor(id: Long, provider: (suspend () -> PhoneVpnLease)?, resilient: Boolean) = scope.launch {
         var probeTicks = 0
         var failedProbes = 0
         while (isActive && PhoneVpnManager.isCurrent(id)) {
@@ -222,6 +234,13 @@ class TeaVpnService : VpnService() {
                 if (killSwitch && ++probeTicks >= 6) {
                     probeTicks = 0
                     failedProbes = if (probe(id)) 0 else failedProbes + 1
+                    if (resilient && failedProbes == 0) {
+                        val fallback = !probe(id, ruOnly = true)
+                        if (PhoneVpnManager.isCurrent(id)) {
+                            PhoneVpnManager.update(id, PhoneVpnManager.state.value.copy(directFallbackActive = fallback))
+                            foreground(if (fallback) "Резервный VPN · сайты без VPN временно недоступны" else "VPN подключён")
+                        }
+                    }
                     if (failedProbes >= 2) {
                         shutdown(keepTun = true)
                         PhoneVpnManager.updateFailure(id, "tunnel_unreachable")
@@ -286,7 +305,7 @@ class TeaVpnService : VpnService() {
 
     private fun coreRunning() = invoke("getXrayState").optBoolean("running")
 
-    private fun probe(id: Long): Boolean = runCatching {
+    private fun probe(id: Long, ruOnly: Boolean = false): Boolean = runCatching {
         // A fresh socket is essential: pooled HTTPS sockets from account API requests may have
         // been opened before the TUN. Such a connection would falsely confirm tunnel reachability.
         // Wait for Android to publish the VPN and explicitly bind both DNS and TCP to that
@@ -307,21 +326,27 @@ class TeaVpnService : VpnService() {
             Thread.sleep(25)
         }
         val network = vpn ?: return false
-        val socket = network.socketFactory.createSocket()
+        val host = if (ruOnly) "www.gstatic.com" else PROBE_HOST
+        val socket = if (ruOnly) Socket(java.net.Proxy(java.net.Proxy.Type.SOCKS,
+            InetSocketAddress("127.0.0.1", ResilientVpnConfig.RU_PROBE_PORT))) else network.socketFactory.createSocket()
         probeSocket.set(socket)
         try {
-            val addresses = network.getAllByName(PROBE_HOST)
-            if (addresses.isEmpty() || !PhoneVpnManager.isCurrent(id)) return false
-            socket.connect(InetSocketAddress(addresses.first(), 443), 12_000)
-            socket.soTimeout = 12_000
+            val address = if (ruOnly) InetSocketAddress.createUnresolved(host, 443) else {
+                val addresses = network.getAllByName(host)
+                if (addresses.isEmpty() || !PhoneVpnManager.isCurrent(id)) return false
+                InetSocketAddress(addresses.first(), 443)
+            }
+            socket.connect(address, if (ruOnly) 4_000 else 12_000)
+            socket.soTimeout = if (ruOnly) 4_000 else 12_000
             val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                .createSocket(socket, PROBE_HOST, 443, true) as SSLSocket
+                .createSocket(socket, host, 443, true) as SSLSocket
             probeSocket.set(tls)
             tls.use {
-                it.soTimeout = 12_000
+                it.soTimeout = if (ruOnly) 4_000 else 12_000
                 it.sslParameters = it.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
                 it.startHandshake()
-                it.outputStream.write(("GET /api/health HTTP/1.1\r\nHost: $PROBE_HOST\r\n" +
+                val path = if (ruOnly) "/generate_204" else "/api/health"
+                it.outputStream.write(("GET $path HTTP/1.1\r\nHost: $host\r\n" +
                     "Connection: close\r\nCache-Control: no-store\r\n\r\n").toByteArray(Charsets.US_ASCII))
                 it.outputStream.flush()
                 val status = StringBuilder()
@@ -330,7 +355,8 @@ class TeaVpnService : VpnService() {
                     if (next == -1 || next == '\n'.code) break
                     status.append(next.toChar())
                 }
-                status.toString().startsWith("HTTP/1.1 200 ") || status.toString().startsWith("HTTP/1.0 200 ")
+                val expected = if (ruOnly) "204" else "200"
+                status.toString().startsWith("HTTP/1.1 $expected ") || status.toString().startsWith("HTTP/1.0 $expected ")
             }
         } finally {
             probeSocket.getAndSet(null)?.close()
@@ -351,6 +377,7 @@ class TeaVpnService : VpnService() {
             boundGuardNetwork = null
         }
         if (ownsCore) runCatching { invoke("stopXray") }
+        gostBridge?.close(); gostBridge = null
         running = false
         if (ownsCore) {
             runCatching { LibXray.resetDNS() }

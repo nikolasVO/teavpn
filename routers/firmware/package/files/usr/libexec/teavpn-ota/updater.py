@@ -37,7 +37,7 @@ MAX_MANIFEST = 65536
 MAX_BACKOFF = 3600  # connectivity/resource outages defer, never reject a release
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,96}\Z")
 LIB_FILES = frozenset(("pinned_ru.py", "pinned_ru_domains.txt", "pinned_ru_contract.json", "api.py", "cgi.py", "controller.uc", "core.py", "devices.py", "engine.py",
-                      "firewall-hook", "fleet_agent.py", "luci_bridge.py", "networking.py", "portal.py",
+                      "firewall-hook", "fleet_agent.py", "fleet-controller.uc", "service_console.py", "luci_bridge.py", "networking.py", "portal.py",
                       "portal-api.uc", "read-api.uc", "state.uc", "worker.py", "xray-gate.uc", "xray-launch"))
 NATIVE = {"usr/sbin/teavpnd", "usr/share/teavpn/native.json"}
 TERMINAL = {"healthy", "rolled_back", "failed"}

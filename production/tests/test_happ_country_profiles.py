@@ -89,9 +89,9 @@ def test_removed_country_does_not_reappear_from_the_publication_receipt():
     assert [item['remarks'] for item in configs] == [
         '⚡ Автоматически', '🇳🇱 Нидерланды', '🇩🇪 Германия']
     assert_protected(configs[0], {'NL', 'DE'})
-    with pytest.raises(HTTPException) as error:
-        mobile.build_happ_profiles(profile(), template, entries=manifest(), country='PL')
-    assert error.value.status_code == 503
+    saved_choice = mobile.build_happ_profiles(profile(), template, entries=manifest(), country='PL')
+    assert [item['remarks'] for item in saved_choice] == ['⚡ Автоматически']
+    assert_protected(saved_choice[0], {'NL', 'DE'})
 
 
 def test_unpublished_country_has_no_manual_mobile_choice():

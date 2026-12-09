@@ -14,6 +14,7 @@ import ssl
 from pathlib import Path
 
 MAX_PACKET = 2048  # WG MTU 1420 plus authenticated transport headers.
+TLS_SHUTDOWN_TIMEOUT = 5
 
 
 async def read_packet(reader):
@@ -44,8 +45,15 @@ async def bridge(reader, writer, udp, target=None):
         for task in tasks: task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         writer.close()
-        try: await writer.wait_closed()
-        except OSError: pass
+        try:
+            await asyncio.wait_for(writer.wait_closed(), TLS_SHUTDOWN_TIMEOUT)
+        except asyncio.CancelledError:
+            writer.transport.abort()
+            raise
+        except (OSError, asyncio.TimeoutError):
+            # A vanished peer may never finish TLS shutdown; release its socket
+            # so the client can reconnect and the server can accept it again.
+            writer.transport.abort()
 
 
 async def server(allowed=None, tls_dir='/etc/teavpn/overlay-tls'):
@@ -67,12 +75,12 @@ async def server(allowed=None, tls_dir='/etc/teavpn/overlay-tls'):
     async with listener: await listener.serve_forever()
 
 
-async def client(host, local_port=51880, cafile='/etc/teavpn/overlay-tls/cert.pem'):
+async def client(host, local_port=51880, cafile='/etc/teavpn/overlay-tls/cert.pem', remote_port=51880):
     udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     udp.setblocking(False); udp.bind(('127.0.0.1', local_port))
     while True:
         try:
-            reader, writer = await asyncio.wait_for(asyncio.open_connection(host, 51880, ssl=ssl.create_default_context(cafile=cafile), server_hostname='teavpn-overlay'), 8)
+            reader, writer = await asyncio.wait_for(asyncio.open_connection(host, remote_port, ssl=ssl.create_default_context(cafile=cafile), server_hostname='teavpn-overlay'), 8)
             writer.transport.set_write_buffer_limits(high=131072)
             await bridge(reader, writer, udp, ('127.0.0.1', 51879))
         except (OSError, ValueError, asyncio.TimeoutError) as error:
@@ -89,8 +97,10 @@ if __name__ == '__main__':
     client_args=modes.add_parser('client')
     client_args.add_argument('host')
     client_args.add_argument('--local-port',type=int,default=51880)
+    client_args.add_argument('--remote-port',type=int,default=51880)
     client_args.add_argument('--cafile',default='/etc/teavpn/overlay-tls/cert.pem')
     args=parser.parse_args()
     if args.mode=='client' and not 1<=args.local_port<=65535:parser.error('Invalid local UDP port')
+    if args.mode=='client' and not 1<=args.remote_port<=65535:parser.error('Invalid remote TCP port')
     asyncio.run(server(args.allowed_peer,args.tls_dir) if args.mode=='server'
-                else client(args.host,args.local_port,args.cafile))
+                else client(args.host,args.local_port,args.cafile,args.remote_port))

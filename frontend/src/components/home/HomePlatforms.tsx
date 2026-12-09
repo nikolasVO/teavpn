@@ -8,9 +8,9 @@ export function HomePlatforms() {
   return <section className="terminal-container home-section home-platforms" aria-labelledby="platforms-heading">
     <div className="home-platforms-main">
       <div><span className="terminal-kicker">02 / МУЛЬТИПЛАТФОРМА</span>
-        <h2 id="platforms-heading">Один VPN.<br /><span>Почти любое<br />устройство.</span></h2>
+        <h2 id="platforms-heading">Один VPN.<br /><span>На ваших устройствах.</span></h2>
         <p>В кармане, на рабочем столе и на большом экране. Подключайте отдельные устройства или всю домашнюю сеть через TeaVPN-роутер.</p>
-        <Link to="/apps" className="terminal-button" data-testid="home-apps-cta">ВЫБРАТЬ ПРИЛОЖЕНИЕ <span aria-hidden="true">↗</span></Link>
+        <Link to="/apps" className="terminal-button" data-testid="home-apps-cta">Выбрать приложение <span aria-hidden="true">↗</span></Link>
       </div>
       <div className="home-platforms-art"><span className="terminal-kicker">[ ВАША СЕТЬ БЕЗ ГРАНИЦ ]</span><DeviceConstellation /></div>
     </div>

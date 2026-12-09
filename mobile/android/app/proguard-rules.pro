@@ -14,3 +14,4 @@
 # Preserve that ABI (including Kotlin object/companion fields and constructors)
 # while the remaining application still uses the normal release optimizer.
 -keep class app.teavpn.android.vpn.** { *; }
+-keep class app.teavpn.android.vpn.GostNative { native <methods>; }

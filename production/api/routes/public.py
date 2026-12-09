@@ -19,8 +19,8 @@ async def channels_status():
 @router.get("/plans")
 async def get_plans():
     """Get all active plans"""
-    from services.commerce import legacy_plans
-    return legacy_plans()
+    from services.commerce import configured_legacy_plans
+    return await configured_legacy_plans(get_db())
 
 
 @router.get("/servers")

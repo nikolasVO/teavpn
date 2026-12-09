@@ -32,8 +32,11 @@ internal object PhoneVpnConfig {
         val strict = metadata?.has("pinned_ru") == true
         // The placeholder is used only to compare configurations before the
         // service supplies its private local allocator directory.
+        val gost = GostProfile.parseAll(source)
         val value = prepare(source, 0, strictVerified = strict,
-            persistentFakeDnsStateDir = if (strict) "/teavpn-local-fingerprint" else null) + "\u0000kill_switch=" + guarded +
+            persistentFakeDnsStateDir = if (strict) "/teavpn-local-fingerprint" else null,
+            gostLocalPorts = gost.mapIndexed { index, profile -> profile.host to index + 1 }.toMap()) + "\u0000kill_switch=" + guarded +
+            "\u0000gost=" + gost.joinToString("\u0000") { it.fingerprint } +
             // A changed key/signature must also return through verification;
             // lease renewal cannot reuse a core just because payload matches.
             (metadata?.optJSONObject("pinned_ru")?.toString() ?: "")
@@ -43,10 +46,18 @@ internal object PhoneVpnConfig {
 
     fun prepare(source: String, tunFd: Int, strictVerified: Boolean = false,
                 persistentFakeDnsStateDir: String? = null, mandatoryDomains: Set<String> = emptySet(),
-                safeRuOnly: Boolean = false): String {
+                safeRuOnly: Boolean = false, gostLocalPort: Int? = null,
+                gostLocalPorts: Map<String, Int> = emptyMap()): String {
         require(tunFd >= 0) { "invalid_tun_fd" }
         require(source.toByteArray(Charsets.UTF_8).size in 1..MAX_CONFIG_BYTES) { "invalid_config_size" }
         val sourceConfig = JSONObject(source)
+        val gost = GostProfile.parseAll(source)
+        val localPorts = if (gostLocalPort != null) {
+            require(gost.size == 1 && gostLocalPorts.isEmpty()) { "gost_bridge_required" }
+            mapOf(gost.single().host to gostLocalPort)
+        } else gostLocalPorts
+        require(localPorts.keys == gost.map { it.host }.toSet()) { "gost_bridge_required" }
+        require(localPorts.values.all { it in 1..65535 }) { "gost_invalid_local_port" }
         val strict = sourceConfig.optJSONObject("teavpn")?.has("pinned_ru") == true
         require(!strict || strictVerified) { "pinned_policy_not_verified" }
         require(!strict || persistentFakeDnsStateDir?.let { java.io.File(it).isAbsolute } == true) { "pinned_allocator_unavailable" }
@@ -81,6 +92,8 @@ internal object PhoneVpnConfig {
         proxy.remove("proxySettings")
         proxy.remove("sendThrough")
         stream.remove("sockopt")
+        // Compile and validate all server policies before applying owned local endpoints.
+        // Resilience rebuilds its transports below, so rewrite after that projection.
         proxy.put("tag", "tea-proxy")
         val runtime = JSONObject().apply {
             put("log", JSONObject().put("loglevel", "none").put("access", "none").put("error", "none"))
@@ -111,6 +124,16 @@ internal object PhoneVpnConfig {
                 .put(JSONObject().put("type", "field").put("ip", JSONArray(listOf("198.18.0.0/15", "fc00::/18", "::/0"))).put("outboundTag", "block"))
                 .put(JSONObject().put("type", "field").put("network", "tcp,udp").put("outboundTag", "tea-proxy")))
         }
-        return runtime.toString()
+        val result = ResilientVpnConfig.apply(runtime, sourceConfig, tunFd)
+        val finalNodes = result.getJSONArray("outbounds")
+        for (index in 0 until finalNodes.length()) {
+            val node = finalNodes.getJSONObject(index)
+            if (node.optString("protocol") != "vless") continue
+            val peer = node.getJSONObject("settings").getJSONArray("vnext").getJSONObject(0)
+            localPorts[peer.getString("address")]?.let { port ->
+                peer.put("address", "127.0.0.1").put("port", port)
+            }
+        }
+        return result.toString()
     }
 }

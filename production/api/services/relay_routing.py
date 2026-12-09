@@ -9,7 +9,7 @@ import time
 from uuid import UUID, uuid5
 from datetime import datetime, timezone
 
-COUNTRIES = ('NL', 'DE', 'EE', 'PL', 'LV', 'GB')
+COUNTRIES = ('NL', 'DE', 'EE', 'PL', 'LV', 'GB', 'FI', 'SG', 'KG')
 VISION = 'xtls-rprx-vision'
 INTERNAL_DNS_TAG = 'tea-internal-dns'
 INTERNAL_DNS_RESOLVERS = ['1.1.1.1/32', '8.8.8.8/32']
@@ -29,7 +29,7 @@ def scoped_uuid(owner, country):
 
 
 def country_for_tag(tag):
-    match = re.fullmatch(r'proxy-ru[1-4]-(nl|de|ee|pl|lv|gb)', tag)
+    match = re.fullmatch(r'proxy-ru[1-4]-(nl|de|ee|pl|lv|gb|fi|sg|kg)', tag)
     return match[1].upper() if match else None
 
 
@@ -51,6 +51,8 @@ def entitled_clients(clients, role):
     if role.get('mode') != 'exit':
         return list(clients)
     service = owner_uuid(role['service_uuid'])
+    if role.get('direct_fallback_country') in COUNTRIES:
+        return [client for client in clients if client.get('pinned_ru_enrolled') is not True]
     # The caller still validates status, deadline and quota for this identity.
     return [client for client in clients if owner_uuid(client) == service]
 
@@ -120,7 +122,16 @@ def provisioned_template(config, client):
     result['outbounds'] = [o for o in result['outbounds'] if not country_for_tag(o.get('tag',''))
                            or o['tag'].split('-')[1] in names]
     tags = [o['tag'] for o in result['outbounds'] if country_for_tag(o.get('tag',''))]
-    if not tags:raise ValueError('No provisioned ingress')
+    if not tags:
+        # A later RU outage cannot withdraw an already installed foreign key.
+        # Keep this profile's own RU candidates for automatic recovery; they
+        # grant no access until a node actually installs the entitlement.
+        from services.vpn_resilience import specification
+        if specification(client, [o for o in config['outbounds'] if country_for_tag(o.get('tag', ''))]):
+            result = deepcopy(config)
+            result.setdefault('teavpn', {})['ru_installation_pending'] = True
+            return result
+        raise ValueError('No provisioned ingress')
     result['routing']['balancers'] = [balancer('tea-public-relay', tags)]
     result['burstObservatory']['subjectSelector'] = tags
     return result
@@ -192,6 +203,29 @@ def with_auto_domains(role, path='/etc/teavpn/ru-fallback-auto.json'):
 def apply_relay(config, active_owners, role):
     result = deepcopy(config)
     if role.get('mode') == 'exit':
+        country = role.get('direct_fallback_country')
+        if country is not None:
+            if country not in COUNTRIES:
+                raise ValueError('Invalid direct fallback country')
+            try:
+                from services.vpn_resilience import direct_uuid
+            except ImportError:
+                from vpn_resilience import direct_uuid
+            service = owner_uuid(role['service_uuid'])
+            for inbound in result.get('inbounds', []):
+                if inbound.get('protocol') != 'vless':
+                    continue
+                clients = []
+                for owner in active_owners:
+                    identity = owner_uuid(owner)
+                    if identity == service:
+                        clients.append({'id': identity, 'email': identity, 'flow': VISION})
+                    clients.append({'id': direct_uuid(identity, country),
+                                    'email': identity + '_emergency_' + country, 'flow': VISION})
+                if inbound.get('streamSettings', {}).get('security') != 'reality':
+                    for client in clients:
+                        client.pop('flow', None)
+                inbound.setdefault('settings', {})['clients'] = clients
         for outbound in result.get('outbounds', []):
             if outbound.get('protocol') == 'freedom':
                 outbound.setdefault('settings', {})['domainStrategy'] = 'ForceIPv4' if role.get('pinned_ru_egress') else 'UseIPv4'

@@ -13,7 +13,7 @@
 - `configure_renewal.py`: согласование webroot всех трёх сертификатов основного хоста и deploy-hook для перечитывания сертификатов nginx.
 - `deploy_release.py`: неизменяемый каталог релиза, проверка отдельного кандидата, переключение API/сайта с сохранением unit для отката.
 - `migrate_site_domain.py`: смена основного сайта на `teavpn.cc` из уже опубликованного статического релиза. Сохраняет старые immutable assets и API, добавляет 308 с `vpn-free.org`, выпускает сертификат и согласует публичные URL backend. `prepare`, `activate`, `rollback` запускаются отдельно с ролью `gateway` или `backend`; приватные снимки остаются на соответствующем хосте. Порядок и фактический выпуск описаны в [инструкции сайта](../../docs/WEBSITE_TERMINAL.md).
-- `deploy_fleet_release.py`: отдельный выпуск управления роутерами. Добавляет два API-модуля, `/admin/routers/`, публичный архив станции без секретов и загрузчик пункта меню. Сохраняет рабочие SPA-bundles, дополнительные live-маршруты, systemd и environment. В действующий nginx добавляет ровно три exact location для `/admin`, `/admin/`, `/admin/routers`, чтобы физический каталог sidecar не вызывал 403 или redirect на внутренний 8443. Перед изменением сохраняет приватную копию nginx, затем выполняет `nginx -t`, reload и проверку исходных URL без перенаправлений. `prepare --payload ... --expected-current ...` проверяет кандидата на localhost:18003; `activate TAG` переключает релиз с автоматическим откатом; `rollback TAG` возвращает предыдущий релиз и исходный nginx; `repair-routes TAG` применяет ту же ограниченную поправку к уже активному fleet-релизу. Для импорта нужен соседний `deploy_router_release.py`.
+- `deploy_fleet_release.py`: изолированный выпуск управления роутерами на `teavpn.cc`. Сохраняет действующие HA-vhosts `/etc/nginx/sites-enabled/teavpn-ha`, публичную SPA, legacy-админку, systemd и environment; проверяет маршруты до переключения API и восстанавливает предыдущий релиз при ошибке. Пакет содержит fleet API, сервисные сеансы, регистрацию установщиком, панель `/admin/routers/` и публичный архив Station без секретов. `package_router_management.py --output artifacts/management-NEW` собирает и проверяет такой пакет.
 - `deploy_router_control_release.py`: владелец управляет своим роутером из мобильного приложения через `/api/router/v1/account/routers`. Развёртывает только API-модули и их регистрацию/индексы поверх текущего релиза, с отдельным кандидатом localhost:18005, 20 проверками авторизации, замороженными хешами и откатом. Frontend, nginx, systemd и environment не меняет. Использует locks обоих предыдущих router/fleet deployer. Привязка требует одновременно device- и management-ключ; поле client_email в реестре прав не выдаёт. `prepare`, `activate`, `rollback` имеют тот же порядок, что fleet. Нужны соседние `deploy_router_release.py` и `deploy_fleet_release.py`.
 - `deploy_mobile_account_release.py`: настоящий Android account API `/api/mobile/v1`, revocable сессии и Telegram PKCE. Копирует текущий релиз, заменяет только два native API-модуля, AST-тело `get_current_user` и добавляет fingerprinted Telegram bridge в существующий index. Кандидат localhost:18007 проходит 34 проверки, включая неподтверждённый Telegram start/poll/redirect без сообщений. Исходные web assets, billing, nginx, systemd и environment сохраняются; переключение атомарное с откатом. Нужны три соседних router/fleet helper. Native-сессии отзываются и для прежнего router API.
 - `deploy_workspace_release.py`: согласованное обновление 19 API-файлов и 11 файлов панелей/станции поверх действующего релиза. Сохраняет основной SPA и дополнительные live-модули; проверяет все прежние API-пути и HTTP-методы. `prepare --payload DIR --expected-current RELEASE` проверяет кандидата на localhost:18009, `activate TAG` переключает релиз с откатом, `rollback TAG` восстанавливает предыдущий. Операторские helpers на VPN-узлах, файлы `/downloads/` и observe-only failover устанавливаются отдельно с резервными копиями. Настройки, ключи и клиентские данные в payload не входят.
@@ -49,9 +49,16 @@ Telegram нового Android использует `TEAVPN_MOBILE_TELEGRAM_BOT_T
 `TELEGRAM_WEBHOOK_SECRET`. Scoped native-ключ не включает прежние массовые
 уведомления. Локальный `config/.env.telegram.private` исключён из Git.
 
-Webhook: `https://vpntea.store/api/mobile/v1/auth/telegram/webhook`. При его настройке
+Webhook: `https://teavpn.cc/api/mobile/v1/auth/telegram/webhook`. При его настройке
 передаётся `secret_token` из приватного environment, разрешены `message` и
-`callback_query`, `drop_pending_updates=false`. Не запускайте `getUpdates` параллельно
+`callback_query` и `pre_checkout_query`, `drop_pending_updates=false`. Для доставки
+Telegram используется `ip_address=166.0.23.162` — действующий резервный API в Польше
+с сертификатом `teavpn.cc`; соединение Telegram с основным сервером при проверке
+24 ноября завершалось по таймауту. После смены серверов проверяйте
+`getWebhookInfo.ip_address`, очередь и ошибки доставки отдельно от `/api/health`.
+Закреплённый IP старого LV `62.192.174.21` оставался после его отключения
+17 ноября и вызывал `502 Bad Gateway`; 24 ноября webhook переведён на новый резерв.
+Не запускайте `getUpdates` параллельно
 с webhook и не меняйте существующий webhook чужого бота.
 
 Проверка сервиса выполняется на сервере: `systemctl is-active vpntea-backend` и

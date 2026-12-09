@@ -93,6 +93,25 @@ class WorkerTests(unittest.TestCase):
         self.command.assert_not_called()
         self.guard.assert_not_called()
 
+    def test_foreign_connectivity_keeps_connected_with_separate_ru_outage_status(self):
+        lease = self.lease()
+        lease['resilience'] = {'version': 1}
+        core.write_json(core.RUN / 'lease.json', lease)
+        worker.apply()
+        original = self.command.side_effect
+        def command(args, **kwargs):
+            if 'socks5h://127.0.0.1:10809' in args:
+                return subprocess.CompletedProcess(args, 28, '000', '')
+            return original(args, **kwargs)
+        self.command.side_effect = command
+        worker.probe()
+        observed = core.read_json(core.RUN / 'status.json')
+        self.assertTrue(observed['connected'])
+        self.assertFalse(observed['ru_available'])
+        self.command.side_effect = original
+        worker.probe()
+        self.assertTrue(core.read_json(core.RUN / 'status.json')['ru_available'])
+
     def test_lease_renewal_only_rearms_kernel_deadline(self):
         worker.apply()
         self.lease(seconds=600)
@@ -100,6 +119,44 @@ class WorkerTests(unittest.TestCase):
         self.assertTrue(worker.apply())
         self.command.assert_not_called()
         self.guard.assert_called_once_with(True, intercept=True, lease_until=self.now + 600, portal={"enabled": False})
+
+    def test_ru_only_outage_and_recovery_are_recorded_without_restarting_foreign_path(self):
+        lease = self.lease()
+        lease['resilience'] = {'version': 1}
+        core.write_json(core.RUN / 'lease.json', lease)
+        worker.apply()
+        worker.probe()
+        self.reset_observers()
+        with patch.object(worker, 'probe_egress', side_effect=[
+                (True, [{'target': 'primary', 'curl_code': 0, 'http_code': '204'}]),
+                (False, [{'target': 'primary', 'curl_code': 35, 'http_code': '000'}])]):
+            worker.probe()
+        health = core.read_json(core.RUN / 'probe-health.json')
+        self.assertTrue(health['connected'])
+        self.assertFalse(health['ru_available'])
+        self.assertEqual(health['reason'], 'ru_unavailable')
+        self.assertEqual(health['failures'], 0)
+        self.assertIsNone(health['failed_since'])
+        self.assertFalse(worker.apply(recovery_generation=worker.runtime()['fingerprint']))
+        worker.probe()
+        worker.probe()
+        events = core.read_json(core.RUN / 'probe-events.json')['events']
+        self.assertEqual([row['reason'] for row in events], ['healthy', 'ru_unavailable', 'healthy'])
+        self.assertIs(events[-1]['ru_available'], True)
+        self.assertEqual((core.RUN / 'probe-events.json').stat().st_mode & 0o777, 0o600)
+        self.assertFalse(any(args[0] == worker.SERVICE for args in self.events))
+
+    def test_repeated_ru_only_failures_keep_a_bounded_private_history(self):
+        lease = self.lease()
+        lease['resilience'] = {'version': 1}
+        core.write_json(core.RUN / 'lease.json', lease)
+        worker.apply()
+        core.write_json(core.RUN / 'probe-events.json', {'events': [{'old': True}] * 64})
+        with patch.object(worker, 'probe_egress', side_effect=[(True, []), (False, [])]):
+            worker.probe()
+        events = core.read_json(core.RUN / 'probe-events.json')['events']
+        self.assertEqual(len(events), 64)
+        self.assertEqual(events[-1]['reason'], 'ru_unavailable')
 
     def test_external_guard_transition_invalidates_cached_intercept_mode(self):
         worker.apply()
@@ -270,6 +327,145 @@ class WorkerTests(unittest.TestCase):
         self.guard.assert_not_called()
         self.render.assert_not_called()
         self.assertEqual(worker.runtime()["retryApplyAt"], self.now)
+
+    def fail_tunnel(self, *, internet=True):
+        original = self.command.side_effect
+        def command(args, **kwargs):
+            if args[0] == "curl" and ("--proxy" in args or not internet):
+                return subprocess.CompletedProcess(args, 28, "000", "private-error-body")
+            return original(args, **kwargs)
+        self.command.side_effect = command
+        for attempt in range(3):
+            if attempt:
+                self.now += 20
+            worker.probe()
+
+    def test_independent_probe_preserves_connection_when_only_primary_origin_fails(self):
+        worker.apply()
+        original = self.command.side_effect
+        def command(args, **kwargs):
+            if args[0] == "curl" and args[-1] != worker.FALLBACK_PROBE:
+                return subprocess.CompletedProcess(args, 28, "000", "private-error-body")
+            return original(args, **kwargs)
+        self.command.side_effect = command
+        worker.probe()
+        self.assertTrue(core.read_json(core.RUN / "status.json")["connected"])
+        health = core.read_json(core.RUN / "probe-health.json")
+        self.assertEqual([row["curl_code"] for row in health["vpn"]], [28, 0])
+        self.assertEqual(health["failures"], 0)
+        self.assertNotIn("private-error-body", (core.RUN / "probe-health.json").read_text())
+
+    def test_confirmed_hung_tunnel_restarts_after_cloud_refresh_with_same_configuration(self):
+        worker.apply()
+        self.fail_tunnel()
+        self.reset_observers()
+        core.write_json(core.RUN / "recover-route.json", {"requested_at": self.now, "country": "NL"})
+        with patch.object(engine, "poll_cloud", return_value=None):
+            applied, error = worker.cloud()
+        self.assertTrue(applied)
+        self.assertIsNone(error)
+        self.assertIn([worker.SERVICE, "stop"], self.events)
+        self.assertIn([worker.SERVICE, "start"], self.events)
+        self.assertEqual(worker.runtime()["lastRecoveryAt"], self.now)
+        self.assertEqual(core.read_json(core.RUN / "probe-health.json")["failures"], 0)
+        self.assertTrue(self.alive)
+
+    def test_missing_wan_does_not_restart_a_live_tunnel(self):
+        worker.apply()
+        self.fail_tunnel(internet=False)
+        generation = worker.runtime()["fingerprint"]
+        self.reset_observers()
+        self.assertFalse(worker.apply(recovery_generation=generation))
+        self.command.assert_not_called()
+        self.assertEqual(core.read_json(core.RUN / "probe-health.json")["reason"], "internet_unavailable")
+
+    def test_single_failed_probe_does_not_trigger_tunnel_restart(self):
+        worker.apply()
+        original = self.command.side_effect
+        self.command.side_effect = lambda args, **kw: (subprocess.CompletedProcess(args, 28, "000", "")
+            if args[0] == "curl" and "--proxy" in args else original(args, **kw))
+        worker.probe()
+        generation = worker.runtime()["fingerprint"]
+        self.reset_observers()
+        self.assertFalse(worker.apply(recovery_generation=generation))
+        self.command.assert_not_called()
+
+    def test_recovery_rechecks_new_health_and_ignores_a_delayed_cloud_result(self):
+        worker.apply()
+        self.fail_tunnel()
+        core.write_json(core.RUN / "recover-route.json", {"requested_at": self.now, "country": "NL"})
+        def recovered():
+            health = core.read_json(core.RUN / "probe-health.json")
+            health.update(connected=True, reason="healthy", failures=0)
+            core.write_json(core.RUN / "probe-health.json", health)
+        self.reset_observers()
+        with patch.object(engine, "poll_cloud", side_effect=recovered):
+            self.assertFalse(worker.cloud()[0])
+        self.command.assert_not_called()
+
+    def test_recovery_uses_valid_cached_lease_when_cloud_is_temporarily_unreachable(self):
+        worker.apply()
+        self.fail_tunnel()
+        core.write_json(core.RUN / "recover-route.json", {"requested_at": self.now, "country": "NL"})
+        with patch.object(engine, "poll_cloud", return_value="temporarily unavailable"):
+            self.assertTrue(worker.cloud()[0])
+        self.assertTrue(self.alive)
+
+    def test_sustained_failure_remains_recoverable_after_five_minutes(self):
+        worker.apply()
+        self.fail_tunnel()
+        generation = worker.runtime()['fingerprint']
+        # A delayed recovery request must still use current failed probes,
+        # even if this continuous outage began more than five minutes ago.
+        health = core.read_json(core.RUN / 'probe-health.json')
+        health['failed_since'] = self.now - 600
+        core.write_json(core.RUN / 'probe-health.json', health)
+        self.reset_observers()
+        self.assertTrue(worker.apply(recovery_generation=generation))
+        self.assertIn([worker.SERVICE, 'stop'], self.events)
+        self.assertIn([worker.SERVICE, 'start'], self.events)
+
+    def test_long_outage_still_requires_a_recent_successful_wan_probe(self):
+        worker.apply()
+        self.fail_tunnel()
+        generation = worker.runtime()['fingerprint']
+        health = core.read_json(core.RUN / 'probe-health.json')
+        health['failed_since'] = self.now - 600
+        for changes in [{'checked_at': self.now - 46}, {'internet_online': False},
+                        {'internet_online': None}, {'reason': 'internet_unavailable'}]:
+            core.write_json(core.RUN / 'probe-health.json', {**health, **changes})
+            self.reset_observers()
+            self.assertFalse(worker.apply(recovery_generation=generation))
+            self.command.assert_not_called()
+
+    def test_recovery_cooldown_prevents_repeated_restarts_and_resets_with_generation(self):
+        worker.apply()
+        self.fail_tunnel()
+        generation = worker.runtime()["fingerprint"]
+        state = worker.runtime()
+        state["lastRecoveryAt"] = self.now - 60
+        worker.persist(state)
+        self.reset_observers()
+        self.assertFalse(worker.apply(recovery_generation=generation))
+        self.command.assert_not_called()
+        self.now += 120
+        self.fail_tunnel()
+        self.reset_observers()
+        self.assertFalse(worker.apply(recovery_generation="old-generation"))
+        self.command.assert_not_called()
+        self.assertTrue(worker.apply(recovery_generation=generation))
+
+    def test_old_or_corrupt_probe_evidence_cannot_restart_tunnel(self):
+        worker.apply()
+        self.fail_tunnel()
+        generation = worker.runtime()["fingerprint"]
+        health = core.read_json(core.RUN / "probe-health.json")
+        for changes in ({"checked_at": self.now - 46}, {"country": "DE"}, {"failures": True},
+                        {"generation": "stale"}, {"failed_since": self.now + 1}):
+            core.write_json(core.RUN / "probe-health.json", {**health, **changes})
+            self.reset_observers()
+            self.assertFalse(worker.apply(recovery_generation=generation))
+            self.command.assert_not_called()
 
     def test_lost_kernel_route_cannot_report_connected_and_repairs_without_xray_restart(self):
         worker.apply()

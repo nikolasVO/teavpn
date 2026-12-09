@@ -144,10 +144,11 @@ struct SelectionRow: View {
 }
 struct ScreenBody<Content: View>: View {
     private let content: Content
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    private let spacing:CGFloat
+    init(spacing:CGFloat=18,@ViewBuilder content: () -> Content) { self.content = content();self.spacing=spacing }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) { content }
+            VStack(alignment: .leading, spacing: spacing) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 26).padding(.top, 8).padding(.bottom, 24)
         }.scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)

@@ -27,11 +27,11 @@
   --phone-frame: #35453B;
   --phone-screen: #050807;
   --surface-shadow: none;
-  --terminal-bg: #050806;
-  --terminal-panel: #0B100D;
+  --terminal-bg: #0B110E;
+  --terminal-panel: #141E18;
   --terminal-line: #29372E;
   --terminal-ink: #E2E6E1;
-  --terminal-dim: #88938B;
+  --terminal-dim: #A3B1A7;
   --terminal-green: #ADC49B;
   --terminal-secondary: #9FB98B;
 }

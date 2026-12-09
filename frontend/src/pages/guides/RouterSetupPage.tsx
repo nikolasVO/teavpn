@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { Seo } from '@/components/common/Seo';
 import { SUPPORT_TELEGRAM_URL } from '@/config/brand';
 import '@/styles/guides.css';

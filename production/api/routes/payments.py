@@ -17,10 +17,14 @@ class PaymentCreate(BaseModel):
     payment_method:str='sbp'
     return_url:str | None=None
     customer_email:str | None=None
+    customer_phone:str | None=None
+    consent_to_payment_data:bool=False
 
 @router.get('/methods')
 async def get_payment_methods():
-    return {'methods': [], 'oxypay_configured': False, 'message': 'Оплата в рублях временно недоступна. Новый каталог: /api/commerce/catalog'}
+    from services import xhub
+    return {'methods': [{'id': method, 'name': title, 'currency': 'RUB', 'available': method in xhub.available_methods()}
+                        for method,title in xhub.METHODS.items()], 'xhub_configured': xhub.configured()}
 
 @router.get('/quote/{order_id}')
 async def payment_quote(order_id:str,current_user:dict=Depends(get_current_user)):
@@ -30,8 +34,21 @@ async def payment_quote(order_id:str,current_user:dict=Depends(get_current_user)
     return order['quote']
 
 @router.post('/create')
-async def create_payment_endpoint(data:PaymentCreate,current_user:dict=Depends(get_current_user)):
-    raise HTTPException(409, 'Оплата в рублях временно недоступна. Используйте новый раздел оформления.')
+async def create_payment_endpoint(data:PaymentCreate,current_user:dict=Depends(get_current_user),request:Request=None):
+    from services.xhub_payments import invoice, Buyer
+    from pydantic import ValidationError
+    if not data.customer_email or not data.customer_phone:
+        raise HTTPException(422,'Для оплаты укажите email и телефон плательщика')
+    try:
+        buyer=Buyer(customer_email=data.customer_email,customer_phone=data.customer_phone,payment_method=data.payment_method,consent_to_payment_data=data.consent_to_payment_data)
+    except ValidationError:
+        raise HTTPException(422,'Проверьте email, телефон с кодом страны и способ оплаты') from None
+    return await invoice(get_db(),current_user['sub'],data.order_id,buyer,scope='legacy',request=request)
+
+@router.post('/xhub-webhook')
+async def xhub_webhook(request:Request):
+    from services.xhub_payments import webhook
+    return await webhook(get_db(),request)
 
 @router.post('/oxypay-webhook')
 async def oxypay_webhook(request:Request,background_tasks:BackgroundTasks):

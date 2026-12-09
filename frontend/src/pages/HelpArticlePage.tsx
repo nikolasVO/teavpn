@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { ArrowLeft } from "lucide-react";
 import { Seo } from "@/components/common/Seo";
 import { HelpArticleBody, HelpArticleList, HelpSupportCta } from "@/components/help/HelpParts";
@@ -15,7 +16,7 @@ export default function HelpArticlePage() {
   return (
     <>
       <Seo title={`${article.title} — База знаний`} path={`/help/${article.slug}`} description={article.summary} />
-      <section className="pb-16 pt-28 sm:pt-36">
+      <section className="help-article-page pb-16 pt-28 sm:pt-36">
         <div className="container-x max-w-3xl">
           <Link to="/help" data-testid="help-back-link" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" /> База знаний</Link>
           <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-primary">{category?.title}</p>

@@ -5,6 +5,9 @@ struct ProfileScreen: View {
     @EnvironmentObject private var account: NativeAccountModel
     @Environment(\.tea) private var c
     @State private var confirmLogout = false
+    @State private var confirmDelete = false
+    @State private var deleting = false
+    @State private var deleteIssue:String?
     var body: some View {
         ScreenBody {
             PageHeading(title: model.t("Профиль", "Profile"), subtitle: model.t("Аккаунт TeaVPN", "TeaVPN account"))
@@ -16,6 +19,7 @@ struct ProfileScreen: View {
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading).terminalBorder(dashed: false)
                 MenuRow(title: model.t("Подписка", "Subscription"), subtitle: account.snapshot?.subscription.planName ?? "", icon: "shield") { model.navigate(.subscription) }
                 MenuRow(title: model.t("Мои устройства", "My devices"), subtitle: model.t("Сеансы аккаунта", "Account sessions"), icon: "phone") { model.navigate(.devices) }
+                MenuRow(title:model.t("Привязать Apple ID", "Link Apple ID"),subtitle:model.t("Вход в этот же аккаунт", "Sign in to this account"),icon:"apple.logo") { model.navigate(.linkApple) }
             } else if !account.authenticated {
                 TeaButton(title: model.t("ВОЙТИ", "SIGN IN")) { model.navigate(.authentication) }
             } else if account.loading {
@@ -26,6 +30,9 @@ struct ProfileScreen: View {
                 TeaButton(title: model.t("ОБНОВИТЬ", "REFRESH"), kind: .secondary, busy: account.loading) { Task { await account.refresh() } }
                 TeaButton(title: model.t("ВЫЙТИ", "SIGN OUT"), kind: .destructive) { confirmLogout = true }
                     .accessibilityIdentifier("profile.logout")
+                TeaButton(title:model.t("УДАЛИТЬ АККАУНТ", "DELETE ACCOUNT"),kind:.destructive,busy:deleting) { confirmDelete=true }
+                    .accessibilityIdentifier("profile.delete")
+                if let deleteIssue { InfoCard(title:model.t("Удаление аккаунта", "Account deletion"),message:deleteIssue,warning:true) }
             }
         }.refreshable { await account.refresh() }
             .task { if account.authenticated && account.snapshot == nil { await account.refresh() } }
@@ -35,6 +42,22 @@ struct ProfileScreen: View {
             } message: {
                 Text(model.t("VPN на роутере продолжит работать. Уже отправленная команда может завершиться после выхода.", "The router VPN will keep working. A command already sent may finish after sign-out."))
             }
+            .confirmationDialog(model.t("Удалить аккаунт TeaVPN?", "Delete your TeaVPN account?"),isPresented:$confirmDelete,titleVisibility:.visible) {
+                Button(model.t("Удалить аккаунт и прогресс", "Delete account and progress"),role:.destructive) { Task { await deleteAccount() } }
+                Button(model.t("Отмена", "Cancel"),role:.cancel) {}
+            } message: {
+                Text(model.t("Вход и VPN-доступ будут отозваны, данные входа удалены, автопродление отменено. История операций, которую необходимо хранить, сохраняется. Это действие необратимо; для подтверждения может потребоваться повторный вход.", "Sign-in and VPN access will be revoked, login data deleted and auto-renewal cancelled. Required transaction records are retained. This cannot be undone; you may need to sign in again to confirm."))
+            }
+    }
+    private func deleteAccount() async {
+        guard let token=model.routerAccount.credential?.token else { return }
+        deleting=true; defer { deleting=false }
+        do {
+            struct Reply:Decodable { let deleted:Bool }
+            let result:Reply=try await BrewHTTPClient.shared.request("/auth/account",token:token,method:"DELETE",body:["confirmation":"DELETE"])
+            guard result.deleted else { throw BrewIssue.invalidResponse }
+            account.logout(); model.phoneVPN.disconnect(clearSession:true); model.selectTab(.brew)
+        } catch { deleteIssue=error.localizedDescription }
     }
 }
 

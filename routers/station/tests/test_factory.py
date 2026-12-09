@@ -31,6 +31,109 @@ def context(root):
             "profile_id": "0123456789abcdef", "ssid": "TeaVPN-Setup-01234567", "lan_ip": "192.168.32.1", "release": "25.12.6", "bootstrap_sha256": "b" * 64}
 
 
+class FinalTransferRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.ctx = context(self.root)
+        self.ctx['partition_md5']['mtd4'] = 'b' * 32
+        self.ctx['unit'].update(initial_fingerprint='SHA256:' + 'B' * 43,
+                                final_attempt={'state': 'staging_failed', 'created_at': 'fixture-time'})
+        self.folder = '/tmp/teavpn-station.ABCDEF'
+        self.staging = self.root / 'teavpn-station.ABCDEF'
+        self.staging.mkdir()
+        (self.staging / 'image.bin').write_bytes(b'partial upload')
+        self.lock = self.root / 'teavpn-station-flash.lock'
+        self.lock.mkdir()
+        self.route = {'target': '192.168.32.1', 'source_ip': '192.168.32.2'}
+        self.active = b''
+        self.guard_fails = False
+        self.commands = []
+        self.ssh = Mock()
+        self.ssh.command.side_effect = self.command
+        self.connector = Mock(return_value=self.ssh)
+
+    def command(self, command, **_kwargs):
+        self.commands.append(command)
+        if command == 'cat /proc/mtd':
+            return raw_mtd(factory.FINAL_LAYOUT)
+        if command.startswith('set -eu\nboard='):
+            if self.guard_fails:
+                raise StationError('SSH_COMMAND_FAILED')
+            return b''
+        if command.startswith('processes=$(ps w)'):
+            return self.active
+        if command.startswith('for folder'):
+            return (self.folder + '\n').encode()
+        if command.startswith('find '):
+            return ''.join(self.folder + '/' + path.name + '\n' for path in self.staging.iterdir()).encode()
+        if command.startswith('set -eu\ntest ! -L '):
+            translated = command.replace('/tmp/teavpn-station.ABCDEF', str(self.staging)).replace(
+                '/tmp/teavpn-station-flash.lock', str(self.lock))
+            result = subprocess.run(['/bin/sh'], input=translated, text=True, capture_output=True)
+            if result.returncode:
+                raise StationError('SSH_COMMAND_FAILED')
+            return b''
+        raise AssertionError(command)
+
+    def recover(self):
+        with patch.object(factory, 'operator_terminal'), patch.object(factory.network, 'audit', return_value=self.route):
+            factory.recover_final_staging(self.ctx, connector=self.connector)
+
+    def test_partial_upload_is_removed_after_identity_guards_and_receipt_is_preserved(self):
+        self.recover()
+        self.connector.assert_called_once_with(self.route, self.ctx['unit']['initial_fingerprint'])
+        self.assertFalse(self.staging.exists())
+        self.assertFalse(self.lock.exists())
+        self.assertNotIn('final_attempt', self.ctx['unit'])
+        saved = private.read_json(self.root / 'factory-unit.json')
+        self.assertEqual(saved['final_transfer_history'][0]['state'], 'staging_failed')
+        self.assertEqual(saved['final_transfer_history'][0]['recovery'], 'verified_initramfs_upload_only')
+        self.assertIn('= initramfs', self.commands[1])
+        self.assertTrue(self.ctx['initial']['path'].exists())
+        self.ssh.upload.assert_not_called()
+
+    def test_unknown_or_launched_attempt_never_connects_or_clears_receipt(self):
+        for attempt in ({'state': 'unknown'}, {'state': 'launching'}, {'state': 'scheduled'},
+                        {'state': 'staging'}, {'state': 'staging_failed', 'launch_requested': True}):
+            self.ctx['unit']['final_attempt'] = attempt
+            with self.subTest(attempt=attempt), self.assertRaisesRegex(StationError, 'REQUIRES_REVIEW'):
+                self.recover()
+            self.assertEqual(self.ctx['unit']['final_attempt'], attempt)
+        self.connector.assert_not_called()
+
+    def test_script_status_or_unexpected_file_blocks_cleanup_even_before_launch_receipt(self):
+        for name in ('install.sh', 'status', 'unexpected'):
+            file = self.staging / name
+            file.write_text('retained evidence')
+            with self.subTest(name=name), self.assertRaisesRegex(StationError, 'REQUIRES_REVIEW'):
+                self.recover()
+            self.assertTrue(file.exists())
+            self.assertTrue((self.staging / 'image.bin').exists())
+            self.assertIn('final_attempt', self.ctx['unit'])
+            file.unlink()
+
+    def test_wrong_boot_or_active_upgrade_blocks_any_cleanup(self):
+        self.guard_fails = True
+        with self.assertRaisesRegex(StationError, 'SSH_COMMAND_FAILED'):
+            self.recover()
+        self.guard_fails = False
+        self.active = b'123 root /sbin/sysupgrade /tmp/image.bin\n'
+        with self.assertRaisesRegex(StationError, 'REQUIRES_REVIEW'):
+            self.recover()
+        self.assertTrue((self.staging / 'image.bin').exists())
+        self.assertIn('final_attempt', self.ctx['unit'])
+
+    def test_nonempty_flash_lock_is_preserved_and_receipt_is_not_rearmed(self):
+        evidence = self.lock / 'unknown-owner'
+        evidence.write_text('keep')
+        with self.assertRaisesRegex(StationError, 'SSH_COMMAND_FAILED'):
+            self.recover()
+        self.assertTrue(evidence.exists())
+        self.assertIn('final_attempt', self.ctx['unit'])
+
+
 class TransactionSandbox(unittest.TestCase):
     """Execute generated shell transactions against fake proc/sys/dev and tools.
 

@@ -159,6 +159,8 @@ async def test_verified_settlement_is_idempotent_and_tampering_never_pays(monkey
 
 def test_routes_require_authentication_and_widgets_follow_explicit_flag(monkeypatch):
     from routes.commerce import router
+    import routes.commerce as commerce_routes
+    monkeypatch.setattr(commerce_routes, 'get_db', database)
     from services import telegram_widgets
     app = FastAPI(); app.include_router(router,prefix="/api")
     client = TestClient(app)

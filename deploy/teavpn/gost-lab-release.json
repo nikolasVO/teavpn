@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "role": "experimental-only",
+  "image": "teavpn-gost-lab:openssl-3.6.0",
+  "base_image": "debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e",
+  "openssl": {
+    "upstream": "https://github.com/openssl/openssl",
+    "version": "3.6.0",
+    "commit": "7b371d80d959ec9ab4139d09d78e83c090de9779",
+    "sha256": "0f844a233b8c4250c17aa9a3a26f7defd48aac35c66614c9a264ca461813e448"
+  },
+  "engine": {
+    "upstream": "https://github.com/gost-engine/engine",
+    "commit": "6d625ce1112685ecc2ec0c8e6123bb33938259e2",
+    "sha256": "96e94120857d4d0443f1a95c1f9f3278d14b384ffdf12e8cd79197a198e63a69"
+  },
+  "patches": [
+    "openssl-tls1.3.patch",
+    "openssl-tls1.2.patch",
+    "openssl-asn1_item_verify_ctx.patch",
+    "openssl-x509_sig_info_init.patch"
+  ],
+  "libprov": {
+    "upstream": "https://github.com/provider-corner/libprov",
+    "commit": "d5d381f71c90fe0c91f861784b715b189554f1f2",
+    "sha256": "8514c1b4b1f88242c487d2afce4f1d8953f94294f37bfbf029c9b43175030666"
+  },
+  "verification": "Pinned upstream commits and HTTPS archive hashes; no independent release signature check. OpenSSL is patched; this is not a certified cryptographic product."
+}

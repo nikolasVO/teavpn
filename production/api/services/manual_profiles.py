@@ -129,6 +129,9 @@ async def _finish_installation(db, lease, claimed, readiness, error):
         await db.xray_clients.update_one({'id': row['id'], 'status': 'provisioning', 'provisioning_lease': lease},
             {'$set': {'status': 'active', 'ready_at': utcnow().isoformat(), 'provisioning_state': 'ready'},
              '$unset': {'provisioning_lease': '', 'provisioning_lease_until': '', 'provisioning_error': '', 'provisioning_next_at': ''}})
+        if row.get('admin_subscription_id'):
+            from services.admin_console.worker import publish_grant_certificate
+            await publish_grant_certificate(db, row['id'])
 
 
 async def enqueue_deletion(db, client_id, admin):

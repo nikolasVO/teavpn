@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050807">
+  <meta name="description" content="Гостевой Wi-Fi Кофемании с TeaVPN. Войдите через Telegram или сайт TeaVPN, чтобы подключиться к интернету.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>TeaVPN × Кофемания — гостевой Wi-Fi</title>
+  <link rel="icon" href="assets/teavpn.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="terminal.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="wifi" viewBox="0 0 24 24"><path d="M3 8.5a14.3 14.3 0 0 1 18 0M6.5 12a8.8 8.8 0 0 1 11 0M10 15.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="telegram" viewBox="0 0 24 24"><path d="M20.4 3.8 3.2 10.5c-1.2.5-1.2 1.2-.2 1.5l4.4 1.4 1.7 5.2c.2.7.1 1 .9 1 .6 0 .9-.3 1.2-.6l2.1-2 4.4 3.2c.8.5 1.4.2 1.6-.8l2.9-13.7c.3-1.3-.5-1.9-1.8-1.4ZM9 13.1l9.7-6.2c.5-.3.9-.1.5.2L11.2 15l-.3 3.1L9 13.1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <div class="page-shell">
+    <header class="header">
+      <div class="partnership" aria-label="Кофемания и TeaVPN">
+        <img class="coffee-logo" src="assets/coffeemania.svg" alt="Кофемания" width="44" height="52">
+        <span class="partnership-cross" aria-hidden="true">×</span>
+        <div class="tea-brand"><img src="assets/teavpn.svg" width="36" height="36" alt=""><span>tea<span class="brand-vpn">vpn</span></span></div>
+      </div>
+      <span class="header-caption"><svg class="icon" aria-hidden="true"><use href="#wifi"/></svg>Гостевой Wi-Fi</span>
+    </header>
+
+    <main class="main">
+      <section class="welcome" aria-labelledby="welcome-title">
+        <p class="eyebrow">РАДЫ ВАС ВИДЕТЬ</p>
+        <h1 id="welcome-title">Хороший кофе.<br>Свободный<br><em>интернет.</em></h1>
+        <p class="welcome-description">Кофе — от Кофемании.<br> Интернет — от TeaVPN.</p>
+        <div class="coffee-moment" aria-hidden="true">
+          <svg class="coffee-drawing" viewBox="0 0 180 130" fill="none">
+            <path d="M20 104c8 14 113 14 122 0M28 99h106M42 53h75v22c0 24-15 32-37 32S42 98 42 75V53Z"/>
+            <path d="M117 58h11c24 0 23 32-10 32M117 65h9c13 0 12 17-7 18M49 53c0 5 61 6 61 0M62 40a28 28 0 0 1 35 0M70 31a17 17 0 0 1 21 0M78 23a6 6 0 0 1 7 0"/>
+            <path class="drawing-detail" d="M147 51c5-3 6-7 4-11M26 68c-5-2-7-6-6-10M135 117h17M144 111v12"/>
+          </svg>
+          <p>В гостях у Кофемании.<br><span>В сети с TeaVPN.</span></p>
+        </div>
+      </section>
+
+      <section class="connection-card" aria-labelledby="connection-title">
+        <div class="card-topline"><span class="card-eyebrow">ВАШ ДОСТУП К СЕТИ</span><svg class="icon card-wifi" aria-hidden="true"><use href="#wifi"/></svg></div>
+        <h2 id="connection-title">Давайте подключимся</h2>
+        <p class="card-description">Войдите или создайте аккаунт TeaVPN,<br class="desktop-break"> чтобы пользоваться гостевым Wi-Fi.</p>
+
+        <div class="network" aria-label="Гостевая сеть Кофемания, 5 гигагерц, с VPN">
+          <div class="network-icon"><svg class="icon" aria-hidden="true"><use href="#wifi"/></svg></div>
+          <div class="network-name"><strong>Кофемания · Guest</strong><span>Интернет с TeaVPN</span></div>
+          <span class="network-band">5 ГГц</span>
+        </div>
+
+        <div class="auth-options" aria-label="Способы входа">
+          <a class="auth-button telegram-button" href="https://t.me/oficialteavpnbot" target="_blank" rel="noopener noreferrer" data-provider="telegram" aria-describedby="opens-external">
+            <svg class="icon auth-icon" aria-hidden="true"><use href="#telegram"/></svg>
+            <span>Продолжить в Telegram</span>
+          </a>
+          <div class="auth-divider" aria-hidden="true"><span>или</span></div>
+          <a class="auth-button website-button" href="https://teavpn.cc/" target="_blank" rel="noopener noreferrer" data-provider="website" aria-describedby="opens-external">
+            <svg class="icon auth-icon" aria-hidden="true"><use href="#globe"/></svg>
+            <span>Войти через сайт TeaVPN</span>
+          </a>
+        </div>
+
+        <p class="free-note">Бесплатно для гостей Кофемании</p>
+        <p class="consent">Продолжая, вы принимаете <button class="text-button" type="button" data-dialog="terms">условия доступа</button><br class="desktop-break"> и <a href="https://teavpn.cc/privacy" target="_blank" rel="noopener noreferrer">политику конфиденциальности</a>.</p>
+        <p id="opens-external" class="visually-hidden">Откроется отдельное окно. После входа вернитесь на эту страницу.</p>
+        <div class="auth-status" id="auth-status" role="status" aria-live="polite" hidden></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-note"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>Ваш перерыв. Ваши планы. Ваш интернет.</span>
+      <button class="help-button" type="button" data-dialog="help">Не получается подключиться?</button>
+    </footer>
+  </div>
+
+  <dialog id="info-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <div class="dialog-content">
+      <button class="dialog-close" type="button" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      <span class="dialog-brand">КОФЕМАНИЯ × TEAVPN</span>
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-description"></div>
+      <button class="dialog-done" type="button">Понятно</button>
+    </div>
+  </dialog>
+</body>
+</html>

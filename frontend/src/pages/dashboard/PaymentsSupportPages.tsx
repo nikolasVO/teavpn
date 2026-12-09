@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { toast } from "sonner";
 import { ArrowLeft, ChevronRight, CreditCard, Send, Star, Zap, type LucideIcon } from "lucide-react";
 import { DataBoundary } from "@/components/common/DataBoundary";

@@ -1,5 +1,28 @@
 # TeaVPN iOS — ASCII Terminal
 
+**Current development version: 0.4.0 / TEA BREW, 5 December 2026.**
+Four tabs: VPN, Tea, Router, Settings. TEA BREW includes a 3D ASCII cup, server-owned
+free-time wallet, calendar, tasks, cosmetic cups and a gated monthly league.
+Guest play/free VPN do not require registration. Optional account methods are
+Apple ID, email code, Telegram and the existing email/password flow.
+
+The VPN engine is checksum-locked Apple libXray v26.10.31 with a separate
+Packet Tunnel target. Free access uses a dedicated KG pool and a scoped VPN token;
+paid subscriptions keep their existing priority. Backend/node deployment and real
+provider configuration are required. Free connections and public league are off
+by default. API origin: `https://teavpn.cc`, Bundle ID: `app.teavpn.ios`, iOS 17+.
+
+Read [TEA BREW architecture and deployment](../../docs/TEA_BREW.md),
+[current verification](Release/TEA_BREW_VERIFICATION.md),
+[device QA](Release/DEVICE_QA.md), [review notes](Release/REVIEW_NOTES.md).
+Run `python3 Scripts/fetch-vpn-core.py` before opening the Xcode project.
+Build artifacts, private credentials and signing material stay outside Git.
+This version has not been submitted to Apple. Physical-device VPN QA, provider
+end-to-end tests, privacy declarations and full KG quota verification remain.
+Strict pinned-RU/resilience profiles are refused without weakening server policy.
+
+The following description records the earlier redesign and is historical.
+
 Native SwiftUI for iPhone and iPad, with exactly three sections: **VPN / Router / Settings**. The supplied reference defines the muted sage palette, monospaced text, dashed outlines, dotted globe/router, and full light theme. See [shared design and integration limits](../ASCII_TERMINAL.md).
 
 Real account data uses `https://vpntea.store/api/mobile/v1`: email, Telegram PKCE sign-in and Google browser sign-in, subscription, account sessions and available countries. The account shares a device-only Keychain credential with the owner router API. Passwords are never saved.

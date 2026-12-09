@@ -291,6 +291,8 @@ async def startup_event():
     logger.info(f"WebSocket available: {WEBSOCKET_AVAILABLE}")
 
     await db.command('ping')
+    from services.admin_console.common import ensure_indexes as ensure_admin_console_indexes
+    await ensure_admin_console_indexes(db)
     from services.commerce import ensure_indexes as ensure_commerce_indexes
     await ensure_commerce_indexes(db)
     from services.router_devices import ensure_indexes as ensure_router_indexes
@@ -303,6 +305,8 @@ async def startup_event():
     await ensure_router_control_indexes(db)
     from services.mobile_account import ensure_indexes as ensure_mobile_account_indexes
     await ensure_mobile_account_indexes(db)
+    from services.tea_brew.service import ensure_indexes as ensure_brew_indexes
+    await ensure_brew_indexes(db)
     from services.google_auth import ensure_indexes as ensure_google_auth_indexes
     await ensure_google_auth_indexes(db)
     from services.pinned_ru.delivery import ensure_indexes as ensure_pinned_ru_indexes
@@ -318,7 +322,7 @@ async def startup_event():
     for module_name in ('scheduler','traffic_collector','node_health'):
         loaded=importlib.import_module(module_name)
         if not Path(loaded.__file__).resolve().is_relative_to(ROOT_DIR.resolve()):raise RuntimeError('Module loaded outside the active release: '+module_name)
-    from services.provisioning import worker
+    from services.tea_brew.worker import product_workers as worker
     background_enabled = os.environ.get("TEAVPN_BACKGROUND_JOBS", "true").lower() == "true"
     if background_enabled and os.environ.get('TEAVPN_HA_ENABLED', '').lower() == 'true':
         from services.ha_runtime import start_runtime
@@ -367,6 +371,6 @@ async def happ_config(token: str):
 
 
 @app.get("/api/sub/{token}/mobile")
-async def mobile_config_subscription(token: str, country: str = Query(None, pattern='^(NL|DE|PL|LV|GB)$')):
+async def mobile_config_subscription(token: str, country: str = Query(None, pattern='^(NL|DE|PL|LV|GB|FI|SG|KG)$')):
     from services.subscriptions import subscription_response
     return await subscription_response(db, token, 'mobile', country=country)

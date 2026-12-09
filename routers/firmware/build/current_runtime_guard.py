@@ -24,7 +24,7 @@ MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 8 * 1024 * 1024
 CONSUMED_HOOK = '/etc/uci-defaults/91-teavpn-portal'
 LIB = frozenset(('pinned_ru.py','pinned_ru_domains.txt','pinned_ru_contract.json','api.py','cgi.py','core.py','devices.py',
- 'engine.py','fleet_agent.py','networking.py','luci_bridge.py','worker.py','controller.uc','state.uc','read-api.uc',
+ 'engine.py','fleet_agent.py','service_console.py','fleet-controller.uc','networking.py','luci_bridge.py','worker.py','controller.uc','state.uc','read-api.uc',
  'xray-gate.uc','portal.py','portal-api.uc','firewall-hook','xray-launch'))
 SUPPORT = frozenset(('/etc/init.d/teavpn','/etc/init.d/teavpnd','/etc/init.d/teavpn-xray','/etc/init.d/teavpn-fleet',
  '/etc/init.d/teavpn-ota','/etc/hotplug.d/iface/95-teavpn-dhcp-recheck','/etc/hotplug.d/iface/96-teavpn-devices',

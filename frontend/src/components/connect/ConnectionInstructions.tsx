@@ -10,7 +10,7 @@ interface ConnectionInstructionsProps {
 export function ConnectionInstructions({ app, platform }: ConnectionInstructionsProps) {
   const steps = buildSteps(app, platform);
   return (
-    <div data-testid="connection-instructions" className="grid gap-8 lg:grid-cols-[1fr_400px] lg:gap-10">
+    <div data-testid="connection-instructions" className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
       <ol className="space-y-4">
         {steps.map((s, i) => (
           <li key={s.title} data-testid={`instruction-step-${i + 1}`} className="glass card-hover flex gap-4 rounded-3xl p-5 sm:gap-5 sm:p-6">

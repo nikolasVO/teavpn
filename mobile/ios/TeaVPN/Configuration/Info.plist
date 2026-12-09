@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ru</string>
 	<key>CFBundleDisplayName</key>
-	<string>TEA VPN Demo</string>
+	<string>TeaVPN</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -50,15 +50,15 @@
 		<key>WebsiteURL</key>
 		<string>https://teavpn.cc</string>
 		<key>APIBaseURL</key>
-		<string></string>
+		<string>https://teavpn.cc/api</string>
 		<key>CheckoutURL</key>
 		<string></string>
 		<key>SupportUsername</key>
-		<string></string>
+		<string>vpn_tea_support_bot</string>
 		<key>PrivacyURL</key>
-		<string></string>
+		<string>https://teavpn.cc/legal/privacy</string>
 		<key>TermsURL</key>
-		<string></string>
+		<string>https://teavpn.cc/legal/terms</string>
 		<key>AllowDevelopmentWebsiteLink</key>
 		<true/>
 		<key>GoogleClientID</key>
@@ -66,5 +66,7 @@
 		<key>TelegramClientID</key>
 		<string></string>
 	</dict>
+	<key>VPNKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)app.teavpn.ios.shared</string>
 </dict>
 </plist>

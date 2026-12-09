@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { Smartphone, Laptop, Monitor, Tv, Router, ArrowDownToLine, ArrowUpRight } from 'lucide-react';
 import { Seo } from '@/components/common/Seo';
 import { DeviceConstellation } from '@/components/home/DeviceConstellation';

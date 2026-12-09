@@ -92,7 +92,7 @@ class ProvisioningTests(unittest.TestCase):
             CloudAccountClient(context=ssl._create_unverified_context())
 
     def test_arbitrary_paths_rejected_before_network_and_errors_redacted(self):
-        opener = Opener([urllib.error.HTTPError("https://vpntea.store/api/auth/login-email", 401,
+        opener = Opener([urllib.error.HTTPError("https://teavpn.cc/api/auth/login-email", 401,
                           "server-echo-private-password", {}, io.BytesIO(b"private-password"))])
         client = CloudAccountClient(opener=opener)
         with self.assertRaises(StationError) as raised:
@@ -103,7 +103,7 @@ class ProvisioningTests(unittest.TestCase):
         self.assertEqual(len(opener.requests), 1)
 
     def test_redirects_are_never_followed(self):
-        opener = Opener([urllib.error.HTTPError("https://vpntea.store/api/auth/login-email", 307,
+        opener = Opener([urllib.error.HTTPError("https://teavpn.cc/api/auth/login-email", 307,
                                                "Redirect", {"Location": "https://evil.example"}, None)])
         with self.assertRaises(StationError) as raised:
             CloudAccountClient(opener=opener).login("owner@example.org", "password")
@@ -240,7 +240,7 @@ class ProvisioningTests(unittest.TestCase):
         result = CloudAccountClient(opener=opener).create(plan, sleep=lambda _: None)
         self.assertEqual(result["status"], "active")
         self.assertEqual(opener.requests[-1].method, "GET")
-        self.assertEqual(opener.requests[-1].full_url, "https://vpntea.store/api/admin/routers/provisioning/accounts/" + operation)
+        self.assertEqual(opener.requests[-1].full_url, "https://teavpn.cc/api/admin/routers/provisioning/accounts/" + operation)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,29 @@
+[Unit]
+Description=TeaVPN dedicated TEA BREW KG pool agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/teavpn/brew_node.py --config /etc/teavpn/brew-node.json
+Restart=on-failure
+RestartSec=2
+KillMode=control-group
+UMask=0077
+StateDirectory=teavpn-brew
+StateDirectoryMode=0750
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/teavpn-brew
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+LimitNOFILE=16384
+CPUWeight=20
+IOWeight=20
+MemoryMax=512M
+TasksMax=256
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

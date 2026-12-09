@@ -182,7 +182,7 @@ async def admin_login(data: AdminLogin):
     try:valid=bcrypt.checkpw(data.password.encode(),admin['password_hash'].encode())
     except (ValueError,KeyError):valid=False
     if not valid:raise HTTPException(401,'Invalid credentials')
-    return {'token':create_jwt_token(admin['id'],role=admin['role']),'admin':{k:admin[k] for k in ['id','username','role']}}
+    return {'token':create_jwt_token(admin['id'],role=admin['role'],admin_version=admin.get('session_version',0)),'admin':{k:admin[k] for k in ['id','username','role']}}
 
 
 async def _register_invite(data: InviteRegistrationData, verified):

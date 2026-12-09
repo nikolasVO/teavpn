@@ -4,6 +4,7 @@ Routes module - exports all API routers
 from fastapi import APIRouter
 from .vpn_configuration import router as vpn_configuration_router
 from .commerce import router as commerce_router
+from .admin_console import router as admin_console_router
 
 # Import all routers
 from .auth import router as auth_router
@@ -31,10 +32,13 @@ from .router_provisioning import router as router_provisioning_router
 from .router_control import router as router_control_router
 from .mobile_account import router as mobile_account_router
 from .vpn_infrastructure import router as vpn_infrastructure_router
+from .tea_brew import router as tea_brew_router
+from .tea_brew_console import console as tea_brew_console
 
 # Create main API router with /api prefix
 api_router = APIRouter(prefix="/api")
 api_router.include_router(commerce_router)
+api_router.include_router(admin_console_router)
 
 # Include all sub-routers
 api_router.include_router(auth_router)
@@ -63,6 +67,8 @@ api_router.include_router(router_control_router)
 api_router.include_router(mobile_account_router)
 api_router.include_router(vpn_infrastructure_router)
 api_router.include_router(vpn_configuration_router)
+api_router.include_router(tea_brew_router)
+api_router.include_router(tea_brew_console)
 
 
 @api_router.get("/")

@@ -12,9 +12,15 @@ private func nativeFixture() throws -> Data {
     let url = ProcessInfo.processInfo.environment["TEAVPN_NATIVE_FIXTURE"].map { URL(fileURLWithPath: $0) } ?? fallback
     return try Data(contentsOf: url)
 }
-private func nativeSnapshot(userID: String = "owner-a") throws -> NativeAccountSnapshot {
+private func nativeSnapshot(userID: String = "owner-a", status: String = "active", serversAvailable: Bool = true) throws -> NativeAccountSnapshot {
     var json = try JSONSerialization.jsonObject(with: nativeFixture()) as! [String: Any]
     var user = json["user"] as! [String: Any]; user["id"] = userID; json["user"] = user
+    var subscription = json["subscription"] as! [String: Any]; subscription["status"] = status; json["subscription"] = subscription
+    if !serversAvailable {
+        json["servers"] = (json["servers"] as! [[String: Any]]).map { server in
+            var value = server; value["available"] = false; return value
+        }
+    }
     return try JSONDecoder().decode(NativeAccountSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
 }
 private func nativeLoginJSON(token: String = nativeTestToken, expiresAt: String = "2099-01-01T00:00:00Z") throws -> Data {
@@ -31,7 +37,7 @@ private func nativeTelegramStartJSON(url: String? = nil, requestID: String = nat
         "verification_url": url ?? "https://teavpn.cc/api/mobile/v1/auth/telegram/open/" + requestID,
         "expires_at": "2099-01-01T00:00:00Z", "interval": 3])
 }
-private func nativeRequestBody(_ request: URLRequest) throws -> [String: String] {
+private func nativeRequestJSON(_ request: URLRequest) throws -> [String: Any] {
     let data: Data
     if let body = request.httpBody { data = body }
     else if let stream = request.httpBodyStream {
@@ -42,7 +48,10 @@ private func nativeRequestBody(_ request: URLRequest) throws -> [String: String]
         }
         data = body
     } else { throw NativeAccountIssue.invalidResponse }
-    return try JSONSerialization.jsonObject(with: data) as! [String: String]
+    return try JSONSerialization.jsonObject(with:data) as! [String:Any]
+}
+private func nativeRequestBody(_ request:URLRequest) throws -> [String:String] {
+    try nativeRequestJSON(request).compactMapValues { $0 as? String }
 }
 private final class NativeURLProtocol: URLProtocol {
     static var handler: ((URLRequest) throws -> (Int, Data, URL?))?
@@ -147,7 +156,9 @@ final class NativeAccountHTTPTests: XCTestCase {
     func testTelegramStartSendsOnlyChallengeAndValidatesBrowserURL() async throws {
         NativeURLProtocol.handler = { request in
             XCTAssertEqual(request.url?.path, "/api/mobile/v1/auth/telegram/start")
-            let body = try nativeRequestBody(request)
+            let json=try nativeRequestJSON(request)
+            let body=json.compactMapValues { $0 as? String }
+            XCTAssertEqual(json["allow_registration"] as? Bool,true)
             XCTAssertEqual(body["code_challenge"], try NativeAccountPKCE.challenge(nativeVerifier))
             XCTAssertEqual(body["platform"], "ios"); XCTAssertNil(body["code_verifier"]); XCTAssertNil(body["device_code"])
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
@@ -292,6 +303,11 @@ private actor NativeFakeAPI: NativeAccountAPI {
     var emails: [String] = []; var installations: [UUID] = []
     var holdLogin = false; var holdAccount = false; var holdPoll = false
     var accountFailure: NativeAccountIssue?
+    var accountStatus = "active"
+    var serversAvailable = true
+    func setAccess(status: String, serversAvailable: Bool = true) {
+        accountStatus = status; self.serversAvailable = serversAvailable
+    }
     var loginWaiter: CheckedContinuation<NativeAccountLogin, Error>?
     var accountWaiter: CheckedContinuation<NativeAccountSnapshot, Error>?
     var pollWaiter: CheckedContinuation<NativeTelegramPoll, Error>?
@@ -306,7 +322,8 @@ private actor NativeFakeAPI: NativeAccountAPI {
     func account(token: String) async throws -> NativeAccountSnapshot {
         accountCalls += 1
         if holdAccount { holdAccount = false; return try await withCheckedThrowingContinuation { accountWaiter = $0 } }
-        if let accountFailure { throw accountFailure }; return try nativeSnapshot()
+        if let accountFailure { throw accountFailure }
+        return try nativeSnapshot(status: accountStatus, serversAvailable: serversAvailable)
     }
     func startTelegram(installationID: UUID, verifier: String) async throws -> NativeTelegramRequest {
         startCalls += 1; installations.append(installationID)
@@ -335,6 +352,46 @@ final class NativeAccountModelTests: XCTestCase {
     private func wait(_ condition: () async -> Bool) async {
         for _ in 0..<1000 { if await condition() { return }; await Task.yield() }
         XCTFail("controlled async operation did not reach expected state")
+    }
+    func testGuestWithoutFreeTimeNeedsSignIn() {
+        let (model, _, preferences, suite) = setup()
+        defer { preferences.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: false), .signIn)
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: true), .free)
+    }
+    func testAccountBootstrapAndNetworkFailureNeverSelectFreeRoute() async {
+        let api = NativeFakeAPI(); await api.configure(accountFailure: .unavailable)
+        let store = NativeMemoryStore(value: .init(token: nativeTestToken, email: "a@example.test"))
+        let (model, _, preferences, suite) = setup(store: store, api: api)
+        defer { preferences.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: true), .refreshAccount)
+        await model.refresh()
+        XCTAssertNotNil(model.issue)
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: true), .refreshAccount)
+        await api.configure(); await model.refresh()
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: true), .paid)
+        model.logout()
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: false), .signIn)
+    }
+    func testActiveSubscriptionWithoutServerDoesNotFallBackToFreeTime() async {
+        let api = NativeFakeAPI(); await api.setAccess(status: "active", serversAvailable: false)
+        let store = NativeMemoryStore(value: .init(token: nativeTestToken, email: "a@example.test"))
+        let (model, _, preferences, suite) = setup(store: store, api: api)
+        defer { preferences.removePersistentDomain(forName: suite) }
+        await model.refresh()
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: true), .unavailable)
+        XCTAssertEqual(model.connectionAccess(freeTimeAvailable: false), .unavailable)
+    }
+    func testInactiveSubscriptionRequiresEarnedFreeTime() async {
+        let api = NativeFakeAPI()
+        let store = NativeMemoryStore(value: .init(token: nativeTestToken, email: "a@example.test"))
+        let (model, _, preferences, suite) = setup(store: store, api: api)
+        defer { preferences.removePersistentDomain(forName: suite) }
+        for status in ["none", "expired"] {
+            await api.setAccess(status: status); await model.refresh()
+            XCTAssertEqual(model.connectionAccess(freeTimeAvailable: false), .needsTime)
+            XCTAssertEqual(model.connectionAccess(freeTimeAvailable: true), .free)
+        }
     }
     func testLoginSharesKeychainCredentialNormalizesEmailAndLoadsRealAccount() async throws {
         let api = NativeFakeAPI(); let store = NativeMemoryStore(); let (model, router, preferences, suite) = setup(store: store, api: api)

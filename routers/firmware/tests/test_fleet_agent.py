@@ -63,6 +63,12 @@ class FleetAgentTests(unittest.TestCase):
         sleep.assert_not_called()
         self.cloud.assert_not_called()
 
+    def test_old_controller_does_not_poll_after_independent_management_upgrade(self):
+        with patch.object(agent, "independent_available", return_value=True):
+            self.assertEqual(agent.cycle(), 30)
+        self.cloud.assert_not_called()
+        self.command.assert_not_called()
+
     def test_run_once_executes_one_locked_cycle_without_service_or_sleep(self):
         held = []
         @contextlib.contextmanager

@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/p1neappleXpress/OpenFlux",
+  "tag": "v0.17.1",
+  "source_commit": "f492a1a33b7581ad8f88118f97e0b866adda3cdc",
+  "assets": {
+    "openflux-darwin-amd64": "2830230fd0ccdf638f7bd62a67a20aa4a0bebacf1b20ef6fbe9f840565690801",
+    "openflux-darwin-arm64": "83af230cf4ecc966bfd1a6668199a19b3c54814962a70dd1c7a0b2a0497bff76",
+    "openflux-linux-amd64": "c0d00461e8cc59e48429b239fd8044b1c1aaa3769968a7c9160c488f4bd63f3b"
+  }
+}

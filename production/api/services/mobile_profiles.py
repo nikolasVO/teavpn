@@ -14,11 +14,13 @@ from services.relay_routing import PRIVATE, country_for_tag, scoped_uuid
 
 MOBILE_ENTRIES = Path('/etc/teavpn/mobile-entries.json')
 INGRESSES = {'RU3': '193.106.175.39', 'RU4': '193.106.175.37'}
-COUNTRIES = ('NL', 'DE', 'PL', 'LV', 'GB')
+COUNTRIES = ('NL', 'DE', 'PL', 'LV', 'GB', 'FI', 'SG', 'KG')
 MOBILE_PATH = '/api/teavpn-mobile/stream/'
 HAPP_PROFILE_NAMES = {None: '⚡ Автоматически', 'NL': '🇳🇱 Нидерланды',
                       'DE': '🇩🇪 Германия', 'PL': '🇵🇱 Польша',
-                      'LV': '🇱🇻 Латвия', 'GB': '🇬🇧 Великобритания · Лондон'}
+                      'LV': '🇱🇻 Латвия', 'GB': '🇬🇧 Великобритания · Лондон',
+                      'FI': '🇫🇮 Финляндия · Хельсинки', 'SG': '🇸🇬 Сингапур',
+                      'KG': '🇰🇬 Кыргызстан · Бишкек'}
 
 
 def unavailable():
@@ -80,12 +82,14 @@ def read_entries(path=None, now=None):
 
 def _legacy_routes(base, client, country):
     ready = client.get('relay_ingress_ready')
+    if ready == [] and base.get('teavpn', {}).get('ru_installation_pending'):
+        ready = list(INGRESSES)
     if not isinstance(ready, list) or not set(ready) & set(INGRESSES):
         raise ValueError('No provisioned mobile ingress')
     result = {}
     for outbound in base.get('outbounds', []):
         tag = outbound.get('tag', '')
-        match = re.fullmatch(r'proxy-(ru3|ru4)-(nl|de|pl|lv|gb)', tag)
+        match = re.fullmatch(r'proxy-(ru3|ru4)-(nl|de|pl|lv|gb|fi|sg|kg)', tag)
         if not match or outbound.get('protocol') != 'vless':
             continue
         name, code = match[1].upper(), country_for_tag(tag)
@@ -143,7 +147,7 @@ def build_mobile_config(client, base, *, country=None, entries=None):
             raise ValueError('No provisioned mobile transport')
         routes = mobile + alternatives + list(legacy.values())
         tags = [outbound['tag'] for outbound in routes]
-        return {'remarks': HAPP_PROFILE_NAMES[country],
+        result = {'remarks': HAPP_PROFILE_NAMES[country],
             'log': {'loglevel': 'warning'}, 'inbounds': deepcopy(base.get('inbounds', [])),
             'dns': {'queryStrategy': 'UseIPv4',
                     'servers': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']},
@@ -156,6 +160,12 @@ def build_mobile_config(client, base, *, country=None, entries=None):
             'burstObservatory': {'subjectSelector': tags, 'pingConfig': {
                 'destination': 'https://1.1.1.1/cdn-cgi/trace', 'interval': '30s',
                 'sampling': 1, 'timeout': '8s'}}}
+        if base.get('teavpn', {}).get('resilience'):
+            from services.vpn_resilience import compile_config
+            spec = deepcopy(base['teavpn']['resilience'])
+            spec['ru_routes'] = routes
+            result = compile_config(result, spec)
+        return result
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
         unavailable()
 

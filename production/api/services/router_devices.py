@@ -183,7 +183,27 @@ async def router_access(db, client, user_id, now=None, session=None):
     grant = await router_test_grant(db, client, user_id, now, session)
     if grant:
         return {"kind": "operator_test", "grant": grant}
+    admin_access = await admin_account_access(db, client, user_id, now, session)
+    if admin_access:
+        return admin_access
     return await operator_router_access(db, client, user_id, now, session)
+
+
+async def admin_account_access(db, client, user_id, now=None, session=None):
+    """An explicit console grant can belong to a customer without faking a sale."""
+    current = now or utcnow()
+    if (not client or client.get('ownership') != 'manual_admin_grant' or client.get('user_id') != user_id
+            or not client.get('admin_subscription_id') or client.get('is_service') or not eligible(client, current)):
+        return None
+    grant = await db.admin_grants.find_one({'_id': client['admin_subscription_id'], 'user_id': user_id}, session=session)
+    if (not grant or client.get('id') not in grant.get('client_ids', []) or not grant.get('created_by')
+            or not grant.get('reason') or not await db.users.find_one({'id': user_id, 'status': {'$ne': 'disabled'}}, session=session)):
+        return None
+    if grant.get('basis') == 'external_payment':
+        payment = await db.admin_money.find_one({'_id': grant.get('payment_id'), 'kind': 'sale', 'grant_id': grant['_id'], 'user_id': user_id}, session=session)
+        if not payment or payment.get('refunded_minor', 0) >= payment['amount_minor']:
+            return None
+    return {'kind': 'admin_grant', 'grant': {'plan_name': grant.get('name'), 'basis': grant.get('basis')}}
 
 
 async def operator_router_access(db, client, user_id, now=None, session=None):
@@ -285,7 +305,7 @@ async def device_access(db, client, device, now=None, session=None):
 
 
 async def account_clients(db, user_id):
-    clients = await db.xray_clients.find({"user_id": user_id, "ownership": {"$in": ["purchase", "router_test", "router_operator"]}}, {"_id": 0}).to_list(100)
+    clients = await db.xray_clients.find({"user_id": user_id, "ownership": {"$in": ["purchase", "router_test", "router_operator", "manual_admin_grant"]}}, {"_id": 0}).to_list(100)
     result = []
     for client in clients:
         access = await router_access(db, client, user_id)
@@ -294,7 +314,8 @@ async def account_clients(db, user_id):
                            "expires_at": client.get("expires_at"), "access_type": access["kind"],
                            "access_label": ("Тестовый MAX" if access["kind"] == "operator_test" else
                                             "MAX не оплачен" if access["kind"] == "operator_unpaid" else
-                                            "MAX · выдан оператором" if access["kind"] == "operator_customer" else "Оплаченная подписка")})
+                                            "MAX · выдан оператором" if access["kind"] == "operator_customer" else
+                                            "Доступ выдан администратором" if access["kind"] == "admin_grant" else "Оплаченная подписка")})
     return {"clients": result}
 
 
@@ -493,6 +514,10 @@ async def country_outbounds(db, config):
                 except HTTPException as error:
                     if error.status_code != 503:
                         raise
+                    if config.get('teavpn', {}).get('resilience'):
+                        ranked = available
+                        countries[code] = {'code': code, 'name': server.get('country') or code,
+                                           'outbounds': ranked}
                     # One unreachable country must not prevent clients from
                     # receiving healthy routes to the remaining countries.
                     continue
@@ -544,4 +569,10 @@ async def device_config(db, device, country, *, capabilities=None, router_versio
     if not strict and assigned is None:
         from services.relay_routing import route_status
         result.update(await route_status(db, result['outbound']))
+        spec = config.get('teavpn', {}).get('resilience')
+        if spec and 'ru-foreign-fallback-v1' in (capabilities or []):
+            spec = copy.deepcopy(spec)
+            from services.managed_transports import managed_routes
+            spec['ru_routes'] = await managed_routes(db, client, config, country, countries[country]['outbounds'])
+            result['resilience'] = spec
     return result

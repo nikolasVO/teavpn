@@ -3,6 +3,7 @@ import SwiftUI
 struct ServersScreen: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: NativeAccountModel
+    @EnvironmentObject private var vpn: PhoneVPNModel
     @Environment(\.tea) private var c
     private var servers: [NativeAccountServer] {
         var countries = Set<String>()
@@ -22,6 +23,7 @@ struct ServersScreen: View {
             VStack(spacing:12) {
                 ForEach(servers) { server in
                     Button {
+                        if account.selectedCountry != server.countryCode { vpn.disconnect() }
                         account.selectCountry(server.countryCode)
                         model.goBack()
                     } label: {

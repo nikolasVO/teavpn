@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const field =
-  "w-full rounded-[14px] border border-transparent bg-muted px-4 text-[15px] text-foreground transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-[#baf57b] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#baf57b]/35 disabled:opacity-50 aria-[invalid=true]:border-destructive/70";
+  "w-full rounded-xl border border-border bg-background px-4 text-base text-foreground transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 disabled:opacity-50 aria-[invalid=true]:border-destructive/70";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => <input ref={ref} className={cn(field, "h-[52px]", className)} {...props} />,

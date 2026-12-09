@@ -280,11 +280,13 @@ async def test_current_fleet_exports_scoped_country_routes_through_new_russian_i
         {'id': 'tea-gb', 'status': 'active', 'country_code': 'GB', 'country': 'United Kingdom'},
         {'id': 'tea-de3', 'status': 'active', 'country_code': 'DE', 'country': 'Germany'},
         {'id': 'tea-pl2', 'status': 'active', 'country_code': 'PL', 'country': 'Poland'},
+        {'id': 'tea-fi', 'status': 'active', 'country_code': 'FI', 'country': 'Finland · Helsinki'},
+        {'id': 'tea-sg', 'status': 'active', 'country_code': 'SG', 'country': 'Singapore'},
     ]
     _, _, device = await pair(database)
     state = await service.device_state(database, device)
-    assert {row['code'] for row in state['countries']} == {'GB', 'DE', 'PL'}
-    for country in ('GB', 'DE', 'PL'):
+    assert {row['code'] for row in state['countries']} == {'GB', 'DE', 'PL', 'FI', 'SG'}
+    for country in ('GB', 'DE', 'PL', 'FI', 'SG'):
         outbound = (await service.device_config(database, device, country))['outbound']
         target = outbound['settings']['vnext'][0]
         assert target['address'] in {'193.106.175.39', '193.106.175.37'}

@@ -1,0 +1,24 @@
+{
+  "status": "draft TEA BREW; backend rollout, provider credentials, node enforcement and signed physical-device QA are required before submission",
+  "bundle_id": "app.teavpn.ios",
+  "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
+  "version": "0.4.0",
+  "name": "TeaVPN",
+  "primary_category": "Utilities",
+  "privacy_policy_url": "https://teavpn.cc/legal/privacy",
+  "support_url": "https://teavpn.cc/help",
+  "localizations": {
+    "ru": {
+      "subtitle": "VPN и управление роутером",
+      "description": "TeaVPN подключает iPhone и iPad к VPN и позволяет управлять привязанными домашними роутерами. В разделе TEA BREW можно зарабатывать бесплатное время VPN за заваривание ASCII-чая. Бесплатный доступ работает в режиме Авто через Кыргызстан; другие доступные страны определяются платной подпиской. Для игры и бесплатного VPN регистрация не требуется. Вход через Apple ID, email или Telegram сохраняет прогресс в аккаунте. VPN телефона и домашнего роутера управляются отдельно. Покупки в приложении не предусмотрены.",
+      "keywords": "vpn,роутер,подключение,сеть,приватность",
+      "whats_new": "TEA BREW, гостевой доступ и вход через Apple ID, email и Telegram."
+    },
+    "en-US": {
+      "subtitle": "VPN and router control",
+      "description": "TeaVPN connects your iPhone and iPad to VPN and controls linked home routers. TEA BREW lets you earn free VPN time by brewing ASCII tea. Free access uses Auto through Kyrgyzstan; paid subscriptions determine access to other available countries. No registration is required to play or use earned free VPN time. Sign in with Apple, email or Telegram to save your progress. Phone VPN and home router VPN are controlled separately. The app does not offer purchases.",
+      "keywords": "vpn,router,connection,network,privacy",
+      "whats_new": "TEA BREW, guest access and Apple, email and Telegram sign-in."
+    }
+  }
+}

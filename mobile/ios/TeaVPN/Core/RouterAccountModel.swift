@@ -13,17 +13,39 @@ public struct RouterKeychainStore: RouterCredentialStore {
     private let service = "app.teavpn.router.account"
     public init() {}
     private var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+        var value: [String:Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
          kSecAttrAccount as String: "current", kSecAttrSynchronizable as String: false]
+        if let shared=Bundle.main.object(forInfoDictionaryKey:"VPNKeychainGroup") as? String, shared.hasSuffix(".shared") {
+            value[kSecAttrAccessGroup as String]=String(shared.dropLast(7))
+        }
+        return value
+    }
+    private var legacyQuery:[String:Any]? {
+        guard let shared=Bundle.main.object(forInfoDictionaryKey:"VPNKeychainGroup") as? String,shared.hasSuffix(".shared") else { return nil }
+        var value=query;value[kSecAttrAccessGroup as String]=shared;return value
+    }
+    private func clearLegacy() throws {
+        guard let legacyQuery else { return }
+        let status=SecItemDelete(legacyQuery as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw RouterIssue.storage }
     }
     public func load() throws -> RouterCredential? {
         var query = query
         query[kSecReturnData as String] = true; query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        var status = SecItemCopyMatching(query as CFDictionary, &result)
+        var migrating=false
+        if status == errSecItemNotFound,var legacy=legacyQuery {
+            legacy[kSecReturnData as String]=true;legacy[kSecMatchLimit as String]=kSecMatchLimitOne
+            status=SecItemCopyMatching(legacy as CFDictionary,&result);migrating=status == errSecSuccess
+        }
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data else { throw RouterIssue.storage }
-        do { return try JSONDecoder().decode(RouterCredential.self, from: data) }
+        do {
+            let credential=try JSONDecoder().decode(RouterCredential.self, from:data)
+            if migrating { try save(credential) } else { try clearLegacy() }
+            return credential
+        }
         catch { throw RouterIssue.storage }
     }
     public func save(_ credential: RouterCredential) throws {
@@ -35,10 +57,12 @@ public struct RouterKeychainStore: RouterCredentialStore {
             let insertion = query.merging(attributes) { _, new in new }
             guard SecItemAdd(insertion as CFDictionary, nil) == errSecSuccess else { throw RouterIssue.storage }
         } else if status != errSecSuccess { throw RouterIssue.storage }
+        try clearLegacy()
     }
     public func clear() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw RouterIssue.storage }
+        try clearLegacy()
     }
 }
 

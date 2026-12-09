@@ -190,6 +190,11 @@ def local_vpn_state():
         "error": runtime.get("error"), "selectedCountry": config["country"],
         "effectiveCountry": effective,
         "failoverActive": bool(effective and effective != config['country']),
+        "directFallbackActive": bool(lease.get('resilience') and config['enabled']
+            and timestamp(lease.get('valid_until')) > time.time() and runtime.get('connected')
+            and runtime.get('checked_at', 0) > time.time() - 45 and runtime.get('ru_available') is False),
+        "russianServicesAvailable": runtime.get('ru_available') if lease.get('resilience')
+            and runtime.get('checked_at', 0) > time.time() - 45 else None,
         "countries": [{"id": c["code"], "name": c["name"]} for c in cached.get("countries", [])],
         "subscription": {"status": status, "label": subscription.get("label"), "expired": bool(expired),
                          "expiresAt": subscription.get("expires_at"), "paymentUrl": defaults()["website_url"]},
@@ -265,6 +270,30 @@ def xray_config(remote, bypass):
     if strict:
         result['remarks'] = 'PINNED_RU_STRICT policy ' + str(strict_policy['policy_version'])
         return pinned_ru.configure(result)
+    if remote.get('resilience'):
+        import resilience
+        spec = copy.deepcopy(remote['resilience'])
+        if (spec.get('version') != 1 or not isinstance(spec.get('blocked_domains'), list)
+                or len(spec['blocked_domains']) > 512):
+            raise Error('Некорректная политика резервного VPN', 503)
+        for group, prefix in [('ru_routes', 'tea-ru-'), ('foreign_routes', 'tea-foreign-')]:
+            routes = spec.get(group)
+            if not isinstance(routes, list) or not 1 <= len(routes) <= 8:
+                raise Error('Некорректные резервные маршруты', 503)
+            for i, route in enumerate(routes):
+                normalized = xray_config({**remote, 'resilience': None, 'outbound': route}, [])['outbounds'][0]
+                normalized['tag'] = prefix + str(i)
+                routes[i] = normalized
+        spec['blocked_domains'] = sorted(set(spec['blocked_domains']) | {domain_name(d) for d in bypass})
+        result = resilience.compile_config(result, spec)
+        result['outbounds'].append({'tag': 'dns-out', 'protocol': 'dns', 'settings': {}})
+        result['inbounds'].append({'tag': 'tea-ru-health', 'listen': '127.0.0.1', 'port': 10809,
+            'protocol': 'socks', 'settings': {'auth': 'noauth', 'udp': False}})
+        result['routing']['rules'][0:0] = [
+            {'type': 'field', 'inboundTag': ['transparent'], 'port': '53', 'outboundTag': 'dns-out'},
+            {'type': 'field', 'inboundTag': ['tea-ru-health'], 'balancerTag': 'tea-ru-only'}]
+        # Private metadata is for our compiler only, never an Xray option.
+        result.pop('teavpn', None)
     return result
 
 

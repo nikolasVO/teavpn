@@ -29,6 +29,7 @@
     "ucode-mod-rtnl",
     "ucode-mod-digest",
     "ucode-mod-math",
+    "ucode-mod-log",
     "libubus20251202",
     "libubox20260213",
     "libblobmsg-json20260213",
@@ -57,5 +58,11 @@
   ],
   "package_versions": {
     "xray-core": "26.10.21-r1"
+  },
+  "package_archives": {
+    "xray-core": {
+      "name": "xray-core-26.10.21-r1.cf242af6.apk",
+      "sha256": "5853ac66ea1fca74933e643e1147884912127ae4fc20cfaacf1937596c97ca5c"
+    }
   }
 }

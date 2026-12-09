@@ -273,17 +273,20 @@ async def test_mobile_subscription_rechecks_account_and_admin_route_policy(subsc
     assert error.value.status_code == 409
 
 
-@pytest.mark.parametrize('country,label', [('LV', '🇱🇻 Латвия'), ('GB', '🇬🇧 Великобритания · Лондон')])
+@pytest.mark.parametrize('country,label', [('LV', '🇱🇻 Латвия'), ('GB', '🇬🇧 Великобритания · Лондон'),
+                                         ('FI', '🇫🇮 Финляндия · Хельсинки'), ('SG', '🇸🇬 Сингапур')])
 def test_replacement_countries_keep_distinct_identities_and_happ_names(country, label):
     entries = [{'name': name, 'host': host, 'public_key': 'A'*43, 'short_id': '1234'}
                for name, host in mobile.INGRESSES.items()]
-    template = relay.personalize(relay.build_public_template({}, entries, countries=('DE','LV','GB')), OWNER)
+    countries = ('DE', 'LV', 'GB', 'FI', 'SG')
+    template = relay.personalize(relay.build_public_template({}, entries, countries=countries), OWNER)
     receipt = manifest()
     for row in receipt['entries']:
-        row['countries'] = ['DE', 'LV', 'GB']
+        row['countries'] = list(countries)
         row['max_reality_ready'] = True
     result = mobile.build_happ_profiles(client(), template, entries=receipt)
-    assert [row['remarks'] for row in result] == ['⚡ Автоматически', '🇩🇪 Германия', '🇱🇻 Латвия', '🇬🇧 Великобритания · Лондон']
+    assert [row['remarks'] for row in result] == ['⚡ Автоматически', '🇩🇪 Германия', '🇱🇻 Латвия',
+                                                '🇬🇧 Великобритания · Лондон', '🇫🇮 Финляндия · Хельсинки', '🇸🇬 Сингапур']
     scoped = mobile.build_mobile_config(client(), template, entries=receipt, country=country)
     assert scoped['remarks'] == label and len(vpn(scoped)) == 6
     assert {row['settings']['vnext'][0]['users'][0]['id'] for row in vpn(scoped)} == {relay.scoped_uuid(OWNER, country)}

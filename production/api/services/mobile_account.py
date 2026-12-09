@@ -87,6 +87,7 @@ class TelegramStart(DeviceInfo):
     platform: Literal["android", "ios", "web"] = "android"
     purpose: Literal["user", "admin"] = "user"
     code_challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    allow_registration: bool = False
 
 
 class TelegramPoll(StrictBody):
@@ -121,6 +122,7 @@ async def ensure_indexes(db):
     await db.mobile_sessions.create_index([("user_id", 1), ("status", 1)])
     await db.mobile_sessions.create_index("purge_at", expireAfterSeconds=0)
     await db.mobile_auth_requests.create_index("purge_at", expireAfterSeconds=0)
+    await db.mobile_sessions.create_index("installation_hash")
 
 
 def user_public(user):
@@ -170,6 +172,7 @@ async def new_session(db, user, info, session):
     expires = now() + timedelta(seconds=SESSION_SECONDS)
     device_id = str(uuid.uuid4())
     await db.mobile_sessions.insert_one({"id": device_id, "sid_hash": digest(sid), "user_id": user["id"], "installation_key": installation_key,
+        "installation_hash": digest(info["installation_id"]),
         "customer_identity_id": identity_id,
         "name": info["device_name"], "platform": info["platform"], "status": "active", "created_at": now().isoformat(),
         "last_seen_at": now().isoformat(), "expires_at": expires.isoformat(), "purge_at": expires + timedelta(days=7)}, session=session)
@@ -260,8 +263,8 @@ async def telegram_start(db, data, address):
     expires = now() + timedelta(seconds=AUTH_SECONDS)
     await db.mobile_auth_requests.insert_one({"_id": request_id, "code_hash": digest(device_code),
         "challenge": body.code_challenge, "bot_username": bot["username"], "bot_id": bot["id"], "auth_flow": flow,
-        "purpose": body.purpose,
-        "device": {k: v for k, v in body.model_dump().items() if k not in {"code_challenge", "purpose"}},
+        "purpose": body.purpose, "allow_registration": body.allow_registration and body.purpose == "user",
+        "device": {k: v for k, v in body.model_dump().items() if k not in {"code_challenge", "purpose", "allow_registration"}},
         "user_code": code[:4] + "-" + code[4:], "status": "pending", "created_at": now().isoformat(),
         "expires_at": expires.isoformat(), "purge_at": expires + timedelta(hours=1)})
     return {"request_id": request_id, "device_code": device_code, "user_code": code[:4] + "-" + code[4:],
@@ -308,6 +311,9 @@ async def telegram_confirm(db, data, address):
         if body.user_code != row["user_code"] or int(values["auth_date"]) < int(datetime.fromisoformat(row["created_at"]).timestamp()) - 30:
             fail(403, "Код подтверждения не совпадает")
         user = await find_telegram_customer(db, verified["id"], session=session)
+        if not user and row.get("allow_registration"):
+            from services.tea_brew.auth import telegram_customer
+            user = await telegram_customer(db, verified["id"], session)
         if not user:
             fail(403, "Аккаунт Telegram не найден. Сначала войдите в существующий аккаунт сервиса или зарегистрируйтесь по приглашению.")
         if row["status"] == "approved":
@@ -374,7 +380,7 @@ async def new_admin_session(db, admin, telegram_id, session):
         fail(403, "Права администратора изменились. Начните вход заново.")
     expires = now() + timedelta(seconds=SESSION_SECONDS)
     token = jwt.encode({"sub": admin["id"], "role": admin["role"], "iss": "teavpn", "aud": "teavpn-clients",
-        "iat": now(), "exp": expires}, dependencies.JWT_SECRET, algorithm="HS256")
+        "iat": now(), "exp": expires, "admin_version": admin.get('session_version', 0)}, dependencies.JWT_SECRET, algorithm="HS256")
     return {"token": token, "admin": {"id": admin["id"], "username": admin.get("username", ""), "role": admin["role"]},
         "expires_at": expires.isoformat()}
 
@@ -407,6 +413,11 @@ async def bot_offer(db, update):
                 principal = await find_telegram_customer(db, sender, session=session)
             except HTTPException:
                 principal = None
+            if not principal and row.get("allow_registration"):
+                # Account creation waits for the explicit consent callback.
+                original = await telegram_customer_identity(db, sender, session=session)
+                if original is None:
+                    principal = {"id": None}
             if not principal:
                 return {"chat_id": sender, "text": "Этот Telegram пока не связан с действующим аккаунтом TeaVPN. Войдите по email либо воспользуйтесь существующим приглашением сервиса."}
             identity = {"offered_user_id": principal["id"]}
@@ -428,6 +439,8 @@ async def bot_offer(db, update):
         consent = ("Вход в панель администратора TeaVPN на «" + name + "».\n\nКод: " + row["user_code"]
             + "\n\nСравните код с кодом в открытой вами панели администратора. Подтверждайте только запрос, который вы начали сами. Нажатие «Подтвердить» предоставит этому браузеру административный доступ к сервису согласно вашим правам (" + principal["role"] + ")."
             if purpose == "admin" else "Вход в TeaVPN на «" + name + "».\n\nКод: " + row["user_code"] + "\n\nСравните код с кодом в приложении TeaVPN. Подтверждайте только запрос, который вы начали сами. Нажатие «Подтвердить» разрешит этому приложению вход в ваш аккаунт.")
+        if purpose == "user" and principal["id"] is None:
+            consent += "\nБудет создан аккаунт TeaVPN для сохранения вашего прогресса."
         return {"chat_id": sender, "request_id": request_id, "nonce": nonce, "text": consent,
             "reply_markup": {"inline_keyboard": [[
                 {"text": "Подтвердить вход", "callback_data": "ma:" + request_id + ":" + nonce},
@@ -487,7 +500,13 @@ async def bot_callback(db, callback):
                 principal = await find_telegram_customer(db, sender, session=session)
             except HTTPException:
                 principal = None
-            if not principal or principal["id"] != row.get("offered_user_id"):
+            if not principal and row.get("allow_registration") and row.get("offered_user_id") is None:
+                if match[1] == "ma":
+                    from services.tea_brew.auth import telegram_customer
+                    principal = await telegram_customer(db, sender, session)
+                else:
+                    principal = {"id": None}
+            if not principal or (row.get("offered_user_id") is not None and principal["id"] != row.get("offered_user_id")):
                 return {"text": "Аккаунт недоступен"}
             identity = {"approved_user_id": principal["id"]}
         else:
@@ -650,6 +669,8 @@ async def allowed_profile(db, client, user_id):
 
 
 def traffic_limit(client):
+    if client.get("retail_entitlement_id"):
+        return client.get("retail_group_limit_bytes")
     value = client.get("traffic_limit_gb")
     try:
         return max(0, int(float(value) * 1073741824)) if value else None
@@ -670,7 +691,7 @@ async def account(db, payload):
         expiry = router_devices.timestamp(client.get("expires_at"))
         status = "active" if allowed else "expired" if expiry and expiry <= now() else "inactive"
         profiles.append({"id": client["id"], "name": str(client.get("name") or "VPN")[:96], "status": status,
-            "expires_at": client.get("expires_at"), "traffic_used_bytes": max(0, int(client.get("traffic_used_bytes") or 0)), "traffic_limit_bytes": traffic_limit(client)})
+            "expires_at": client.get("expires_at"), "traffic_used_bytes": max(0, int(client.get("retail_group_used_bytes", client.get("traffic_used_bytes")) or 0)), "traffic_limit_bytes": traffic_limit(client)})
         if allowed:
             active.append(client)
             access = await router_devices.router_access(db, client, user_id, now())
@@ -703,10 +724,11 @@ async def account(db, payload):
                 "current": bool(current and row["id"] == current["id"]), "can_revoke": True} for row in sessions]
     expiries = [row.get("expires_at") for row in active if row.get("expires_at")]
     lifetime = bool(active and any(not row.get("expires_at") for row in active))
-    limits = [traffic_limit(row) for row in active]
+    quota_groups = {row.get("retail_entitlement_id") or row["id"]: row for row in active}
+    limits = [traffic_limit(row) for row in quota_groups.values()]
     subscription = {"status": "active" if active else "expired" if any(row["status"] == "expired" for row in profiles) else "none",
         "plan_name": ", ".join(plan_names)[:200] if plan_names else "VPN-доступ" if active else "Нет активной подписки", "expires_at": None if lifetime else max(expiries, default=None),
-        "lifetime": lifetime, "device_limit": len(active), "traffic_used_bytes": sum(max(0, int(row.get("traffic_used_bytes") or 0)) for row in active),
+        "lifetime": lifetime, "device_limit": len(active), "traffic_used_bytes": sum(max(0, int(row.get("retail_group_used_bytes", row.get("traffic_used_bytes")) or 0)) for row in quota_groups.values()),
         "traffic_limit_bytes": sum(limits) if limits and all(value is not None for value in limits) else None}
     return {"user": user_public(user), "subscription": subscription, "profiles": profiles, "servers": sorted(servers.values(), key=lambda row: row["id"]),
             "devices": devices, "observed_at": now().isoformat(), "requires_session_upgrade": not bool(current)}
@@ -755,6 +777,16 @@ async def vpn_config(db, payload, data):
     if strict:
         config['teavpn'] = {key: value for key, value in strict.items() if key != 'outbound'}
         config['teavpn'].update(kill_switch=True, selected_country=body.country)
+    elif assigned is None and 'ru-foreign-fallback-v1' in (body.capabilities or []):
+        base = build_config(client)
+        spec = base.get('teavpn', {}).get('resilience')
+        if spec:
+            spec = copy.deepcopy(spec)
+            from services.managed_transports import managed_routes
+            spec['ru_routes'] = await managed_routes(db, client, base, body.country, countries[body.country]['outbounds'])
+            config.setdefault('teavpn', {}).update(kill_switch=True, resilience=spec)
+    from services.gost_transport import attach as attach_gost
+    config = attach_gost(config, body.capabilities)
     await validate_session(db, payload)
     await db.mobile_sessions.update_one({"id": session["id"], "status": "active"},
         {"$set": {"profile_id": client["id"], "country": body.country, "last_seen_at": now().isoformat()}})

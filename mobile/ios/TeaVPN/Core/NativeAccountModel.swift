@@ -1,6 +1,10 @@
 import Foundation
 import Combine
 
+public enum NativeConnectionAccess: Equatable {
+    case signIn, refreshAccount, paid, free, unavailable, needsTime
+}
+
 /// Real customer data shares the router's Keychain credential; it never creates a simulated VPN.
 @MainActor
 public final class NativeAccountModel: ObservableObject {
@@ -48,6 +52,32 @@ public final class NativeAccountModel: ObservableObject {
         signInRevision = UUID(); clearTelegram(); signingIn = false
     }
     public var authenticated: Bool { observedToken != nil }
+    /// Missing account data must never silently select the free VPN route.
+    public func connectionAccess(freeTimeAvailable: Bool) -> NativeConnectionAccess {
+        guard authenticated else { return freeTimeAvailable ? .free : .signIn }
+        guard let snapshot else { return .refreshAccount }
+        if snapshot.subscription.status == "active" {
+            return chosenServer == nil ? .unavailable : .paid
+        }
+        return freeTimeAvailable ? .free : .needsTime
+    }
+    public var installationIdentifier: UUID { installationID }
+    public func completeBrewLogin(path: String, body: [String: Any], linking:Bool = false) async {
+        guard !signingIn else { return }
+        guard !routerAccount.hasPendingCommand else { issue = NativeAccountIssue.pendingRouterCommand.message; return }
+        cancelTelegram()
+        let revision = signInRevision; let session = routerAccount.sessionID
+        signingIn = true; issue = nil
+        defer { if revision == signInRevision { signingIn = false } }
+        do {
+            let result: NativeAccountLogin = try await BrewHTTPClient.shared.request(path, token:linking ? routerAccount.credential?.token : nil, method: "POST", body: body, snakeKeys: false)
+            try Task.checkCancellation()
+            guard revision == signInRevision, session == routerAccount.sessionID else { return }
+            try adopt(result)
+            await refresh()
+        } catch is CancellationError { return }
+        catch { if revision == signInRevision { issue = error.localizedDescription } }
+    }
     public var chosenServer: NativeAccountServer? { snapshot?.servers.first { $0.countryCode == selectedCountry && $0.available } }
     public func refreshProviders() async {
         do { let value = try await api.providers(); try Task.checkCancellation(); googleAvailable = value.google.enabled; providersLoaded = true }

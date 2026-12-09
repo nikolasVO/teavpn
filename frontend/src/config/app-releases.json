@@ -1,18 +1,18 @@
 {
-  "release": "20261114",
-  "updated": "2026-11-14",
-  "baseUrl": "https://teavpn.cc/downloads/apps/20261114/",
+  "release": "20261207-2",
+  "updated": "2026-12-07",
+  "baseUrl": "https://teavpn.cc/downloads/apps/20261207-2/",
   "artifacts": {
     "android": {
-      "file": "TeaVPN-Android-0.2.4.apk",
-      "version": "0.2.4",
-      "bytes": 139650257,
-      "sha256": "3a6e24d84266c4fdfbeb712e4b1fd88e5fd3ee5730aeae796ab1a60156e4931e",
+      "file": "TeaVPN-Android-0.2.8.apk",
+      "version": "0.2.8",
+      "bytes": 164658193,
+      "sha256": "8789f7210d127f64534ba99c16640786378fcae23727e9c981610e250bdbb70e",
       "mode": "beta",
       "application_id": "app.teavpn.android",
-      "version_code": 6,
+      "version_code": 10,
       "certificate_sha256": "2f10e06c88a0c2aeeb56930c65ed22e96c7bfd5330afe9716a569e3705dfb16b",
-      "installation": "new-application",
+      "installation": "update",
       "minimum_android_api": 26
     },
     "windows": {

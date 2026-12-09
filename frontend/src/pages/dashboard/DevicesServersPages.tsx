@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { toast } from "sonner";
 import { Plus, Server } from "lucide-react";
 import { DataBoundary } from "@/components/common/DataBoundary";

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { toast } from "sonner";
 import { BarChart3, Loader2, Palette, RotateCcw, Save } from "lucide-react";
 import { DataBoundary } from "@/components/common/DataBoundary";
@@ -22,7 +22,7 @@ import type { NotificationSettings, UserSettings } from "@/types";
 
 function Section({ title, description, children, testId }: { title: string; description: string; children: ReactNode; testId: string }) {
   return (
-    <section data-testid={testId} className="glass grid grid-cols-1 gap-5 rounded-3xl p-5 sm:p-7 md:grid-cols-[220px_1fr]">
+    <section data-testid={testId} className="settings-section glass grid grid-cols-1 gap-5 rounded-3xl p-5 sm:p-7 md:grid-cols-[220px_1fr]">
       <div>
         <h2 className="font-display text-sm font-semibold">{title}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
@@ -154,6 +154,6 @@ function GoogleAccountSection() {
 
 function AccountSettingsPage() {
   const query=useServiceQuery(s=>s.getProfile());
-  return <><PageHeader path="/dashboard/settings" title="Настройки" description="Оформление и данные вашего аккаунта."/><div className="space-y-6"><Section testId="settings-theme" title="Оформление" description="Тема хранится только в этом браузере."><ThemePicker testId="settings-theme-picker"/></Section><Section testId="settings-profile" title="Аккаунт" description="Данные, полученные с сервера."><DataBoundary query={query} skeleton={<LoadingSkeleton count={1}/>}>{profile=><dl className="grid gap-4"><div><dt className="terminal-muted">Имя</dt><dd>{profile.name}</dd></div><div><dt className="terminal-muted">Email</dt><dd>{profile.email||'Не указан'}</dd></div><div><dt className="terminal-muted">Telegram</dt><dd>{profile.telegramUsername||'Не указан'}</dd></div></dl>}</DataBoundary><p className="terminal-notice">Для изменения данных аккаунта обратитесь в поддержку. Сервер пока не предоставляет редактирование профиля на сайте.</p><Link to="/dashboard/support" className="terminal-link">Поддержка ↗</Link></Section><GoogleAccountSection/><AutoRenewSection/></div></>;
+  return <><PageHeader path="/dashboard/settings" title="Настройки" description="Оформление и данные вашего аккаунта."/><div className="space-y-6"><Section testId="settings-theme" title="Оформление" description="Тема хранится только в этом браузере."><ThemePicker testId="settings-theme-picker"/></Section><Section testId="settings-profile" title="Аккаунт" description="Ваши контактные данные."><DataBoundary query={query} skeleton={<LoadingSkeleton count={1}/>}>{profile=><dl className="grid gap-4"><div><dt className="terminal-muted">Имя</dt><dd>{profile.name}</dd></div><div><dt className="terminal-muted">Email</dt><dd>{profile.email||'Не указан'}</dd></div><div><dt className="terminal-muted">Telegram</dt><dd>{profile.telegramUsername||'Не указан'}</dd></div></dl>}</DataBoundary><p className="terminal-notice">Чтобы изменить имя, email или привязанный Telegram, напишите в поддержку.</p><Link to="/dashboard/support" className="terminal-link">Поддержка ↗</Link></Section><GoogleAccountSection/><AutoRenewSection/></div></>;
 }
 export function SettingsPage(){const{demoMode}=useDemoMode();return demoMode?<PreviewSettingsPage/>:<AccountSettingsPage/>;}

@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { AccountLink as Link } from "@/lib/accountNavigation";
 import { Apple, ArrowLeft, ChevronRight, Info, Laptop, MonitorSmartphone, Smartphone, type LucideIcon } from "lucide-react";
 import { Seo } from "@/components/common/Seo";
 import { SectionHeading } from "@/components/common/SectionHeading";
@@ -56,7 +57,7 @@ function DevicePicker({ current }: { current?: string }) {
 
 function AppPicker({ platform, current }: { platform: PlatformInfo; current?: string }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {appsForPlatform(platform.id).map((a) => {
         const unconfirmed = a.platforms[platform.id] === "unconfirmed";
         return (
@@ -64,7 +65,7 @@ function AppPicker({ platform, current }: { platform: PlatformInfo; current?: st
             key={a.id}
             to={`/connect/${platform.id}/${a.id}#guide`}
             data-testid={`app-option-${a.id}`}
-            className={cn("glass card-hover flex items-center gap-4 rounded-2xl p-4", a.id === current && "border-primary/60 ring-1 ring-primary/40")}
+            className={cn("glass card-hover flex min-w-0 items-center gap-4 rounded-2xl p-4", a.id === current && "border-primary/60 ring-1 ring-primary/40")}
           >
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 font-display text-xs font-bold">{a.short}</span>
             <span className="min-w-0 flex-1">
@@ -162,7 +163,7 @@ export default function ConnectPage() {
   return (
     <>
       <Seo title={title} path={path} description="Пошаговые инструкции по подключению VPN на iPhone, iPad, Android, Windows и macOS через Happ, Hiddify, v2rayNG и другие приложения." />
-      <section className="pb-16 pt-28 sm:pt-36">
+      <section className="connection-page pb-16 pt-28 sm:pt-36">
         <div className="container-x">
           {device && (
             <Link to="/connect" data-testid="connect-back-link" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary">

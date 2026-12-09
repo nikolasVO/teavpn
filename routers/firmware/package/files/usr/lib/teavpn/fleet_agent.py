@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Opt-in outbound fleet agent. Accepts typed jobs, never remote shell commands.
+"""Outbound fleet agent with typed jobs and separately authorized service sessions.
 
 Management enrollment is separate from a customer's VPN subscription. Secrets
 stay in a root-only file and are never returned by status or diagnostics.
@@ -52,7 +52,7 @@ def endpoint():
 
 
 def cloud(path, body, token=None, method="POST"):
-    allowed = r"/(?:enroll|heartbeat|revoke|jobs/claim|jobs/[a-zA-Z0-9_-]{1,96}/result|ota/report)"
+    allowed = r"/(?:enroll|heartbeat|revoke|jobs/claim|jobs/[a-zA-Z0-9_-]{1,96}/result|ota/report|support/claim|support/commands/[a-zA-Z0-9_-]{1,96}/result)"
     if not (method == "POST" and re.fullmatch(allowed, path) or method == "GET" and path == "/ota/offer"):
         raise FleetError("invalid_management_endpoint")
     headers = {"Content-Type": "application/json", "Accept": "application/json",
@@ -129,14 +129,18 @@ def boot_id():
 def telemetry():
     # Pair identity and settings must be one snapshot: a concurrent local
     # unpair/re-pair cannot attribute the former owner's domains to a new owner.
-    with core.lock():
-        state = core.local_vpn_state()
-        device = core.read_json(core.CONFIG / "device.json", {})
-        from networking import network_status
-        try:
-            networks = network_status()
-        except core.Error:
-            networks = None  # Network introspection must not break VPN controls.
+    # Read atomically replaced snapshots without waiting for a stuck VPN worker.
+    # Recheck pair identity before publishing any owner-specific information.
+    state = core.local_vpn_state()
+    device = core.read_json(core.CONFIG / "device.json", {})
+    from networking import network_status
+    try:
+        networks = network_status()
+    except core.Error:
+        networks = None  # Network introspection must not break VPN controls.
+    if device != core.read_json(core.CONFIG / "device.json", {}):
+        device = {}
+        state["bypassDomains"] = []
     wan = core.ubus("network.interface.wan", "status", check=False)
     memory = dict(line.split(":", 1) for line in read_text("/proc/meminfo").splitlines() if ":" in line)
     ownership = {"owner_device_id": device["id"]} if device.get("id") and device.get("access_token") else {}
@@ -150,6 +154,7 @@ def telemetry():
 
 
 def diagnostics():
+    from service_console import diagnostic_text
     info, state = identity(), telemetry()
     return {key: value for key, value in {
         **info, "uptime_seconds": state["uptime_seconds"], "internet_online": state["internet_online"],
@@ -157,6 +162,8 @@ def diagnostics():
         "country": state["vpn"]["country"], "boot_id": boot_id(),
         "bypass_domains": state["bypass_domains"], "owner_device_id": state.get("owner_device_id"),
         "networks": state["networks"],
+        "diagnostic_text": diagnostic_text(),
+        "mem_available_kb": state["mem_available_kb"], "load_average_1m": state["load_average_1m"],
     }.items() if key not in ("name", "platform") and value is not None}
 
 
@@ -164,6 +171,8 @@ def public_status():
     value = credentials()
     runtime = core.read_json(core.RUN / "fleet-status.json", {})
     return {"enrolled": bool(value), "enabled": bool(value and not value.get("disabled")),
+            "identity": identity(),
+            "independent_management": independent_available(),
             "agent_id": value.get("agent_id") if value else None,
             "router_id": value.get("router_id") if value else None,
             "last_contact_at": runtime.get("last_contact_at"), "error_code": runtime.get("error_code"),
@@ -183,8 +192,15 @@ def ota_available():
         return False
 
 
+def independent_available():
+    return (Path('/usr/lib/teavpn/fleet-controller.uc').is_file()
+            and Path('/usr/lib/teavpn/service_console.py').is_file()
+            and 'fleet-controller.uc' in read_text('/etc/init.d/teavpn-fleet'))
+
+
 def capabilities():
-    return [*CAPABILITIES, *([OTA_CAPABILITY] if ota_available() else [])]
+    return [*CAPABILITIES, *([OTA_CAPABILITY] if ota_available() else []),
+            *(['service_console_v1'] if independent_available() else [])]
 
 
 def validate_update_policy(value):
@@ -496,26 +512,37 @@ def _execute(job, registration):
         raise
 
 
-def cycle():
+def cycle(independent=False):
+    # Older installed controllers still queue a fleet worker. After the local
+    # management-only upgrade, leave polling to its independent supervisor.
+    # This permits upgrading management without restarting the VPN controller.
+    if not independent and independent_available():
+        return 30
     registration = credentials()
     if not registration:
         return 30
     if registration.get("disabled"):
         disable()
         return 60
-    try:
-        link_owner(registration)
-    except (core.Error, FleetError):
-        # Admin fleet operation remains available independently of a paid pair.
-        # The cloud refuses owner commands until the dual proof has succeeded.
-        pass
     info = identity()
     response = cloud("/heartbeat", {"boot_id": boot_id(), "identity": info,
                      "capabilities": capabilities(), "telemetry": telemetry()}, registration["agent_token"])
     core.write_json(core.RUN / "fleet-status.json", {"last_contact_at": time.time(), "error_code": None})
+    if independent:
+        import service_console
+        try:
+            if service_console.cycle(__import__(__name__), registration):
+                return 5
+        except (FleetError, core.Error, OSError, ValueError):
+            # A console/API outage must not disable existing fleet commands.
+            pass
     claimed = cloud("/jobs/claim", {}, registration["agent_token"])
     if claimed.get("job") is not None:
         execute(claimed["job"], registration)
+    try:
+        link_owner(registration)
+    except (core.Error, FleetError):
+        pass
     # A missing/paused release server must not prevent existing typed jobs.
     try:
         with core.lock("fleet-enrollment"):
@@ -525,7 +552,7 @@ def cycle():
     return max(10, min(300, int(response.get("poll_after", 30))))
 
 
-def run(once=False):
+def run(once=False, independent=False):
     if not once:
         # This compatibility init entry starts the one ucode controller and
         # queues its fleet task; it never calls this Python entry point again.
@@ -537,12 +564,12 @@ def run(once=False):
             return (core.settings(), core.read_json(core.CONFIG / "device.json", {}),
                     core.read_json(core.RUN / "lease.json", {}), cached.get("refresh_at"))
     with core.lock("fleet-agent"):
-        before = snapshot()
+        before = snapshot() if not independent else None
         try:
-            cycle()
+            cycle(independent=True) if independent else cycle()
         except (FleetError, core.Error, OSError, ValueError):
             core.write_json(core.RUN / "fleet-status.json", {"error_code": "MANAGEMENT_UNAVAILABLE"})
-        after = snapshot()
+        after = snapshot() if not independent else None
     if before != after:
         # The rare manual --once path also needs prompt reconciliation after
         # a typed job. Reuse the durable notification written by API mutations,
@@ -556,6 +583,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("enroll", "disable", "status", "run"))
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--independent", action="store_true")
     args = parser.parse_args()
     try:
         if args.action == "enroll":
@@ -567,7 +595,7 @@ def main():
         elif args.action == "status":
             result = public_status()
         else:
-            run(args.once)
+            run(args.once, args.independent)
             return
         print(json.dumps(result, ensure_ascii=False))
     except (FleetError, core.Error, OSError, ValueError):

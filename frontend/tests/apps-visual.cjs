@@ -3,17 +3,19 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { chromium, webkit } = require('../../desktop/node_modules/playwright');
 const releases = require('../src/config/app-releases.json');
 const root = path.resolve(__dirname, '../build');
 const output = path.resolve(__dirname, '../screenshots/apps');
+const catalog = JSON.parse(execFileSync(path.resolve(__dirname, '../../.venv/bin/python'), ['-c', 'import json;from services.commerce import catalog;print(json.dumps(catalog()))'], { env: { ...process.env, PYTHONPATH: path.resolve(__dirname, '../../production/api') } }));
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname.startsWith('/api/')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(url.pathname === '/api/plans' ? [] : {})); return;
+      res.end(JSON.stringify(url.pathname === '/api/commerce/catalog' ? catalog : url.pathname === '/api/plans' ? [] : {})); return;
     }
     let file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
     if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
@@ -87,7 +89,7 @@ async function shot(page, name) {
           await section.scrollIntoViewIfNeeded();
           await noOverflow(page);
           check(await section.locator('p').evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth + 1)), 'Home copy fits its column');
-          check(await section.locator('h2').innerText().then(t => t.includes('Почти любое')), 'Landing platform message');
+          check(await section.locator('h2').innerText().then(t => t.includes('На ваших устройствах')), 'Landing platform message');
           if (name === 'chrome') await section.screenshot({ path: path.join(output, 'home-platforms-mobile.png') });
           await section.locator('a[href="/apps#macos"]').click();
           await page.locator('#macos').waitFor();

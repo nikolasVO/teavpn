@@ -166,7 +166,9 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
         # A healthy service canary alone cannot prove that a newly bought
         # customer profile was installed on an unreachable ingress.
         db.xray_clients.update_many({'uuid': {'$in': [c['uuid'] for c in req['clients']]}},
-                                    {'$set': {'relay_ingress_ready': ready}})
+                                    {'$set': {'relay_ingress_ready': ready,
+                                              'direct_fallback_ready': [name for name, value in result.items()
+                                                  if value.get('ready') and value.get('direct_fallback_ready') is True]}})
         failed = not ready
     print(json.dumps(result))
     partial = settings.get('partial_reads') and action in ('stats', 'health')

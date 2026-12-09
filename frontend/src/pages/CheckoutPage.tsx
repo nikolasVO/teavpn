@@ -154,7 +154,7 @@ export default function CheckoutPage() {
           {!pending && (!order || (!demoMode && !quote)) && <button className="terminal-button" style={{ marginTop: 24 }} disabled={!available || busy} onClick={prepare} data-testid="checkout-create-button">[ {order ? "ПОЛУЧИТЬ РАСЧЁТ" : "СОЗДАТЬ ЗАКАЗ"} &gt; ]</button>}
           {!pending && order && (demoMode || quote) && <button className="terminal-button" style={{ marginTop: 24 }} disabled={busy} onClick={pay} data-testid="checkout-pay-button">[ {demoMode ? "ДЕМО-ОПЛАТА" : `ОПЛАТИТЬ ${formatCatalogMoney(quote!.provider_minor / 100, quote!.provider_currency)}`} &gt; ]</button>}
           {order && <button className="terminal-button secondary" style={{ marginTop: 12 }} disabled={busy} onClick={recheck} data-testid="checkout-recheck-button">[ ПРОВЕРИТЬ СТАТУС ]</button>}
-          <p className="terminal-muted" style={{ marginTop: 24 }}>Оформляя заказ, вы принимаете <Link to="/legal/terms">условия соглашения</Link>. Статус оплаты подтверждает сервер.</p>
+          <p className="terminal-muted" style={{ marginTop: 24 }}>Оплачивая заказ, вы принимаете <Link to="/legal/terms">публичную оферту</Link>. До оплаты ознакомьтесь с <Link to="/legal/refund">условиями возврата</Link>. Статус оплаты подтверждает сервер.</p>
         </div>
       </div>}
     </section>

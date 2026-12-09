@@ -55,6 +55,12 @@ import app.teavpn.android.vpn.PhoneVpnStatus
             else->t("Подключение не защищено","Connection is not protected")
         },Modifier.fillMaxWidth(),color=tea.muted,textAlign=TextAlign.Center,fontSize=13.sp)
         Gap(22)
+        if (active && phone.directFallbackActive) {
+            InfoCard(t("Резервный VPN", "Backup VPN"),
+                t("Российские серверы недоступны. Сайты из списка «без VPN» временно недоступны. Остальные сайты работают через зарубежные серверы. Обычный режим восстановится автоматически.",
+                    "Russian servers are unavailable. Sites in the no-VPN list are temporarily unavailable. Other sites use foreign servers. Normal routing will resume automatically."), warning = true)
+            Gap(12)
+        }
         if (phone.strictMode) {
             val routingDescription = if (phone.routingScope == "pinned_ru_split") t(
                 "Обязательные российские сервисы используют российский выход или блокируются. Другие распознанные домены используют выбранную страну при однозначном HTTP/1 или TLS; зарубежные HTTP/2, HTTP/3, ECH и UDP блокируются. Неизвестные назначения — российский выход или блокировка. Системная блокировка без VPN: ",

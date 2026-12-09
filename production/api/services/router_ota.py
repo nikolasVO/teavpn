@@ -47,7 +47,7 @@ TRANSITIONS = {
     "deferred": {"offered", "downloading", "verified", "installing", "awaiting_health", "healthy", "rolled_back", "failed"},
     "healthy": set(), "rolled_back": set(), "failed": set(), "cancelled": set(),
 }
-RUNTIME_FILES = {"api.py", "cgi.py", "controller.uc", "core.py", "devices.py", "engine.py", "firewall-hook", "fleet_agent.py",
+RUNTIME_FILES = {"api.py", "cgi.py", "controller.uc", "core.py", "devices.py", "engine.py", "firewall-hook", "fleet_agent.py", "fleet-controller.uc", "service_console.py",
                  "luci_bridge.py", "networking.py", "portal.py", "portal-api.uc", "read-api.uc", "state.uc", "worker.py", "xray-gate.uc", "xray-launch"}
 
 

@@ -35,7 +35,7 @@ RECONNECT_SECONDS = 360
 TOKEN_SECONDS = 180 * 86400
 MAX_AGENT_SCAN = 10000
 SECRET_PREFIX = re.compile(r"(?:tvfm_|tven_|tvfl_|tvrd_|tvpd_)[A-Za-z0-9_-]{16,}")
-COUNTRIES = [{"id": "DE", "name": "Германия"}, {"id": "PL", "name": "Польша"}, {"id": "GB", "name": "Великобритания · Лондон"}]
+COUNTRIES = [{"id": "DE", "name": "Германия"}, {"id": "PL", "name": "Польша"}, {"id": "GB", "name": "Великобритания · Лондон"}, {"id": "FI", "name": "Финляндия · Хельсинки"}, {"id": "SG", "name": "Сингапур"}, {"id": "KG", "name": "Кыргызстан · Бишкек"}]
 
 
 class StrictModel(BaseModel):
@@ -210,6 +210,9 @@ class JobInput(StrictModel):
 
 
 class PublicResult(StrictModel):
+    diagnostic_text: Optional[str] = Field(default=None, max_length=12000)
+    mem_available_kb: Optional[int] = Field(default=None, ge=0, le=1073741824)
+    load_average_1m: Optional[float] = Field(default=None, ge=0, le=1024, allow_inf_nan=False)
     networks: Optional[NetworksReport] = None
     serial: Optional[str] = Field(default=None, max_length=128, pattern=r"^[A-Za-z0-9_./-]+$")
     mac: Optional[str] = Field(default=None, max_length=17)
@@ -311,6 +314,8 @@ async def ensure_indexes(db):
     await db.router_fleet_audit.create_index([("router_id", 1), ("at", -1)])
     from services.router_ota import ensure_indexes as ensure_ota_indexes
     await ensure_ota_indexes(db)
+    from services.router_support import ensure_indexes as ensure_support_indexes
+    await ensure_support_indexes(db)
 
 
 def public_agent(agent):
@@ -324,6 +329,7 @@ def public_router(record, agent=None):
     result.update(state="managed" if agent else "prepared" if record.get("prepared_at") else "stock", online=online(agent))
     if agent:
         result.update(agent_id=agent["id"], last_seen_at=agent.get("last_seen_at"), telemetry=agent.get("telemetry", {}))
+        result["service_console_ready"] = "service_console_v1" in agent.get("capabilities", [])
         result.update(runtime_update_ready=RUNTIME_UPDATE_CAPABILITY in agent.get("capabilities", []),
                       runtime_release_id=agent.get("ota_release_id"), runtime_sequence=agent.get("ota_sequence", 0))
         for key in ("model", "board_name", "firmware_version"):
@@ -556,7 +562,7 @@ async def authenticate_agent(db, token):
 
 async def heartbeat(db, agent, body):
     data = HeartbeatInput.model_validate(body)
-    allowed = ROUTER_ACTIONS | {OWNER_CAPABILITY, OWNER_COUNTRY_CAPABILITY, OWNER_NETWORKS_CAPABILITY, RUNTIME_UPDATE_CAPABILITY} if agent["kind"] == "router" else STATION_ACTIONS
+    allowed = ROUTER_ACTIONS | {OWNER_CAPABILITY, OWNER_COUNTRY_CAPABILITY, OWNER_NETWORKS_CAPABILITY, RUNTIME_UPDATE_CAPABILITY, "service_console_v1"} if agent["kind"] == "router" else STATION_ACTIONS
     if set(data.capabilities) - allowed:
         fail(400, "Агент заявил неподдерживаемые возможности")
     now = utcnow()
@@ -640,7 +646,7 @@ def validate_job_parameters(action, parameters):
         fail(400, "Неподдерживаемое действие; произвольные команды запрещены")
     if action == "set_country":
         if set(parameters) != {"country"} or parameters.get("country") not in {item["id"] for item in COUNTRIES}:
-            fail(400, "Выберите доступную страну DE или NL")
+            fail(400, "Выберите доступную страну из списка")
     elif action in ("bypass_add", "bypass_remove"):
         from services.router_control import domain_name
         if set(parameters) != {"domain"}:

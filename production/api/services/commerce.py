@@ -70,7 +70,7 @@ class Purchase(BaseModel):
         return value
 
 
-def build_quote(body: Purchase):
+def build_quote(body: Purchase, offers=None):
     has_router = body.kind in {"router", "combined"}
     has_vpn = body.kind in {"vpn", "combined"}
     if has_router and not body.delivery:
@@ -103,6 +103,17 @@ def build_quote(body: Purchase):
         if body.traffic_packs:
             add("extra_100gb", "Дополнительный трафик на первый месяц", 100 * body.traffic_packs,
                 quantity=body.traffic_packs, traffic_gb=body.traffic_packs * 100, valid_months=1, physical=False)
+    overrides = {offer['code']: offer for offer in offers or []}
+    for line in lines:
+        override = overrides.get(line['code'])
+        if override:
+            if not override.get('active', True):
+                raise HTTPException(409, 'Выбранное предложение временно недоступно')
+            price = override['price_minor']
+            if type(price) is not int or not 1 <= price <= 100000000:
+                raise HTTPException(409, 'Цена предложения требует проверки')
+            multiplier = line.get('quantity', 1) * (line['months'] if line['code'] == 'extra_device_month' else 1)
+            line['amount_minor'] = price * multiplier
     return {"version": CATALOG_VERSION, "currency": "RUB", "amount_minor": sum(x["amount_minor"] for x in lines),
             "lines": lines, "physical": has_router, "instructions_kind": "router" if body.kind == "router_renewal" else body.kind,
             "delivery_price_confirmed": not has_router}
@@ -119,12 +130,16 @@ def stars_prices():
 
 
 def payment_methods():
+    from services import xhub
     configured = bool(os.environ.get("TELEGRAM_BOT_TOKEN")) and all(k in stars_prices() for k in ("vpn_1m", "vpn_3m"))
     # Shared 500 GB monthly metering and purchase provisioning need production
     # acceptance before accepting money. No generic legacy worker can guarantee it.
     fulfillment_ready = os.environ.get("TEAVPN_COMMERCE_FULFILLMENT_READY", "false").lower() == "true"
+    xhub_ready = os.environ.get("XHUB_RETAIL_FULFILLMENT_READY", "false").lower() == "true"
     return [
-        {"id": "rub", "title": "Рубли", "available": False, "reason": "Оплата в рублях скоро появится"},
+        *[{"id": method, "title": title, "available": method in xhub.available_methods() and xhub_ready,
+           "reason": "Оплата в рублях через X-Hub" if method in xhub.available_methods() and xhub_ready else "Способ оплаты пока не подключён"}
+          for method, title in xhub.METHODS.items()],
         {"id": "crypto", "title": "Криптовалюта", "available": False, "reason": "Оплата криптовалютой скоро появится"},
         {"id": "stars", "title": "Telegram Stars", "available": configured and fulfillment_ready,
          "digital_only": True, "reason": "Через Telegram; подключение оплаты готовится" if not (configured and fulfillment_ready) else "Для цифровой VPN-подписки в Telegram"},
@@ -132,8 +147,9 @@ def payment_methods():
 
 
 def catalog():
+    from services.xhub_recurring import enabled as recurring_enabled
     from services.telegram_widgets import enabled as widgets_enabled
-    return {"version": CATALOG_VERSION, "currency": "RUB",
+    return {"version": CATALOG_VERSION, "currency": "RUB", "recurring": {"available": recurring_enabled(), "activation": "after_first_payment"},
             "vpn": {"plans": [{"months": m, "price": p} for m, p in VPN_PRICES.items()], "devices": 5,
                     "monthly_traffic_gb": 500, "extra_device_monthly_price": 200, "extra_100gb_price": 100,
                     "extra_traffic_validity": "first_billing_month"},
@@ -153,7 +169,43 @@ def legacy_plans():
              "active": True, "popular": m == 3} for m, p in VPN_PRICES.items()]
 
 
+async def configured_offers(db):
+    collection = getattr(db, 'admin_offers', None)
+    return await collection.find({}, {'_id': 0}).to_list(None) if collection is not None else []
+
+
+async def configured_catalog(db):
+    result = catalog()
+    offers = {row['code']: row for row in await configured_offers(db)}
+    result['offers'] = list(offers.values())
+    result['vpn']['plans'] = [{**p, 'price': offers.get(f"vpn_{p['months']}m", {}).get('price_minor', p['price'] * 100) / 100}
+        for p in result['vpn']['plans'] if offers.get(f"vpn_{p['months']}m", {}).get('active', True)]
+    for item in result['routers']:
+        item['plans'] = [{**p, 'price': offers.get(f"router_{item['model']}_{p['months']}m", {}).get('price_minor', p['price'] * 100) / 100}
+            for p in item['plans'] if offers.get(f"router_{item['model']}_{p['months']}m", {}).get('active', True)]
+        item['renewal_monthly_price'] = offers.get(f"router_{item['model']}_1m", {}).get('price_minor', 250000) / 100
+    for code, key in (('extra_device_month', 'extra_device_monthly_price'), ('extra_100gb', 'extra_100gb_price')):
+        if code in offers:
+            result['vpn'][key] = offers[code]['price_minor'] / 100
+    return result
+
+
+async def configured_legacy_plans(db):
+    offers = {row['code']: row for row in await configured_offers(db)}
+    defaults = legacy_plans()
+    for plan in defaults:
+        override = offers.get(plan['id'])
+        if override:
+            plan.update(price=override['price_minor'] / 100, active=override['active'])
+    stored = await db.plans.find({}, {'_id': 0}).to_list(None)
+    merged = {p['id']: p for p in defaults}
+    merged.update({p['id']: p for p in stored})
+    return [p for p in merged.values() if p.get('active', True)]
+
+
 async def ensure_indexes(db):
+    from services.xhub_payments import ensure_indexes as ensure_xhub_indexes
+    await ensure_xhub_indexes(db)
     await db.commerce_orders.create_index([("user_id", 1), ("idempotency_key", 1)], unique=True)
     await db.commerce_orders.create_index("id", unique=True)
     await db.commerce_orders.create_index("invoice_payload", unique=True, sparse=True)
@@ -161,7 +213,7 @@ async def ensure_indexes(db):
 
 
 def public_order(order):
-    return {k: order[k] for k in ("id", "kind", "quote", "status", "created_at", "paid_at", "fulfillment_status") if k in order} | {
+    return {k: order[k] for k in ("id", "kind", "quote", "status", "created_at", "paid_at", "fulfillment_status", "payment_state") if k in order} | {
         "instructions_url": f"/purchase/{order['id']}/instructions" if order["status"] in PAID_STATUSES else None}
 
 
@@ -173,7 +225,13 @@ async def owned_order(db, user_id, order_id):
 
 
 async def create_order(db, user_id, body):
-    quote = build_quote(body)
+    fingerprint = hashlib.sha256(body.model_dump_json(exclude={"idempotency_key"}).encode()).hexdigest()
+    existing = await db.commerce_orders.find_one({"user_id": user_id, "idempotency_key": body.idempotency_key})
+    if existing:
+        if existing["request_digest"] != fingerprint:
+            raise HTTPException(409, "Этот запрос уже использован для другого заказа")
+        return public_order(existing)
+    quote = build_quote(body, await configured_offers(db))
     if body.kind == "router_renewal":
         device = await db.router_devices.find_one({"id": body.router_id, "user_id": user_id})
         if not device:
@@ -182,12 +240,6 @@ async def create_order(db, user_id, body):
             raise HTTPException(409, "Тариф этой модели ещё не привязан. Обратитесь в поддержку для продления")
         if device["commerce_model"] != body.router_model:
             raise HTTPException(409, "Выбранная модель не совпадает с вашим роутером")
-    fingerprint = hashlib.sha256(body.model_dump_json(exclude={"idempotency_key"}).encode()).hexdigest()
-    existing = await db.commerce_orders.find_one({"user_id": user_id, "idempotency_key": body.idempotency_key})
-    if existing:
-        if existing["request_digest"] != fingerprint:
-            raise HTTPException(409, "Этот запрос уже использован для другого заказа")
-        return public_order(existing)
     order = {"id": str(uuid.uuid4()), "user_id": user_id, "idempotency_key": body.idempotency_key,
              "request_digest": fingerprint, "kind": body.kind, "request": body.model_dump(exclude={"idempotency_key"}),
              "quote": quote, "status": "awaiting_payment", "created_at": now().isoformat(), "fulfillment_status": "not_paid"}

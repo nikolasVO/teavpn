@@ -55,6 +55,9 @@ const AdminLayout = ({ children, title }) => {
           </div>
 
           <nav className="flex-1 p-4 space-y-1">
+            <a href="/admin/office/" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-muted text-foreground">
+              <LayoutDashboard className="w-5 h-5" /><span>Кабинет бизнеса</span>
+            </a>
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -88,6 +91,9 @@ const AdminLayout = ({ children, title }) => {
           </Button>
         </div>
         <nav className="flex overflow-x-auto p-2 gap-2">
+          <a href="/admin/office/" className="flex items-center gap-2 px-4 py-2 rounded-lg bg-muted text-sm whitespace-nowrap">
+            Кабинет бизнеса
+          </a>
           {navItems.map((item) => (
             <Link
               key={item.href}

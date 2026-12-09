@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import math
 import os
 import ssl
 import subprocess
@@ -29,6 +30,41 @@ CHANNELS = [
 ]
 
 FAILS_BEFORE_ALERT = 2
+HTTPS_TIMING_FIELDS = ('tls_ready_after_ms', 'first_byte_after_ms', 'request_duration_ms')
+
+
+def _milliseconds(value):
+    return (value if type(value) in (int, float) and 0 <= value <= 120000
+            and math.isfinite(value) else None)
+
+
+def _route_measurements(state):
+    # Old receipts used latency_ms for the whole two-request scenario. Preserve
+    # the alias for consumers, but never expose that duration as RTT/ping.
+    duration = _milliseconds(state.get('route_probe_duration_ms', state.get('latency_ms')))
+    raw = state.get('https_probes')
+    requests = {}
+    for target in ('literal_ip', 'domain'):
+        value = raw.get(target) if isinstance(raw, dict) else None
+        if not isinstance(value, dict):
+            continue
+        timings = {key: _milliseconds(value.get(key)) for key in HTTPS_TIMING_FIELDS}
+        measured = list(timings.values())
+        if any(value is None for value in measured) or measured != sorted(measured):
+            timings = dict.fromkeys(HTTPS_TIMING_FIELDS)
+        requests[target] = timings
+    return {'latency_ms': duration, 'route_probe_duration_ms': duration,
+            'latency_measurement': 'authenticated_route_probe_duration',
+            'rtt_ms': None, 'https_probes': requests}
+
+
+def _measurement_description(result):
+    duration = result.get('latency_ms')
+    if duration is None:
+        return 'проверка успешна'
+    label = ('проверка маршрута' if result.get('latency_measurement') == 'authenticated_route_probe_duration'
+             else 'подключение TLS')
+    return f'{label} {duration} мс'
 
 
 def _remote_servers():
@@ -49,9 +85,12 @@ async def _probe_tls(host: str, port: int, sni: str, timeout: float = 8.0) -> di
             await writer.wait_closed()
         except Exception:
             pass
-        return {"up": True, "latency_ms": latency}
+        return {"up": True, "latency_ms": latency, "tls_connection_duration_ms": latency,
+                "latency_measurement": "tls_connection_duration", "rtt_ms": None}
     except Exception as e:
-        return {"up": False, "latency_ms": None, "error": type(e).__name__ + ": " + str(e)[:120]}
+        return {"up": False, "latency_ms": None, "tls_connection_duration_ms": None,
+                "latency_measurement": "tls_connection_duration", "rtt_ms": None,
+                "error": type(e).__name__ + ": " + str(e)[:120]}
 
 
 def _ssh_services(server: dict):
@@ -82,7 +121,7 @@ async def _collect(db=None) -> list:
             state = receipt.get('channels', {}).get(tag, {}) if 0 <= age <= 300 else {}
             rows.append({'key': tag, 'name': tag.replace('proxy-', '').upper(),
                          'server': tag.split('-')[1].upper(), 'location': country,
-                         'up': state.get('up') is True, 'latency_ms': state.get('latency_ms'),
+                         'up': state.get('up') is True, **_route_measurements(state),
                          'error': None if state.get('up') is True else state.get('error', 'No recent authenticated probe'),
                          'effective_country': state.get('effective_country'),
                          'failover_active': state.get('failover_active', False)})
@@ -162,6 +201,10 @@ async def run_health_check(db):
         doc = {"key": r["key"], "name": r["name"], "server": r["server"], "location": r["location"],
                "effective_country": r.get("effective_country"), "failover_active": r.get("failover_active", False),
                "status": status, "latency_ms": r.get("latency_ms"), "error": r.get("error"),
+               "latency_measurement": r.get("latency_measurement"), "rtt_ms": None,
+               "route_probe_duration_ms": r.get("route_probe_duration_ms"),
+               "tls_connection_duration_ms": r.get("tls_connection_duration_ms"),
+               "https_probes": r.get("https_probes", {}),
                "fail_count": fails, "checked_at": now,
                "last_up_at": now if r["up"] else prev.get("last_up_at"),
                "down_since": (prev.get("down_since") or now) if not r["up"] else None}
@@ -169,7 +212,7 @@ async def run_health_check(db):
     if went_down:
         await _alert("🔴 <b>VPN TEA: канал недоступен</b>\n" + "\n".join(f"• {r['name']} — {r.get('error') or 'нет ответа'}" for r in went_down), db)
     if went_up:
-        await _alert("🟢 <b>VPN TEA: канал восстановлен</b>\n" + "\n".join(f"• {r['name']} — {r.get('latency_ms')} мс" for r in went_up), db)
+        await _alert("🟢 <b>VPN TEA: канал восстановлен</b>\n" + "\n".join(f"• {r['name']} — {_measurement_description(r)}" for r in went_up), db)
     logger.info("Health check: %d/%d channels up", sum(1 for r in results if r["up"]), len(results))
     return results
 
@@ -182,10 +225,13 @@ async def get_status(db, public: bool = False) -> dict:
                  if country_for_tag(o.get('tag', ''))}
     if published:
         docs = [d for d in docs if d['key'] in published]
+        docs = [{**d, **_route_measurements(d)} for d in docs]
     order = {c["key"]: i for i, c in enumerate(CHANNELS)}
     docs.sort(key=lambda d: order.get(d["key"], 99))
     if public:
-        docs = [{k: d.get(k) for k in ("key", "name", "server", "location", "status", "latency_ms", "checked_at", "effective_country", "failover_active")} for d in docs]
+        docs = [{k: d.get(k) for k in ("key", "name", "server", "location", "status", "latency_ms",
+                 "latency_measurement", "route_probe_duration_ms", "tls_connection_duration_ms",
+                 "rtt_ms", "https_probes", "checked_at", "effective_country", "failover_active")} for d in docs]
     up = sum(1 for d in docs if d.get("status") == "up")
     return {"channels": docs, "up": up, "total": len(docs),
             "checked_at": max((d.get("checked_at") or "" for d in docs), default=None)}

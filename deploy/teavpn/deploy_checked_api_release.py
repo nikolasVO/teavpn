@@ -40,6 +40,8 @@ WEB_INDEX = 'web/admin/routers/index.html'
 WEB_ASSET = re.compile(r'web/admin/routers/assets/router-fleet-[A-Z0-9]{8}\.(?:js|css)')
 WEB_NAV = re.compile(r'web/admin/infrastructure/infrastructure-navigation-([a-f0-9]{16})\.js')
 SIDECARS = {
+    'office': ('web/admin/office/index.html', re.compile(
+        r'web/admin/office/assets/office-[a-f0-9]{16}\.(?:js|css)')),
     'routers': (WEB_INDEX, WEB_ASSET),
     'infrastructure': ('web/admin/infrastructure/index.html', re.compile(
         r'web/admin/infrastructure/assets/infrastructure-[A-Z0-9]{8}\.(?:js|css)')),

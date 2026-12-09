@@ -19,11 +19,18 @@ import uuid
 from . import StationError
 from . import factory, installer_steps as steps, network, private, readiness
 from .provisioning import (AccountPlan, SUBSCRIPTIONS, ACTIVE_SUBSCRIPTION_STATUSES,
-                           finalize_account, profile_name as validate_profile_name)
+                           SITE_ORIGIN, finalize_account, profile_name as validate_profile_name)
 
 TELEGRAM_TARGET = Path(__file__).resolve().parents[2] / "firmware" / "artifacts" / "install-target-account.json"
 
 ERRORS = {
+    "MANAGEMENT_ADMIN_REQUIRED": "Для подключения обслуживания нужен вход администратора TeaVPN с правами superadmin.",
+    "MANAGEMENT_RUNTIME_REQUIRED": "Нужна актуальная прошивка с удалённым управлением. Готовность к выдаче не подтверждена.",
+    "MANAGEMENT_BINDING_MISMATCH": "Удалённое управление относится к другой карточке. Существующий ключ не заменён; проверьте этот роутер.",
+    "MANAGEMENT_CHECK_PENDING": "Роутер ещё не выполнил удалённую диагностику. Сеанс сохранён: продолжите его, не повторяя прошивку.",
+    "MANAGEMENT_CHECK_FAILED": "Удалённая диагностика завершилась ошибкой. Готовность к выдаче не подтверждена.",
+    "FINAL_TRANSFER_RECOVERY_REQUIRES_REVIEW": "Предыдущую передачу образа нельзя безопасно повторить автоматически: есть признаки запуска записи или непроверенные файлы. Сеанс сохранён; нужна проверка этого роутера.",
+    "FINAL_BOOT_NOT_CONFIRMED": "Финальная система TeaVPN ещё не подтверждена. Возможно, роутер остался в промежуточном OpenWrt; другой сеанс и повторную первую запись не запускайте.",
     "VPN_ON_NOT_CONFIRMED": "Подписка подтверждена, но включение VPN ещё не подтверждено. Обычный интернет доступен через tea_5 и tea_2.4; повторите проверку этого же сеанса.",
     "FACTORY_RD23_1_0_90_REQUIRED": "Нужен Xiaomi AX3000T RD23 с заводской версией 1.0.90. Другая модель или версия не прошивается этим мастером.",
     "DIRECT_ISOLATED_LAN_REQUIRED": "Подключите компьютер прямо к новому роутеру и выключите VPN на компьютере. Затем запустите мастер ещё раз.",
@@ -168,9 +175,9 @@ def card_text(state, credentials, result=None):
              "Номер устройства: " + state["router_id"], "Модель: Xiaomi AX3000T RD23", "",
              "Сеть Wi-Fi: " + credentials["ssid"], "Пароль Wi-Fi: " + (credentials["psk"] or "без пароля — открытая сеть"),
              "5 ГГц с VPN: " + credentials["ssid"], "5 ГГц без VPN: tea_5", "2,4 ГГц без VPN: tea_2.4",
-             "Панель: http://192.168.32.1/teavpn/", "Логин панели / SSH: root",
-             "Панель из сети с VPN: http://192.168.33.1/teavpn/",
-             "Пароль панели / SSH: " + credentials["root_password"], "", "Сайт: https://vpntea.store"]
+             "Панель: http://" + state.get("management_ip", "192.168.32.1") + "/teavpn/", "Логин панели / SSH: root",
+             "Панель из сети с VPN: http://" + state.get("vpn_management_ip", "192.168.33.1") + "/teavpn/",
+             "Пароль панели / SSH: " + credentials["root_password"], "", "Сайт: " + state.get("website_url", SITE_ORIGIN)]
     if state["account_mode"] == "unbound":
         lines.append("Аккаунт TeaVPN: не привязан")
     elif state["account_mode"] == "manual":
@@ -203,21 +210,12 @@ def card_text(state, credentials, result=None):
     label = result.get("subscription", {}).get("label")
     if label:
         lines.append("Доступ на роутере: " + str(label))
+    lines.append("Удалённое обслуживание: " + ("подключено и проверено" if state.get("management", {}).get("verified") else "ещё не проверено"))
     lines.extend(["VPN: включён для сети " + credentials["ssid"] + "." if result.get("vpn_enabled") is True else
                   "VPN: доступ ещё не активирован; подключайтесь к tea_5 или tea_2.4 для обычного интернета.",
                   "Обычный интернет в tea_5 и tea_2.4 работает независимо от VPN-подписки.",
                   "", "Карточка содержит личные пароли. Храните её у владельца устройства.", ""])
     return "\n".join(lines)
-
-
-def default_interface(ip):
-    """Read only the route to the explicit target, never scan for other boxes."""
-    network.private_ip(ip)
-    if sys.platform == "darwin":
-        raw = network.run(["route", "-n", "get", ip])
-        match = re.search(r"^\s*interface:\s*(en[0-9]+)\s*$", raw, re.M)
-        return match[1] if match else "en0"
-    return "Wi-Fi"
 
 
 class Installer:
@@ -233,18 +231,44 @@ class Installer:
     def save(self, state):
         private.write_json(self.path, state)
 
+    def select_target(self):
+        try:
+            targets = network.connected_router_targets()
+        except StationError:
+            targets = []
+        matches = []
+        for target in targets:
+            try:
+                route = network.audit(target)
+                identity = readiness.factory_identity(target, route)
+            except StationError:
+                continue
+            if identity:
+                matches.append((target, identity))
+        if len(matches) == 1:
+            target = matches[0][0]
+        elif matches:
+            choices = [(str(index), str(identity.get("serial") or identity.get("mac") or "RD23") +
+                        " — " + item["ip"] + " / " + item["interface"])
+                       for index, (item, identity) in enumerate(matches)]
+            selected = self.io.choose("Обнаружено несколько новых роутеров. Выберите нужный по наклейке", choices)
+            target = matches[int(selected)][0]
+        else:
+            self.io.say("Не удалось автоматически найти новый RD23. Подключитесь прямо к нему; при необходимости укажите текущий адрес панели Xiaomi.")
+            target = network.router_target(self.io.ask("Адрес панели Xiaomi", "192.168.31.1"))
+        self.io.say("Подключение: " + target["ip"] + " / " + target["interface"] +
+                    (" / Wi-Fi" if target["transport"] == "wifi" else " / кабель"))
+        return target
+
     def collect(self):
         io = self.io
         io.say("TeaVPN — новый роутер\n\nПоддерживается Xiaomi AX3000T RD23 / MediaTek, MiWiFi 1.0.90.")
         io.say("Подключите интернет-кабель к новому роутеру, включите питание и подключите компьютер к его заводскому Wi-Fi.")
         io.say("Откройте http://192.168.31.1, завершите настройку Xiaomi: Router mode → Dynamic IP (DHCP). Запомните заданный пароль панели Xiaomi.")
         io.pause("После заводской настройки подключитесь к Wi-Fi именно нового роутера")
-        ip = io.ask("Адрес нового роутера", "192.168.31.1")
-        network.private_ip(ip)
-        transport = io.choose("Как компьютер подключён к новому роутеру?", [("wifi", "По Wi-Fi"), ("ethernet", "Кабелем")])
-        interface = io.ask("Сетевой интерфейс компьютера", default_interface(ip))
+        target = self.select_target()
         router_id = "RD23-" + secrets.token_hex(6)
-        target = {"ip": ip, "interface": interface, "transport": transport, "isolation_id": "new-" + router_id[-8:]}
+        target = dict(target, isolation_id="new-" + router_id[-8:])
         config = {"targets": {router_id: target}}
         readiness.local_targets(config)
         identity = self.adapter.detect(self.home, config, router_id)
@@ -264,13 +288,14 @@ class Installer:
                             io.say("Пароли отличаются."); continue
                     return value
                 except ValueError:
-                    io.say("Не подходит. Имя Wi-Fi: до 32 байт; пароль Wi-Fi: 8–63 символа, пароль панели: 12–128. Пароли — печатные латинские символы без пробелов по краям.")
-        ssid = setting("Новое имя Wi-Fi с VPN (5 ГГц)", validators.validate_ssid)
+                    io.say("Не подходит. Пароль Wi-Fi: 8–63 символа, пароль панели: 8–128. Подойдут цифры, латинские буквы и знаки; без пробелов по краям.")
+        ssid = validators.DEFAULT_VPN_SSID
+        io.say("Сеть Wi-Fi с VPN (5 ГГц): " + ssid + ". Имя можно изменить позже в панели.")
         io.say("Будут также созданы tea_5 (5 ГГц) и tea_2.4 (2,4 ГГц) с обычным интернетом без VPN. Пароль Wi-Fi общий при установке; сети можно перенастроить в панели.")
         wifi_mode = io.choose("Защита Wi-Fi", [("protected", "С паролем — от 8 до 63 символов"),
                                                 ("open", "Без пароля — открытая сеть")])
         psk = setting("Новый пароль Wi-Fi (8–63 символа)", validators.validate_psk, secret=True) if wifi_mode == "protected" else ""
-        root_password = setting("Новый пароль панели", validators.validate_root_password, secret=True)
+        root_password = setting("Новый пароль панели (8–128 символов)", validators.validate_root_password, secret=True)
         mode = io.choose("Аккаунт TeaVPN", [("unbound", "Без привязки — владелец подключит аккаунт позже"),
                                               ("existing", "Привязать к существующему аккаунту"), ("new", "Создать новый аккаунт и выбрать доступ"),
                                               ("manual", "Существующий VPN-профиль из админки (например TeaFather)"),
@@ -475,7 +500,7 @@ class Installer:
         if (not isinstance(challenge, dict) or not isinstance(challenge.get("user_code"), str)
                 or not re.fullmatch(r"[A-F0-9]{4}-[A-F0-9]{4}", challenge["user_code"])):
             raise StationError("TELEGRAM_LOGIN_RESPONSE_INVALID")
-        url = validate_verification_url("https://vpntea.store", challenge.get("verification_url"), challenge.get("request_id"))
+        url = validate_verification_url(SITE_ORIGIN, challenge.get("verification_url"), challenge.get("request_id"))
         self.io.say("Подтвердите вход через Telegram в открывшемся браузере. Код этого запроса: " + challenge["user_code"])
         self.io.say("Если браузер не открылся, откройте: " + url)
         if hasattr(self.io, "open"):
@@ -558,6 +583,24 @@ class Installer:
         finally:
             ssh.close()
 
+    def management_setup(self, state, cloud, panel):
+        from .management import connect
+        operator = cloud
+        if not cloud.admin_token:
+            from .provisioning import CloudAccountClient
+            # Keep the customer's temporary Telegram session intact for logout.
+            operator = CloudAccountClient(cloud.origin)
+            self.io.say("Подключаем удалённое обслуживание. Нужен вход оператора TeaVPN; учётная запись клиента не подходит.")
+            operator.admin_login(self.io.ask("Логин администратора TeaVPN"), self.io.secret("Пароль администратора TeaVPN"))
+        try:
+            result = connect(operator, panel, state["router_id"])
+        finally:
+            if operator is not cloud:
+                operator.admin_token = None
+        state["management"] = result
+        self.save(state)
+        return result
+
     def run(self):
         factory.operator_terminal()
         if self.path.exists():
@@ -565,12 +608,15 @@ class Installer:
             if state.get("version") != 1:
                 raise StationError("WIZARD_STATE_INVALID")
             credentials = private.read_json(self.home / "new-credentials.json")
-            if state.get("complete"):
+            if state.get("complete") and state.get("management", {}).get("verified") is True:
                 write_card(self.card, card_text(state, credentials, state.get("account_result", {})))
                 self.io.say("Этот роутер уже подготовлен. Карточка: " + str(self.card))
                 if hasattr(self.io, "reveal"):
                     self.io.reveal(self.card)
                 return state
+            if state.get("complete"):
+                state.update(complete=False, phase="management_pending")
+                self.save(state)
             self.io.say("Продолжаем подготовку устройства " + state["router_id"] + ". Выполненные записи не повторяются.")
         else:
             state, credentials = self.collect()
@@ -615,6 +661,14 @@ class Installer:
             initial_reconnected = True
         context = factory.plan(self.home, config, router_id)
         unit = context["unit"]
+        if unit.get("final_attempt", {}).get("state") == "staging_failed":
+            if not initial_reconnected:
+                self.reconnect(state, credentials, "initial")
+                initial_reconnected = True
+            self.io.say("Предыдущая передача финального образа оборвалась до запуска записи. Проверяем промежуточную систему и временные файлы.")
+            factory.recover_final_staging(context, connector=self.adapter.credential_connector(credentials["root_password"]))
+            context = factory.plan(self.home, config, router_id)
+            unit = context["unit"]
         if not unit.get("final_attempt"):
             if not initial_reconnected:
                 self.reconnect(state, credentials, "initial")
@@ -649,7 +703,10 @@ class Installer:
             options["remember_selection"] = lambda selected: self.remember_telegram_selection(state, selected)
             if plan.mode == "operator":
                 options["operator_notify"] = self.operator_notify
+        options["management"] = lambda cloud, panel: self.management_setup(state, cloud, panel)
         result = self.finalize(plan, credentials["root_password"], **options)
+        if state.get("management", {}).get("verified") is not True:
+            raise StationError("MANAGEMENT_CHECK_PENDING")
         expected_pairing = plan.mode != "unbound"
         subscription = result.get("subscription") if isinstance(result, dict) else None
         expected_vpn = (expected_pairing and isinstance(subscription, dict)
