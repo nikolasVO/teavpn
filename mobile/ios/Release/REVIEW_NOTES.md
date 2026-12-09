@@ -15,8 +15,13 @@ TeaVPN as sponsor and states Apple is not involved. Guest play is free and does
 not require a purchase. No production tournament has been launched by this change.
 
 Reviewer credentials and instructions must match the enabled production features.
-Free pool enforcement, Apple/email/Telegram end-to-end login and signed iPhone
-traffic must be validated before submission. See [current evidence](TEA_BREW_VERIFICATION.md).
+Update 9 December 2026: the free pool is enabled and development-signed iPhone
+LTE traffic through KG2 is verified. Full device QA and the final distribution
+binary remain unverified; a Cloudflare-specific TLS failure is unresolved.
+Apple and email OTP are currently disabled on the backend, while Telegram is enabled.
+Do not submit these notes as a claim that all providers work. Complete the selected
+sign-in flow and its Guideline 4.8 requirements before submission.
+See [current status](STATUS.md) and [device evidence](../Docs/VERIFICATION.md).
 
 Before submission supply a dedicated reviewer account with working email/password,
 active access and permitted countries. Enter its credentials only in the private

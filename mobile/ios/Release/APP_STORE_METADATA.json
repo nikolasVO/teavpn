@@ -1,5 +1,5 @@
 {
-  "status": "draft TEA BREW; backend rollout, provider credentials, node enforcement and signed physical-device QA are required before submission",
+  "status": "draft; free KG pool and development-signed iPhone LTE egress verified 2026-12-09; Apple/email OTP providers disabled; current signed archive, complete device QA, privacy/export review and App Store Connect preparation pending",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "version": "0.4.0",
