@@ -1,14 +1,30 @@
 import Foundation
 import SwiftUI
 
-private struct DelayedAuthentication: AuthenticationGateway {
+private actor ControlledAuthentication: AuthenticationGateway {
+    private var response: CheckedContinuation<IntegrationResult, Never>?
+    private var started: CheckedContinuation<Void, Never>?
+    private func pending() async -> IntegrationResult {
+        await withCheckedContinuation { continuation in
+            precondition(response == nil)
+            response = continuation
+            started?.resume(); started = nil
+        }
+    }
+    func waitUntilStarted() async {
+        if response != nil { return }
+        await withCheckedContinuation { started = $0 }
+    }
+    func complete() {
+        precondition(response != nil)
+        let continuation = response; response = nil
+        continuation?.resume(returning: .notConfigured)
+    }
     func signIn(using provider: IdentityProvider) async -> IntegrationResult {
-        try? await Task.sleep(nanoseconds: 80_000_000)
-        return .notConfigured
+        await pending()
     }
     func requestPasswordReset(email: String) async -> IntegrationResult {
-        try? await Task.sleep(nanoseconds: 80_000_000)
-        return .notConfigured
+        await pending()
     }
 }
 
@@ -81,7 +97,8 @@ struct ModelChecks {
         restored.resetLocalData()
         check(!restored.inDemo && restored.settings == UserSettings(), "delete local data resets settings and session")
         check(restored.connection.phase == .disconnected && restored.notice == nil, "delete local data stops connection and notices")
-        let authModel = AppModel(preferences: preferences, authentication: DelayedAuthentication(), demoRepository: demo)
+        let authentication = ControlledAuthentication()
+        let authModel = AppModel(preferences: preferences, authentication: authentication, demoRepository: demo)
         authModel.navigate(.registration)
         authModel.navigate(.login)
         authModel.navigate(.registration)
@@ -95,34 +112,39 @@ struct ModelChecks {
         check(authModel.path.isEmpty && !authModel.inDemo, "back from auth returns to welcome")
         authModel.navigate(.login)
         let delayedSignIn = Task { await authModel.signIn(.google) }
-        try await Task.sleep(nanoseconds: 10_000_000)
+        await authentication.waitUntilStarted()
         authModel.enterDemo()
+        await authentication.complete()
         await delayedSignIn.value
         check(authModel.notice == nil && authModel.inDemo, "entering demo discards pending auth response")
         authModel.logout()
         authModel.navigate(.passwordReset)
         let delayedRecovery = Task { await authModel.resetPassword(email: "demo@example.com") }
-        try await Task.sleep(nanoseconds: 10_000_000)
+        await authentication.waitUntilStarted()
         authModel.enterDemo()
+        await authentication.complete()
         await delayedRecovery.value
         check(authModel.notice == nil && authModel.inDemo, "entering demo discards pending recovery response")
         authModel.logout()
         authModel.navigate(.login)
         let cancelledAuth = Task { await authModel.signIn(.apple) }
-        try await Task.sleep(nanoseconds: 10_000_000)
+        await authentication.waitUntilStarted()
         cancelledAuth.cancel()
+        await authentication.complete()
         await cancelledAuth.value
         check(authModel.notice == nil, "cancelled authentication does not show an alert")
         let navigatedAuth = Task { await authModel.signIn(.google) }
-        try await Task.sleep(nanoseconds: 10_000_000)
+        await authentication.waitUntilStarted()
         authModel.navigate(.registration)
+        await authentication.complete()
         await navigatedAuth.value
         check(authModel.notice == nil, "leaving auth form discards its pending response")
         authModel.navigate(.login)
         let returnedAuth = Task { await authModel.signIn(.google) }
-        try await Task.sleep(nanoseconds: 10_000_000)
+        await authentication.waitUntilStarted()
         authModel.navigate(.registration)
         authModel.navigate(.login)
+        await authentication.complete()
         await returnedAuth.value
         check(authModel.notice == nil, "leaving and returning to same auth form discards its old response")
         let failedBrowser = OpenURLAction { _ in .discarded }
