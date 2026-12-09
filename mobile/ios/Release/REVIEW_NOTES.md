@@ -18,7 +18,9 @@ Reviewer credentials and instructions must match the enabled production features
 Update 9 December 2026: the free pool is enabled and development-signed iPhone
 LTE traffic through KG2 is verified. Full device QA and the final distribution
 binary remain unverified; a Cloudflare-specific TLS failure is unresolved.
-Apple and email OTP are currently disabled on the backend, while Telegram is enabled.
+Apple is currently disabled pending its Sign in with Apple key. Telegram login is
+confirmed by the owner. Email OTP is enabled through Resend on both API hosts;
+Gmail accepted the test message. The owner's in-app email login check is pending.
 Do not submit these notes as a claim that all providers work. Complete the selected
 sign-in flow and its Guideline 4.8 requirements before submission.
 See [current status](STATUS.md) and [device evidence](../Docs/VERIFICATION.md).

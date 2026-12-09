@@ -1,5 +1,5 @@
 {
-  "status": "draft; free KG pool and development-signed iPhone LTE egress verified 2026-12-09; Apple/email OTP providers disabled; current signed archive, complete device QA, privacy/export review and App Store Connect preparation pending",
+  "status": "draft; free KG pool and iPhone LTE egress verified; Telegram confirmed by owner; email OTP enabled on both API hosts with Gmail delivery verified, in-app owner check pending; Apple key, final signed archive, complete QA and privacy/export review pending",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "version": "0.4.0",
