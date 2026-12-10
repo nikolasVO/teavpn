@@ -39,8 +39,17 @@ Backup: primary receipt 03:28:10 UTC, archive 51 356 088 bytes, SHA-256 совп
 restore_verified/offsite_verified=true. Primary local retention 7 дней/2 GiB,
 offsite receiver LV 30 дней/4 GiB; обе реализации сохраняют новейший архив,
 поэтому это не безусловный срок удаления всех записей. У standby своего
-last-success receipt нет. **Новый restore/decrypt не выполнялся**, проверены
-существующий файл и receipt. Старые копии не удалялись.
+last-success receipt нет. Старые копии не удалялись.
+
+**Дополнительная проверка в 05:00 UTC:** свежий primary архив
+`teavpn-20261210T032810Z.tar.age` действительно расшифрован локальным ключом
+владельца, проверены внутренние SHA-256, восстановлен с oplog в изолированную
+MongoDB без сети; counts семи контрольных коллекций совпали с manifest,
+`validate(users)=true`. Plaintext временные копии удалены, ключ оставался на Mac.
+В 05:02 UTC отдельно сохранён encrypted standby code/config backup: 340 regular
+files, проверены decryption/inner hashes; полного запуска сервисов из копии не
+выполнялось. Receipts `backup-restore.json` и `standby-backup.json` в новом
+artifacts-каталоге. Это не удаление исходных production данных/архивов.
 
 Scope preflight нашёл 5 сейчас разрешённых mobile router_operator profiles,
 которые candidate запретит; активных mobile sessions этих владельцев 0.
@@ -51,6 +60,10 @@ Scope preflight нашёл 5 сейчас разрешённых mobile router_o
 `audit-summary.json`. План, проверка совместимости, откат и порядок обращения
 со старой историей: [PRIVACY_ROLLOUT.md](PRIVACY_ROLLOUT.md).
 Post-deployment audit **NOT RUN**, поскольку activation не было.
+Повторный **post-staging** read-only аудит 05:04 UTC: снова 11/11 доступны,
+privacy module по-прежнему отсутствует, main access logging включён 10/10;
+counts history неизменны. Это не доказательство отсутствия updates и не
+post-deployment acceptance. Receipts: `post-staging-audit/` в том же artifacts.
 
 ## Таблица для App Store Connect
 

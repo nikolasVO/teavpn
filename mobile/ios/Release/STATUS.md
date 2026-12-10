@@ -1,5 +1,18 @@
 # Состояние выпуска 0.5.0/build 7 — 10 декабря 2026 (МСК)
 
+Дополнение после разбора блокеров: [BLOCKERS_REPORT.md](BLOCKERS_REPORT.md).
+Новый backend regression: 1692 passed / 22 skipped; 133 release tests passed.
+Общий rollout остановлен: 5 существующих mobile-разрешений затронет новый scope.
+Primary Mongo backup реально расшифрован/восстановлен в изоляции; standby
+code/config copy расшифрована и проверены 340 hashes. На 10 узлах подготовлены и проверены
+log-only candidates/rollback, **без активации и перезапуска**. Сбор истории в
+production продолжается. Единый [Connect файл](APP_STORE_CONNECT_FINAL.md) готов
+как draft; native FileTimestamp в обоих targets остаётся блокером.
+Новый CI: [48475294709](https://github.com/nikolasVO/teavpn/actions/runs/48475294709),
+**SUCCESS, оба job:** 133 backend, 168 Swift, 34 выполненных UI case,
+17 UI skips, 0 failures. Следующий блок описывает предыдущий прогон.
+Владелец принял риск отсутствия физического QA; статусы остаются NOT RUN.
+
 Текущий отчёт: [FINAL_PREPARATION.md](FINAL_PREPARATION.md).
 Полная таблица категорий: [APP_PRIVACY_AUDIT.md](APP_PRIVACY_AUDIT.md).
 Создан отдельный reviewer account; пароль хранится только в игнорируемом

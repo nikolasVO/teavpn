@@ -5,6 +5,21 @@
 исправление логирования можно выпускать отдельным пакетом после его preflight.
 Исторические записи, журналы и резервные копии этой работой не удалялись.
 
+После первоначального preflight выполнено реальное восстановление primary
+Mongo backup (05:00 UTC) и создан/расшифрован отдельный standby code/config
+archive (05:02 UTC). Историческая таблица ниже описывает состояние **до** этих
+проверок; новые подтверждения указаны сразу после таблицы.
+
+**Выполненное staging:** 04:53:59–04:54:14 UTC на всех **10/10 VPN-узлах**
+созданы root-only previous/candidate snapshots и hash receipts, каждый candidate
+успешно прошёл `xray run -test`. Меняется исключительно `log`; **activate,
+restart и переключение рабочей конфигурации не выполнялись**.
+Точные STATE пути и before/after hashes: локальный ignored
+`artifacts/release-blockers-20261210/node-staging.json`. На серверах копии находятся
+в `/var/backups/teavpn/privacy-node/20261210T0453…` / `…T0454…`.
+Receipt не продлевает пригодность baseline: если working config изменится,
+activate откажется и потребуется новое prepare.
+
 ## Фактический preflight
 
 Read-only SSH-аудит 04:41:13–04:41:23 UTC, 07:41 МСК: API, RU3, RU4, DE3,
@@ -22,6 +37,26 @@ DE4, LV2, GB, SG, FI, KG1, KG2 — **11/11 доступны**. Секреты и
 | История | `client_domains` 34 258, `xray_activity` 15 581, privacy module отсутствует на обоих API | Env=false недостаточно для старого кода |
 | Xray | Main access/error logs включены на всех 10 узлах | Отключение collector не останавливает запись на узлах |
 | Backup retention | Primary local_days=7/max_bytes=2 GiB; LV receiver retention_days=30/max_bytes=4 GiB | Это пределы штатной ротации с сохранением новейшего архива, не гарантия каждого срока. Не запускать retention/backup job вручную: они могут удалить старые production архивы |
+
+Новые backup receipts, owner-only ignored `artifacts/release-blockers-20261210/`:
+
+- `backup-restore.json`: primary encrypted SHA-256
+  `16671bedfeb7fd4220b0ab3db26661d76d8dd85ac816c148bd064468f9199dd2`,
+  decryption и внутренние hashes подтверждены, реальный isolated Mongo restore
+  с oplog, 7 collection counts совпали, users validation true. Приватный ключ
+  не передавался на сервер; временный plaintext и test Mongo удалены.
+- `standby-backup.json`: файл
+  `standby-config-code-20261210T050219Z.tar.gz.age`, 12 892 799 bytes, SHA-256
+  `9ac828d3f61250ae76096221a885d280603a72223419dd5550ea0fe42620a163`.
+  Сохранены точный standby release, `/etc/teavpn`, nginx/systemd и runtime env;
+  decryption и hashes 340 файлов подтверждены. Mongo не дублировалась: primary
+  replica-set dump проверен отдельно. Полного boot/запуска standby сервисов из
+  архива не тестировали. Новая копия локальная, не offsite; перед окнами
+  развёртывания обеспечить её доступность оператору rollback.
+
+Скрипт preflight всё ещё видит отсутствие штатного standalone standby receipt;
+новый локальный receipt рассматривать отдельно, не подделывать last-success
+и не менять `ready=false` вручную. Scope STOP для пяти прав остаётся в силе.
 
 Совместимость сравнивает существующий `allowed_profile` с candidate
 `permits_mobile_export`, не меняет документы. Новый инструмент
@@ -77,6 +112,9 @@ server-owned право по исходному основанию, отдель
    Получить STATE; проверить diff: только `log`, byte counters/StatsService,
    users, inbounds, outbounds, маршруты и квоты сохранены. `harden_xray.py`
    меняет также routing, поэтому для этого релиза целиком его не запускать.
+   До activate проверить User/Group unit: текущий tool пишет рабочий config
+   root:root 0600. Если service не root и не может читать такой файл — STOP,
+   сначала согласовать и проверить корректные permissions, не выполнять restart.
 6. Canary — резервный узел DE4, убедиться, что он не единственный маршрут
    действующих пользователей. `python3 privacy_node_logs.py activate STATE`.
    Скрипт проверяет SHA/current config, `xray -test`, сохраняет root-only копию,

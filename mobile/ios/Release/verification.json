@@ -10,10 +10,11 @@
   "app_store_id": "6845230672",
   "team_id": "GYKLS69DQ3",
   "backend_tests": {
-    "passed": 1690,
+    "passed": 1692,
     "skipped": 22,
     "failed": 0,
-    "source": "artifacts/release-final-20261210/backend-full-final.log"
+    "warnings": 5,
+    "source": "artifacts/release-blockers-20261210/backend-full.log"
   },
   "swift_unit_tests": {
     "passed": 168,
@@ -22,7 +23,7 @@
   "apple_upload_performed": false,
   "app_review_submission_performed": false,
   "production_changes_deployed": false,
-  "report": "FINAL_PREPARATION.md",
+  "report": "BLOCKERS_REPORT.md",
   "privacy_audit": "APP_PRIVACY_AUDIT.md",
   "encryption_review": "ENCRYPTION_REVIEW.md",
   "historical_2026_12_02": {
@@ -66,8 +67,8 @@
       "App Store Connect metadata, reviewer access, storefront/payment and export-compliance declarations"
     ]
   },
-  "source_commit": "18fde81d14e0e4484840f87b67c4bd8e7a040cbd",
-  "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48468811373",
+  "source_commit": "1296da33fa3ecd07e119c74cc90321d6324c41a2",
+  "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48475294709",
   "ci_conclusion": "success",
   "signed_archive": "mobile/ios/build/app-store/20261210-035957/TeaVPN.xcarchive",
   "signed_ipa": "mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa",
@@ -88,9 +89,28 @@
     "https_literal_ip_and_domain_passed": true,
     "setup_session_revoked": true
   },
-  "ci_backend_tests_passed": 131,
+  "ci_backend_tests_passed": 133,
   "ui_cases_executed_passed": 34,
   "ui_cases_skipped": 17,
   "ui_test_failures": 0,
-  "ci_verified_at_utc": "2026-12-10T04:24:14Z"
+  "ci_verified_at_utc": "2026-12-10T05:17:19.525958+00:00",
+  "previous_verified_ci": {
+    "source_commit": "18fde81d14e0e4484840f87b67c4bd8e7a040cbd",
+    "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48468811373",
+    "ci_conclusion": "success",
+    "ci_backend_tests_passed": 131,
+    "ui_cases_executed_passed": 34,
+    "ui_cases_skipped": 17,
+    "ui_test_failures": 0,
+    "ci_verified_at_utc": "2026-12-10T04:24:14Z"
+  },
+  "owner_accepted_unverified_physical_qa": true,
+  "screenshots_handoff": "artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip",
+  "production_node_configs_staged": 10,
+  "production_node_configs_activated": 0,
+  "production_data_deleted": false,
+  "primary_backup_restore_verified": true,
+  "standby_code_config_backup_verified": true,
+  "standby_full_service_boot_restore_tested": false,
+  "mobile_scope_existing_rights_affected": 5
 }

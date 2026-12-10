@@ -174,7 +174,8 @@ Review account complimentary access действует до 08.06.2027, не и�
 Перед будущей подачей повторить login/срок/config, сохранить review account
 рабочим; для удаления тестировать другой одноразовый аккаунт.
 
-Notes — копировать только английский блок после прохождения DEVICE_QA:
+Notes — копировать только английский блок. Владелец принял риск отсутствия
+physical QA; инструкции подготовлены по коду и live API, не по новому iPhone прогону:
 
 ```text
 TeaVPN provides VPN connectivity for iPhone and iPad and optional management of compatible TeaVPN routers. The app does not offer in-app purchases or checkout.
@@ -217,7 +218,11 @@ Review contact: admin@teavpn.cc
 | Build selection | Текущий подписанный кандидат build 7; пересборка не нужна для одних backend/docs изменений. Изменение native manifest/library впоследствии потребует нового build |
 | Version release | В будущем выбрать Manual release. Сейчас не отправлять на Review, не публиковать, не загружать build |
 
-Candidate screenshots ZIP:
+ZIP подготовленного гостевого набора после решения владельца оставить
+активные состояния непроверенными:
+`artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip`.
+В нём 12 настоящих guest captures; connected/paid/Brew-balance states не
+подменены и остаются отсутствующими. Оригинальный candidate ZIP сохранён:
 `artifacts/release-final-20261210/release-screenshots/TeaVPN-0.5.0-build7-RU-candidate-screenshots.zip`.
 Это 12 guest captures правильных размеров, **не завершённый final set**.
 Порядок настоящих captures: [DEVICE_QA.md](DEVICE_QA.md).
@@ -228,5 +233,8 @@ IPA: `mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa`.
 SHA-256 `8d370cc8ffcf4e74b888a9937eb387b57d8312befde464657d84785b4c330856`.
 
 Открытые блокеры: production history и safe rollout; пять affected scope rights;
-standby-specific backup restore; native FileTimestamp; export/GOST; физический
-QA и реальные screenshots; publisher identity, Россия и модель paid access без IAP.
+native FileTimestamp; export/GOST; publisher identity,
+Россия и модель paid access без IAP остаются нерешёнными.
+Physical QA/активные screenshots отложены по решению владельца. Primary Mongo
+restore и standby code/config backup verification выполнены; полного запуска
+standby сервисов из копии не было.

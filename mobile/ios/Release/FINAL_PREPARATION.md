@@ -1,5 +1,10 @@
 # TeaVPN 0.5.0 — финальная подготовка, 10 декабря 2026
 
+**Дополнение к этому исходному отчёту:** [BLOCKERS_REPORT.md](BLOCKERS_REPORT.md)
+с повторным production preflight, новыми тестами и готовыми node rollback copies;
+единый файл [APP_STORE_CONNECT_FINAL.md](APP_STORE_CONNECT_FINAL.md).
+Сведения о предыдущем CI/1690 tests ниже исторические; build 7 клиента тот же.
+
 **Кандидат подготовлен; к отправке в App Review пока не готов.** Подписанный
 архив не устраняет несоответствие сведений Apple Developer, действующий сбор
 истории на серверах, открытый native privacy/export review и недостающий QA.
