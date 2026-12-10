@@ -11,7 +11,7 @@
 > Прежние snapshots ниже исторические; не считать их новым production acceptance.
 
 
-## Актуальное дополнение: 16:43 UTC / 19:43 МСК
+## Предыдущий успешный DB-аудит: 16:43 UTC / 19:43 МСК
 
 **Для заполнения формы использовать [APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md).**
 В нём все 35 категорий, purposes/linked/tracking, подробные источники/хранилища/

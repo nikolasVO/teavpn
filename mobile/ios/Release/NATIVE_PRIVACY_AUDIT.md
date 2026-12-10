@@ -18,6 +18,11 @@ privacy таблице. FileTimestamp category отсутствует. `sysctl` 
 
 ## Изменения кандидата Build 8 и уточнение границ
 
+Экспортированный 0.5.0 (8) проверен по executable обоих targets: тот же список
+чувствительных imports, приведённый для Build 7 в таблице выше. SHA/count новых
+manifests и подписи — `artifacts/privacy-remediation-20261210/build8-verification.json`.
+IPA SHA: `198750a477e835325113e574543666d15621f531a2f361fca59848996df366fe`.
+
 Обе manifest теперь отдельные: app — 14 collected types, UserDefaults CA92.1,
 SystemBootTime 35F9.1; tunnel — 6 collected types, только SystemBootTime 35F9.1.
 Phone Number/Physical Address сняты после подтверждения владельца об отсутствии

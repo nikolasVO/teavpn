@@ -1,20 +1,20 @@
 {
   "report_date": "2026-12-10",
   "timezone": "Europe/Moscow",
-  "status": "signed local candidate; blocked for submission",
+  "status": "signed local build 8; server remediation deferred by owner; blocked for submission",
   "submission_ready": false,
   "app_version": "0.5.0",
-  "build": "7",
+  "build": "8",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "app_store_id": "6845230672",
   "team_id": "GYKLS69DQ3",
   "backend_tests": {
-    "passed": 1692,
+    "passed": 1698,
     "skipped": 22,
     "failed": 0,
     "warnings": 5,
-    "source": "artifacts/release-blockers-20261210/backend-full.log"
+    "source": "artifacts/privacy-remediation-20261210/backend-full.log"
   },
   "swift_unit_tests": {
     "passed": 168,
@@ -67,33 +67,16 @@
       "App Store Connect metadata, reviewer access, storefront/payment and export-compliance declarations"
     ]
   },
-  "source_commit": "1296da33fa3ecd07e119c74cc90321d6324c41a2",
-  "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48475294709",
+  "source_commit": "f500a0200b067f3208c6da906ab689ef4ef46b7b",
+  "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48637236543",
   "ci_conclusion": "success",
-  "signed_archive": "mobile/ios/build/app-store/20261210-035957/TeaVPN.xcarchive",
-  "signed_ipa": "mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa",
-  "signed_ipa_sha256": "8d370cc8ffcf4e74b888a9937eb387b57d8312befde464657d84785b4c330856",
+  "signed_archive": "/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261210-200824/TeaVPN.xcarchive",
+  "signed_ipa": "/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261210-200824/export/TeaVPN.ipa",
+  "signed_ipa_sha256": "198750a477e835325113e574543666d15621f531a2f361fca59848996df366fe",
   "signed_archive_verified": true,
   "guest_release_screenshots": 12,
   "full_store_screenshots_complete": false,
   "physical_device_full_qa_complete": false,
-  "reviewer_tunnel_probes": {
-    "countries": [
-      "DE",
-      "FI",
-      "GB",
-      "KG",
-      "PL",
-      "SG"
-    ],
-    "https_literal_ip_and_domain_passed": true,
-    "setup_session_revoked": true
-  },
-  "ci_backend_tests_passed": 133,
-  "ui_cases_executed_passed": 34,
-  "ui_cases_skipped": 17,
-  "ui_test_failures": 0,
-  "ci_verified_at_utc": "2026-12-10T05:17:19.525958+00:00",
   "previous_verified_ci": {
     "source_commit": "18fde81d14e0e4484840f87b67c4bd8e7a040cbd",
     "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48468811373",
@@ -105,12 +88,188 @@
     "ci_verified_at_utc": "2026-12-10T04:24:14Z"
   },
   "owner_accepted_unverified_physical_qa": true,
-  "screenshots_handoff": "artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip",
+  "screenshots_handoff": "artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-screenshots-fixed.zip",
   "production_node_configs_staged": 10,
   "production_node_configs_activated": 0,
   "production_data_deleted": false,
   "primary_backup_restore_verified": true,
   "standby_code_config_backup_verified": true,
   "standby_full_service_boot_restore_tested": false,
-  "mobile_scope_existing_rights_affected": 5
+  "mobile_scope_existing_rights_affected": 5,
+  "previous_build7_snapshot": {
+    "build": "7",
+    "backend_tests": {
+      "passed": 1692,
+      "skipped": 22,
+      "failed": 0,
+      "warnings": 5,
+      "source": "artifacts/release-blockers-20261210/backend-full.log"
+    },
+    "source_commit": "1296da33fa3ecd07e119c74cc90321d6324c41a2",
+    "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48475294709",
+    "ci_conclusion": "success",
+    "signed_archive": "mobile/ios/build/app-store/20261210-035957/TeaVPN.xcarchive",
+    "signed_ipa": "mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa",
+    "signed_ipa_sha256": "8d370cc8ffcf4e74b888a9937eb387b57d8312befde464657d84785b4c330856",
+    "reviewer_tunnel_probes": {
+      "countries": [
+        "DE",
+        "FI",
+        "GB",
+        "KG",
+        "PL",
+        "SG"
+      ],
+      "https_literal_ip_and_domain_passed": true,
+      "setup_session_revoked": true
+    },
+    "ci_backend_tests_passed": 133,
+    "ui_cases_executed_passed": 34,
+    "ui_cases_skipped": 17,
+    "ui_test_failures": 0,
+    "ci_verified_at_utc": "2026-12-10T05:17:19.525958+00:00",
+    "screenshots_handoff": "artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip"
+  },
+  "privacy_remediation": {
+    "report": "PRIVACY_REMEDIATION_RESULT.md",
+    "plan": "PRIVACY_REMEDIATION_PLAN.md",
+    "retention_approved": false,
+    "production_deployed": false,
+    "post_deployment_audit_completed": false,
+    "primary_reachable": false,
+    "standby_ready_http": 503,
+    "mongo": "ReplicaSetNoPrimary",
+    "kg1_kg2": "unreachable/unverified",
+    "prizes_launched": false,
+    "app_privacy_selected": 14,
+    "app_privacy_not_selected": 21,
+    "browsing_history": "SELECT",
+    "native_file_timestamp_resolved": false,
+    "physical_qa": "NOT RUN",
+    "owner_deferred_server_work": true,
+    "build8_verification": "artifacts/privacy-remediation-20261210/build8-verification.json",
+    "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48637236543",
+    "ci_source_commit": "f500a0200b067f3208c6da906ab689ef4ef46b7b",
+    "ci_conclusion": "success",
+    "ci_receipt": "artifacts/privacy-remediation-20261210/ci-final-summary.json"
+  },
+  "build8_signed_candidate": {
+    "version": "0.5.0",
+    "build": "8",
+    "archive_path": "/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261210-200824/TeaVPN.xcarchive",
+    "ipa_path": "/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261210-200824/export/TeaVPN.ipa",
+    "ipa_sha256": "198750a477e835325113e574543666d15621f531a2f361fca59848996df366fe",
+    "ipa_bytes": 21406013,
+    "targets": {
+      "TeaVPN.app": {
+        "bundle_id": "app.teavpn.ios",
+        "signature_verified": true,
+        "distribution_signature": true,
+        "profile_expires": "2027-12-07T16:57:34",
+        "profile_app_id_matches": true,
+        "get_task_allow": false,
+        "entitlements": {
+          "application-identifier": "GYKLS69DQ3.app.teavpn.ios",
+          "beta-reports-active": true,
+          "com.apple.developer.applesignin": [
+            "Default"
+          ],
+          "com.apple.developer.networking.networkextension": [
+            "packet-tunnel-provider"
+          ],
+          "com.apple.developer.team-identifier": "GYKLS69DQ3",
+          "get-task-allow": false,
+          "keychain-access-groups": [
+            "GYKLS69DQ3.app.teavpn.ios",
+            "GYKLS69DQ3.app.teavpn.ios.shared"
+          ]
+        },
+        "privacy_types": 14,
+        "manifest_sha256": "3d08e6569fedd29f4283f7926595237e83acfbf626f70440a0a205b0e6725deb",
+        "required_reasons": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "native_sensitive_imports": [
+          "_fstat",
+          "_lstat",
+          "_stat",
+          "_sysctlbyname"
+        ]
+      },
+      "PacketTunnel.appex": {
+        "bundle_id": "app.teavpn.ios.PacketTunnel",
+        "signature_verified": true,
+        "distribution_signature": true,
+        "profile_expires": "2027-12-07T16:57:34",
+        "profile_app_id_matches": true,
+        "get_task_allow": false,
+        "entitlements": {
+          "application-identifier": "GYKLS69DQ3.app.teavpn.ios.PacketTunnel",
+          "beta-reports-active": true,
+          "com.apple.developer.networking.networkextension": [
+            "packet-tunnel-provider"
+          ],
+          "com.apple.developer.team-identifier": "GYKLS69DQ3",
+          "get-task-allow": false,
+          "keychain-access-groups": [
+            "GYKLS69DQ3.app.teavpn.ios.shared"
+          ]
+        },
+        "privacy_types": 6,
+        "manifest_sha256": "7dec60e114ebbe352881ba4b26408ce92db376a127a8d38b96dfec57a1413e7a",
+        "required_reasons": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "native_sensitive_imports": [
+          "_fstat",
+          "_fstatat",
+          "_lstat",
+          "_mach_absolute_time",
+          "_stat",
+          "_sysctl",
+          "_sysctlbyname"
+        ]
+      }
+    },
+    "uploaded": false,
+    "submission_ready": false,
+    "no_private_key_or_credentials_files": true,
+    "file_timestamp_resolved": false
+  },
+  "privacy_ui_tests": {
+    "passed": 3,
+    "failed": 0,
+    "configuration": "Release",
+    "device": "iPhone 17 Pro Max simulator",
+    "source": "artifacts/privacy-remediation-20261210/ios-privacy-ui-retry.log"
+  },
+  "project_static_checks_passed": 562,
+  "screenshots_match_current_privacy_disclosure": false,
+  "build8_secret_scan": {
+    "bundle_files_scanned": 19,
+    "known_private_values_checked": 1,
+    "sensitive_matches": 0,
+    "scope": "Exported Build 8 bundle; known reviewer credentials and private-key/GitHub-token patterns; not proof of all dependency secrets"
+  },
+  "ci_backend_tests_passed": 138,
+  "ui_cases_executed_passed": 34,
+  "ui_cases_skipped": 17,
+  "ui_test_failures": 0,
+  "ci_verified_at_utc": "2026-12-10T20:34:38.059758+00:00"
 }

@@ -28,6 +28,11 @@ Analytics только у User ID приложения. Native FileTimestamp о�
 
 ## 1. Что именно проверено
 
+Таблица инфраструктуры ниже — последний успешный audit 16:43 UTC; состояние
+19:27 UTC описано выше. Подписанный кандидат Build 8 проверен отдельно:
+`build/app-store/20261210-200824/export/TeaVPN.ipa`, receipt
+`artifacts/privacy-remediation-20261210/build8-verification.json`.
+
 | Объект | Подтверждённое состояние | Граница проверки |
 | --- | --- | --- |
 | IPA, подтверждённый владельцем как загруженный в TestFlight | `mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa`; оба targets 0.5.0 (7) | Независимого доступа к App Store Connect нет; соответствие загруженному файлу подтверждено владельцем |
@@ -380,7 +385,8 @@ Live deletion и новая candidate deletion различаются. Нель�
 | App Privacy таблица этого документа | Честно включает текущую историю, IDs, использование ; незапущенный сбор телефона/адреса исключён в кандидате; не выдаёт prepared fixes за deployed |
 | Публичная policy `https://teavpn.cc/legal/privacy` | Действует редакция 24.11, преимущественно web/commerce. Нет достаточного отдельного описания iOS/TEA BREW/Resend и сохраняемых visited domains/profile IDs. **Нужно актуализировать до подачи**, не заменяя юридическое лицо самостоятельно |
 | Build 7 «Данные и VPN» | Версия consent 2026-12-10.2. До согласия startup app/туннеля закрыт по проверенному коду; disclosed source IP/domains/VPN UID/registry matching, account/providers/Brew/router. Реальный первый запуск на iPhone после новой установки в этом аудите NOT RUN |
-| Manifest app + PacketTunnel | Оба из фактического IPA: один SHA-256 `403c429ffb4044f68dbef0e94d712d1746cfe32ce2587c6512f6ede2c428034b`; 16 declared categories, Linked=true, Tracking=false, tracking domains пусты |
+| Manifest Build 7 | Оба из исходного IPA: один SHA-256 `403c429ffb4044f68dbef0e94d712d1746cfe32ce2587c6512f6ede2c428034b`; 16 declared categories. Загруженный Build 7 неизменён |
+| Manifest экспортированного Build 8 | App: 14 типов, SHA `3d08e6569fedd29f4283f7926595237e83acfbf626f70440a0a205b0e6725deb`; tunnel: 6 типов, SHA `7dec60e114ebbe352881ba4b26408ce92db376a127a8d38b96dfec57a1413e7a`. Linked=true, Tracking=false, tracking domains пусты; подписи IPA проверены |
 | Purposes и ещё не развёрнутая Analytics | Gameplay Content F совпадает. В обоих manifests Device ID / Product Interaction / Other Usage Data содержат F+A; текущий production подтверждает F, игровая Analytics только в candidate. В Connect у этих трёх оставляем F. В исходниках Build 8 это исправлено: F у этих трёх, User ID F+A; отдельный tunnel manifest содержит только свои 6 типов. Build 7 остаётся неизменённым |
 | Required Reason APIs | UserDefaults CA92.1 и SystemBootTime 35F9.1 задекларированы; native stat/lstat/fstat/FileTimestamp review остаётся открытым. Нельзя автоматически выбрать разрешённую причину для чтения системных файлов Go/OpenSSL. См. NATIVE_PRIVACY_AUDIT.md |
 | Production | История и raw IP действительно сохраняются; изменение только label не исправляет это поведение |

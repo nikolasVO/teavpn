@@ -24,7 +24,9 @@ ReplicaSetNoPrimary. KG1/KG2 также недоступны. Это **STOP дл
 1. API: прекратить collectors/ingest/history views/risk profiling и reverse
    lookup `ip-api.com` с пользовательскими назначениями. Доступ к старой истории
    закрыть, не удаляя её. Сохранить auth/401/403; owner/admin-only history
-   endpoints после авторизации отвечают 410/no-store. Новые guards default-off.
+   endpoints после авторизации отвечают 410/no-store. Новые guards default-off. До активации явно проверить
+   TEAVPN_LEGACY_DNS_HISTORY_ENABLED=false в effective окружении всех API/collectors;
+   старый код без guards не отключается одним этим значением.
 2. Node controller/helper и генераторы probe/Brew configs: отключить
    destination/access/DNS logs; запретить автоматическое повторное включение при
    provisioning/reconciliation. Счётчики Xray StatsService, квоты и lease
@@ -94,6 +96,13 @@ ReplicaSetNoPrimary. KG1/KG2 также недоступны. Это **STOP дл
 - API: сохранённый checked deployment STATE, возврат к точному previous pointer,
   backend restart, health/ready/auth/access verification. **Mongo restore не
   используется:** он уничтожил бы новые записи/покупки/прогресс.
+- До активации подготовить и проверить fallback на предыдущем baseline с
+  минимальными privacy guards. Простой rollback checked-deployer на старый код
+  может снова открыть history endpoints/collectors: прежний код не учитывает
+  privacy flag. Такой fallback без защиты запускать нельзя. Остановка отдельных
+  collector units и запрет history routes должны предшествовать restart;
+  общий background-jobs=false нельзя оставлять как универсальное решение без
+  проверки provisioning/lease enforcement. Непроверенный безопасный fallback — STOP.
 - Privacy при API rollback: отдельно выключенные node/nginx sinks оставить
   выключенными; history collectors/ingest не возобновлять старым кодом.
   Если необходимо, остановить только соответствующий collector/закрыть endpoint,
@@ -131,3 +140,11 @@ raw/rotated logs, journal, offsite/encrypted backups и processor exports.
 по SHA и обновлённый index обеспечивают отдельный rollback без коммерческих
 изменений. Payload не опубликован. После серверного исправления текст снова
 пересмотреть: нынешняя редакция честно описывает продолжающийся сбор доменов.
+
+Web overlay не является полным web release: для активации сначала клонировать
+точный current web release со всеми неизменными CSS/chunks/assets, затем добавить
+новый JS и index; проверить hash baseline, HTTPS render и только после этого
+атомарно переключать pointer. Не удалять старый main JS и не собирать весь
+frontend из ветки с посторонними коммерческими изменениями. Существующий
+deploy_static_web_release.py содержит исторические service/domain checks;
+его нельзя запускать без отдельной проверки пригодности к этим хостам.
