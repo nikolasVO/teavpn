@@ -1,0 +1,93 @@
+# Native privacy / Required Reason APIs — build 7
+
+Проверены исходники, закреплённые библиотеки и **итоговые executable** подписанного
+архива `20261210-035957`, не только неиспользуемые symbols в `.a`.
+Receipt: `artifacts/release-blockers-20261210/native-audit.json`.
+Технический аудит выполнен; соответствие File Timestamp требованиям **не закрыто**.
+
+| Target | Встроенная библиотека | Импорты конечного executable | Текущий manifest |
+| --- | --- | --- | --- |
+| TeaVPN.app | TeaGOST/OpenSSL, системные frameworks | stat, fstat, lstat, sysctlbyname | CA92.1 UserDefaults; 35F9.1 SystemBootTime |
+| PacketTunnel.appex | libXray/Go и TeaGOST/OpenSSL | stat, fstat, fstatat, lstat, mach_absolute_time, sysctl/sysctlbyname | Те же CA92.1 / 35F9.1 |
+
+Manifest есть в обоих bundles, SHA-256 обоих:
+`403c429ffb4044f68dbef0e94d712d1746cfe32ce2587c6512f6ede2c428034b`.
+Tracking=false, tracking domains пусты; 16 collected types соответствуют текущей
+privacy таблице. FileTimestamp category отсутствует. `sysctl` сам по себе не
+означает измерение boot time/диска: нужно проверять конкретный selector и цель.
+
+## Go / libXray
+
+arm64 libXray SHA-256 `6e18c78eb4eb50dd45eca739809f00a4e1760391cbb2c2eed3c6c0116df84e66`
+совпадает с core-lock. Единственная отдельная строка toolchain version —
+**go1.27.3**. Локальный старый source cache содержит Go 1.27.4, поэтому для
+этого аудита отдельно загружены и захешированы файлы **go1.27.3**, не выдана
+соседняя версия за исходники бинарника. libXray go.mod закрепляет Xray-core
+`a4a3dff5b20c2faae567b742c172c7b95e75c083`; полный lock см. ENCRYPTION_REVIEW.
+
+Конкретные пути в Go 1.27.3:
+
+- `net/dnsconfig_unix.go`, `dnsReadConfig`: открывает resolver config, вызывает
+  `file.Stat()` и читает `ModTime()`. `net/dnsclient_unix.go` повторно проверяет
+  mtime для обновления resolver cache. Это системный `/etc/resolv.conf`.
+- `net/hosts.go`, `readHosts` → `net/parse.go`, `stat`: размер и mtime системного
+  hosts file используются для cache invalidation.
+- `os/stat_darwin.go`, `fillFileStatFromSys`: переносит `Mtimespec` в `modTime`.
+  Следовательно, нельзя утверждать, что любой Go stat читает только тип файла.
+- `runtime/sys_darwin_arm64.s`, `nanotime_trampoline`: вызывает
+  `mach_absolute_time`; таймеры/scheduler/network deadlines используют monotonic
+  elapsed time. Swift lease deadlines и tap intervals также используют uptime.
+
+Это статически найденные реализации и imports, **не новая runtime-трасса всех
+ветвей на iPhone**. Например, cgo resolver может обходить Go resolver на части
+сетевых путей; это не доказывает удаление соответствующих APIs из executable.
+Отправки raw boot time/mtime серверу в Swift transport контрактах не найдено.
+Go runtime и все transitive paths дополнительно требуют проверки поставщика;
+наличие supported reason у таймеров не оправдывает произвольное другое применение.
+
+Primary source: [Go 1.27.3 DNS config](https://github.com/golang/go/blob/go1.27.3/src/net/dnsconfig_unix.go),
+[hosts](https://github.com/golang/go/blob/go1.27.3/src/net/hosts.go),
+[Darwin runtime](https://github.com/golang/go/blob/go1.27.3/src/runtime/sys_darwin_arm64.s).
+
+## OpenSSL / GOST в обоих targets
+
+TeaGOST device archive SHA-256:
+`196e66a53f2777576eb69425664f46785fb89cac75dc68711673d6ebdcbc62d8`.
+Pinned source/build receipt совпадают с builder и bridge. Configure использует
+`no-shared no-tests no-module no-dso`; **no-autoload-config не задан**.
+Наличие статического provider не доказывает отсутствия всех file API paths.
+
+В точном OpenSSL source tree `artifacts/gost-bridge/ios-arm64/openssl/`:
+`crypto/conf/conf_def.c` stat для include; `crypto/x509/by_dir.c` stat/lstat
+certificate paths; randfile и seed-device code fstat; file-store stat.
+`crypto/armcap.c` sysctlbyname определяет возможности CPU. Это не геолокация
+или доказанное fingerprinting. Bridge загружает CA/cert/key из памяти и builtin
+GOST provider, но окончательно исключить config auto-load/прочие file paths
+одним просмотром bridge нельзя. Нужны linker/call-site audit + runtime trace
+на устройстве либо воспроизводимая сборка с исключением неподходящих ветвей.
+Нельзя менять fstat result/подставлять фиктивные timestamps ради анкеты.
+
+## Решение по каждому Required Reason category
+
+| Category | Рекомендация | Подтверждение / незакрытая граница |
+| --- | --- | --- |
+| UserDefaults | CA92.1 сохраняется для собственного app storage | Settings, consent, account preferences; extension получает общий manifest, сам факт такого объявления не подтверждает использование UserDefaults extension |
+| SystemBootTime | 35F9.1 соответствует измерению интервалов/таймеров | Swift deadlines/Brew/polling и Go monotonic timers. Не отправлять raw uptime/boot time; проверить прочие native callers перед окончательным approval |
+| FileTimestamp | **Не добавлять произвольный reason**; release blocker обоих targets | В конечных binaries есть stat APIs; системные resolver/config paths не являются app/group container. C617.1 это не покрывает; DDA9.1 не подходит, даты не показываются; 3B52.1 нет user-selected files; SDK-wrapper 0A2A.1 не подходит для собственных внутренних runtime проверок |
+| DiskSpace | Новое основание не назначено | Проверенные sensitive imports не содержат statfs/fstatfs. Это ограниченный static scan, не гарантия всех Objective-C/framework paths |
+| ActiveKeyboards | Новое основание не требуется по найденным исходникам | Сбор списка включённых клавиатур не найден |
+
+Для закрытия FileTimestamp: запросить у libXray/TeaGOST maintainer точный SDK
+manifest и supported purpose; если применимого reason нет, получить письменное
+разъяснение Apple/запрос нового reason либо пересобрать библиотеки с безопасным
+устранением соответствующих call paths. Затем checksum locks, offline tests,
+physical VPN/DNS regression и **новый signed build**, поскольку native bytes
+изменятся. Пока этого нет, build 7 нельзя объявить privacy-manifest-ready.
+По требованиям Apple SDK должен декларировать собственные причины, не полагаться
+лишь на manifest приложения; упаковку статических SDK также следует завершить
+в воспроизводимом builder, а не правкой Vendor вручную.
+
+[Apple Required Reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
+[список категорий/оснований](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype),
+[запрос нового reason](https://developer.apple.com/contact/request/privacy-manifest-reason/).
+Внешние обращения этой работой не отправлялись.

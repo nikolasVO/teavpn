@@ -363,6 +363,10 @@ async def delete_account(db, payload):
         from services.customer_identity import customer_identity_ids
         owner = payload["sub"]
         ids = await customer_identity_ids(db, owner, session=session)
+        # A merged guest is recorded in brew_profiles, not users. Its old
+        # batches/tap sessions and device metadata still belong to this account.
+        guests = await db.brew_profiles.find({"merged_into": {"$in": ids}}, session=session).to_list(None)
+        ids = list(dict.fromkeys([*ids, *(row["_id"] for row in guests)]))
         profile = await service.lock_player(db, owner, session)
         for identity in ids:
             user = await db.users.find_one({"id": identity}, session=session)
@@ -387,19 +391,20 @@ async def delete_account(db, payload):
                 "next_at": mobile.now().isoformat(), "attempts": 0, "actor_id": owner}}, upsert=True, session=session)
         await db.xhub_subscriptions.update_many({"user_id": {"$in": ids}}, {"$set": {"cancel_requested": True,
             "live": False, "cancel_requested_at": mobile.now().isoformat(), "next_check_at": mobile.now().isoformat()}}, session=session)
-        await db.brew_leases.update_many({"owner": owner, "status": {"$in": ["pending", "ready", "active"]}}, {"$set": {"status": "closing"}}, session=session)
+        await db.brew_leases.update_many({"owner": {"$in": ids}, "status": {"$in": ["pending", "ready", "active"]}}, {"$set": {"status": "closing"}}, session=session)
         profile["nickname"] = "Tea_deleted_"+mobile.digest(owner)[:8]
         profile["moderation"] = "disqualified"
         profile["marketing_notifications"] = False
         if profile["balance"]:
             await service.ledger(db, owner, "deleted:"+owner, "account_deleted", -profile["balance"], session)
         profile.update(balance=0,streak=0,best_streak=0,cups=["TEA BASIC"],badges=[],selected_cup="TEA BASIC")
-        participant=profile.get("public_id",mobile.digest(owner)[:12])
-        seasons=await db.brew_seasons.find({"winners.participant":participant},session=session).to_list(None)
+        aliases = await db.brew_profiles.find({"_id": {"$in": [identity for identity in ids if identity != owner]}}, session=session).to_list(None)
+        participants = [row.get("public_id", mobile.digest(row["_id"])[:12]) for row in [profile, *aliases]]
+        seasons=await db.brew_seasons.find({"winners.participant": {"$in": participants}},session=session).to_list(None)
         for season in seasons:
-            winners=[{**entry,"nickname":"Удалённый участник"} if entry.get("participant")==participant else entry for entry in season["winners"]]
+            winners=[{**entry,"nickname":"Удалённый участник"} if entry.get("participant") in participants else entry for entry in season["winners"]]
             await db.brew_seasons.update_one({"_id":season["_id"]},{"$set":{"winners":winners},"$inc":{"revision":1}},session=session)
-        await db.brew_lots.update_many({"owner": owner}, {"$set": {"remaining": 0}}, session=session)
+        await db.brew_lots.update_many({"owner": {"$in": ids}}, {"$set": {"remaining": 0}}, session=session)
         # Erase granular play/activity and encrypted delivery contact rather than
         # leaving them linked to the account tombstone indefinitely. Balance
         # ledger and required settlement/audit records are separate inventories.
@@ -412,7 +417,16 @@ async def delete_account(db, payload):
         profile.pop("signup_network", None)
         await db.brew_profiles.update_one({"_id": owner}, {"$unset": {"signup_network": ""}}, session=session)
         await service.persist(db, profile, session)
-        await db.brew_scores.update_many({"owner": owner}, {"$set": {"status": "disqualified"}}, session=session)
+        for alias in aliases:
+            if alias.get("balance"):
+                await service.ledger(db, alias["_id"], "deleted:"+alias["_id"], "account_deleted", -alias["balance"], session)
+            await db.brew_profiles.update_one({"_id": alias["_id"]}, {"$set": {
+                "nickname": "Tea_deleted_"+mobile.digest(alias["_id"])[:8], "moderation": "disqualified",
+                "marketing_notifications": False, "balance": 0, "streak": 0, "best_streak": 0,
+                "cups": ["TEA BASIC"], "badges": [], "selected_cup": "TEA BASIC",
+                "devices": [], "recent_taps": [], "tap_intervals": [], "risk": 0},
+                "$unset": {"signup_network": ""}, "$inc": {"revision": 1}}, session=session)
+        await db.brew_scores.update_many({"owner": {"$in": ids}}, {"$set": {"status": "disqualified"}}, session=session)
         await db.brew_deletions.update_one({"_id": owner}, {"$setOnInsert": {"status": "requested", "created_at": mobile.now().isoformat()}}, upsert=True, session=session)
         return {"deleted": True}
     return await transaction(db, operation)

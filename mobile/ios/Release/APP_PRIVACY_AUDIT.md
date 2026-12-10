@@ -19,6 +19,39 @@
 Отправка данных техническому обработчику сама по себе не означает Tracking.
 Гостевой идентификатор и хеш/HMAC также могут связывать записи с пользователем.
 
+## Повторная production-проверка 10.12.2026, 04:41 UTC
+
+Проверены **11/11 хостов** (API + RU3/RU4/DE3/DE4/LV2/GB/SG/FI/KG1/KG2).
+Развёртывание не выполнялось: на обоих API отсутствует privacy module;
+main Xray access/error logs включены на всех десяти VPN-узлах. В Mongo
+`client_domains=34258`, `xray_activity=15581`. Системные DNS query log directives
+не найдены, но Xray destination logs уже достаточны для Browsing History YES.
+Raw source IP остаются в nginx/Xray; IP не превращён в Coarse Location без
+факта определения геопозиции.
+
+Дополнительно на RU3 найдены временные Xray probe configs без explicit `log`;
+их writers/вывод требуют отдельной проверки. Выборка последних 1000 записей
+primary backend journal содержит 2 строки с IPv4; строки не выгружались в
+отчёт. Это не полный аудит всех исторических journal сообщений и не основание
+объявить клиентский crash/performance collection.
+
+Backup: primary receipt 03:28:10 UTC, archive 51 356 088 bytes, SHA-256 совпал,
+restore_verified/offsite_verified=true. Primary local retention 7 дней/2 GiB,
+offsite receiver LV 30 дней/4 GiB; обе реализации сохраняют новейший архив,
+поэтому это не безусловный срок удаления всех записей. У standby своего
+last-success receipt нет. **Новый restore/decrypt не выполнялся**, проверены
+существующий файл и receipt. Старые копии не удалялись.
+
+Scope preflight нашёл 5 сейчас разрешённых mobile router_operator profiles,
+которые candidate запретит; активных mobile sessions этих владельцев 0.
+Общий rollout остановлен до проверки договорных оснований. Сбор истории не
+объявляется устранённым на основании готового исходного кода.
+
+Новые receipts: `artifacts/release-blockers-20261210/*.private.json`,
+`audit-summary.json`. План, проверка совместимости, откат и порядок обращения
+со старой историей: [PRIVACY_ROLLOUT.md](PRIVACY_ROLLOUT.md).
+Post-deployment audit **NOT RUN**, поскольку activation не было.
+
 ## Таблица для App Store Connect
 
 F = App Functionality; A = Analytics. Для всех YES ниже **Linked = YES,
@@ -90,8 +123,9 @@ Tracking = NO** по проверенным потокам: рекламных S
   удаления событий/профилей/ledger. У этих коллекций общего TTL не найдено.
 - `client_domains`: очистка сборщиком через 90 дней неактивности; без TTL.
   После отключения сборщика такая очистка сама не продолжится.
-- `xray_activity`, orders, router audit, ledger и резервные копии: нельзя
-  утверждать установленный срок удаления без отдельного подтверждения политики.
+- `xray_activity`, orders, router audit, ledger: общего срока удаления не
+  подтверждено. Backup config bounds установлены повторным аудитом выше,
+  они не заменяют утверждённую политику хранения/удаления и legal holds.
   На проверенных хостах nginx: daily/rotate 14, Xray на VPN-узлах:
   daily/rotate 7. Явный MaxRetentionSec journald не обнаружен; это не доказывает
   бессрочность или конкретный срок. Параметры backup retention не подтверждены.

@@ -54,6 +54,10 @@ protocol/transport/security и не принимает произвольную 
 
 ## Проверяемые исходники
 
+Дополнительный аудит конечных executable, точного Go 1.27.3 и OpenSSL file APIs:
+[NATIVE_PRIVACY_AUDIT.md](NATIVE_PRIVACY_AUDIT.md). FileTimestamp остаётся
+блокером обоих targets; наличие manifest в bundle не означает, что он полон.
+
 - `mobile/ios/Release/core-lock.json`: URL/commit/SHA-256 поставки libXray и
   отдельных файлов. `Scripts/fetch-vpn-core.py` сверяет эти хеши.
 - `shared/network/gost-bridge/core-lock.json`: версии, commits и patch SHA-256.

@@ -748,6 +748,44 @@ async def test_account_deletion_revokes_sessions_erases_login_and_queues_apple_r
 
 
 @pytest.mark.asyncio
+async def test_deletion_covers_linked_alias_and_merged_guest_without_touching_other_accounts(db):
+    database, clock = db
+    user = await auth.create_customer(database, "email:delete-linked", None, email="linked@example.test")
+    alias = await auth.create_customer(database, "email:delete-alias", None, email="alias@example.test")
+    await game.snapshot(database, alias["id"])
+    await database.users.update_one({"id": alias["id"]}, {"$set": {"canonical_user_id": user["id"]}})
+    guest = "guest_merged_delete"
+    await database.brew_profiles.insert_one({"_id": guest, "merged_into": alias["id"], "public_id": "old-guest",
+        "balance": 0, "devices": ["old-device"], "signup_network": "old-network"})
+    await database.brew_profiles.update_one({"_id": alias["id"]}, {"$set": {
+        "balance": 8, "devices": ["old-alias-device"], "public_id": "old-alias"}})
+    owned = [user["id"], alias["id"], guest]
+    for identity in [*owned, "unrelated"]:
+        await database.brew_batches.insert_one({"_id": identity, "owner": identity})
+        await database.brew_leases.insert_one({"_id": identity, "owner": identity, "status": "active"})
+        await database.brew_lots.insert_one({"_id": identity, "owner": identity, "remaining": 8})
+        await database.brew_scores.insert_one({"_id": identity, "owner": identity, "status": "active"})
+    await database.brew_seasons.insert_one({"_id": "delete-season", "revision": 1, "winners": [
+        {"participant": "old-guest", "nickname": "private"},
+        {"participant": "old-alias", "nickname": "private"},
+        {"participant": "unrelated", "nickname": "keep"}]})
+    assert (await auth.delete_account(database, {"sub": user["id"], "iat": clock.value.timestamp()}))["deleted"]
+    assert await database.brew_batches.count_documents({"owner": {"$in": owned}}) == 0
+    assert await database.brew_batches.count_documents({"owner": "unrelated"}) == 1
+    for identity in owned:
+        assert (await database.brew_leases.find_one({"_id": identity}))["status"] == "closing"
+        assert (await database.brew_lots.find_one({"_id": identity}))["remaining"] == 0
+        assert (await database.brew_scores.find_one({"_id": identity}))["status"] == "disqualified"
+        row = await database.brew_profiles.find_one({"_id": identity})
+        assert row["balance"] == 0 and row["devices"] == [] and "signup_network" not in row
+    assert (await database.brew_leases.find_one({"_id": "unrelated"}))["status"] == "active"
+    assert (await database.brew_lots.find_one({"_id": "unrelated"}))["remaining"] == 8
+    assert (await database.brew_ledger.find_one({"_id": "deleted:"+alias["id"]}))["seconds"] == -8
+    winners = (await database.brew_seasons.find_one({"_id": "delete-season"}))["winners"]
+    assert winners[-1]["nickname"] == "keep" and all(row["nickname"] != "private" for row in winners)
+
+
+@pytest.mark.asyncio
 async def test_referral_uses_existing_invitation_once_and_caps_five_per_season(db):
     database, clock = db
     inviter="synthetic-inviter"

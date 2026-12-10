@@ -43,6 +43,7 @@ jobs:
           .venv/bin/python -m pytest -c production/pytest.ini -q
           production/tests/test_mobile_access_scope.py
           production/tests/test_privacy_defaults.py
+          production/tests/test_privacy_rollout.py
           production/tests/test_tea_brew.py
           production/tests/test_brew_apple_transport.py
           production/tests/test_domain_monitor.py
