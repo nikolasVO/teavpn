@@ -23,6 +23,8 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("settings.router")
             }
             section(model.t("ПРИЛОЖЕНИЕ", "APPLICATION")) {
+                MenuRow(title: model.t("Данные и VPN", "Data and VPN"), subtitle: model.t("Как используются ваши данные", "How your data is used"), icon: "shield") { model.navigate(.privacy) }
+                    .accessibilityIdentifier("settings.privacy")
                 MenuRow(title: model.t("Тема оформления", "Appearance"), subtitle: themeName(model.settings.theme, model: model), icon: "moon") { model.navigate(.appearance) }
                     .accessibilityIdentifier("settings.appearance")
                 MenuRow(title: model.t("Язык приложения", "App language"), subtitle: languageName(model.settings.language, model: model), icon: "globe") { model.navigate(.language) }

@@ -664,6 +664,9 @@ async def telegram_poll(db, data, address):
 async def allowed_profile(db, client, user_id):
     if not client or client.get("user_id") != user_id or client.get("is_service") or not eligible(client, now()):
         return False
+    from services.access_scopes import permits_mobile_export
+    if not await permits_mobile_export(db, client):
+        return False
     access = await router_devices.router_access(db, client, user_id, now())
     return bool(access and access.get("kind") != "operator_unpaid")
 

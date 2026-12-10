@@ -60,6 +60,10 @@ async def subscription_response(db,token,format='links',country=None):
     if not token or len(token)>256: raise HTTPException(404,'Invalid subscription')
     client=await db.xray_clients.find_one({'sub_token':token},{'_id':0})
     if not eligible(client): raise HTTPException(404,'Subscription unavailable')
+    from services.access_scopes import permits_mobile_export
+    if not await permits_mobile_export(db, client):
+        raise HTTPException(403, 'This entitlement is restricted to the paired router',
+                            headers={'Cache-Control': 'no-store'})
     if client.get('pinned_ru_enrolled') is True:
         raise HTTPException(426, {'code': 'pinned_ru_managed_client_required',
                                 'message': 'Для строгого режима используйте обновлённый официальный клиент TeaVPN'},

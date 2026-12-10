@@ -387,6 +387,8 @@ def sync(clients):
 
 
 def domains():
+    if os.environ.get('TEAVPN_LEGACY_DNS_HISTORY_ENABLED', '').strip().lower() != 'true':
+        return {'pairs': [], 'lines': 0, 'disabled': True}
     # Incremental read of the access log; rotation (new inode or shrink) restarts from the beginning.
     st = ACCESS_LOG.stat()
     state = json.loads(DOMAIN_STATE.read_text()) if DOMAIN_STATE.exists() else {}

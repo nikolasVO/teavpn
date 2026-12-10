@@ -85,7 +85,7 @@ def config_list(owner):
   if owner=='project': settings=project
   elif owner in ['app','tunnel']: settings={
     'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon','CODE_SIGN_STYLE':'Automatic',
-    'DEVELOPMENT_TEAM':team,'CURRENT_PROJECT_VERSION':'5','MARKETING_VERSION':'0.5.0',
+    'DEVELOPMENT_TEAM':team,'CURRENT_PROJECT_VERSION':'7','MARKETING_VERSION':'0.5.0',
     'GENERATE_INFOPLIST_FILE':'NO','INFOPLIST_FILE':'TeaVPN/Configuration/Info.plist',
     'PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios','PRODUCT_NAME':'$(TARGET_NAME)',
     'CODE_SIGN_ENTITLEMENTS':'TeaVPN/Configuration/TeaVPN.entitlements',

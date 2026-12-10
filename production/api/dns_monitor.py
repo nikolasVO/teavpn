@@ -8,6 +8,7 @@ import os
 from datetime import datetime, timezone, timedelta
 from motor.motor_asyncio import AsyncIOMotorClient
 import subprocess
+from services.privacy import dns_history_enabled
 
 # Домены которые игнорируем в статистике
 IGNORED_DOMAINS = [
@@ -113,6 +114,9 @@ async def get_cert_to_user_mapping(db):
 
 async def process_dns_logs():
     """Обрабатывает DNS логи и сохраняет в MongoDB"""
+    if not dns_history_enabled():
+        print("DNS history collection is disabled; no log files or database are accessed")
+        return
     client = AsyncIOMotorClient("mongodb://localhost:27017")
     db = client["vpntea_production"]
 

@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
+from services.privacy import require_browsing_history
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import BaseModel
 
@@ -413,6 +414,7 @@ async def get_client_activity(
     sort_by: str = "hit_count"
 ):
     """Get sites visited by a specific client"""
+    require_browsing_history()
     db = get_db()
 
     client = await db.xray_clients.find_one({"id": client_id}, {"_id": 0})
@@ -450,6 +452,7 @@ async def get_client_activity(
 @router.get("/rkn-violations")
 async def get_all_rkn_violations(admin: dict = Depends(get_admin_user), limit: int = 100):
     """Get all RKN violations across all users"""
+    require_browsing_history()
     db = get_db()
 
     violations = await db.xray_activity.find(
@@ -483,6 +486,7 @@ async def get_all_rkn_violations(admin: dict = Depends(get_admin_user), limit: i
 @router.get("/activity-stats")
 async def get_activity_stats(admin: dict = Depends(get_admin_user)):
     """Get overall activity statistics"""
+    require_browsing_history()
     db = get_db()
 
     total_sites = await db.xray_activity.count_documents({})

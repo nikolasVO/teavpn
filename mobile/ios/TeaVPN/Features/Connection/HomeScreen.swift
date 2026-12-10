@@ -6,8 +6,6 @@ struct HomeScreen: View {
     @EnvironmentObject private var vpn: PhoneVPNModel
     @EnvironmentObject private var brew: BrewModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var consent = false
-    @AppStorage("phoneVPN.dataDisclosureAccepted.v2") private var acceptedDisclosure = false
     @State private var connectionTask: Task<Void, Never>?
     @State private var resolvingAccess = false
     @Environment(\.tea) private var c
@@ -63,12 +61,6 @@ struct HomeScreen: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await account.refresh(); await vpn.restore() } }
             }
-            .alert(model.t("Данные при использовании VPN", "VPN data disclosure"), isPresented: $consent) {
-                Button(model.t("Продолжить", "Continue")) { acceptedDisclosure = true; requestConnection() }
-                Button(model.t("Отмена", "Cancel"), role: .cancel) {}
-            } message: {
-                Text(model.t("TeaVPN использует идентификатор устройства или аккаунта, сведения о подписке или бесплатном времени, выбранную страну и счётчики подключения и трафика для выдачи доступа и работы VPN. Ваш интернет-трафик проходит через сервер TeaVPN. Пароль не сохраняется. Подробнее — в политике конфиденциальности в разделе «О приложении».", "TeaVPN uses your device or account identifier, subscription or free time, selected country and connection/traffic counters to authorize and operate VPN. Your internet traffic passes through a TeaVPN server. Your password is never saved. See Privacy Policy in About for details."))
-            }
     }
     private var paidAccess:Bool { account.authenticated && account.snapshot?.subscription.status == "active" }
     private var accountPending: Bool { account.authenticated && account.snapshot == nil }
@@ -82,7 +74,7 @@ struct HomeScreen: View {
         }
     }
     private func requestConnection() {
-        guard !resolvingAccess, !account.loading else { return }
+        guard model.privacyAccepted, !resolvingAccess, !account.loading else { return }
         connectionTask = Task {
             resolvingAccess = true
             defer { resolvingAccess = false }
@@ -98,11 +90,9 @@ struct HomeScreen: View {
             case .needsTime:
                 model.show(model.t("Нет доступа к VPN", "VPN access required"), model.t("В этом аккаунте нет активной подписки и бесплатного времени. Если подписка есть, войдите в аккаунт, к которому она привязана. Бесплатное время можно накопить во вкладке «Чай».", "This account has no active subscription or free time. If you have a subscription, sign in to the account that owns it. You can earn free time in the Tea tab."))
             case .paid:
-                guard acceptedDisclosure else { consent = true; return }
                 guard let token = model.routerAccount.credential?.token, let country = account.chosenServer?.countryCode else { return }
                 await vpn.connect(token: token, country: country)
             case .free:
-                guard acceptedDisclosure else { consent = true; return }
                 guard let token = brew.token else { return }
                 await vpn.connectBrew(token: token)
             }

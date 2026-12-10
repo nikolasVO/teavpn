@@ -6,6 +6,22 @@ import AuthenticationServices
 struct TeaRootView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
+    var body: some View {
+        Group {
+            if model.privacyAccepted {
+                TeaServiceView()
+            } else {
+                PrivacyDisclosureScreen()
+                    .environment(\.tea, colorScheme == .dark ? TeaPalette.dark : TeaPalette.light)
+            }
+        }
+    }
+}
+
+/// No service views or their startup/lifecycle tasks exist before the privacy decision.
+private struct TeaServiceView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         let palette = model.tab == .brew || colorScheme == .dark ? TeaPalette.dark : TeaPalette.light
@@ -47,7 +63,7 @@ struct TeaRootView: View {
                     // system profile already approved by the owner. Earn a
                     // bounded test budget through the normal tap/outbox API.
                     if !attempted,!model.phoneVPN.active,model.brew.guest,model.brew.canTap,
-                       UserDefaults.standard.bool(forKey:"phoneVPN.dataDisclosureAccepted.v2") {
+                       model.privacyAccepted {
                         attempted=true
                         var taps=0
                         for _ in 0..<32 {
@@ -148,6 +164,7 @@ struct TeaRootView: View {
         case .devices: DevicesScreen()
         case .help: HelpScreen()
         case .about: AboutScreen()
+        case .privacy: PrivacyDisclosureScreen(reviewOnly: true)
         case .demoLab: DemoLabScreen()
         case .permission: PermissionScreen()
         case .activated: ActivatedScreen()

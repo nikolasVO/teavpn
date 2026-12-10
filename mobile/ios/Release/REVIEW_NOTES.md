@@ -1,56 +1,79 @@
-# Draft App Review notes — 0.5.0
+# App Review Information — TeaVPN 0.5.0 / build 6
 
-TeaVPN uses NetworkExtension and libXray v26.10.31 in a separate Packet Tunnel
-provider. A guest can earn free VPN seconds through TEA BREW and use them through
-a dedicated Kyrgyzstan pool. Creating an account is optional. Apple ID, email code
-and Telegram are supported when their backend providers are configured; existing
-email/password login remains available. A profile action deletes the account and
-revokes sessions/Apple authorization. No purchase/checkout flow is added.
-Router management remains separate from the phone's VPN.
+Подготовлено 10 декабря 2026 года (МСК). Текст Notes ниже предназначен для
+App Store Connect; служебные пояснения в Apple не копировать.
 
-The monthly league and proposed prizes are disabled by default. Do not promise
-prizes in metadata or enable competition until the owner approves complete official
-rules, territories, eligibility and fulfillment terms. The rules screen identifies
-TeaVPN as sponsor and states Apple is not involved. Guest play is free and does
-not require a purchase. No production tournament has been launched by this change.
+## Поля формы
 
-Reviewer credentials and instructions must match the enabled production features.
-Update 9 December 2026: the free pool is enabled and development-signed iPhone
-LTE traffic through KG2 is verified. Full device QA and the final distribution
-binary remain unverified; a Cloudflare-specific TLS failure is unresolved.
-Apple is configured on both API hosts. Physical-iPhone registration with Hide My
-Email, repeat sign-in, test-account deletion with actual Apple token revocation,
-and explicit linking to the existing email account have been checked with the owner.
-Telegram and in-app email login are also confirmed. A signed 0.5.0/build 5 App Store
-export is prepared; it has not been uploaded or tested through TestFlight.
-See APPLE_SIGNIN_READINESS.md for precise evidence and remaining publication checks.
-See [current status](STATUS.md) and [device evidence](../Docs/VERIFICATION.md).
+| Поле | Значение |
+| --- | --- |
+| Sign-in required | Yes — аккаунт нужен для проверки функций подписки; бесплатный режим также доступен гостю |
+| User name / Password | Из локального [приватного файла](../../../artifacts/app-review-20261210/APP_REVIEW_FIELDS.private.txt); не добавлять пароль в Git |
+| First name | Madina |
+| Last name | Zhetibayeva |
+| Phone number | +77474208854 |
+| Email | admin@teavpn.cc |
 
-Before submission supply a dedicated reviewer account with working email/password,
-active access and permitted countries. Enter its credentials only in the private
-App Store Connect review fields. Keep the backend and reviewer access available
-throughout review. Provide a test router or a precise explanation of router access.
-Do not submit with placeholder credentials or a phone VPN that has not passed device QA.
+Контактное лицо и email подтверждены владельцем в этой сессии.
+Создан отдельный пользовательский аккаунт с бесплатным доступом для ревью
+до **8 июня 2027 года** через штатный механизм приглашения с VPN-грантом.
+Покупка и списание средств не выполнялись.
 
-Outstanding decisions/evidence:
+## Notes — скопировать только содержимое блока
 
-- Confirm the developer's Organization enrollment and distribution territories.
-- Review the paid-subscription access model under Guideline 3.1 for the
-  selected storefronts. It is an implementation choice, not confirmation of acceptance.
-- Review the public privacy policy against VPN-specific Guideline 5.4. The general
-  website policy discusses payments and processors; it needs a precise, truthful
-  statement of VPN data handling and the required commitments before submission.
-  Do not simply label the app as collecting no data: account identifiers,
-  subscription/device information and service interactions reach the backend.
-- Complete App Privacy, age rating, content rights and export compliance in
-  App Store Connect based on actual distribution and cryptographic functionality.
-  No encryption-exemption declaration has been assumed in Info.plist.
-- Prepare current, accurate screenshots from the tested iPhone/iPad build. UI-test
-  screenshots are internal verification artifacts; do not claim they show signed-in
-  VPN operation without a corresponding device test.
-- Source for bundled MPL-covered Xray-core: https://github.com/XTLS/Xray-core/tree/a4a3dff5b20c2faae567b742c172c7b95e75c083
-  Wrapper source: https://github.com/XTLS/libXray/tree/7fe8528063e54343af8ba9a37431afc56000de21
+```text
+TeaVPN provides VPN connectivity for iPhone and iPad and optional management of compatible TeaVPN routers. The app does not offer in-app purchases or checkout.
 
-Apple sources checked during preparation:
-https://developer.apple.com/app-store/review/guidelines/
-https://developer.apple.com/support/upcoming-requirements/
+FIRST LAUNCH
+On the "Data and VPN" screen, select EN if needed, read the disclosure, select the acknowledgement checkbox and tap "AGREE AND CONTINUE". This disclosure is also available in Settings > Data and VPN.
+
+REVIEW ACCOUNT
+Use the username and password provided in the Sign-In Information fields. To sign in: Settings > Sign in > Continue with email > I have a password. Enter the review credentials and tap SIGN IN. Use the password option; no email code or Telegram confirmation is needed for this login.
+The dedicated review account has complimentary VPN access through June 8, 2027. No payment is required.
+
+PHONE VPN
+Open the VPN tab, select an available country, tap CONNECT and allow iOS to add a VPN configuration. Wait for "VPN CONNECTED". Tap DISCONNECT to stop. Disconnect and reconnect after changing country. No router is required for phone VPN.
+
+FREE GUEST MODE / TEA BREW
+Sign out in Settings > Profile to test guest mode. Open the Brew tab and tap the tea cup to earn free VPN seconds. Wait for the balance to update, then open the VPN tab and tap CONNECT. Free guest VPN uses Auto through Kyrgyzstan and consumes the earned time balance. Registration is not required for this mode.
+
+ACCOUNT AND ROUTERS
+Account deletion is available at Settings > Profile > DELETE ACCOUNT and requires confirmation.
+Router management is an optional accessory feature. It requires a compatible TeaVPN router paired to the signed-in account. Phone VPN and router VPN operate separately; a router is not required to test the phone VPN or TEA BREW.
+
+Privacy policy: https://teavpn.cc/legal/privacy
+Support: https://teavpn.cc/help
+Review contact: admin@teavpn.cc
+```
+
+## Проверка выданного доступа
+
+- Установка профиля завершена штатной очередью; есть подтверждения RU3 и RU4.
+- Вход по email/паролю через публичный iOS API: HTTP 200.
+- Подписка в ответе account: active / Apple App Review.
+- Конфигурации DE, FI, GB, KG, PL, SG: HTTP 200.
+- Через VPN-профиль DE выполнены HTTPS-запросы к IP-адресу и домену;
+  оба вышли через DE, DNS подтверждён.
+- Попытка доступа к административному API с токеном ревьюера: HTTP 403.
+- Созданный для проверки сеанс отозван. Учётные данные ревьюера остаются действительными.
+- Приватные результаты и пароль находятся в игнорируемом
+  `artifacts/app-review-20261210/`, каталог 0700, файл пароля 0600.
+
+Это серверная проверка отдельного аккаунта, не замена проверки подписанного
+бинарника через TestFlight. Роутер к аккаунту не привязан. Для демонстрации
+Router потребуется отдельное оборудование/видео его работы; в Notes описана
+зависимость этой необязательной функции от совместимого роутера.
+
+## Остальные условия подачи
+
+Этот документ не подтверждает полную готовность релиза. По проверке рабочего
+сервиса в этой сессии Xray-журналы и сбор посещённых доменов остаются включёнными.
+Сверить итоговые App Privacy, экран «Данные и VPN» и публичную политику с
+фактической обработкой данных перед подачей. Не переносить в Notes утверждения
+об отсутствии журналов.
+
+Другие оставшиеся проверки сборки, типа Apple Developer Organization,
+территорий и export compliance: [APP_STORE.md](../Docs/APP_STORE.md),
+[STATUS.md](STATUS.md), [PRIVACY_REVIEW.md](PRIVACY_REVIEW.md).
+Официальные требования к доступу ревьюера:
+https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/

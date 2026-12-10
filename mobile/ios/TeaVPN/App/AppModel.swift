@@ -22,7 +22,7 @@ enum MainTab: String, CaseIterable, Identifiable {
 }
 enum AppRoute: String, Hashable {
     case login, registration, passwordReset, settings, appearance, language, vpnSettings
-    case notifications, devices, help, about, demoLab, permission, activated, router
+    case notifications, devices, help, about, privacy, demoLab, permission, activated, router
     case regions, routerRegions, routerExceptions, profile, subscription, authentication, linkApple
     var isAuthentication: Bool { self == .login || self == .registration || self == .passwordReset }
     var isAuthenticationEntry: Bool { self == .login || self == .registration }
@@ -30,6 +30,8 @@ enum AppRoute: String, Hashable {
 
 @MainActor
 final class AppModel: ObservableObject {
+    @Published private(set) var privacyAccepted: Bool
+    private let privacyConsent: PrivacyConsentStore
     @Published var settings: UserSettings { didSet { preferences.save(settings) } }
     @Published private(set) var connection = ConnectionSnapshot()
     @Published private(set) var inDemo = false
@@ -65,7 +67,10 @@ final class AppModel: ObservableObject {
          configuration: IntegrationConfiguration = AppConfiguration.current,
          authentication: any AuthenticationGateway = NotConfiguredAuthentication(),
          demoRepository: OfflineDemoRepository = OfflineDemoRepository(),
-         routerAccount: RouterAccountModel? = nil, brew: BrewModel? = nil) {
+         routerAccount: RouterAccountModel? = nil, brew: BrewModel? = nil,
+         privacyConsent: PrivacyConsentStore = PrivacyConsentStore()) {
+        self.privacyConsent = privacyConsent
+        self.privacyAccepted = privacyConsent.accepted
         let sharedRouterAccount = routerAccount ?? RouterAccountModel()
         self.routerAccount = sharedRouterAccount
         self.brew = brew ?? BrewModel()
@@ -88,6 +93,14 @@ final class AppModel: ObservableObject {
         }
     }
     func t(_ ru: String, _ en: String) -> String { settings.language.text(ru, en) }
+    func acceptPrivacyConsent() {
+        privacyConsent.accept()
+        privacyAccepted = privacyConsent.accepted
+    }
+    func declinePrivacyConsent() {
+        privacyConsent.decline()
+        privacyAccepted = false
+    }
     var language: AppLanguage { settings.language }
     var selectedServer: VPNServer { DemoData.server(settings.automaticServer ? "nl" : settings.selectedServerID) }
     var preferredColorScheme: ColorScheme? {

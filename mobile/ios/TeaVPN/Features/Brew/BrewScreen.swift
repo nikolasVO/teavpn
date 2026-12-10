@@ -13,14 +13,11 @@ struct BrewScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
     @State private var drops: [Date] = []
     @State private var panel: BrewPanel?
-    @State private var consent = false
-    @State private var connectAfterConsent = false
     @State private var showCredit=false
     @State private var creditRise=false
     @State private var cupPressed=false
     @State private var creditTask:Task<Void,Never>?
     @State private var pressTask:Task<Void,Never>?
-    @AppStorage("phoneVPN.dataDisclosureAccepted.v2") private var acceptedDisclosure = false
     enum BrewPanel: String, Identifiable { case calendar, league, collection, information, notifications; var id:String { rawValue } }
     var body: some View {
         ScreenBody(spacing:12) {
@@ -123,7 +120,6 @@ struct BrewScreen: View {
             }.padding(16).terminalBorder(dashed:false)
             TeaButton(title:vpn.active ? model.t("ОТКЛЮЧИТЬ VPN", "DISCONNECT VPN") : paid ? model.t("ПОДКЛЮЧИТЬ ПО ПОДПИСКЕ", "CONNECT WITH SUBSCRIPTION") : model.t("ИСПОЛЬЗОВАТЬ VPN · АВТО", "USE VPN · AUTO"),busy:vpn.busy) {
                 if vpn.active { vpn.disconnect(); Task { await stopFree() } }
-                else if !acceptedDisclosure { consent=true }
                 else { connect() }
             }.disabled(vpn.busy || (!vpn.active && (paid ? account.chosenServer == nil : !brew.canConnect)))
                 .accessibilityIdentifier("brew.connect")
@@ -197,33 +193,10 @@ struct BrewScreen: View {
                 if scenePhase == .active { await brew.refresh() }
             }
         }
-        .sheet(isPresented:$consent,onDismiss:{
-            guard connectAfterConsent else { return }
-            connectAfterConsent=false
-            connect()
-        }) {
-            ScrollView {
-                VStack(alignment:.leading,spacing:20) {
-                    TeaText(model.t("Бесплатный VPN", "Free VPN"),size:22,weight:.semibold)
-                    TeaText(model.t("TeaVPN использует случайный идентификатор устройства, баланс времени и счётчики подключения и трафика для предоставления бесплатного VPN через Кыргызстан. Интернет-трафик проходит через сервер TeaVPN. Условия и политика конфиденциальности доступны в информации о бесплатном VPN.", "TeaVPN uses a random device identifier, time balance and connection/traffic counters to provide free VPN through Kyrgyzstan. Your internet traffic passes through a TeaVPN server. See free VPN information for terms and privacy policy."),size:15)
-                        .fixedSize(horizontal:false,vertical:true)
-                    TeaButton(title:model.t("ПОДКЛЮЧИТЬ VPN", "CONNECT VPN")) {
-                        acceptedDisclosure=true
-                        connectAfterConsent=true
-                        consent=false
-                    }.accessibilityIdentifier("brew.consent.continue")
-                    TeaButton(title:model.t("ОТМЕНА", "CANCEL"),kind:.secondary) {
-                        connectAfterConsent=false
-                        consent=false
-                    }.accessibilityIdentifier("brew.consent.cancel")
-                }.padding(24)
-            }.background(c.background)
-                .environment(\.tea,TeaPalette.dark).preferredColorScheme(.dark)
-                .presentationDetents([.medium,.large]).presentationDragIndicator(.visible)
-        }
     }
     private var paid:Bool { account.snapshot?.subscription.status == "active" }
     private func connect() {
+        guard model.privacyAccepted else { return }
         if paid {
             guard let token=model.routerAccount.credential?.token,let country=account.selectedCountry else { model.selectTab(.home);return }
             Task { await vpn.connect(token:token,country:country) }

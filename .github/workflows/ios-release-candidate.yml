@@ -17,6 +17,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Isolated backend dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r production/requirements.test.txt
+      - name: Disposable Mongo replica set
+        run: |
+          docker run --rm -d --name tea-ci-mongo -p 127.0.0.1:27049:27017 mongo:7.0.16 mongod --replSet brewtest --bind_ip_all
+          for attempt in $(seq 1 30); do
+            if docker exec tea-ci-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})'; then break; fi
+            sleep 1
+          done
+          docker exec tea-ci-mongo mongosh --quiet --eval 'rs.initiate({_id:"brewtest",members:[{_id:0,host:"localhost:27017"}]})'
+      - name: Router scope, privacy, Apple transport and account deletion
+        env:
+          TEAVPN_BREW_TEST_MONGO_URI: mongodb://127.0.0.1:27049/?replicaSet=brewtest&directConnection=true
+        run: >-
+          .venv/bin/python -m pytest -c production/pytest.ini -q
+          production/tests/test_mobile_access_scope.py
+          production/tests/test_privacy_defaults.py
+          production/tests/test_tea_brew.py
+          production/tests/test_brew_apple_transport.py
+      - name: Remove disposable database
+        if: always()
+        run: docker stop tea-ci-mongo || true
   verify:
     runs-on: macos-15
     timeout-minutes: 45

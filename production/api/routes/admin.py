@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 
 from core.dependencies import get_db, get_admin_user, TRUST_LEVELS
 from services.provisioning import provision_certificates
+from services.privacy import require_browsing_history
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 logger = logging.getLogger(__name__)
@@ -1419,6 +1420,7 @@ async def admin_get_user_details(user_id: str, admin: dict = Depends(get_admin_u
 @router.get("/users/{user_id}/risk-analysis")
 async def admin_get_user_risk_analysis(user_id: str, days: int = 7, admin: dict = Depends(get_admin_user)):
     """Get user's risk analysis based on DNS activity"""
+    require_browsing_history()
     db = get_db()
 
     since = datetime.now(timezone.utc) - timedelta(days=days)

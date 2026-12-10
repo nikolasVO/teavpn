@@ -1,5 +1,41 @@
 # Privacy review of the iOS candidate 0.5.0
 
+## First-use disclosure update — 10 December 2026
+
+Version remains **0.5.0**, build **6**. The first screen contains bundled RU/EN
+information about account, network, TEA BREW, router, optional prize contacts,
+purposes, limits and deletion. It is shown before mounting service views or their
+startup tasks. The acknowledgement starts unchecked; refusal leaves all services
+unavailable. The local record includes disclosure version and acceptance date.
+Legacy VPN Boolean consent does not bypass this gate. A revised disclosure
+requires a fresh decision. Settings → «Данные и VPN» reopens the same text.
+
+The canonical website privacy source includes the iOS-specific declaration and
+commitment against sale or unrelated third-party use/disclosure; the old web policy
+redirects there. Gameplay content is included in the bundled privacy manifest.
+
+API DNS ingestion, DNS monitor, Xray activity parsing, external reverse lookup,
+domain collection and reclassification default to disabled **before** reading
+history or contacting processors. `TEAVPN_LEGACY_DNS_HISTORY_ENABLED=true` is an
+explicit legacy opt-in incompatible with this iOS release profile. Node domain
+extraction also defaults off. New-node configuration and Xray hardening disable
+access, DNS and error logs; StatsService byte/quota counters remain available.
+No historical browsing records are deleted by this change.
+
+**Release prerequisite:** deploy matching API, website and node changes before
+releasing this binary. Audit every serving node (free and paid) for dnsmasq
+`log-queries`, Xray access/DNS logs, old cron collectors and historical data;
+review reverse-proxy logs, processors and retention/deletion. The Mac could not
+reach the API hosts during this run, so production settings, data retention and
+public policy deployment have **not** been verified. Local changes do not prove
+that running servers have stopped collecting history.
+
+Apple Developer **Organization**, selected territories and any required licenses
+still require owner/account evidence. The native library required-reason API and
+export-compliance review below remains open; this change does not certify full
+App Store readiness. See `PRIVACY_CONSENT_VERIFICATION.md` for local checks.
+
+
 This inventory is not a declaration that production data handling has been audited.
 The manifest declares email/UserID, installation DeviceID, router exception content,
 product interactions and service usage. TEA BREW adds tap events, game progress,

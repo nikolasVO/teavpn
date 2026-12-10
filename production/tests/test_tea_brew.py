@@ -720,10 +720,27 @@ async def test_account_deletion_revokes_sessions_erases_login_and_queues_apple_r
     info={"installation_id":str(uuid.uuid4()),"platform":"ios","device_name":"Synthetic"}
     result=await mobile.transaction(database,lambda session:mobile.new_session(database,user,info,session))
     payload=dependencies.verify_jwt_token(result["token"])
+    for collection in ("brew_events", "brew_batches", "brew_tap_sessions", "brew_days",
+                       "brew_risks", "brew_notifications", "brew_awards"):
+        await database[collection].insert_one({"_id": "delete-owned", "owner": user["id"]})
+        await database[collection].insert_one({"_id": "retain-other", "owner": "another-user"})
+    await database.brew_profiles.update_one({"_id": user["id"]}, {"$set": {
+        "signup_network": "synthetic-network", "devices": ["synthetic-installation"],
+        "recent_taps": [1], "tap_intervals": [125], "risk": 10}})
+    await database.brew_prize_claims.insert_one({"_id": "delete-contact", "owner": user["id"],
+        "contact_encrypted": "synthetic-encrypted-contact", "tracking_encrypted": "synthetic-shipment", "status": "pending"})
     assert (await auth.delete_account(database,payload))["deleted"]
     row=await database.users.find_one({"id":user["id"]})
     assert row["status"] == "deleted" and "email" not in row and "apple_refresh_encrypted" not in row
     assert (await database.mobile_sessions.find_one({"id":result["device_id"]}))["status"] == "revoked"
+    for collection in ("brew_events", "brew_batches", "brew_tap_sessions", "brew_days",
+                       "brew_risks", "brew_notifications", "brew_awards"):
+        assert await database[collection].count_documents({"owner": user["id"]}) == 0
+        assert await database[collection].count_documents({"owner": "another-user"}) == 1
+    erased = await database.brew_profiles.find_one({"_id": user["id"]})
+    assert "signup_network" not in erased and erased["devices"] == [] and erased["tap_intervals"] == []
+    claim = await database.brew_prize_claims.find_one({"_id": "delete-contact"})
+    assert "contact_encrypted" not in claim and "tracking_encrypted" not in claim
     revoked=[]
     monkeypatch.setattr(auth,"apple_request",lambda path,fields:revoked.append((path,fields)))
     await auth.revoke_pending(database)

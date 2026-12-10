@@ -400,7 +400,17 @@ async def delete_account(db, payload):
             winners=[{**entry,"nickname":"Удалённый участник"} if entry.get("participant")==participant else entry for entry in season["winners"]]
             await db.brew_seasons.update_one({"_id":season["_id"]},{"$set":{"winners":winners},"$inc":{"revision":1}},session=session)
         await db.brew_lots.update_many({"owner": owner}, {"$set": {"remaining": 0}}, session=session)
-        await db.brew_days.delete_many({"owner": owner}, session=session)
+        # Erase granular play/activity and encrypted delivery contact rather than
+        # leaving them linked to the account tombstone indefinitely. Balance
+        # ledger and required settlement/audit records are separate inventories.
+        for collection in ("brew_events", "brew_batches", "brew_tap_sessions", "brew_days",
+                           "brew_risks", "brew_notifications", "brew_awards"):
+            await db[collection].delete_many({"owner": {"$in": ids}}, session=session)
+        await db.brew_prize_claims.update_many({"owner": {"$in": ids}},
+            {"$unset": {"contact_encrypted": "", "tracking_encrypted": ""}}, session=session)
+        profile.update(devices=[], recent_taps=[], tap_intervals=[], risk=0)
+        profile.pop("signup_network", None)
+        await db.brew_profiles.update_one({"_id": owner}, {"$unset": {"signup_network": ""}}, session=session)
         await service.persist(db, profile, session)
         await db.brew_scores.update_many({"owner": owner}, {"$set": {"status": "disqualified"}}, session=session)
         await db.brew_deletions.update_one({"_id": owner}, {"$setOnInsert": {"status": "requested", "created_at": mobile.now().isoformat()}}, upsert=True, session=session)

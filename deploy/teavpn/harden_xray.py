@@ -42,6 +42,9 @@ def prepare_routing_api(config):
 
 def harden(config):
     data = deepcopy(config)
+    # Domain histories are unnecessary for StatsService byte counters. Explicit
+    # "none" also prevents Xray's default stdout/journal access logging.
+    data['log'] = {'access': 'none', 'error': 'none', 'loglevel': 'none', 'dnsLog': False}
     if not any(o.get("tag") == "block" for o in data.setdefault("outbounds", [])):
         data["outbounds"].append({"tag": "block", "protocol": "blackhole"})
     routing = data.setdefault("routing", {})

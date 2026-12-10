@@ -24,7 +24,7 @@ final class LiveBrewConnectivityTests: XCTestCase {
         #if targetEnvironment(simulator)
         throw XCTSkip("Run explicitly on the owner's physical phone with the live free pool enabled")
         #else
-        let app = XCUIApplication(); app.launchArguments = []; app.launch()
+        let app = XCUIApplication(); app.launchArguments = []; app.launch(); acceptPrivacyDisclosureIfNeeded(app)
         XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 10))
         app.buttons["tab.home"].tap()
         guard app.buttons["connection.login"].waitForExistence(timeout: 5) else {
@@ -49,8 +49,6 @@ final class LiveBrewConnectivityTests: XCTestCase {
         }
         defer { removeUIInterruptionMonitor(monitor) }
         connect.tap()
-        let disclosure = app.buttons["brew.consent.continue"]
-        if disclosure.waitForExistence(timeout: 3) { disclosure.tap() }
         app.buttons["tab.home"].tap()
         let status = app.staticTexts["connection.status"]
         let connected = NSPredicate { _, _ in status.exists && (status.label.contains("■ VPN ПОДКЛЮЧЁН") || status.label.contains("■ VPN CONNECTED")) }
@@ -83,7 +81,7 @@ final class LiveBrewConnectivityTests: XCTestCase {
         #if targetEnvironment(simulator)
         throw XCTSkip("Run explicitly on the owner's physical phone")
         #else
-        let app = XCUIApplication(); app.launchArguments = []; app.launch()
+        let app = XCUIApplication(); app.launchArguments = []; app.launch(); acceptPrivacyDisclosureIfNeeded(app)
         XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 10))
         app.buttons["tab.home"].tap()
         guard app.buttons["connection.login"].waitForExistence(timeout: 5) else {
@@ -102,7 +100,7 @@ final class LiveBrewConnectivityTests: XCTestCase {
         cup.tap()
         let credited = NSPredicate { _, _ in seconds() == before + 1 }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: credited, object: nil)], timeout: 20), .completed, "One real tap must be confirmed by the server")
-        app.terminate(); app.launch(); app.buttons["tab.brew"].tap()
+        app.terminate(); app.launch(); acceptPrivacyDisclosureIfNeeded(app); app.buttons["tab.brew"].tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: credited, object: nil)], timeout: 45), .completed, "The confirmed second must survive relaunch")
         let connectEnabled = app.buttons["brew.connect"].isEnabled
         let summary = XCTAttachment(string: "server_confirmed_delta_seconds=1\npersisted_after_relaunch=true\nconnect_button_enabled=\(connectEnabled)")
@@ -160,7 +158,7 @@ final class LiveBrewConnectivityTests: XCTestCase {
         #if targetEnvironment(simulator)
         throw XCTSkip("Run explicitly on the owner's physical phone")
         #else
-        let app = XCUIApplication(); app.launchArguments = []; app.launch()
+        let app = XCUIApplication(); app.launchArguments = []; app.launch(); acceptPrivacyDisclosureIfNeeded(app)
         XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 10))
         app.buttons["tab.home"].tap()
         guard app.buttons["connection.login"].waitForExistence(timeout: 5) else {
@@ -199,7 +197,7 @@ final class LiveBrewConnectivityTests: XCTestCase {
         let diagnostic=XCTAttachment(string:String(data:try JSONSerialization.data(withJSONObject:probes,options:.prettyPrinted),encoding:.utf8)!)
         diagnostic.name="Physical-phone-strict-TLS-probes";diagnostic.lifetime = .keepAlways;add(diagnostic)
         XCTAssertTrue(probes.contains { $0["host"]=="teavpn.cc" && $0["status"]=="200" },"No successful strict TLS request from the physical phone")
-        let app=XCUIApplication();app.launchArguments=[];app.launch()
+        let app=XCUIApplication();app.launchArguments=[];app.launch(); acceptPrivacyDisclosureIfNeeded(app)
         XCTAssertTrue(app.buttons["tab.brew"].waitForExistence(timeout:10))
         app.buttons["tab.brew"].tap()
         let balance=app.staticTexts["brew.balance"]
@@ -221,7 +219,7 @@ final class NavigationSmokeTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        app = XCUIApplication(); app.launchArguments = ["-ui-testing"]; app.launch()
+        app = XCUIApplication(); app.launchArguments = ["-ui-testing"]; app.launch(); acceptPrivacyDisclosureIfNeeded(app)
     }
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

@@ -5,8 +5,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 
 from core.dependencies import get_db, get_admin_user
+from services.privacy import require_browsing_history
 
-router = APIRouter(prefix="/admin/xray/domains", tags=["XRay Domains"])
+router = APIRouter(prefix="/admin/xray/domains", tags=["XRay Domains"],
+                   dependencies=[Depends(require_browsing_history)])
 
 
 async def _clients(db):

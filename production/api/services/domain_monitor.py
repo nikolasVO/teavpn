@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 
 import httpx
 from pymongo import UpdateOne, UpdateMany
+from services.privacy import dns_history_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,8 @@ async def _dedupe_rkn(db):
 
 
 async def recheck_client_domains(db):
+    if not dns_history_enabled():
+        return 0
     domains = await db.client_domains.distinct("domain")
     matches = await rkn_matches(db, domains)
     ops = [UpdateMany({"domain": d}, {"$set": {"is_rkn": bool(m), "rkn_match": m}}) for d, m in matches.items()]
@@ -97,6 +100,8 @@ async def import_rkn(db):
 
 
 async def collect_domains(db):
+    if not dns_history_enabled():
+        return {"pairs": 0, "nodes": {}, "disabled": True}
     from services.node_control import control
     result = await asyncio.to_thread(control, "domains")
     now = datetime.now(timezone.utc).isoformat()

@@ -10,6 +10,7 @@ os.environ["MONGO_URL"] = "mongodb://127.0.0.1:1"
 os.environ["DB_NAME"] = "teavpn_test"
 os.environ["TEAVPN_TESTING"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy" / "teavpn"))
 
 
 @pytest.fixture

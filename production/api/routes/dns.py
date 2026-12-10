@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 
 from core.dependencies import require_node_hook, get_db, get_admin_user
+from services.privacy import dns_history_enabled, require_browsing_history
 
 router = APIRouter(prefix="/dns", tags=["DNS Monitoring"])
 logger = logging.getLogger(__name__)
@@ -84,6 +85,7 @@ async def check_domain_rkn(domain: str) -> dict:
 
 async def calculate_user_risk_zone(user_id: str) -> dict:
     """Calculate user's risk zone based on blocked site visits"""
+    require_browsing_history()
     db = get_db()
     total_visits = await db.dns_logs.count_documents({"user_id": user_id})
 
@@ -115,6 +117,8 @@ async def calculate_user_risk_zone(user_id: str) -> dict:
 
 async def update_user_risk_zone(user_id: str):
     """Update user's risk zone and create alert if needed"""
+    if not dns_history_enabled():
+        return
     db = get_db()
     risk_data = await calculate_user_risk_zone(user_id)
 
@@ -131,6 +135,8 @@ async def update_user_risk_zone(user_id: str):
 @router.post("/log")
 async def log_dns_query(data: DNSLogEntry, background_tasks: BackgroundTasks, node_hook=Depends(require_node_hook)):
     """Log DNS query from VPN server"""
+    if not dns_history_enabled():
+        return {"success": True, "stored": False, "log_id": None, "is_blocked": False}
     db = get_db()
     now = datetime.now(timezone.utc)
 
@@ -191,6 +197,8 @@ async def log_dns_query(data: DNSLogEntry, background_tasks: BackgroundTasks, no
 @router.post("/log-batch")
 async def log_dns_batch(data: DNSLogBatch, background_tasks: BackgroundTasks, node_hook=Depends(require_node_hook)):
     """Log multiple DNS queries at once"""
+    if not dns_history_enabled():
+        return {"success": True, "stored": False, "processed": 0, "blocked_found": 0}
     processed = 0
     blocked_count = 0
 
@@ -217,6 +225,7 @@ async def check_domain(domain: str, admin: dict = Depends(get_admin_user)):
 @router.get("/top-blocked")
 async def get_top_blocked_domains(limit: int = 50, admin: dict = Depends(get_admin_user)):
     """Get top blocked domains by visit count"""
+    require_browsing_history()
     db = get_db()
     pipeline = [
         {"$match": {"is_blocked": True}},
@@ -232,6 +241,7 @@ async def get_top_blocked_domains(limit: int = 50, admin: dict = Depends(get_adm
 @router.get("/user-stats/{user_id}")
 async def get_user_dns_stats(user_id: str, admin: dict = Depends(get_admin_user)):
     """Get DNS stats for a specific user"""
+    require_browsing_history()
     db = get_db()
     risk_data = await calculate_user_risk_zone(user_id)
 

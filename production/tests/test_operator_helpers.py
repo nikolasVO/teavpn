@@ -19,6 +19,8 @@ def access_line(host, second="01", port=443):
 
 
 def log_files(tmp_path, monkeypatch):
+    # Parser compatibility is retained only for an explicitly opted-in legacy node.
+    monkeypatch.setenv('TEAVPN_LEGACY_DNS_HISTORY_ENABLED', 'true')
     log = tmp_path / "access.log"
     state = tmp_path / "state" / "offset.json"
     monkeypatch.setattr(node_control, "ACCESS_LOG", log)

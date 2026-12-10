@@ -31,8 +31,7 @@ def write(path, content, mode=0o644):
 
 def server_config(private_key, short_id, server_name):
     return {
-        'log': {'loglevel': 'warning', 'access': '/var/log/xray/access.log',
-                'error': '/var/log/xray/error.log'},
+        'log': {'loglevel': 'none', 'access': 'none', 'error': 'none', 'dnsLog': False},
         'dns': {'servers': ['1.1.1.1', '8.8.8.8'], 'queryStrategy': 'UseIPv4'},
         'api': {'tag': 'api', 'services': ['StatsService']},
         'stats': {},

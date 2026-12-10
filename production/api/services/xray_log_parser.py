@@ -9,6 +9,7 @@ import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
+from services.privacy import dns_history_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ def _load_dns_mappings():
         except:
             pass
 
-_load_dns_mappings()
+# Mappings are loaded only by an explicitly enabled legacy collection run.
 
 
 # Known IP ranges -> service names
@@ -66,6 +67,8 @@ KNOWN_RANGES = {
 
 def reverse_dns(ip):
     """Resolve IP to domain name with multiple methods"""
+    if not dns_history_enabled():
+        return ip
     if ip in DNS_CACHE:
         return DNS_CACHE[ip]
 
@@ -133,6 +136,9 @@ def parse_xray_log(lines):
 
 async def parse_and_store(db, max_lines=5000):
     """Parse recent xray log and store user activity in MongoDB"""
+    if not dns_history_enabled():
+        return {"parsed": 0, "new_sites": 0, "disabled": True}
+    _load_dns_mappings()
     try:
         with open(LOG_FILE, "r") as f:
             lines = f.readlines()

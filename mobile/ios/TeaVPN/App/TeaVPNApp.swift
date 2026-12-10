@@ -12,7 +12,8 @@ struct TeaVPNApp: App {
             }
             _model = StateObject(wrappedValue: AppModel(preferences: DefaultsSettingsRepository(defaults: suite),
                                                        demoRepository: OfflineDemoRepository(defaults: suite),
-                                                       routerAccount: RouterAccountModel(store: UITestRouterStore())))
+                                                       routerAccount: RouterAccountModel(store: UITestRouterStore()),
+                                                       privacyConsent: PrivacyConsentStore(defaults: suite)))
         } else { _model = StateObject(wrappedValue: AppModel()) }
     }
     var body: some Scene {

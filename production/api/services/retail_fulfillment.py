@@ -30,7 +30,7 @@ async def enqueue(db, order, paid_at, session):
     shadow_id = "retail:" + order["id"]
     await db.orders.update_one({"id": shadow_id}, {"$setOnInsert": {
         "id": shadow_id, "user_id": order["user_id"], "commerce_order_id": order["id"],
-        "server_id": server["id"], "devices": devices, "duration_days": 30 * vpn["months"],
+        "server_id": server["id"], "devices": devices, "duration_days": 30 * vpn["months"], "access_scope": "mobile",
         "plan_name": "VPN TEA", "amount": order["quote"]["amount_minor"] / 100, "currency": "RUB",
         "status": "paid", "created_at": paid_at, "paid_at": paid_at, "settled_at": paid_at,
         "payment_method": "xhub", "retail_terms": {"months": vpn["months"],

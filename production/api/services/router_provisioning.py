@@ -143,7 +143,7 @@ async def create_account(db, admin, data, synchronize=None, *, defer=False):
             fail(409, "Account already exists; choose existing account")
         grant = {"id": grant_id, "operation_key": operation_key, "request_hash": fingerprint,
                  "user_id": user_id, "xray_client_id": client_id, "email": body["email"],
-                 "subscription": body["subscription"], "purpose": "router_customer_provisioning",
+                 "subscription": body["subscription"], "purpose": "router_customer_provisioning", "access_scope": "router",
                  "issued_by": admin["sub"], "reason": body["reason"], "created_at": now.isoformat(),
                  "expires_at": expiry, "status": "provisioning" if plan["vpn_available"] else "unpaid"}
         user = {"id": user_id, "identity_key": "email:" + body["email"], "email": body["email"],
@@ -153,7 +153,7 @@ async def create_account(db, admin, data, synchronize=None, *, defer=False):
                 "created_at": now.isoformat(), "created_by": "router_operator", "created_by_admin": admin["sub"],
                 "subscription": {"status": "inactive", "devices_limit": 0}}
         client = {"id": client_id, "uuid": str(uuid.uuid4()), "sub_token": secrets.token_urlsafe(32),
-                  "user_id": user_id, "ownership": "router_operator", "operator_grant_id": grant_id,
+                  "user_id": user_id, "ownership": "router_operator", "operator_grant_id": grant_id, "access_scope": "router",
                   "status": "provisioning" if plan["vpn_available"] else "inactive",
                   "name": plan["label"] + " · роутер", "created_at": now.isoformat(),
                   "expires_at": expiry, "traffic_used_bytes": 0}
