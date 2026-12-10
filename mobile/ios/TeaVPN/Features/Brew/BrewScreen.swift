@@ -160,7 +160,6 @@ struct BrewScreen: View {
         // Keep scroll content inside the area above the persistent tab bar.
         // The extra safe-area padding leaves room for controls near its edge.
         .safeAreaPadding(.bottom, 12)
-        .clipped()
         .accessibilityIdentifier("brew.scroll")
         .buttonStyle(.plain)
         .environment(\.tea,TeaPalette.dark).preferredColorScheme(.dark)

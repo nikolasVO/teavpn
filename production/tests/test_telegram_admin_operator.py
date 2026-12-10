@@ -284,7 +284,7 @@ def test_non_root_exits_before_args_credentials_or_database(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_created_profile_is_accepted_by_existing_router_and_native_policy(database):
+async def test_created_router_profile_is_not_a_native_mobile_entitlement(database):
     from services import mobile_account, router_devices
     from test_router_control import OwnerCollection
     issue(database)
@@ -297,7 +297,7 @@ async def test_created_profile_is_accepted_by_existing_router_and_native_policy(
         setattr(adapter, name, collection)
     access = await router_devices.router_access(adapter, client, user["id"])
     assert access["kind"] == "operator_customer" and access["grant"]["subscription"] == "max_forever"
-    assert await mobile_account.allowed_profile(adapter, client, user["id"])
+    assert not await mobile_account.allowed_profile(adapter, client, user["id"])
     assert not await mobile_account.allowed_profile(adapter, client, "different-owner")
     adapter.router_operator_grants.documents[0]["status"] = "revoked"
     assert not await mobile_account.allowed_profile(adapter, client, user["id"])

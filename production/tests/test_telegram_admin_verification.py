@@ -59,7 +59,8 @@ async def test_verifier_uses_actual_entitlement_helpers_with_no_writes_or_sessio
     before = {name: copy.deepcopy(col.collection.documents) for name, col in vars(database).items()}
     result = await verifier.verify(database, TG)
     assert result["verified"] and result["read_only"] and not result["auth_session_created"]
-    assert result["canonical_subscription_policy"] and result["router_policy"] and result["native_mobile_policy"]
+    assert result["canonical_subscription_policy"] and result["router_policy"] and result["router_only_policy"]
+    assert not result["native_mobile_policy"]
     assert result["available_countries"] == ["DE", "NL"] and result["other_owner_rejected"]
     assert not result["human_telegram_confirmation_tested"]
     profile = database.xray_clients.collection.documents[0]

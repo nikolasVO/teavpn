@@ -263,12 +263,22 @@ final class NavigationSmokeTests: XCTestCase {
         let tab = app.buttons["tab.brew"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 5))
         XCTAssertTrue(connect.waitForExistence(timeout: 5))
-        for _ in 0..<4 {
-            if connect.frame.minY >= scroll.frame.minY && connect.frame.maxY <= tab.frame.minY - 8 { break }
-            scroll.swipeUp()
+        // SwiftUI reports CGRect.null for clipped off-screen controls. Query one
+        // snapshot per check and wait for scrolling to settle before asserting.
+        let visible = NSPredicate { _, _ in
+            let frame = connect.frame
+            return !frame.isNull && !frame.isInfinite && !frame.isEmpty
+                && frame.minY >= scroll.frame.minY && frame.maxY <= tab.frame.minY - 8
         }
-        XCTAssertGreaterThanOrEqual(connect.frame.minY, scroll.frame.minY)
-        XCTAssertLessThanOrEqual(connect.frame.maxY, tab.frame.minY - 8, "The whole VPN button must be above the bottom navigation")
+        for _ in 0..<6 {
+            if visible.evaluate(with: nil) { break }
+            // Anchor the gesture to the visible window, not SwiftUI's clipped
+            // content frame (which can include controls outside the viewport).
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.35)))
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 2) == .completed { break }
+        }
+        XCTAssertTrue(visible.evaluate(with: nil), "The whole VPN button must be above the bottom navigation")
         // In the offline fixture the button is intentionally disabled; when enabled,
         // also ensure that its visible center can receive a touch.
         if connect.isEnabled { XCTAssertTrue(connect.isHittable) }

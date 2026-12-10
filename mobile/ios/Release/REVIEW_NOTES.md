@@ -1,4 +1,4 @@
-# App Review Information — TeaVPN 0.5.0 / build 6
+# App Review Information — TeaVPN 0.5.0 / build 7
 
 Подготовлено 10 декабря 2026 года (МСК). Текст Notes ниже предназначен для
 App Store Connect; служебные пояснения в Apple не копировать.

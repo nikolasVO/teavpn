@@ -87,8 +87,8 @@ async def verify(db, telegram_id, probe=False):
     access = await router_devices.router_access(db, profile, user["id"])
     require(access and access.get("kind") == "operator_customer" and access["grant"]["id"] == grant["id"],
             "Existing router entitlement policy rejects the administrative grant")
-    require(await mobile_account.allowed_profile(db, profile, user["id"]),
-            "Existing native mobile entitlement policy rejects the administrative grant")
+    require(not await mobile_account.allowed_profile(db, profile, user["id"]),
+            "Router administrative grant unexpectedly authorizes native mobile VPN")
     require(not await mobile_account.allowed_profile(db, profile, "verification-unrelated-owner"),
             "Administrative grant unexpectedly allows a different customer owner")
     config = build_config(profile)
@@ -98,7 +98,8 @@ async def verify(db, telegram_id, probe=False):
         "telegram_id": telegram_id, "user_id": user["id"], "admin_id": admin["id"], "role": admin["role"],
         "grant_id": grant["id"], "xray_client_id": profile["id"], "subscription": "max_forever",
         "expires_at": None, "traffic_limit_gb": None, "telegram_only_new_identity": True,
-        "canonical_subscription_policy": True, "router_policy": True, "native_mobile_policy": True,
+        "canonical_subscription_policy": True, "router_policy": True, "native_mobile_policy": False,
+        "router_only_policy": True,
         "other_owner_rejected": True, "available_countries": sorted(countries),
         "human_telegram_confirmation_tested": False, "checked_at": datetime.now(timezone.utc).isoformat()}
     if probe:

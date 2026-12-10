@@ -1,6 +1,18 @@
 # Privacy review of the iOS candidate 0.5.0
 
-## First-use disclosure update — 10 December 2026
+## Current live audit — build 7, 10 December 2026
+
+The production fleet and Mongo metadata have now been inspected. The previous
+unverified no-history assumption is false in the deployed service: Xray logs
+and user-linked visited-domain collections remain active. See the complete
+[App Privacy audit](APP_PRIVACY_AUDIT.md) and [release report](FINAL_PREPARATION.md).
+Build 7 disclosure 2026-12-10.2 states the actual retained network data; its
+manifest additionally includes browsing history, purchases, support/contact,
+other diagnostics and other data. Collection-disable changes remain undeployed.
+The native required-reason review below is still open. Earlier build 6 evidence
+and planned deployment statements below are historical, not proof of deployment.
+
+## Historical first-use disclosure update — build 6
 
 Version remains **0.5.0**, build **6**. The first screen contains bundled RU/EN
 information about account, network, TEA BREW, router, optional prize contacts,
