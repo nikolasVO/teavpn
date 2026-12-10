@@ -185,11 +185,11 @@ struct BrewDetailsScreen: View {
         ForEach(notifications) { item in InfoCard(title:item.title,message:String(item.createdAt.prefix(16)).replacingOccurrences(of:"T",with:" ")) }
         ForEach(prizes) { prize in
             InfoCard(title:"\(prize.season) / \(prize.place)",message:prize.prize.title+" · "+prize.status)
-            if prize.status == "awaiting_claim" {
+            if prize.status == "awaiting_claim" && brew.state?.leagueEnabled == true {
                 if brew.guest {
                     TeaButton(title:model.t("ВОЙТИ ДЛЯ ПОЛУЧЕНИЯ", "SIGN IN TO CLAIM")) { dismiss(); model.navigate(.authentication) }
                 } else {
-                    AuthField(title:model.t("Контакт и данные доставки", "Contact and delivery details"),placeholder:model.t("Как с вами связаться", "How to contact you"),value:$contact)
+                    AuthField(title:model.t("Контакт для связи по призу", "Prize contact"),placeholder:model.t("Email или имя пользователя Telegram", "Email or Telegram username"),value:$contact)
                     Toggle(model.t("Принимаю официальные правила получения приза", "I accept the official prize rules"),isOn:$prizeConsent)
                     TeaButton(title:model.t("ПОЛУЧИТЬ ПРИЗ", "CLAIM PRIZE"),busy:claiming) { Task { await claim(prize.id) } }
                         .disabled(!prizeConsent || contact.count<3)

@@ -64,6 +64,7 @@ for phase_id in app['buildPhases']:
 check(set(compiled)==set((ROOT/'TeaVPN').rglob('*.swift')) | set((ROOT/'VPNShared').rglob('*.swift')),'All application and shared VPN Swift sources are compiled')
 check(not any('IntegrationTemplates' in str(f) for f in compiled),'Incomplete Packet Tunnel template is excluded from app target')
 check(ROOT/'TeaVPN/Resources/PrivacyInfo.xcprivacy' in resource_paths,'Privacy manifest is a bundle resource')
+check([p for p in resource_paths if p.suffix=='.xcprivacy']==[ROOT/'TeaVPN/Resources/PrivacyInfo.xcprivacy'],'App copies exactly its own privacy manifest')
 check(ROOT/'TeaVPN/Resources/Assets.xcassets' in resource_paths,'Asset catalog is a bundle resource')
 check(ROOT/'TeaVPN/Configuration/Info.plist' not in resource_paths,'Info.plist is not copied as an ordinary resource')
 info=plistlib.loads((ROOT/'TeaVPN/Configuration/Info.plist').read_bytes())
@@ -106,10 +107,14 @@ check('import NetworkExtension' in swift,'Phone VPN uses the system NetworkExten
 tunnel=next(o for o in objects.values() if o['isa']=='PBXNativeTarget' and o['name']=='PacketTunnel')
 check(tunnel['productType']=='com.apple.product-type.app-extension','Packet Tunnel is an extension target')
 tunnel_compiled=[]
+tunnel_resources=[]
 for phase_id in tunnel['buildPhases']:
  phase=objects[phase_id]
  if phase['isa']=='PBXSourcesBuildPhase':
   tunnel_compiled.extend(files[objects[bf]['fileRef']] for bf in phase['files'])
+ if phase['isa']=='PBXResourcesBuildPhase':
+  tunnel_resources.extend(files[objects[bf]['fileRef']] for bf in phase['files'])
+check([p for p in tunnel_resources if p.suffix=='.xcprivacy']==[ROOT/'PacketTunnel/PrivacyInfo.xcprivacy'],'Tunnel copies exactly its own privacy manifest')
 check(set(tunnel_compiled)==set((ROOT/'PacketTunnel').glob('*.swift')) | set((ROOT/'VPNShared').glob('*.swift')),'Extension compiles provider, engine and shared contracts')
 check(any(objects[p]['isa']=='PBXCopyFilesBuildPhase' and objects[p].get('dstSubfolderSpec')==13 for p in app['buildPhases']),'Application embeds its VPN extension')
 router_client=(ROOT/'TeaVPN/Core/RouterClient.swift').read_text()

@@ -57,7 +57,8 @@ def telemetry(database):
 
 
 @pytest.mark.asyncio
-async def test_scoped_diagnostics_have_all_time_totals_domains_and_no_credentials(telemetry, client):
+async def test_scoped_diagnostics_have_all_time_totals_domains_and_no_credentials(telemetry, client, monkeypatch):
+    monkeypatch.setenv('TEAVPN_LEGACY_DNS_HISTORY_ENABLED', 'true')
     result = await client.get('/api/admin/xray/clients/sales-a/diagnostics', headers=headers())
     assert result.status_code == 200
     body=result.json();traffic=body['traffic']
@@ -94,7 +95,8 @@ async def test_customer_anonymous_and_revoked_operator_are_denied(telemetry, cli
 
 
 @pytest.mark.asyncio
-async def test_missing_stale_and_colliding_observations_never_claim_health(telemetry, client):
+async def test_missing_stale_and_colliding_observations_never_claim_health(telemetry, client, monkeypatch):
+    monkeypatch.setenv('TEAVPN_LEGACY_DNS_HISTORY_ENABLED', 'true')
     telemetry.traffic_snapshots.documents=[]
     telemetry.node_health.documents[0]['checked_at']='2000-01-01T00:00:00Z'
     telemetry.xray_clients.documents.append(profile('sales-b',uuid=UUID[:8]+'-2222-4222-8222-222222222222'))
@@ -102,6 +104,22 @@ async def test_missing_stale_and_colliding_observations_never_claim_health(telem
     assert result['traffic']['stale'] and result['traffic']['sampled_at'] is None
     assert all(r['status']=='unknown' for r in result['routes'])
     assert result['activity']['ambiguous'] and result['activity']['domains']==[]
+
+
+@pytest.mark.asyncio
+async def test_default_diagnostics_keep_accounting_without_reading_old_domains(telemetry, client, monkeypatch):
+    monkeypatch.delenv('TEAVPN_LEGACY_DNS_HISTORY_ENABLED', raising=False)
+    class NoHistory:
+        def __getattr__(self, name):
+            raise AssertionError('Diagnostics must not read historical destinations')
+    telemetry.client_domains = NoHistory()
+    telemetry.domain_monitor_state = NoHistory()
+    result = await client.get('/api/admin/xray/clients/sales-a/diagnostics', headers=headers())
+    assert result.status_code == 200
+    body = result.json()
+    assert body['traffic']['total_bytes'] == 1500
+    assert body['activity']['domains'] == [] and body['activity']['total'] == 0
+    assert body['activity']['updated_at'] is None
 
 
 @pytest.mark.asyncio

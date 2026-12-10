@@ -1,5 +1,16 @@
 # TeaVPN 0.5.0 (7) — App Store Connect
 
+> Обновление 10.12.2026, remediation: подготовлен отдельный privacy overlay без
+> mobile/router прав; production не изменён. На 19:27 UTC primary недоступен,
+> standby readiness=503 / Mongo ReplicaSetNoPrimary, KG1/KG2 недоступны.
+> Призы не запускались (подтверждение владельца). Для кандидата Build 8:
+> Phone Number/Physical Address DO NOT SELECT, остальные значения и основания —
+> [APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md), 14 SELECT / 21 NO.
+> Browsing History остаётся SELECT. Текущий результат и пути:
+> [PRIVACY_REMEDIATION_RESULT.md](PRIVACY_REMEDIATION_RESULT.md).
+> Прежние snapshots ниже исторические; не считать их новым production acceptance.
+
+
 Подготовлено 10 декабря 2026 года. **DRAFT / НЕ ГОТОВО К ОТПРАВКЕ.**
 Поля ниже подготовлены локально; карточка Connect не изменялась. Upload,
 App Review и публикация не выполнялись. Production privacy fixes ещё не
@@ -64,6 +75,13 @@ URL ранее подтверждён рендером без авторизац
 
 ## App Privacy — текущее production, не целевое состояние
 
+Актуальные ответы и пошаговое заполнение: **[APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md)**,
+повторная production-проверка 10.12.2026 16:43 UTC. История продолжает
+собираться; два KG-узла сейчас UNVERIFIED. Analytics подтверждена для User ID;
+игровая админская Analytics пока не deployed. Ниже purposes синхронизированы
+с этим уточнением. Условные призовые Phone/Address не выдаются за уже
+собранные данные; внешние практики поставщиков требуют подтверждения.
+
 Does this app collect data? **YES**. Tracking **NO**; сторонней рекламы,
 IDFA и cross-app advertising attribution не найдено. Для **каждого YES**:
 Data Linked to You **YES**, Used for Tracking **NO**. Цели: F = App Functionality,
@@ -72,16 +90,16 @@ Other Purposes в проверенных активных flows не назна�
 Для NO дополнительные linked/purpose вопросы не заполняются.
 
 Полная таблица ниже сформирована из фактического APP_PRIVACY_AUDIT.md.
-Name/Phone/Address/Other Contact включены по поставляемому функционалу prize
-claim; live league/rules выключены и claims=0. Включение этого flow требует
-отдельного допуска; это не подтверждение фактического сбора адресов сейчас.
+Для кандидата Build 8 Phone Number/Physical Address сняты: владелец подтвердил,
+что выдача не запускалась. Name/Other Contact остаются из-за аккаунта/Telegram
+и поддержки. Перед будущим запуском призов отдельно обновить правила и данные.
 
 | Категория Apple | YES/NO | Данные, место и срок хранения | Цель | Получатели / доказательство |
 | --- | --- | --- | --- | --- |
 | Name | YES | Имя существующего аккаунта в `users`; при призе имя получателя в зашифрованном `brew_prize_claims`. До удаления; общего TTL нет | F | Данные выбранного входа/существующего аккаунта; оператор выдачи приза. E1/E3 |
 | Email Address | YES | Обычный/Apple relay email в `users`, запрос кода; аккаунт до удаления, запросы с TTL | F | Resend для OTP, Apple для выбранного входа. E1/E2 |
-| Phone Number | YES | Не требуется для VPN/входа; предусмотрен в зашифрованной призовой заявке. TTL не установлен | F | Оператор и согласованный перевозчик при реальной выдаче; фактический перевозчик не подтверждён. E3 |
-| Physical Address | YES | Только адрес доставки утверждённого приза, `brew_prize_claims`, шифрование; TTL не установлен | F | Как для Phone Number. E3 |
+| Phone Number | NO | В кандидате Build 8 не запрашивается, выдачи призов нет | — | Подтверждение владельца и исправленный client disclosure |
+| Physical Address | NO | Доставка не запущена; в кандидате Build 8 адрес не запрашивается | — | Подтверждение владельца и исправленный client disclosure |
 | Other User Contact Info | YES | Telegram handle/идентификатор выбранного контакта и обращения в поддержку; `users`, переписка оператора. Фиксированный срок переписки не подтверждён | F | Telegram/поддержка; E1/E4. Handle также относится к User ID |
 | Health | NO | HealthKit и медицинского сбора нет | — | E0 |
 | Fitness | NO | Датчиков активности/фитнес-сбора нет | — | E0 |
@@ -101,11 +119,11 @@ claim; live league/rules выключены и claims=0. Включение эт
 | Browsing History | YES | Посещённые домены + VPN UID, обращения/назначения в Xray; `client_domains`, `xray_activity`, файлы узлов | F | Собственный сборщик, хостинг; DNS-резолверы получают запросы. E9. Очистка `client_domains` по `last_seen > 90 дней` выполняется сборщиком; у `xray_activity` TTL нет |
 | Search History | NO | Поиск в интерфейсе локальный, отправки/истории запросов поиска нет | — | E0/E8 |
 | User ID | YES | Account/guest ID, Apple sub, Telegram ID/handle, VPN UUID, referral ID; Mongo/Keychain; общий TTL аккаунта отсутствует | F, A | Выбранный вход Apple/Telegram, собственный API/узлы. E1/E2/E6 |
-| Device ID | YES | Installation UUID, его HMAC/хеш, ID сеанса, router ID. Keychain/UserDefaults/Mongo | F, A | Собственный API/привязанный роутер; E1/E6/E8. Нет IDFA |
+| Device ID | YES | Installation UUID, его HMAC/хеш, ID сеанса, router ID. Keychain/UserDefaults/Mongo | F | Собственный API/привязанный роутер; E1/E6/E8. Нет IDFA; игровая Analytics ещё не deployed |
 | Purchases / Purchase History | YES | Существующий план, срок, квота, оплаченный/grant доступ и история оснований прав в общей БД; срок финансового хранения документально не установлен | F | API/Mongo; новые платежи из iOS не инициируются. E5 |
-| Product Interaction | YES | Подтверждённые тапы, задания, команды роутера, согласия; Mongo `brew_*`/router audit; общего TTL нет | F, A | Собственный API/хостинг; E6/E8 |
+| Product Interaction | YES | Подтверждённые тапы, задания, команды роутера; Mongo `brew_*`/router audit; общего TTL нет. Privacy consent хранится локально | F | Собственный API/хостинг; E6/E8; игровая Analytics ещё не deployed |
 | Advertising Data | NO | Рекламных показов/SDK/IDFA нет | — | E0 |
-| Other Usage Data | YES | Время VPN, heartbeat/lease, баланс секунд, счётчики байт/квот, времена входа/подключения | F, A | API/узлы/Mongo; общего TTL нет, кроме временных сессий; E1/E6/E7 |
+| Other Usage Data | YES | Время VPN, heartbeat/lease, баланс секунд, счётчики байт/квот, времена входа/подключения | F | API/узлы/Mongo; общего TTL нет, кроме временных сессий; E1/E6/E7. Mobile/Brew usage Analytics не подтверждена |
 | Crash Data | NO | Crashlytics/Sentry/MetricKit или отправки отчётов о падении приложения/extension нет | — | E0; пользовательские диагностические обращения учитываются отдельно |
 | Performance Data | NO | Нет сбора клиентских launch/hang/energy/memory/latency метрик. Серверные health probes не являются измерениями устройства пользователя | — | E0/E7 |
 | Other Diagnostic Data | YES | API/nginx/Xray ошибки, статусы и журналы обслуживания, router diagnostics; могут связываться с IP/профилем | F | Собственный хостинг/API/узлы; E7/E8/E9. Файловые/журнальные сроки см. ниже |
@@ -213,12 +231,31 @@ Review contact: admin@teavpn.cc
 | Pricing | Бесплатное скачивание по ТЗ. Коммерческие тарифы не менять |
 | Availability | RUS — предложено, не подтверждён допуск VPN в России. Требуется территориальная правовая оценка, наличие юрлица её не заменяет |
 | Monetization / IAP | StoreKit/IAP не внедрялись. Допустимость существующего платного доступа без IAP остаётся отдельным вопросом Apple. Не заявлять reader exception без основания |
-| Screenshots | Candidate ZIP указан ниже; четыре активных состояния на обоих устройствах пока отсутствуют. Не загружать guest alert как выбор платного сервера |
+| Screenshots | ZIP с отдельными папками medium iPhone / large iPhone / iPad указан ниже; четыре активных состояния пока отсутствуют. Не загружать guest alert как выбор платного сервера |
 | Accessibility / возраст / regional compliance | Отвечать только по проверенным сценариям и действующим формам; непроверенные возможности не декларировать как supported |
 | Build selection | Текущий подписанный кандидат build 7; пересборка не нужна для одних backend/docs изменений. Изменение native manifest/library впоследствии потребует нового build |
 | Version release | В будущем выбрать Manual release. Сейчас не отправлять на Review, не публиковать, не загружать build |
 
-ZIP подготовленного гостевого набора после решения владельца оставить
+Актуальный ZIP после исправления ошибки `File dimensions are invalid`:
+`artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-screenshots-fixed.zip`.
+Распаковать и загружать **PNG только из папки выбранного размера**, не ZIP:
+
+| Папка в ZIP | Секция App Store Connect | Количество |
+| --- | --- | --- |
+| `iPhone-medium_1206x2622` | iPhone with Dynamic Island (medium display), как на снимке владельца | 6 |
+| `iPhone-large_1320x2868` | iPhone with Dynamic Island (large display) | 6 |
+| `iPad-13_2064x2752` | iPad 13-inch display | 6 |
+
+Отклонённые файлы сначала убрать из секции medium. Ранее выданные PNG
+1320×2868 соответствуют секции **large**; в medium Apple их не принимает.
+Новые medium PNG сняты на симуляторе iPhone 17 Pro в Release, без изменения
+размера, обрезки или дорисовки. UI capture test прошёл; 58 Swift-файлов клиента
+в capture workspace совпадают с текущим исходным кодом. Все 18 PNG полностью
+декодированы, RGB без alpha, размеры проверены; ZIP CRC пройден.
+[Требования Apple к размерам](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
+Снимки остаются гостевыми UI captures в изоляции теста, без live VPN.
+
+Предыдущий ZIP подготовленного гостевого набора после решения владельца оставить
 активные состояния непроверенными:
 `artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip`.
 В нём 12 настоящих guest captures; connected/paid/Brew-balance states не

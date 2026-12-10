@@ -1,5 +1,88 @@
 # App Privacy: TeaVPN 0.5.0 — проверка 10 декабря 2026
 
+> Обновление 10.12.2026, remediation: подготовлен отдельный privacy overlay без
+> mobile/router прав; production не изменён. На 19:27 UTC primary недоступен,
+> standby readiness=503 / Mongo ReplicaSetNoPrimary, KG1/KG2 недоступны.
+> Призы не запускались (подтверждение владельца). Для кандидата Build 8:
+> Phone Number/Physical Address DO NOT SELECT, остальные значения и основания —
+> [APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md), 14 SELECT / 21 NO.
+> Browsing History остаётся SELECT. Текущий результат и пути:
+> [PRIVACY_REMEDIATION_RESULT.md](PRIVACY_REMEDIATION_RESULT.md).
+> Прежние snapshots ниже исторические; не считать их новым production acceptance.
+
+
+## Актуальное дополнение: 16:43 UTC / 19:43 МСК
+
+**Для заполнения формы использовать [APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md).**
+В нём все 35 категорий, purposes/linked/tracking, подробные источники/хранилища/
+сроки и последовательность действий для каждой из 16 SELECT-категорий.
+Ниже сохранены утренние проверки; приведённые в них counts/time не являются
+текущим snapshot.
+
+- Сейчас повторно доступны **9/11 хостов**: primary API и 8/10 VPN nodes
+  (включая standby LV2). **KG1/KG2 UNVERIFIED:** прямой SSH и маршруты через
+  LV/API не дали сессии. Утренний успех 11/11 не подменяет эту границу.
+- На обоих API по-прежнему отсутствует `services/privacy.py`, в live
+  `domain_monitor.py`/`xray_log_parser.py` нет `dns_history_enabled` guard.
+  Main Xray access/error logs включены на всех восьми доступных VPN-узлах.
+  Privacy rollout **НЕ АКТИВИРОВАН**.
+- Mongo: **client_domains=34546**, **xray_activity=15581**. Рост относительно
+  утренних 34258 подтверждён; collector state 16:39:42 UTC показывает успешное
+  чтение семи узлов и ошибки FI/KG1/KG2. Это не остановка истории на этих узлах.
+  **Browsing History SELECT, Linked YES, Tracking NO**.
+- Email Address: **App Functionality; Linked YES; Tracking NO** по проверенному
+  OTP/identity потоку. Resend сам по себе не доказательство рекламного tracking;
+  account settings/DPA/retention поставщика и внешние действия оператора UNVERIFIED.
+- Новый read-only live scan уточнил purposes: игровой
+  `services/tea_brew/admin.py` **на primary/standby отсутствует**; его overview
+  в ветке нельзя считать deployed Analytics. Gameplay Content / Device ID /
+  Product Interaction / Other Usage Data: подтверждённый Purpose **F**.
+  User ID: **F+A**, поскольку реальные `routes/admin.py:get_admin_stats` и
+  `routes/stats.py:get_admin_vpn_stats` считают аудиторию общей users/VPN базы.
+  Analytics Device ID/Product Interaction/Other Usage Data из утренней таблицы
+  снята до подтверждения фактического использования; возможные внешние экспорты
+  оператора не проверены. Не приписывать iOS старые OpenVPN connection_logs.
+- Повторно проверен именно подтверждённый владельцем IPA 0.5.0 (7), SHA-256
+  `8d370cc8ffcf4e74b888a9937eb387b57d8312befde464657d84785b4c330856`.
+  Клиентские runtime sources после build commit не менялись. В обоих manifests
+  16 типов, linked=true/tracking=false; однако три перечисленных выше типа
+  ещё декларируют A, не подтверждённую действующим Brew backend. Для устранения
+  этого расхождения в manifests нужна новая сборка; label меняется отдельно.
+  Native FileTimestamp review также остаётся открыт.
+- Phone/Physical Address оставлены SELECT для условного заявленного prize
+  flow. **Это не подтверждённый текущий сбор:** league/rules=false, claims=0,
+  contact_encrypted records=0, UI имеет одно свободное поле, не отдельные
+  typed phone/address fields. Optional Disclosure всех условий не доказан.
+  Полный product/delivery process требуется подтвердить до финализации.
+- Live TTL `brew_auth_requests.purge_at` теперь подтверждён. Остальные
+  проверенные TTL/logrotate/backup bounds приведены в новом документе.
+  Полное стирание старой истории/архивов не выполнялось и не доказано.
+- Публичные `/legal/privacy` и `/help` отрисованы в браузере, HTTP 200.
+  Privacy всё ещё редакции **24.11.2026**, без нового iOS/TEA BREW/Resend section;
+  website policy не соответствует полноте bundled disclosure/production.
+  Для необязательного Privacy Choices можно оставить поле пустым или использовать
+  действующий `https://teavpn.cc/legal/privacy` (§6 о запросах/удалении).
+- Дополнительно подтверждён legacy source path `ip-api.com` reverse lookup
+  назначения, **live parser line 90**, без privacy guard. Реальные вызовы/
+  retention UNVERIFIED. Запрашиваемые поля org/isp/reverse не геолокация клиента;
+  Coarse Location по одному этому основанию не выбирается. Это возможный
+  дополнительный получатель при оценке 5.4, не рекламный Tracking.
+
+Receipts: `artifacts/privacy-connect-20261210/audit-summary.json`,
+`*.private.json`, `kg-retry-summary.json`, `live-code-proof.json`,
+`live-analytics.json`, `ipa-manifests.json`, `public-pages.json`.
+Снимки metadata/config/исходников не включают выгрузку customer rows/log lines.
+Публичные policy/help text snapshots сохранены отдельно. На production не было
+изменений, restart, отправок OTP/messages, команд роутерам или удаления данных.
+
+**Декларация не публиковалась. Готовность окончательной декларации/подачи не
+подтверждена:** policy mismatch, неполная повторная fleet-проверка, providers/
+retention/prize process, manifests/native review и 5.4 остаются открытыми.
+Юридическая идентификация издателя, Россия и paid access без IAP — отдельные
+вопросы, которые галочки не решают.
+
+## Утренний аудит и последующие уточнения
+
 **Это таблица фактической работающей инфраструктуры и функций кандидата, а не
 подтверждение готовности подачи.** Проверены исходники iOS/PacketTunnel/API,
 конфигурации и метаданные БД двух API-хостов и десяти VPN-узлов. Приватные
@@ -99,11 +182,11 @@ Tracking = NO** по проверенным потокам: рекламных S
 | Browsing History | YES | Посещённые домены + VPN UID, обращения/назначения в Xray; `client_domains`, `xray_activity`, файлы узлов | F | Собственный сборщик, хостинг; DNS-резолверы получают запросы. E9. Очистка `client_domains` по `last_seen > 90 дней` выполняется сборщиком; у `xray_activity` TTL нет |
 | Search History | NO | Поиск в интерфейсе локальный, отправки/истории запросов поиска нет | — | E0/E8 |
 | User ID | YES | Account/guest ID, Apple sub, Telegram ID/handle, VPN UUID, referral ID; Mongo/Keychain; общий TTL аккаунта отсутствует | F, A | Выбранный вход Apple/Telegram, собственный API/узлы. E1/E2/E6 |
-| Device ID | YES | Installation UUID, его HMAC/хеш, ID сеанса, router ID. Keychain/UserDefaults/Mongo | F, A | Собственный API/привязанный роутер; E1/E6/E8. Нет IDFA |
+| Device ID | YES | Installation UUID, его HMAC/хеш, ID сеанса, router ID. Keychain/UserDefaults/Mongo | F | Собственный API/привязанный роутер; E1/E6/E8. Нет IDFA; planned game analytics ещё не deployed |
 | Purchases / Purchase History | YES | Существующий план, срок, квота, оплаченный/grant доступ и история оснований прав в общей БД; срок финансового хранения документально не установлен | F | API/Mongo; новые платежи из iOS не инициируются. E5 |
-| Product Interaction | YES | Подтверждённые тапы, задания, команды роутера, согласия; Mongo `brew_*`/router audit; общего TTL нет | F, A | Собственный API/хостинг; E6/E8 |
+| Product Interaction | YES | Подтверждённые тапы, задания, команды роутера; Mongo `brew_*`/router audit; общего TTL нет. Privacy consent хранится локально | F | Собственный API/хостинг; E6/E8; planned game analytics ещё не deployed |
 | Advertising Data | NO | Рекламных показов/SDK/IDFA нет | — | E0 |
-| Other Usage Data | YES | Время VPN, heartbeat/lease, баланс секунд, счётчики байт/квот, времена входа/подключения | F, A | API/узлы/Mongo; общего TTL нет, кроме временных сессий; E1/E6/E7 |
+| Other Usage Data | YES | Время VPN, heartbeat/lease, баланс секунд, счётчики байт/квот, времена входа/подключения | F | API/узлы/Mongo; общего TTL нет, кроме временных сессий; E1/E6/E7. Mobile/Brew usage Analytics не подтверждена |
 | Crash Data | NO | Crashlytics/Sentry/MetricKit или отправки отчётов о падении приложения/extension нет | — | E0; пользовательские диагностические обращения учитываются отдельно |
 | Performance Data | NO | Нет сбора клиентских launch/hang/energy/memory/latency метрик. Серверные health probes не являются измерениями устройства пользователя | — | E0/E7 |
 | Other Diagnostic Data | YES | API/nginx/Xray ошибки, статусы и журналы обслуживания, router diagnostics; могут связываться с IP/профилем | F | Собственный хостинг/API/узлы; E7/E8/E9. Файловые/журнальные сроки см. ниже |
@@ -141,7 +224,9 @@ Tracking = NO** по проверенным потокам: рекламных S
   они не заменяют утверждённую политику хранения/удаления и legal holds.
   На проверенных хостах nginx: daily/rotate 14, Xray на VPN-узлах:
   daily/rotate 7. Явный MaxRetentionSec journald не обнаружен; это не доказывает
-  бессрочность или конкретный срок. Параметры backup retention не подтверждены.
+  бессрочность или конкретный срок. Актуальные backup bounds подтверждены
+  повторной проверкой и приведены в дополнении/APP_PRIVACY_CONNECT_FINAL.md;
+  они не доказывают полного удаления всех копий к фиксированной дате.
   Снимки реальных logrotate/journald находятся в `*.retention.private.json`.
   Ротация файлов и TTL основной БД не гарантируют удаления из backup/экспортов.
 - Удаление в текущей ветке стирает login PII, отзывает mobile tokens, отключает
@@ -184,6 +269,8 @@ Tracking = NO** по проверенным потокам: рекламных S
 не установлены — публичного обещания «никому никогда ничего не передаётся» быть
 не должно. X-Hub используется сайтом, не новым платёжным потоком iOS.
 Призовая доставка потенциальна, действующий перевозчик не подтверждён.
+Повторная проверка также обнаружила в live legacy parser возможный сторонний
+reverse lookup назначения через `ip-api.com`; фактические вызовы UNVERIFIED.
 
 1. Развернуть default-off API и настройки **всех** обслуживающих узлов;
    остановить чтение access/DNS logs, reverse lookup и анализ посещений.

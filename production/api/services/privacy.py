@@ -11,4 +11,5 @@ def require_browsing_history():
     """Disable legacy history views and profiling as well as future collection."""
     if not dns_history_enabled():
         from fastapi import HTTPException
-        raise HTTPException(410, "Browsing history and profiling are disabled")
+        raise HTTPException(410, "Browsing history and profiling are disabled",
+                            headers={"Cache-Control": "no-store"})

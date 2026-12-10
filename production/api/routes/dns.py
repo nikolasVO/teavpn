@@ -217,6 +217,7 @@ async def log_dns_batch(data: DNSLogBatch, background_tasks: BackgroundTasks, no
 
 @router.get("/check/{domain}")
 async def check_domain(domain: str, admin: dict = Depends(get_admin_user)):
+    require_browsing_history()
     """Check if a specific domain is blocked"""
     result = await check_domain_rkn(domain)
     return result

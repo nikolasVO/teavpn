@@ -66,45 +66,7 @@ KNOWN_RANGES = {
 
 
 def reverse_dns(ip):
-    """Resolve IP to domain name with multiple methods"""
-    if not dns_history_enabled():
-        return ip
-    if ip in DNS_CACHE:
-        return DNS_CACHE[ip]
-
-    # Method 1: Standard reverse DNS
-    try:
-        host = socket.gethostbyaddr(ip)[0]
-        if host != ip and not host.startswith("ip-"):
-            DNS_CACHE[ip] = host
-            return host
-    except:
-        pass
-
-    # Method 2: Known IP ranges
-    for prefix, service in KNOWN_RANGES.items():
-        if ip.startswith(prefix):
-            DNS_CACHE[ip] = service + " (" + ip + ")"
-            return DNS_CACHE[ip]
-
-    # Method 3: Try HTTP API for unknown IPs (batch, limited)
-    try:
-        import urllib.request, json as _j
-        resp = urllib.request.urlopen(f"http://ip-api.com/json/{ip}?fields=status,org,isp,reverse", timeout=3)
-        data = _j.loads(resp.read())
-        if data.get("status") == "success":
-            rev = data.get("reverse", "")
-            org = data.get("org", "") or data.get("isp", "")
-            if rev and rev != ip:
-                DNS_CACHE[ip] = rev
-                return rev
-            elif org:
-                DNS_CACHE[ip] = org + " (" + ip + ")"
-                return DNS_CACHE[ip]
-    except:
-        pass
-
-    DNS_CACHE[ip] = ip
+    """Never disclose a customer destination to an external enrichment service."""
     return ip
 
 

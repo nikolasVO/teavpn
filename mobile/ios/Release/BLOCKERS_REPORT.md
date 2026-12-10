@@ -1,5 +1,16 @@
 # TeaVPN 0.5.0 — оставшиеся блокеры, 10.12.2026
 
+> Обновление 10.12.2026, remediation: подготовлен отдельный privacy overlay без
+> mobile/router прав; production не изменён. На 19:27 UTC primary недоступен,
+> standby readiness=503 / Mongo ReplicaSetNoPrimary, KG1/KG2 недоступны.
+> Призы не запускались (подтверждение владельца). Для кандидата Build 8:
+> Phone Number/Physical Address DO NOT SELECT, остальные значения и основания —
+> [APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md), 14 SELECT / 21 NO.
+> Browsing History остаётся SELECT. Текущий результат и пути:
+> [PRIVACY_REMEDIATION_RESULT.md](PRIVACY_REMEDIATION_RESULT.md).
+> Прежние snapshots ниже исторические; не считать их новым production acceptance.
+
+
 **К отправке не готов.** Клиентский код и signed build 7 не изменялись.
 Приложение не загружалось в Apple, не отправлялось на Review и не публиковалось.
 Тарифы, StoreKit/IAP и юридические названия не менялись.
@@ -85,7 +96,9 @@ entitlements, manifests, versions и отсутствие private-key files/PEM 
 | Повторная проверка signed IPA | `artifacts/release-blockers-20261210/signed-archive.json` |
 | Новое реальное Mongo restore | `artifacts/release-blockers-20261210/backup-restore.json` |
 | Зашифрованный standby rollback archive / receipt | `artifacts/release-blockers-20261210/standby-config-code-20261210T050219Z.tar.gz.age`, `standby-backup.json` |
-| ZIP доступных скриншотов с owner decision | `artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip` |
+| Актуальный ZIP: medium iPhone / large iPhone / iPad | `artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-screenshots-fixed.zip` |
+| Проверка размеров / SHA-256 нового ZIP | `artifacts/release-blockers-20261210/screenshots-fixed-validation.json` |
+| Предыдущий ZIP доступных скриншотов с owner decision | `artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-RU-screenshots.zip` |
 | Пока неполный screenshots ZIP | `artifacts/release-final-20261210/release-screenshots/TeaVPN-0.5.0-build7-RU-candidate-screenshots.zip` |
 | Signed IPA, прежний | `mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa` |
 
@@ -104,3 +117,28 @@ Screenshots candidate SHA-256
 owner decision; SHA-256
 `7fef95904370f3966c4e95dffabcc5898db1c0c8cae103aa757994cad1805599`.
 Решение владельца отложить QA не устраняет membership/privacy/export вопросы.
+
+Исправление формата для секции владельца в App Store Connect: добавлены
+6 новых нативных captures iPhone 17 Pro **1206×2622**, Release UI test PASS.
+В актуальном ZIP 18 PNG: medium iPhone 1206×2622, large iPhone 1320×2868,
+iPad 2064×2752, по 6 на секцию; приложена инструкция с точным соответствием.
+Ошибка `File dimensions are invalid` возникла при загрузке large PNG в medium.
+Все PNG проверены полным декодированием: RGB без alpha, точные размеры;
+для medium пиксели совпадают с исходными captures, large/iPad побайтово сохранены.
+58 Swift-файлов клиента capture workspace совпали с текущими исходниками.
+CRC ZIP PASS; SHA-256 актуального ZIP
+`56c7cfd6a1b456eb4537df8f809f4fbaea3b9ab35391747fcf51ff04ab754b93`.
+Просмотрен контактный лист medium: 6 ожидаемых гостевых экранов.
+Это исправление размеров; активные состояния и physical QA остаются непроверенными.
+Клиентский код и загруженный Build 7 не менялись; App Store Connect не изменялся.
+
+Новый отдельный handoff по App Privacy:
+[APP_PRIVACY_CONNECT_FINAL.md](APP_PRIVACY_CONNECT_FINAL.md), обновлён
+[APP_PRIVACY_AUDIT.md](APP_PRIVACY_AUDIT.md). Повторная проверка в 16:43 UTC:
+9/11 хостов доступны, KG1/KG2 UNVERIFIED; client_domains=34546, история и
+access logging продолжаются. Email Tracking NO; Browsing History SELECT.
+Purposes сверены с live sources: игровая админская Analytics пока отсутствует
+на production, её нельзя переносить из candidate в декларацию. В обоих manifests
+остаётся более широкий Analytics purpose у Device ID / Product Interaction /
+Other Usage Data. Public policy всё ещё редакции 24.11 без нового iOS-раздела.
+Декларация не публиковалась; backend/клиент/production не изменялись.

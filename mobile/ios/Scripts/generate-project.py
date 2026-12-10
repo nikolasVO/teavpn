@@ -55,7 +55,7 @@ for path,ref in file_refs.items():
   tunnel_sources.append(obj('tunnel-build:'+path,'PBXBuildFile',fileRef=ref))
  if path.endswith('.swift') and path.startswith('Tests/TeaVPNUITests/'):
   test_sources.append(obj('build:'+path,'PBXBuildFile',fileRef=ref))
- if path.endswith('.xcassets') or path.endswith('.xcprivacy') or path.startswith('TeaVPN/Resources/Licenses/'):
+ if path.startswith('TeaVPN/') and (path.endswith('.xcassets') or path.endswith('.xcprivacy') or path.startswith('TeaVPN/Resources/Licenses/')):
   resources.append(obj('build:'+path,'PBXBuildFile',fileRef=ref))
 def phase(key,typ,files):return obj(key,typ,buildActionMask=2147483647,files=files,runOnlyForDeploymentPostprocessing=0)
 app_src=phase('app:sources','PBXSourcesBuildPhase',app_sources)
@@ -65,7 +65,7 @@ test_src=phase('ui:sources','PBXSourcesBuildPhase',test_sources)
 test_res=phase('ui:resources','PBXResourcesBuildPhase',[])
 test_fw=phase('ui:frameworks','PBXFrameworksBuildPhase',[])
 tunnel_src=phase('tunnel:sources','PBXSourcesBuildPhase',tunnel_sources)
-tunnel_res=phase('tunnel:resources','PBXResourcesBuildPhase',[obj('tunnel:privacy','PBXBuildFile',fileRef=file_refs['TeaVPN/Resources/PrivacyInfo.xcprivacy'])])
+tunnel_res=phase('tunnel:resources','PBXResourcesBuildPhase',[obj('tunnel:privacy','PBXBuildFile',fileRef=file_refs['PacketTunnel/PrivacyInfo.xcprivacy'])])
 tunnel_fw=phase('tunnel:frameworks','PBXFrameworksBuildPhase',[obj('tunnel:core','PBXBuildFile',fileRef=core_ref),obj('tunnel:gost','PBXBuildFile',fileRef=gost_ref)])
 embed=obj('app:embed','PBXCopyFilesBuildPhase',buildActionMask=2147483647,files=[obj('embed:tunnel','PBXBuildFile',fileRef=tunnel_product,settings={'ATTRIBUTES':['RemoveHeadersOnCopy']})],dstPath='',dstSubfolderSpec=13,name='Embed VPN extension',runOnlyForDeploymentPostprocessing=0)
 guard=obj('app:guard','PBXShellScriptBuildPhase',buildActionMask=2147483647,files=[],inputPaths=['$(SRCROOT)/Scripts/guard-release.sh'],outputPaths=[],runOnlyForDeploymentPostprocessing=0,shellPath='/bin/sh',shellScript='"${SRCROOT}/Scripts/guard-release.sh"\n',name='Validate release prerequisites',alwaysOutOfDate=1)
@@ -85,7 +85,7 @@ def config_list(owner):
   if owner=='project': settings=project
   elif owner in ['app','tunnel']: settings={
     'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon','CODE_SIGN_STYLE':'Automatic',
-    'DEVELOPMENT_TEAM':team,'CURRENT_PROJECT_VERSION':'7','MARKETING_VERSION':'0.5.0',
+    'DEVELOPMENT_TEAM':team,'CURRENT_PROJECT_VERSION':'8','MARKETING_VERSION':'0.5.0',
     'GENERATE_INFOPLIST_FILE':'NO','INFOPLIST_FILE':'TeaVPN/Configuration/Info.plist',
     'PRODUCT_BUNDLE_IDENTIFIER':'app.teavpn.ios','PRODUCT_NAME':'$(TARGET_NAME)',
     'CODE_SIGN_ENTITLEMENTS':'TeaVPN/Configuration/TeaVPN.entitlements',

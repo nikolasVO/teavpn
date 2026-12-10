@@ -1,4 +1,4 @@
-# Native privacy / Required Reason APIs — build 7
+# Native privacy / Required Reason APIs — Build 7 и кандидат Build 8
 
 Проверены исходники, закреплённые библиотеки и **итоговые executable** подписанного
 архива `20261210-035957`, не только неиспользуемые symbols в `.a`.
@@ -15,6 +15,43 @@ Manifest есть в обоих bundles, SHA-256 обоих:
 Tracking=false, tracking domains пусты; 16 collected types соответствуют текущей
 privacy таблице. FileTimestamp category отсутствует. `sysctl` сам по себе не
 означает измерение boot time/диска: нужно проверять конкретный selector и цель.
+
+## Изменения кандидата Build 8 и уточнение границ
+
+Обе manifest теперь отдельные: app — 14 collected types, UserDefaults CA92.1,
+SystemBootTime 35F9.1; tunnel — 6 collected types, только SystemBootTime 35F9.1.
+Phone Number/Physical Address сняты после подтверждения владельца об отсутствии
+выдачи и изменения client disclosure. User ID Analytics только в app; остальные
+purpose F. Не переносить SHA/count Build 7 на новую сборку.
+
+**FileTimestamp по-прежнему не закрыт; причина не подставлена.** Библиотеки не
+пересобирались, native bytes сохраняют прежние статические пути. Новая Swift
+сборка сама по себе их не устраняет. SDK manifest/упаковка остаются открытыми.
+
+Повторно получены точные Go 1.27.3 sources и официальный JSON Apple с 17 reasons:
+`artifacts/privacy-remediation-20261210/native-review/sources.json` и
+`approved-reasons-extract.json`. FileTimestamp: DDA9.1, C617.1, 3B52.1, 0A2A.1;
+SystemBootTime: 35F9.1, 8FFB.1, 3D61.1. Остальные причины не назначаются по
+одному совпадению имени API.
+
+Уточнения к прежним статическим находкам ниже:
+
+- iOS в `net/conf.go` предпочитает cgo resolver; по умолчанию нельзя утверждать,
+  что именно pure-Go ветвь читает `/etc/resolv.conf` на iPhone. Она обнаружена
+  статически; исполнение конкретной ветви требует трассировки/caller audit.
+- `time/zoneinfo_unix.go` исключает iOS build tag; `/etc/localtime` из этого
+  файла нельзя использовать как доказательство поведения iOS-бинарника.
+- `os/file_unix.go:newFile(kindOpenFile)` для iOS вызывает fstat для типа файла
+  и polling. Это отдельная цель от чтения mtime. Наличие импорта не доказывает
+  передачу timestamps или автоматическую применимость C617.1.
+- Swift передаёт LibXray config в памяти без log/file/cert/geo assets; это
+  сужает активные пути, но не закрывает transitive Go/OpenSSL callers.
+- LibXray SetDNS/resolver.go для desktop/Android не доказывает PreferGo=true
+  в iOS. OpenSSL config auto-load не исключён текущими build flags.
+
+Для завершения: доказуемый call-site/runtime audit на устройстве и SDK purpose
+либо воспроизводимое устранение лишних native paths; если подходящего разрешённого
+reason нет, запрос разъяснения Apple/нового reason. Внешние запросы не отправлены.
 
 ## Go / libXray
 
@@ -71,7 +108,7 @@ GOST provider, но окончательно исключить config auto-load
 
 | Category | Рекомендация | Подтверждение / незакрытая граница |
 | --- | --- | --- |
-| UserDefaults | CA92.1 сохраняется для собственного app storage | Settings, consent, account preferences; extension получает общий manifest, сам факт такого объявления не подтверждает использование UserDefaults extension |
+| UserDefaults | CA92.1 сохраняется для собственного app storage | Settings, consent, account preferences; в Build 8 extension имеет отдельный manifest и не объявляет UserDefaults без использования |
 | SystemBootTime | 35F9.1 соответствует измерению интервалов/таймеров | Swift deadlines/Brew/polling и Go monotonic timers. Не отправлять raw uptime/boot time; проверить прочие native callers перед окончательным approval |
 | FileTimestamp | **Не добавлять произвольный reason**; release blocker обоих targets | В конечных binaries есть stat APIs; системные resolver/config paths не являются app/group container. C617.1 это не покрывает; DDA9.1 не подходит, даты не показываются; 3B52.1 нет user-selected files; SDK-wrapper 0A2A.1 не подходит для собственных внутренних runtime проверок |
 | DiskSpace | Новое основание не назначено | Проверенные sensitive imports не содержат statfs/fstatfs. Это ограниченный static scan, не гарантия всех Objective-C/framework paths |

@@ -1152,6 +1152,7 @@ async def admin_set_webhook(webhook_url: str = None, admin: dict = Depends(get_a
 @router.get("/users/{user_id}/dns")
 async def admin_get_user_dns_logs(user_id: str, days: int = 7, limit: int = 100, admin: dict = Depends(get_admin_user)):
     """Get user's DNS logs"""
+    require_browsing_history()
     db = get_db()
 
     since = datetime.now(timezone.utc) - timedelta(days=days)
@@ -1236,6 +1237,7 @@ async def admin_get_vpn_sessions(admin: dict = Depends(get_admin_user)):
 @router.get("/vpn/blocked-attempts")
 async def admin_get_blocked_attempts(admin: dict = Depends(get_admin_user)):
     """Get blocked connection attempts"""
+    require_browsing_history()
     db = get_db()
 
     attempts = await db.blocked_attempts.find(
@@ -1332,6 +1334,7 @@ async def admin_get_user_activity(user_id: str, days: int = 7, admin: dict = Dep
 @router.get("/users/{user_id}/stats")
 async def admin_get_user_stats(user_id: str, days: int = 7, admin: dict = Depends(get_admin_user)):
     """Get user's DNS and traffic statistics"""
+    require_browsing_history()
     db = get_db()
 
     since = datetime.now(timezone.utc) - timedelta(days=days)
@@ -1768,6 +1771,7 @@ async def admin_get_vpn_realtime_status(admin: dict = Depends(get_admin_user)):
 @router.get("/vpn/logs")
 async def admin_get_vpn_logs(lines: int = 100, admin: dict = Depends(get_admin_user)):
     """Get recent VPN logs"""
+    require_browsing_history()
     try:
         from services.vpn_monitor import get_vpn_logs
         logs = await get_vpn_logs(lines)

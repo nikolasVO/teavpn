@@ -12,7 +12,7 @@ import re
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from services.privacy import require_browsing_history
+from services.privacy import require_browsing_history, dns_history_enabled
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import BaseModel
 
@@ -203,16 +203,18 @@ async def client_diagnostics(client_id: str, admin: dict = Depends(get_profile_o
             'latency_ms': row.get('latency_ms') if fresh else None,
             'checked_at': row.get('checked_at'), 'down_since': row.get('down_since') if fresh else None})
 
-    # The collector uses only the first eight UUID characters. Fail closed on
-    # collisions instead of showing another customer's domain observations.
-    uid = client['uuid'][:8].lower()
-    ambiguous = await db.xray_clients.count_documents({'uuid': {'$regex': '^' + re.escape(uid)}}) != 1
-    domains, domain_total = [], 0
-    if not ambiguous:
-        domain_total = await db.client_domains.count_documents({'uid': uid})
-        rows = await db.client_domains.find({'uid': uid}, {'_id': 0}).sort([('last_seen', -1), ('domain', 1)]).skip(domain_offset).limit(50).to_list(50)
-        domains = [{k: r.get(k) for k in ('domain', 'hits', 'nodes', 'first_seen', 'last_seen')} for r in rows]
-    monitor = await db.domain_monitor_state.find_one({'_id': 'nodes'}, {'updated_at': 1})
+    domains, domain_total, ambiguous, monitor = [], 0, False, None
+    if dns_history_enabled():
+        # The collector uses only the first eight UUID characters. Fail closed on
+        # collisions instead of showing another customer's domain observations.
+        uid = client['uuid'][:8].lower()
+        ambiguous = await db.xray_clients.count_documents({'uuid': {'$regex': '^' + re.escape(uid)}}) != 1
+        domains, domain_total = [], 0
+        if not ambiguous:
+            domain_total = await db.client_domains.count_documents({'uid': uid})
+            rows = await db.client_domains.find({'uid': uid}, {'_id': 0}).sort([('last_seen', -1), ('domain', 1)]).skip(domain_offset).limit(50).to_list(50)
+            domains = [{k: r.get(k) for k in ('domain', 'hits', 'nodes', 'first_seen', 'last_seen')} for r in rows]
+        monitor = await db.domain_monitor_state.find_one({'_id': 'nodes'}, {'updated_at': 1})
     events = [{k: event.get(k) for k in ('at', 'phase', 'code')} for event in client.get('diagnostic_events', [])]
     # Older retry fields remain useful even when no historical journal existed.
     for phase in ('provisioning', 'deletion'):
@@ -398,6 +400,7 @@ async def save_traffic_stats(admin: dict = Depends(get_admin_user)):
 @router.post("/parse-logs")
 async def parse_xray_logs(admin: dict = Depends(get_admin_user)):
     """Parse xray access log and store user activity"""
+    require_browsing_history()
     db = get_db()
     from services.xray_log_parser import parse_and_store
     result = await parse_and_store(db)

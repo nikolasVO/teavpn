@@ -147,6 +147,9 @@ async def review(db, identity, actor, body, key):
 async def claim(db, owner, identity, body):
     if owner.startswith("guest_"):
         fail(403, "Для получения приза сохраните прогресс в подтверждённый аккаунт")
+    config, _ = await game.settings(db)
+    if not (config["league_enabled"] and config["rules_approved"]):
+        fail(409, "Выдача призов не запущена")
     from .auth import cipher
     encrypted = cipher().encrypt(body.contact.encode()).decode()
     async def operation(session):
