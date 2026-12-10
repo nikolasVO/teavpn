@@ -19,7 +19,6 @@
     "passed": 168,
     "failed": 0
   },
-  "current_ci": "pending final run",
   "apple_upload_performed": false,
   "app_review_submission_performed": false,
   "production_changes_deployed": false,
@@ -66,5 +65,32 @@
       "independent public API/legal-page availability check; local HTTPS probes timed out",
       "App Store Connect metadata, reviewer access, storefront/payment and export-compliance declarations"
     ]
-  }
+  },
+  "source_commit": "18fde81d14e0e4484840f87b67c4bd8e7a040cbd",
+  "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48468811373",
+  "ci_conclusion": "success",
+  "signed_archive": "mobile/ios/build/app-store/20261210-035957/TeaVPN.xcarchive",
+  "signed_ipa": "mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa",
+  "signed_ipa_sha256": "8d370cc8ffcf4e74b888a9937eb387b57d8312befde464657d84785b4c330856",
+  "signed_archive_verified": true,
+  "guest_release_screenshots": 12,
+  "full_store_screenshots_complete": false,
+  "physical_device_full_qa_complete": false,
+  "reviewer_tunnel_probes": {
+    "countries": [
+      "DE",
+      "FI",
+      "GB",
+      "KG",
+      "PL",
+      "SG"
+    ],
+    "https_literal_ip_and_domain_passed": true,
+    "setup_session_revoked": true
+  },
+  "ci_backend_tests_passed": 131,
+  "ui_cases_executed_passed": 34,
+  "ui_cases_skipped": 17,
+  "ui_test_failures": 0,
+  "ci_verified_at_utc": "2026-12-10T04:24:14Z"
 }

@@ -25,19 +25,21 @@ baseline snapshot лежит в игнорируемом `artifacts/release-fina
 | 8. Crypto | [Инвентаризация и ответы для анкеты](ENCRYPTION_REVIEW.md). libXray/Go и patched OpenSSL/GOST — встроенная сторонняя криптография. ITSAppUsesNonExemptEncryption отсутствует, NO не выставлялся. Export exemption/classification не подтверждены |
 | 9. Legal URL | Политика, оферта, help и company отрендерены Chromium через внешнюю сеть без авторизации, HTTP 200 и правильные заголовки. Новый раздел iOS/детальная инструкция удаления подготовлены в source, но не опубликованы. Названия компаний не подменялись |
 | 10. Удаление | User PII/session/VPN/Apple revoke/recurring shutdown проверены кодом и isolated Mongo integration. Дополнительно стираются granular game events и encrypted prize contact/tracking. Исторические network records/backups/финансовый retention остаются незакрытой частью процедуры |
-| 11. Reviewer | Создан отдельный user account без административных прав, complimentary VPN до 08.06.2027, password login без OTP. Проверены login/account/config и реальный HTTPS через DE. Инструкция на текущем подписанном бинарнике в стране ревьюера ещё требует физического QA |
-| 12. Стабильность | 1690 backend tests passed, 22 skipped; 168 Swift XCTest passed. Отдельно 80 backend privacy/scope/Apple/Brew tests passed с настоящим disposable Mongo replica set. UI/CI и матрица реального устройства ниже |
-| 13. Материалы | Русские метаданные подготовлены, App Store icon 1024×1024 RGB без alpha. Готовятся реальные Release simulator guest captures iPhone/iPad; активное подключение/подписку/Brew с серверным балансом не подменяем макетами. Полный store set пока не закрыт |
+| 11. Reviewer | Создан отдельный user account без административных прав, complimentary VPN до 08.06.2027, password login без OTP. Проверены login/account/config и реальный HTTPS IP+domain через все шесть направлений. Инструкция на текущем подписанном бинарнике в стране ревьюера ещё требует физического QA |
+| 12. Стабильность | 1690 backend tests passed, 22 skipped; 168 Swift XCTest passed. Финальный CI успешен: 131 backend test, 168 Swift test и 34 выполненных UI case на iPhone/iPad. 17 UI skips относятся к физическому устройству/неподходящей ориентации; это не подтверждение live DEVICE_QA |
+| 13. Материалы | Русские метаданные подготовлены, App Store icon 1024×1024 RGB без alpha. Снято 12 настоящих Release simulator guest captures iPhone/iPad; размеры/PNG проверены, contact sheets просмотрены. Активное подключение/подписку/Brew с серверным балансом не подменяем макетами. Полный store set пока не закрыт |
 | 14. Будущий IAP | [План StoreKit 2 / server API / Notifications V2](FUTURE_IAP_PLAN.md), без реализации, Product ID и новых цен |
 | 15. Архив | Новый локальный signed archive/export build 7, версии app/extension совпадают; App Store profiles/entitlements проверены. Уникальность 7 относительно ранее загруженных builds в Connect ещё не подтверждена |
 | 16. Передача | Этот отчёт, privacy/crypto/IAP документы, Review Notes, приватный файл логина, build/test evidence и список оставшихся действий |
 
 ## Подписанная сборка
 
-Первый локальный архив build 7: `mobile/ios/build/app-store/20261210-034355/`.
-После финальных UI-исправлений проверить итоговый путь и SHA в
-`artifacts/release-final-20261210/signed-archive.json`; старый archive не
-подменять новым в отчётах молча.
+Итоговый архив после UI-исправлений:
+`mobile/ios/build/app-store/20261210-035957/TeaVPN.xcarchive`.
+IPA: `mobile/ios/build/app-store/20261210-035957/export/TeaVPN.ipa`.
+SHA-256: `8d370cc8ffcf4e74b888a9937eb387b57d8312befde464657d84785b4c330856`.
+Полный receipt: `artifacts/release-final-20261210/signed-archive.json`.
+Более ранний `20261210-034355` не является итоговым архивом этой ветки.
 
 - Подписи app и extension проверены `codesign --verify --deep --strict`.
 - Provisioning: Store profiles для обоих Bundle ID, expiration 07.12.2027,
@@ -72,19 +74,31 @@ hooks, не crash клиента. База была disposable local Mongo 7.0.1
 SwiftUI typecheck прошли; macOS typecheck не заменяет iOS build. Production
 frontend build проверяется отдельно в `frontend-build.log`.
 
-CI первого нового commit:
-[run 48466767023](https://github.com/nikolasVO/teavpn/actions/runs/48466767023).
-Серверный CI job уже прошёл; итоговый прогон после исправления UI фиксируется
-отдельно. Старый успешный run 48403899586 не выдаётся за результат новых файлов.
+CI финального кода `18fde81d14e0e4484840f87b67c4bd8e7a040cbd`:
+[run 48468811373](https://github.com/nikolasVO/teavpn/actions/runs/48468811373).
+**Оба job завершились успешно.** Backend: 131 passed / 0 failures.
+Swift package: 168 passed / 0 failures. Три UI-прогона: iPhone development
+11 выполненных + 6 skip; iPhone store preview 11 + 6 skip; iPad store preview
+12 + 5 skip. Всего **34 выполненных UI-теста, 17 пропусков, 0 ошибок**.
+Пропущены 5 физических сценариев в каждом симуляторе и iPad-only тест на двух
+iPhone-прогонах. Release/native/offline checks и экспорт evidence также прошли.
+Предварительный run 48466767023 заменён текущим после исправлений. Старый
+успешный run 48403899586 не выдаётся за результат новых файлов.
+
+Свежий локальный регрессионный UI-тест прокрутки прошёл в чистой сборке:
+`Brew-scroll-clean.xcresult`, 1 passed / 0 failures. Убрано избыточное внешнее
+clipping ScrollView, проверяется конечный frame целой кнопки выше tab bar,
+жест привязан к видимой области окна, после движения ожидается стабилизация.
+Проверка положения не удалена и не заменена простым exists/isHittable.
 
 | Проверка | Установленный статус |
 | --- | --- |
-| First-use consent / отказ / повторный просмотр RU/EN | 3 локальных UI-теста прошли; остаётся повтор полного финального набора на iPhone/iPad |
-| Guest launch / navigation / no purchase controls | Локальные UI проверки; свежий общий CI ожидается |
+| First-use consent / отказ / повторный просмотр RU/EN | 3 локальных UI-теста и соответствующие тесты всех трёх финальных CI прогонов прошли |
+| Guest launch / navigation / no purchase controls | Локальные UI проверки и свежие CI development/store iPhone + store iPad прошли |
 | Brew accrual, idempotency, expiry, concurrent taps, quota/leases | Автоматические интеграционные тесты; текущий binary + Wi-Fi/LTE ещё не проверен полностью |
 | Apple first/repeat/HME/link/delete | Автотесты и недавнее подтверждение владельца. Не заявляется новая проверка системных диалогов на его телефоне |
 | Email/Telegram | Backend/transport tests и существующее owner confirmation; внешние Telegram меню/support conversations не воспроизводились отправкой сообщений |
-| Reviewer login и права | Live API login 200; configs DE/FI/GB/KG/PL/SG 200; реальный HTTPS IP+domain через DE; admin endpoint 403 |
+| Reviewer login и права | Live API login 200; configs DE/FI/GB/KG/PL/SG 200; через каждое направление прошли HTTPS к literal IP и домену, DNS verified, egress для обоих запросов совпал; admin endpoint 403, setup session revoked |
 | Router bundle не выдаёт phone VPN | Новый scope regression suite; live найдено 0 router-only profiles среди references текущих mobile sessions. Перед deployment сделать полный preflight прав без изменения данных |
 | Все страны, DNS leak, IPv6/NAT64, Wi-Fi/LTE, экран/фон/reconnect | **Нужен DEVICE_QA текущего подписанного кандидата**, серверный DE canary этого не заменяет |
 | Subscription expiry/traffic exhausted/offline/server unavailable | Model/backend tests; полный физический сценарий ещё не подтверждён |
@@ -150,7 +164,7 @@ toggle. Общий сайт и Telegram-бот существуют с комм�
    юридических анкетах только из предположения.
 6. **Физический QA / store materials / Connect.** Проверить текущий binary
    по DEVICE_QA, инструкции reviewer и действительно connected/subscription/
-   Brew screenshots, закончить текущий CI, сверить build uniqueness, категории,
+   Brew screenshots, сверить build uniqueness, категории,
    возрастную анкету, privacy/export/территории в реальной карточке. После
    устранения блокеров отдельно подтвердить upload/TestFlight и submission.
 
@@ -163,6 +177,25 @@ toggle. Общий сайт и Telegram-бот существуют с комм�
 > correcting the membership or enrolling the actual legal entity, including
 > required identity and authority documents and the handling of the existing
 > app record. We do not claim an affiliation between these entities.
+
+## Подтверждённые коммерческие данные
+
+| Домашний комплект | 3 месяца | 6 месяцев | 12 месяцев |
+| --- | ---: | ---: | ---: |
+| TeaVPN Router MAX | 6 750 ₽ | 12 150 ₽ | 16 650 ₽ |
+| TeaVPN Router ULTRA | 7 500 ₽ | 13 500 ₽ | 18 500 ₽ |
+
+Доставка оплачивается отдельно после согласования. Продление домашнего доступа
+по опубликованным условиям — 2 500 ₽/месяц; точная аппаратная комплектация,
+наличие и квота домашнего трафика требуют подтверждения до продажи.
+Безлимитный трафик роутера не заявлен. Мобильные тарифы на 6/12 месяцев не
+подтверждены. Эти данные описывают действующий сайт, не checkout в iOS.
+
+Оператор по предоставленным реквизитам и публичной company page:
+ТОО «Skill Genius», БИН 230940003876, Казахстан, 050016 Алматы,
+Медеуский район, ул. Пушкина, 2/76. Контакт App Review admin@teavpn.cc не
+подменяет корпоративный info@life-global.kz в юридических реквизитах.
+Наличие этих реквизитов не подтверждает связь с AVISEN или корректность membership.
 
 ## Материалы магазина
 
@@ -179,7 +212,14 @@ iPhone 6.9″ 1320×2868, iPad 13″ 2064×2752 поддерживаются. П
 router и CONNECTED не подставляются. Такие guest captures не заменяют снимки
 работающего Brew, активной подписки и настоящего VPN на текущем устройстве.
 
-Изменённые файлы доступны через `git diff --stat 1c95880..HEAD`; группы:
+ZIP: `release-screenshots/TeaVPN-0.5.0-build7-RU-candidate-screenshots.zip`
+в каталоге evidence. Внутри 12 PNG RGB без alpha, по 6 на каждое устройство,
+manifest с SHA-256 и явным списком недостающих состояний. Пункт 02 — гостевая
+информация об Авто/KG, а не платный selector серверов. Визуальный просмотр
+contact sheets выполнен. Весь набор не помечен как окончательно готовый к подаче.
+
+Полный перечень: [CHANGED_FILES.md](CHANGED_FILES.md).
+Изменённые файлы также доступны через `git diff --stat 1c95880..HEAD`; группы:
 iOS privacy consent/navigation/manifest/project/build metadata; default-off
 network history API/node code; server mobile/router scope и deletion;
 их regression tests/CI; canonical policy и старый policy redirect; Release

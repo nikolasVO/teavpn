@@ -3,8 +3,12 @@
 Текущий отчёт: [FINAL_PREPARATION.md](FINAL_PREPARATION.md).
 Полная таблица категорий: [APP_PRIVACY_AUDIT.md](APP_PRIVACY_AUDIT.md).
 Создан отдельный reviewer account; пароль хранится только в игнорируемом
-приватном файле. Прошли 1690 backend и 168 Swift тестов; свежие UI/CI и
-итоговый signed archive фиксируются в текущем отчёте.
+приватном файле. Прошли 1690 backend и 168 Swift тестов. Финальный
+[CI](https://github.com/nikolasVO/teavpn/actions/runs/48468811373) успешен:
+131 backend test, 168 Swift и 34 выполненных UI case, 0 ошибок.
+Итоговый signed archive: `build/app-store/20261210-035957/TeaVPN.xcarchive`.
+Подготовлены 12 русских Release guest screenshots; полный набор рабочих
+VPN/subscription/Brew состояний ещё требует реального устройства.
 
 **Подача заблокирована:** недостоверные сведения Apple membership, работающий
 сбор истории, незавершённые retention/deletion/native privacy/export проверки,

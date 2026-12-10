@@ -1,0 +1,59 @@
+# Files changed for final 0.5.0 preparation
+
+Relative to baseline commit `1c95880`; includes preserved privacy preparation.
+Generated artifacts, credentials, private audit snapshots and keys are ignored.
+
+- `.github/workflows/ios-release-candidate.yml`
+- `deploy/teavpn/check_telegram_admin.py`
+- `deploy/teavpn/harden_xray.py`
+- `deploy/teavpn/install_vpn_node.py`
+- `deploy/teavpn/node_control.py`
+- `frontend/src/content/legal.ts`
+- `mobile/ios/Docs/APP_STORE.md`
+- `mobile/ios/Release/APP_PRIVACY_AUDIT.md`
+- `mobile/ios/Release/APP_STORE_METADATA.json`
+- `mobile/ios/Release/CHANGED_FILES.md`
+- `mobile/ios/Release/ENCRYPTION_REVIEW.md`
+- `mobile/ios/Release/FINAL_PREPARATION.md`
+- `mobile/ios/Release/FUTURE_IAP_PLAN.md`
+- `mobile/ios/Release/PRIVACY_CONSENT_VERIFICATION.md`
+- `mobile/ios/Release/PRIVACY_REVIEW.md`
+- `mobile/ios/Release/REVIEW_NOTES.md`
+- `mobile/ios/Release/STATUS.md`
+- `mobile/ios/Release/verification.json`
+- `mobile/ios/Scripts/generate-project.py`
+- `mobile/ios/TeaVPN.xcodeproj/project.pbxproj`
+- `mobile/ios/TeaVPN/App/AppModel.swift`
+- `mobile/ios/TeaVPN/App/TeaVPNApp.swift`
+- `mobile/ios/TeaVPN/Core/PrivacyConsent.swift`
+- `mobile/ios/TeaVPN/Features/Brew/BrewScreen.swift`
+- `mobile/ios/TeaVPN/Features/Connection/HomeScreen.swift`
+- `mobile/ios/TeaVPN/Features/Settings/PrivacyDisclosureScreen.swift`
+- `mobile/ios/TeaVPN/Features/Settings/SettingsScreen.swift`
+- `mobile/ios/TeaVPN/Navigation/TeaRootView.swift`
+- `mobile/ios/TeaVPN/Resources/PrivacyInfo.xcprivacy`
+- `mobile/ios/Tests/TeaCoreTests/PrivacyConsentTests.swift`
+- `mobile/ios/Tests/TeaVPNUITests/NavigationSmokeTests.swift`
+- `mobile/ios/Tests/TeaVPNUITests/PrivacyConsentTests.swift`
+- `production/api/dns_monitor.py`
+- `production/api/routes/admin.py`
+- `production/api/routes/dns.py`
+- `production/api/routes/xray.py`
+- `production/api/routes/xray_domains.py`
+- `production/api/services/access_scopes.py`
+- `production/api/services/domain_monitor.py`
+- `production/api/services/mobile_account.py`
+- `production/api/services/privacy.py`
+- `production/api/services/retail_fulfillment.py`
+- `production/api/services/router_provisioning.py`
+- `production/api/services/subscriptions.py`
+- `production/api/services/tea_brew/auth.py`
+- `production/api/services/xray_log_parser.py`
+- `production/tests/conftest.py`
+- `production/tests/test_mobile_access_scope.py`
+- `production/tests/test_operator_helpers.py`
+- `production/tests/test_privacy_defaults.py`
+- `production/tests/test_tea_brew.py`
+- `production/tests/test_telegram_admin_operator.py`
+- `production/tests/test_telegram_admin_verification.py`
+- `production/web/src/pages/PrivacyPolicyPage.jsx`
