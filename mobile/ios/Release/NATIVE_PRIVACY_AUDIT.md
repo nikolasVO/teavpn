@@ -1,5 +1,13 @@
 # Native privacy / Required Reason APIs — Build 7 и кандидат Build 8
 
+> 11.12.2026: клиент и native libraries в этой итерации не менялись; проверяется
+> тот же подписанный Build 8. Повторно сверены актуальные разрешённые причины
+> Apple. FileTimestamp остаётся OPEN: static imports не доказывают конкретный
+> runtime path, а подтверждения допустимого purpose для всех активных Go/OpenSSL
+> callers пока нет. Новый reason в manifest не подставлялся. Build 9 не создавался.
+> Итог восстановления: [RELEASE_RECOVERY_20261211.md](RELEASE_RECOVERY_20261211.md).
+
+
 Проверены исходники, закреплённые библиотеки и **итоговые executable** подписанного
 архива `20261210-035957`, не только неиспользуемые symbols в `.a`.
 Receipt: `artifacts/release-blockers-20261210/native-audit.json`.
@@ -133,3 +141,17 @@ physical VPN/DNS regression и **новый signed build**, поскольку n
 [список категорий/оснований](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype),
 [запрос нового reason](https://developer.apple.com/contact/request/privacy-manifest-reason/).
 Внешние обращения этой работой не отправлялись.
+
+## Повторная сверка 11.12.2026
+
+[Официальные причины Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons?language=objc)
+по-прежнему ограничивают C617.1 контейнерами приложения/группы/CloudKit, а 0A2A.1 —
+SDK wrapper по вызову приложения. Их нельзя назначить только по наличию stat.
+Системные пути и фактическую достижимость нужно доказать для закреплённых bytes,
+не по README последней версии libXray. Официальное подтверждение иной причины
+для этих TeaVPN binaries этой проверкой не получено.
+
+Для закрытия остаётся одно из двух доказуемых решений: трассировка нужных
+callers на устройстве + соответствующий разрешённый purpose/SDK manifest либо
+воспроизводимое устранение лишних native paths с повторным VPN/DNS QA. Новых
+разрешений Apple/ответа поставщика не выдумано; внешние запросы не отправлялись.

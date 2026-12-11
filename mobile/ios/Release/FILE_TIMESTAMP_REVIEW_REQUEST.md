@@ -1,0 +1,24 @@
+# FileTimestamp — вопросы для закрытия native review
+
+Черновик для владельца/maintainer. **Никуда не отправлен.** Не является ответом
+Apple и не разрешает добавление произвольного reason в manifest.
+
+1. Для pinned LibXray / Go 1.27.3 и TeaGOST/OpenSSL указать reachable callers
+   stat/fstat/lstat/fstatat на iOS и какие конкретные paths/descriptors они читают.
+   Отделить imports/dead branches от реально выполняемых paths с учётом iOS tags.
+2. Подтвердить цели каждого доступа: app/group container metadata, socket/file
+   type, resolver/hosts/config, certificate store, entropy или другое. Не
+   переносить некомпилируемый time/zoneinfo_unix.go на iOS.
+3. Предоставить SDK-specific manifest и объяснить применимый Apple reason для
+   фактической цели. C617.1 покрывает app/group/CloudKit containers; 0A2A.1 —
+   wrapper по вызову app, не любое внутреннее применение runtime.
+4. Если нужного reason нет: какой воспроизводимый build/runtime вариант безопасно
+   устраняет ненужные пути? В частности, проверить OpenSSL config auto-load;
+   текущие flags no-autoload-config не содержат. Не заменять stat результами-заглушками.
+5. После изменения — обновлённые hashes/locks, packaging manifest, повторный
+   signed archive, offline tests и реальный VPN/DNS/IPv6/device trace.
+
+Закрытие требует конкретного доказательства/исправления. Одного увеличения
+build number или формально валидного plist недостаточно.
+
+[Официальные причины Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons?language=objc).

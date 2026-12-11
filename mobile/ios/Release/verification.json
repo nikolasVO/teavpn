@@ -1,7 +1,7 @@
 {
-  "report_date": "2026-12-10",
+  "report_date": "2026-12-11",
   "timezone": "Europe/Moscow",
-  "status": "signed local build 8; server remediation deferred by owner; blocked for submission",
+  "status": "signed local build 8; Mongo/standby restored, partial privacy rollout; blocked for submission",
   "submission_ready": false,
   "app_version": "0.5.0",
   "build": "8",
@@ -22,7 +22,7 @@
   },
   "apple_upload_performed": false,
   "app_review_submission_performed": false,
-  "production_changes_deployed": false,
+  "production_changes_deployed": true,
   "report": "BLOCKERS_REPORT.md",
   "privacy_audit": "APP_PRIVACY_AUDIT.md",
   "encryption_review": "ENCRYPTION_REVIEW.md",
@@ -87,10 +87,10 @@
     "ui_test_failures": 0,
     "ci_verified_at_utc": "2026-12-10T04:24:14Z"
   },
-  "owner_accepted_unverified_physical_qa": true,
+  "owner_accepted_unverified_physical_qa": false,
   "screenshots_handoff": "artifacts/release-blockers-20261210/TeaVPN-0.5.0-build7-screenshots-fixed.zip",
   "production_node_configs_staged": 10,
-  "production_node_configs_activated": 0,
+  "production_node_configs_activated": 8,
   "production_data_deleted": false,
   "primary_backup_restore_verified": true,
   "standby_code_config_backup_verified": true,
@@ -151,7 +151,8 @@
     "ci_run": "https://github.com/nikolasVO/teavpn/actions/runs/48637236543",
     "ci_source_commit": "f500a0200b067f3208c6da906ab689ef4ef46b7b",
     "ci_conclusion": "success",
-    "ci_receipt": "artifacts/privacy-remediation-20261210/ci-final-summary.json"
+    "ci_receipt": "artifacts/privacy-remediation-20261210/ci-final-summary.json",
+    "as_of": "2026-12-10; historical before 2026-12-11 recovery"
   },
   "build8_signed_candidate": {
     "version": "0.5.0",
@@ -260,7 +261,7 @@
     "source": "artifacts/privacy-remediation-20261210/ios-privacy-ui-retry.log"
   },
   "project_static_checks_passed": 562,
-  "screenshots_match_current_privacy_disclosure": false,
+  "screenshots_match_current_privacy_disclosure": true,
   "build8_secret_scan": {
     "bundle_files_scanned": 19,
     "known_private_values_checked": 1,
@@ -271,5 +272,42 @@
   "ui_cases_executed_passed": 34,
   "ui_cases_skipped": 17,
   "ui_test_failures": 0,
-  "ci_verified_at_utc": "2026-12-10T20:34:38.059758+00:00"
+  "ci_verified_at_utc": "2026-12-10T20:34:38.059758+00:00",
+  "recovery_2026_12_11": {
+    "report": "RELEASE_RECOVERY_20261211.md",
+    "mongo_restored": true,
+    "standby_api_ready_http": 200,
+    "primary_api_reachable": false,
+    "kg1_kg2": "unreachable",
+    "public_dns": "teavpn.cc A -> 193.106.175.36; no configured DDNS keys",
+    "api_privacy_active_on": "LV2",
+    "api_privacy_active_release": "3.1.0-checked-api-20261211T031752Z-730ffdac",
+    "api_privacy_protected_fallback": "3.1.0-checked-api-20261211T031505Z-54994eba",
+    "node_privacy_active_count": 8,
+    "full_fleet_privacy_acceptance": false,
+    "nginx_system_sinks_review_complete": false,
+    "fresh_encrypted_backup_restore_verified": true,
+    "app_review_internal_password_login_http": 200,
+    "review_grant_active": true,
+    "server_vpn_canaries": [
+      "DE",
+      "GB"
+    ],
+    "iphone_vpn_qa": "NOT RUN",
+    "brew_backend_test": {
+      "accepted_taps": 1,
+      "credited_seconds": 1,
+      "persisted": true
+    },
+    "policy_approved": false,
+    "policy_published": false,
+    "native_file_timestamp_resolved": false,
+    "client_changed": false,
+    "new_build_created": false,
+    "screenshots_zip": "artifacts/release-recovery-20261211/TeaVPN-build8-data-disclosure-screenshots.zip",
+    "owner_available_for_physical_qa": true
+  },
+  "current_privacy_screen_screenshots": "artifacts/release-recovery-20261211/TeaVPN-build8-data-disclosure-screenshots.zip",
+  "previous_owner_accepted_unverified_physical_qa": true,
+  "owner_requested_physical_qa": true
 }

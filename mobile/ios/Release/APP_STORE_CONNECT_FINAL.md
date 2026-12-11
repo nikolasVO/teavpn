@@ -1,5 +1,13 @@
 # TeaVPN 0.5.0 (7) — App Store Connect
 
+> 11.12.2026: Mongo/Standby API восстановлены; privacy guard активирован на LV2,
+> Xray logging отключён на 8/10 VPN nodes. Primary API/KG1/KG2 недоступны,
+> nginx/system/backup sinks и полный fleet acceptance остаются открытыми.
+> Browsing History всё ещё SELECT. Текущие доказательства, IP для владельца и
+> оставшиеся проверки: [RELEASE_RECOVERY_20261211.md](RELEASE_RECOVERY_20261211.md).
+> Предыдущие статусы «не deployed» ниже относятся к 10.12 и являются историческими.
+
+
 > Обновление 10.12.2026, remediation: подготовлен отдельный privacy overlay без
 > mobile/router прав; production не изменён. На 19:27 UTC primary недоступен,
 > standby readiness=503 / Mongo ReplicaSetNoPrimary, KG1/KG2 недоступны.

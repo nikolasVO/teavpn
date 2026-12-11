@@ -1,5 +1,13 @@
 # TeaVPN 0.5.0 (8) — результат privacy remediation
 
+> 11.12.2026: Mongo/Standby API восстановлены; privacy guard активирован на LV2,
+> Xray logging отключён на 8/10 VPN nodes. Primary API/KG1/KG2 недоступны,
+> nginx/system/backup sinks и полный fleet acceptance остаются открытыми.
+> Browsing History всё ещё SELECT. Текущие доказательства, IP для владельца и
+> оставшиеся проверки: [RELEASE_RECOVERY_20261211.md](RELEASE_RECOVERY_20261211.md).
+> Предыдущие статусы «не deployed» ниже относятся к 10.12 и являются историческими.
+
+
 10.12.2026. **Подписанный локальный кандидат подготовлен; к отправке не готов.**
 По решению владельца серверные вопросы отложены. В Apple ничего не загружено,
 Review не отправлен, labels и публичная policy не опубликованы. Production-данные,
