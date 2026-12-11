@@ -91,4 +91,3 @@ Email: info@life-global.kz. Телефон: +7 (747) 420-88-54.
 ИИК / IBAN (EUR): KZ6384901EU036819100.
 
 Поддержка: Telegram @vpn_tea_support_bot (https://t.me/vpn_tea_support_bot)
-
