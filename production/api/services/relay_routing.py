@@ -162,7 +162,10 @@ async def rank_outbounds(db, outbounds):
 
 async def route_status(db, outbound):
     """Observed exit is separate from the saved country preference."""
-    country = country_for_tag(outbound.get('tag', ''))
+    tag = outbound.get('tag', '')
+    country = country_for_tag(tag)
+    if not country and re.fullmatch(r'(?:mobile|max)-ru[34]-(nl|de|ee|pl|lv|gb|fi|sg|kg)', tag):
+        country = tag.rsplit('-', 1)[1].upper()
     if not country or not hasattr(db, 'release_checks'):
         return {}
     receipt = await db.release_checks.find_one({'id': 'data-plane-canary'}, {'_id': 0}) or {}

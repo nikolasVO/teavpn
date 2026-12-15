@@ -12,6 +12,10 @@ struct SettingsScreen: View {
             section(model.t("АККАУНТ", "ACCOUNT")) {
                 MenuRow(title: model.t(account.authenticated ? "Профиль" : "Войти в аккаунт", account.authenticated ? "Profile" : "Sign in"), subtitle: account.snapshot?.user.email ?? account.snapshot?.user.name ?? model.t("Ваш TeaVPN", "Your TeaVPN"), icon: "user") { model.navigate(account.authenticated ? .profile : .authentication) }
                     .accessibilityIdentifier("settings.account")
+                if !account.authenticated {
+                    MenuRow(title: model.t("Гостевой аккаунт и удаление", "Guest account and deletion"), subtitle: model.t("TEA BREW и ваши данные", "TEA BREW and your data"), icon: "user") { model.navigate(.profile) }
+                        .accessibilityIdentifier("settings.guest")
+                }
                 MenuRow(title: model.t("Подписка", "Subscription"), subtitle: account.snapshot?.subscription.planName ?? model.t("Тариф и срок доступа", "Plan and access period"), icon: "shield") { model.navigate(.subscription) }
                     .accessibilityIdentifier("settings.subscription")
             }

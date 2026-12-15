@@ -79,6 +79,8 @@ async def lock_player(db, owner, session):
         "marketing_notifications": False, "haptics": True, "risk": 0,
     }, "$inc": {"revision": 1}}, upsert=True, session=session)
     profile = await db.brew_profiles.find_one({"_id": owner}, session=session)
+    if profile.get("deleted_at"):
+        fail(401, "Профиль удалён")
     if profile.get("merged_into"):
         fail(401, "Гостевой прогресс уже сохранён в аккаунт. Войдите в него.")
     return profile
@@ -412,8 +414,9 @@ async def update_profile(db, owner, values):
 async def merge_guest(db, guest, user):
     """Both signed identities required. Transfer, never copy, under both profile locks.
 
-    Daily taps are capped across the two identities. Overlapping earned time is
-    removed before transfer. A guest with an unresolved node lease must wait
+    Preserve both wallets and combine days within the existing daily/wallet caps.
+    Ambiguous bonus or finalized-season conflicts retain both profiles for review.
+    A guest with an unresolved node lease must wait
     for its signed close receipt: otherwise the same seconds could be spent twice.
     """
     if not guest.startswith("guest_") or user.startswith("guest_"):
@@ -429,36 +432,98 @@ async def merge_guest(db, guest, user):
         config, _ = await settings(db, session)
         await expire(db, source, session)
         await expire(db, target, session)
-        # Reject overlapping days instead of inventing a lossy balance/score merge.
-        # A new account or an existing account with no play history merges fully.
-        overlap = await db.brew_days.count_documents({"owner": user, "taps": {"$gt": 0}}, session=session)
-        if overlap:
-            fail(409, "У аккаунта уже есть игровой прогресс. Для объединения обратитесь в поддержку; гостевой прогресс сохранён.")
-        if target["balance"]:
-            fail(409, "У аккаунта уже есть игровой баланс. Гостевой баланс сохранён отдельно.")
-        # A previous empty calendar visit must not collide with transferred day keys.
-        await db.brew_days.delete_many({"owner": user, "taps": 0, "vpn_seconds": 0}, session=session)
-        for collection in ("brew_days", "brew_lots", "brew_scores", "brew_awards", "brew_ledger", "brew_notifications", "brew_risks", "brew_prize_claims"):
+        # Both signed identities may already have progress. Preserve confirmed
+        # time and expiry lots; refuse only combinations that exceed real caps.
+        if source["balance"] + target["balance"] > config["balance_limit_seconds"]:
+            fail(409, "Общий баланс превышает лимит. Используйте часть времени; оба баланса сохранены.")
+        source_days = await db.brew_days.find({"owner": guest}, session=session).to_list(None)
+        target_days = {row["day"]: row for row in await db.brew_days.find({"owner": user}, session=session).to_list(None)}
+        for row in source_days:
+            other = target_days.get(row["day"])
+            if other and row["taps"] + other["taps"] > config["daily_tap_limit"]:
+                fail(409, "Сумма нажатий за день превышает лимит. Оба профиля сохранены; обратитесь в поддержку.")
+        source_rewards = await db.brew_ledger.find({"owner": guest, "kind": "reward", "seconds": {"$gt": 0}}, session=session).to_list(None)
+        target_rewards = await db.brew_ledger.find({"owner": user, "kind": "reward", "seconds": {"$gt": 0}}, session=session).to_list(None)
+        if {row.get("day") for row in source_rewards} & {row.get("day") for row in target_rewards}:
+            fail(409, "Бонусные начисления пересекаются. Оба профиля сохранены; обратитесь в поддержку.")
+        had_progress = bool(target["balance"] or any(row["taps"] or row["vpn_seconds"] for row in target_days.values()))
+        duplicate_points = {}
+        # Canonical milestone IDs prevent claiming the same task twice after
+        # transfer. Keep the original duplicate as a zero-point audit record.
+        awards = await db.brew_awards.find({"owner": guest}, session=session).to_list(None)
+        for award in awards:
+            canonical = award["_id"].replace(guest, user)
+            other = await db.brew_awards.find_one({"_id": canonical}, session=session) if canonical != award["_id"] else None
+            if other:
+                points = award.get("points", 0)
+                duplicate_points[award["season"]] = duplicate_points.get(award["season"], 0) + points
+                await db.brew_awards.update_one({"_id": award["_id"]}, {"$set": {
+                    "owner": user, "points": 0, "merged_duplicate_of": canonical}}, session=session)
+            else:
+                await db.brew_awards.delete_one({"_id": award["_id"]}, session=session)
+                await db.brew_awards.insert_one({**award, "_id": canonical, "owner": user}, session=session)
+        for row in source_days:
+            other = target_days.get(row["day"])
+            merged = {**row, "_id": user + ":" + row["day"], "owner": user}
+            if other:
+                merged = {**other}
+                for key in ("taps", "earned_seconds", "vpn_seconds", "traffic_bytes"):
+                    merged[key] = row.get(key, 0) + other.get(key, 0)
+                for key in ("active", "complete"):
+                    merged[key] = bool(row.get(key) or other.get(key))
+                merged["tasks"] = list(dict.fromkeys([*other.get("tasks", []), *row.get("tasks", [])]))
+                history = {entry["id"]: entry for entry in [*other.get("task_history", []), *row.get("task_history", [])]}
+                merged["task_history"] = list(history.values())
+            await db.brew_days.replace_one({"_id": merged["_id"]}, merged, upsert=True, session=session)
+            await db.brew_days.delete_one({"_id": row["_id"]}, session=session)
+        scores = await db.brew_scores.find({"owner": guest}, session=session).to_list(None)
+        for row in scores:
+            key = row["season"] + ":" + user
+            other = await db.brew_scores.find_one({"_id": key}, session=session)
+            competition = await db.brew_seasons.find_one({"_id": row["season"]}, session=session)
+            if other and competition and competition.get("status") in {"review", "approved"}:
+                fail(409, "Результаты сезона зафиксированы. Оба профиля сохранены; обратитесь в поддержку.")
+            merged = {**row, "_id": key, "owner": user}
+            if other:
+                merged = {**other}
+                merged["points"] = other.get("points", 0) + row.get("points", 0) - duplicate_points.get(row["season"], 0)
+                overlaps = [day for day in source_days if day["day"][:7] == row["season"] and day["day"] in target_days]
+                for metric, flag in [("active_days", "active"), ("full_cups", "complete")]:
+                    duplicated = sum(bool(day.get(flag) and target_days[day["day"]].get(flag)) for day in overlaps)
+                    merged[metric] = other.get(metric, 0) + row.get(metric, 0) - duplicated
+                merged["reached_at"] = now().isoformat()
+            else:
+                merged["points"] = row.get("points", 0) - duplicate_points.get(row["season"], 0)
+            await db.brew_scores.replace_one({"_id": key}, merged, upsert=True, session=session)
+            await db.brew_scores.delete_one({"_id": row["_id"]}, session=session)
+        for collection in ("brew_lots", "brew_ledger", "brew_notifications", "brew_risks", "brew_prize_claims"):
             await db[collection].update_many({"owner": guest}, {"$set": {"owner": user}}, session=session)
-        # Natural keys include the owner and must follow the transfer as well.
-        for collection in ("brew_days", "brew_scores"):
-            rows = await db[collection].find({"owner": user}, session=session).to_list(None)
-            for row in rows:
-                new_id = user + ":" + row["day"] if collection == "brew_days" else row["season"] + ":" + user
-                if new_id != row["_id"]:
-                    await db[collection].delete_one({"_id": row["_id"]}, session=session)
-                    row["_id"] = new_id
-                    await db[collection].insert_one(row, session=session)
-        target.update({k: copy.deepcopy(source[k]) for k in ("balance", "streak", "best_streak", "cups", "selected_cup")})
-        target["public_id"] = source.get("public_id", digest(guest)[:12])
-        target["badges"] = source.get("badges", [])
-        for key in ("last_active_day", "streak_anchor", "recent_taps", "last_tap_ms"):
-            if key in source:
-                target[key] = copy.deepcopy(source[key])
+        transferred = source["balance"]
+        target["balance"] += transferred
+        target["cups"] = list(dict.fromkeys([*target["cups"], *source["cups"]]))
+        target["badges"] = list(dict.fromkeys([*target.get("badges", []), *source.get("badges", [])]))
+        if not had_progress:
+            target["selected_cup"] = source["selected_cup"]
+            target["public_id"] = source.get("public_id", digest(guest)[:12])
+        # Reconstruct the streak from the combined active days, without issuing
+        # rewards during merge or overwriting account preferences/nickname.
+        days = sorted({row["day"] for row in await db.brew_days.find({"owner": user, "active": True}, session=session).to_list(None)})
+        streak = best = 0; previous = None; anchor = None
+        for day in days:
+            if previous and (datetime.fromisoformat(day) - datetime.fromisoformat(previous)).days == 1:
+                streak += 1
+            else:
+                streak = 1; anchor = day
+            best = max(best, streak); previous = day
+        if days:
+            target.update(streak=streak, last_active_day=days[-1], streak_anchor=anchor)
+        target["best_streak"] = max(target.get("best_streak", 0), source.get("best_streak", 0), best)
+        target["devices"] = list(dict.fromkeys([*target.get("devices", []), *source.get("devices", [])]))
+        target["risk"] = max(target.get("risk", 0), source.get("risk", 0))
         source["balance"] = 0
         source["merged_into"] = user
         await persist(db, source, session)
         await persist(db, target, session)
-        await ledger(db, user, "merge:" + guest, "guest_merge", 0, session, guest=guest)
+        await ledger(db, user, "merge:" + guest, "guest_merge", 0, session, guest=guest, transferred_seconds=transferred)
         return {"merged": True}
     return await transaction(db, operation)

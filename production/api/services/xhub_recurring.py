@@ -220,7 +220,7 @@ async def apply_charge(db, subscription, charge, payment):
     match_charge(subscription, charge, payment)
     status = payment.get("status")
     if status in xhub.SUCCESS:
-        if xhub.amount_minor(payment.get("actual_amount_rub")) != charge["amount_minor"]:
+        if xhub.paid_amount_minor(payment) != charge["amount_minor"]:
             status = "amount_mismatch"
         elif payment.get("refund_pending") is True:
             status = "refund_pending"
@@ -322,7 +322,7 @@ async def reconcile_charges(db, row):
             if not any(item["external_id"] == payment.get("external_id") for item in known):
                 # binding_charge=none must never buy the already-paid first
                 # period. Unexpected money needs review, never another debit.
-                if payment.get("status") in xhub.SUCCESS and xhub.amount_minor(payment.get("actual_amount_rub") or 0) > 0:
+                if payment.get("status") in xhub.SUCCESS and xhub.paid_amount_minor(payment) > 0:
                     await db.xhub_subscriptions.update_one({"_id": row["_id"]}, {"$set": {"requires_attention": True}})
                     await db.xhub_recurring_alerts.update_one({"_id": payment["id"]}, {"$setOnInsert": {
                         "subscription_id": row["_id"], "reason": "unexpected_charge", "created_at": now().isoformat()}}, upsert=True)

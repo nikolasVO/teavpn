@@ -19,7 +19,7 @@ import urllib.request
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from fastapi import Depends, Header
+from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 import jwt
 from pydantic import Field, EmailStr
@@ -104,9 +104,15 @@ async def guest(db, data, address):
     await router_devices.rate_limit(db, "brew-guest-ip:" + address, 12)
     # Knowledge of an installation UUID grants no access. The secret never leaves Keychain except over TLS.
     owner = "guest_" + mobile.digest(body.installation_id + ":" + body.secret)
-    await service.snapshot(db, owner)
-    network=hmac.new(dependencies.JWT_SECRET.encode(),(mobile.now().strftime("%Y-%m-%d")+":"+address).encode(),hashlib.sha256).hexdigest()
-    await service.assess_signup_network(db,owner,network)
+    existing = await db.brew_profiles.find_one({"_id": owner})
+    if existing and existing.get("deleted_at"):
+        mobile.fail(401, "Гостевой профиль удалён; создайте новую гостевую сессию")
+    # A lost merge response must be retryable with the same credential. This
+    # token cannot read a merged guest; only the signed target may retry merge.
+    if not existing or not existing.get("merged_into"):
+        await service.snapshot(db, owner)
+        network=hmac.new(dependencies.JWT_SECRET.encode(),(mobile.now().strftime("%Y-%m-%d")+":"+address).encode(),hashlib.sha256).hexdigest()
+        await service.assess_signup_network(db,owner,network)
     expires = mobile.now() + timedelta(days=30)
     token = jwt.encode({"sub": owner, "role": "brew_guest", "device": mobile.digest(body.installation_id),
         "iss": "teavpn", "aud": "teavpn-brew", "iat": mobile.now(), "exp": expires}, dependencies.JWT_SECRET, algorithm="HS256")
@@ -137,9 +143,34 @@ async def player(credentials: HTTPAuthorizationCredentials = Depends(dependencie
     else:
         payload = guest_payload(credentials.credentials)
         row = await dependencies.get_db().brew_profiles.find_one({"_id": payload["sub"]})
-        if not row or row.get("merged_into"):
+        if not row or row.get("merged_into") or row.get("deleted_at"):
             mobile.fail(401, "Гостевой доступ перенесён или недоступен")
     return payload
+
+
+async def deletion_player(credentials: HTTPAuthorizationCredentials = Depends(dependencies.security)):
+    """Allow an authenticated retry only for an already deleted identity.
+
+    A lost DELETE response must not strand the device after sessions were revoked.
+    These credentials still cannot enter gameplay, account, VPN or admin routes.
+    """
+    try:
+        return await player(credentials)
+    except HTTPException:
+        if not credentials:
+            mobile.fail(401, "Требуется подтверждённая сессия удаления")
+        try:
+            payload = guest_payload(credentials.credentials)
+        except HTTPException:
+            payload = dependencies.verify_jwt_token(credentials.credentials)
+            if payload.get("role") != "user":
+                mobile.fail(401, "Недействительный тип сессии удаления")
+        db = dependencies.get_db()
+        row = await db.brew_profiles.find_one({"_id": payload["sub"]})
+        requested = await db.brew_deletions.find_one({"_id": payload["sub"]})
+        if not row or not row.get("deleted_at") or not requested:
+            mobile.fail(401, "Запрос удаления не подтверждён")
+        return payload
 
 
 def vpn_token(payload):
@@ -162,7 +193,7 @@ async def vpn_player(credentials: HTTPAuthorizationCredentials = Depends(depende
     db=dependencies.get_db()
     if payload["sub"].startswith("guest_"):
         row=await db.brew_profiles.find_one({"_id":payload["sub"]})
-        if not row or row.get("merged_into"):mobile.fail(401,"Гостевой доступ перенесён или недоступен")
+        if not row or row.get("merged_into") or row.get("deleted_at"):mobile.fail(401,"Гостевой доступ перенесён или недоступен")
         payload["role"]="brew_guest"
     else:
         payload["role"]="user"
@@ -351,13 +382,15 @@ async def apple_complete(db, body, address, owner=None):
     return await transaction(db, operation)
 
 
-async def delete_account(db, payload):
+async def delete_account(db, payload, *, record_registry=True):
     """Immediate session/access revocation, queued Apple revocation and node reconciliation.
 
     Order/payment audit records are retained; personal login data is erased.
     A fresh login is required for this destructive user-initiated operation.
     """
-    if mobile.now().timestamp() - payload.get("iat", 0) > 600:
+    existing = await db.brew_profiles.find_one({"_id": payload["sub"]})
+    already_deleted = bool(existing and existing.get("deleted_at") and await db.brew_deletions.find_one({"_id": payload["sub"]}))
+    if not already_deleted and payload.get("role") != "brew_guest" and mobile.now().timestamp() - payload.get("iat", 0) > 600:
         mobile.fail(403, "Для удаления аккаунта войдите повторно и подтвердите удаление")
     async def operation(session):
         from services.customer_identity import customer_identity_ids
@@ -367,7 +400,18 @@ async def delete_account(db, payload):
         # batches/tap sessions and device metadata still belong to this account.
         guests = await db.brew_profiles.find({"merged_into": {"$in": ids}}, session=session).to_list(None)
         ids = list(dict.fromkeys([*ids, *(row["_id"] for row in guests)]))
-        profile = await service.lock_player(db, owner, session)
+        from services.erasure_registry import configured_registry
+        registry = configured_registry() if record_registry else None
+        # An independently retained intent must precede destructive changes.
+        # Registry failure aborts this DB transaction, without claiming success.
+        registry_row, registry_digest = registry.record(ids) if registry else (None, None)
+        profile = await db.brew_profiles.find_one({"_id": owner}, session=session)
+        if profile and profile.get("deleted_at"):
+            # Idempotent replay from the independent restore ledger.
+            await db.brew_profiles.update_one({"_id": owner}, {"$inc": {"revision": 1}}, session=session)
+        else:
+            profile = await service.lock_player(db, owner, session)
+        profile["deleted_at"] = mobile.now().isoformat()
         for identity in ids:
             user = await db.users.find_one({"id": identity}, session=session)
             if not user:
@@ -428,7 +472,13 @@ async def delete_account(db, payload):
                 "$unset": {"signup_network": ""}, "$inc": {"revision": 1}}, session=session)
         await db.brew_scores.update_many({"owner": {"$in": ids}}, {"$set": {"status": "disqualified"}}, session=session)
         await db.brew_deletions.update_one({"_id": owner}, {"$setOnInsert": {"status": "requested", "created_at": mobile.now().isoformat()}}, upsert=True, session=session)
-        return {"deleted": True}
+        if registry_digest:
+            await db.privacy_restore_gate.update_one({"_id": "current"}, {"$set": {
+                "ledger_sha256": registry_digest, "checked_at": mobile.now().isoformat()}}, upsert=True, session=session)
+        return {"deleted": True, "request_id": registry_row["signature"][:24] if registry_row else None,
+                "status": "access_revoked_partial_erasure", "completion_deadline": None,
+                "residual_categories": ["historical_network_records", "accounting_access_records", "backups"],
+                "restore_registry_recorded": bool(registry_row)}
     return await transaction(db, operation)
 
 

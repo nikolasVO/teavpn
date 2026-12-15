@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh verified GOST publication on the standby API
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=120s
+RandomizedDelaySec=10s
+Unit=teavpn-gost-publisher.service
+[Install]
+WantedBy=timers.target

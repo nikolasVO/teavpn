@@ -127,6 +127,17 @@ async def test_verified_renewal_once_preserves_credentials_and_resets_quota(setu
 
 
 @pytest.mark.asyncio
+async def test_renewal_accepts_authenticated_dated_success_with_null_actual(setup):
+    db=setup;sub=row();await seed(db,sub);item=charge(sub)
+    await db.xhub_recurring_charges.insert_one(item)
+    paid=payment(sub,item,actual_amount_rub=None,paid_at=recurring.now().isoformat())
+    await recurring.apply_charge(db,sub,item,paid)
+    await recurring.apply_charge(db,sub,item,paid)
+    assert db.value.xhub_recurring_receipts.count_documents({})==1
+    assert (await db.xhub_subscriptions.find_one({'_id':sub['_id']}))['cycle']==1
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('patch',[{'actual_amount_rub':'600.00'},{'refund_pending':True},{'status':'pending'},{'status':'failed'}])
 async def test_no_extension_for_unconfirmed_or_short_payment(setup,patch):
     db=setup;sub=row();group=await seed(db,sub);item=charge(sub);await db.xhub_recurring_charges.insert_one(item)

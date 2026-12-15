@@ -21,6 +21,11 @@ struct BrewScreen: View {
     enum BrewPanel: String, Identifiable { case calendar, league, collection, information, notifications; var id:String { rawValue } }
     var body: some View {
         ScreenBody(spacing:12) {
+            if brew.guestDeleted {
+                InfoCard(title: model.t("Доступ отозван", "Access revoked"), message: model.t("Новый гостевой аккаунт появится только после вашего подтверждения.", "A new guest account is created only when you choose to continue."))
+                TeaButton(title: model.t("СОЗДАТЬ НОВОГО ГОСТЯ", "CREATE A NEW GUEST"), busy: brew.loading) { Task { await brew.startNewGuest() } }
+                    .accessibilityIdentifier("brew.guest.new")
+            }
             HStack(spacing:12) {
                 Image(systemName:"hourglass").font(.system(size:24,weight:.light)).foregroundStyle(c.accentText)
                 VStack(alignment:.leading,spacing:4) {
@@ -184,7 +189,7 @@ struct BrewScreen: View {
             }
         }
         .task {
-            if !ProcessInfo.processInfo.arguments.contains("-ui-testing"),!brew.matchesAccount(model.routerAccount.credential?.token) {
+            if !RuntimeFlags.uiTesting,!brew.matchesAccount(model.routerAccount.credential?.token) {
                 await brew.synchronize(accountToken:model.routerAccount.credential?.token)
             }
             while !Task.isCancelled {

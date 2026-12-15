@@ -222,7 +222,7 @@ async def apply_status(db, row, payment):
     if status in xhub.SUCCESS:
         # An administrator resolving amount_mismatch must still resolve the
         # actual order total. Never grant a full order for a short payment.
-        if xhub.amount_minor(payment.get("actual_amount_rub")) != row["amount_minor"]:
+        if xhub.paid_amount_minor(payment) != row["amount_minor"]:
             status = "amount_mismatch"
         elif payment.get("refund_pending") is True:
             status = "refund_pending"

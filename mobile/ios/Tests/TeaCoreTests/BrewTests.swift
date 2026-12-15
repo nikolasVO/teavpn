@@ -35,6 +35,8 @@ private actor BrewServer:BrewAPI {
     var cancelGuest=false
     var cancelState=false
     var cancelTaps=false
+    var deletionCount=0
+    var rejectDeletion=false
     func cancelNextGuest() { cancelGuest=true }
     func cancelNextState() { cancelState=true }
     func cancelNextTaps() { cancelTaps=true }
@@ -43,6 +45,13 @@ private actor BrewServer:BrewAPI {
     func configureRefusal() { refuseMerge=true }
     func expireToken() { requiredToken="synthetic-renewed-token" }
     func batches()->[BrewBatch] { received }
+    func rejectNextDeletion() { rejectDeletion=true }
+    func deletions() -> Int { deletionCount }
+    func deleteAccount(token:String) async throws -> BrewDeletionReply {
+        if rejectDeletion { throw BrewIssue.server(503,"Synthetic unavailable") }
+        deletionCount += 1
+        return .init(deleted:true,requestId:nil,completionDeadline:nil,status:nil)
+    }
     func guest(installation:UUID,secret:String) async throws -> BrewGuestReply {
         if cancelGuest { cancelGuest=false;throw CancellationError() }
         if unavailable { throw BrewIssue.server(404,"Not Found") }
@@ -198,6 +207,34 @@ final class BrewNetworkErrorTests:XCTestCase {
 
 @MainActor
 final class BrewTests:XCTestCase {
+    @MainActor func testGuestDeletionClearsSecretAndRequiresExplicitNewGuestAfterRelaunch() async throws {
+        let server=BrewServer(), store=MemoryBrewStore()
+        let model=BrewModel(api:server,store:store)
+        await model.synchronize(accountToken:nil)
+        XCTAssertTrue(model.hasGuestIdentity)
+        let oldInstallation=store.value?.installation
+        _ = try await model.deleteGuest()
+        XCTAssertNil(model.token); XCTAssertNil(model.state); XCTAssertTrue(model.guestDeleted)
+        XCTAssertEqual(store.value?.secret, ""); XCTAssertNil(store.value?.token)
+        let relaunched=BrewModel(api:server,store:store)
+        await relaunched.synchronize(accountToken:nil)
+        XCTAssertTrue(relaunched.guestDeleted); XCTAssertNil(relaunched.token)
+        await relaunched.startNewGuest()
+        XCTAssertFalse(relaunched.guestDeleted); XCTAssertTrue(relaunched.hasGuestIdentity)
+        XCTAssertNotEqual(store.value?.installation,oldInstallation)
+        let deleted=await server.deletions(); XCTAssertEqual(deleted,1)
+    }
+    @MainActor func testFailedGuestDeletionKeepsIdentityAndBalance() async throws {
+        let server=BrewServer(), store=MemoryBrewStore()
+        let model=BrewModel(api:server,store:store)
+        await model.synchronize(accountToken:nil)
+        let secret=store.value?.secret, token=model.token
+        await server.rejectNextDeletion()
+        do { _ = try await model.deleteGuest(); XCTFail("Expected rejection") } catch {}
+        XCTAssertEqual(store.value?.secret,secret); XCTAssertEqual(model.token,token)
+        XCTAssertFalse(model.guestDeleted); XCTAssertTrue(model.hasGuestIdentity)
+    }
+
     func testCancelledBootstrapDoesNotDisplayAnInternalErrorOrReplaceTheIdentity() async {
         let api=BrewServer(),store=MemoryBrewStore(),model=BrewModel(api:api,store:store)
         model.setIssue("Previous genuine network failure")

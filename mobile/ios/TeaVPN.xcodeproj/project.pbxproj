@@ -121,6 +121,12 @@
 			"path" = "RouterClient.swift";
 			"sourceTree" = "<group>";
 		};
+		"4CF110CD59BFD720A9CC1520" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "RuntimeFlags.swift";
+			"sourceTree" = "<group>";
+		};
 		"860E9F06805FBD29A4EADB70" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -146,6 +152,7 @@
 				"32B2BE3252FB93A9C1FEB7B8",
 				"84642548C764E15E078C2210",
 				"EBBA276C178FF9C9CD95F721",
+				"4CF110CD59BFD720A9CC1520",
 				"860E9F06805FBD29A4EADB70",
 				"87E9240A0C14FE16CE224228",
 			);
@@ -823,6 +830,12 @@
 			"path" = "test-phone-vpn-offline.sh";
 			"sourceTree" = "<group>";
 		};
+		"BAEB6ACCEE2D5E8FDD82D3E7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.script.sh";
+			"path" = "test-production-launch-flags.sh";
+			"sourceTree" = "<group>";
+		};
 		"5B92CF5161DE8C394FD2532F" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.script.sh";
@@ -872,6 +885,7 @@
 				"7F074A17B78BE65CE664723A",
 				"D17213A7CC1DFB9EE60EBD9E",
 				"CB8D43EB612758529DBAD525",
+				"BAEB6ACCEE2D5E8FDD82D3E7",
 				"5B92CF5161DE8C394FD2532F",
 				"90677D3BE880AD2F7348BF8F",
 				"03E6D15B13510BEDF798524C",
@@ -980,6 +994,10 @@
 		"2E79344D0AA2516D3A124E35" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "EBBA276C178FF9C9CD95F721";
+		};
+		"C6781663D99DD365A20501A9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4CF110CD59BFD720A9CC1520";
 		};
 		"A743C532051AB6F5D1DCF741" = {
 			"isa" = "PBXBuildFile";
@@ -1183,6 +1201,7 @@
 				"99C8C591635241415E85A1EC",
 				"222B62277ECF3094D30B17CC",
 				"2E79344D0AA2516D3A124E35",
+				"C6781663D99DD365A20501A9",
 				"A743C532051AB6F5D1DCF741",
 				"209A11C0490A7D7E5F399C0E",
 				"A9A09F4295CE0F0945C42507",
@@ -1418,7 +1437,7 @@
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
-				"CURRENT_PROJECT_VERSION" = "8";
+				"CURRENT_PROJECT_VERSION" = "10";
 				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
@@ -1452,7 +1471,7 @@
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
-				"CURRENT_PROJECT_VERSION" = "8";
+				"CURRENT_PROJECT_VERSION" = "10";
 				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
@@ -1486,7 +1505,7 @@
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
-				"CURRENT_PROJECT_VERSION" = "8";
+				"CURRENT_PROJECT_VERSION" = "10";
 				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "TeaVPN/Configuration/Info.plist";
@@ -1593,7 +1612,7 @@
 			"buildSettings" = {
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
-				"CURRENT_PROJECT_VERSION" = "8";
+				"CURRENT_PROJECT_VERSION" = "10";
 				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
@@ -1628,7 +1647,7 @@
 			"buildSettings" = {
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
-				"CURRENT_PROJECT_VERSION" = "8";
+				"CURRENT_PROJECT_VERSION" = "10";
 				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";
@@ -1663,7 +1682,7 @@
 			"buildSettings" = {
 				"CODE_SIGN_STYLE" = "Automatic";
 				"DEVELOPMENT_TEAM" = "GYKLS69DQ3";
-				"CURRENT_PROJECT_VERSION" = "8";
+				"CURRENT_PROJECT_VERSION" = "10";
 				"MARKETING_VERSION" = "0.5.0";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"INFOPLIST_FILE" = "PacketTunnel/Info.plist";

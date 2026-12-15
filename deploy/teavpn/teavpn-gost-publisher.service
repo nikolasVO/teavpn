@@ -1,0 +1,21 @@
+[Unit]
+Description=Verify GOST mobile entries and refresh global profile publication
+After=network-online.target vpntea-backend.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/var/www/vpntea/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENSSL_CONF=/dev/null
+ExecStart=/opt/teavpn/venv-3.1.0/bin/python /usr/local/lib/teavpn/gost-publisher/gost_publisher.py
+TimeoutStartSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc/teavpn /var/lib/teavpn
+CapabilityBoundingSet=
+MemoryMax=256M
+TasksMax=80
+LimitNOFILE=512

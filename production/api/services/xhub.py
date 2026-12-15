@@ -5,7 +5,7 @@ import ipaddress
 import os
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 
@@ -53,6 +53,29 @@ def amount_minor(value):
         return int(cents)
     except (InvalidOperation, ValueError, TypeError):
         raise HTTPException(502, "X-Hub вернул некорректную сумму") from None
+
+
+def paid_amount_minor(payment):
+    """Amount from an authenticated success already matched to a frozen invoice.
+
+    Live SBP responses can contain paid + paid_at with actual_amount_rub=null.
+    X-Hub reports a different received total as amount_mismatch. Keep checking
+    explicit actual amounts, including zero; only fall back for a dated success.
+    Net merchant proceeds must never be treated as the customer's payment.
+    """
+    if payment.get("status") not in SUCCESS:
+        raise HTTPException(502, "X-Hub не подтвердил оплату")
+    actual = payment.get("actual_amount_rub")
+    if actual is not None:
+        return amount_minor(actual)
+    try:
+        paid_at = datetime.fromisoformat(payment["paid_at"].replace("Z", "+00:00"))
+        if (paid_at.tzinfo is None or paid_at.year < 2000
+                or paid_at > datetime.now(timezone.utc) + timedelta(minutes=5)):
+            raise ValueError()
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise HTTPException(502, "X-Hub не подтвердил дату и сумму оплаты") from None
+    return amount_minor(payment.get("amount_rub"))
 
 
 def payment_url(value):

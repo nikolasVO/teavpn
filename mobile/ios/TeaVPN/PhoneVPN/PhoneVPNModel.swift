@@ -17,7 +17,7 @@ final class PhoneVPNModel: ObservableObject {
     private var manager: NETunnelProviderManager?
     private var observer: NSObjectProtocol?
     #endif
-    init(testing: Bool = ProcessInfo.processInfo.arguments.contains("-ui-testing")) { self.testing = testing }
+    init(testing: Bool = RuntimeFlags.uiTesting) { self.testing = testing }
     var active: Bool { status == .connected || status == .connecting || status == .reconnecting }
     func connectBrew(token:String) async {
         guard !testing,!busy,!active else { return }

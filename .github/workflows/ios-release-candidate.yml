@@ -44,6 +44,7 @@ jobs:
           production/tests/test_mobile_access_scope.py
           production/tests/test_privacy_defaults.py
           production/tests/test_privacy_rollout.py
+          production/tests/test_privacy_erasure.py
           production/tests/test_tea_brew.py
           production/tests/test_brew_apple_transport.py
           production/tests/test_domain_monitor.py
@@ -72,6 +73,8 @@ jobs:
           git diff --exit-code -- mobile/ios/TeaVPN.xcodeproj
           python3 mobile/ios/Scripts/verify-project.py
           python3 mobile/ios/Scripts/release-preflight.py --build
+      - name: Release ignores developer launch flags
+        run: bash mobile/ios/Scripts/test-production-launch-flags.sh
       - name: Swift package unit tests
         run: swift test --package-path mobile/ios
       - name: Offline model and account regression checks

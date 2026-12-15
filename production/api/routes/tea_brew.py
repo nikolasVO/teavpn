@@ -61,7 +61,7 @@ async def merge(user=Depends(get_current_user), guest: str = Header(alias="X-Tea
 
 
 @router.delete("/auth/account")
-async def delete_account(body: auth.DeleteAccount, user=Depends(get_current_user)):
+async def delete_account(body: auth.DeleteAccount, user=Depends(auth.deletion_player)):
     return await auth.delete_account(get_db(), user)
 
 

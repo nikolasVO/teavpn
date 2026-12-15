@@ -505,10 +505,10 @@ async def test_guest_merge_preserves_both_progress_when_existing_account_is_not_
     await batch(database, clock, 8)
     await database.brew_profiles.insert_one({"_id": "existing-user", "balance": 500, "streak": 0, "best_streak": 0,
         "cups": ["TEA BASIC"], "selected_cup": "TEA BASIC", "nickname": "Existing"})
-    with pytest.raises(HTTPException):
-        await game.merge_guest(database, OWNER, "existing-user")
-    assert (await game.snapshot(database, OWNER))["balance_seconds"] == 8
-    assert (await game.snapshot(database, "existing-user"))["balance_seconds"] == 500
+    assert (await game.merge_guest(database, OWNER, "existing-user"))["merged"]
+    assert (await game.merge_guest(database, OWNER, "existing-user"))["merged"]
+    assert (await game.snapshot(database, "existing-user"))["balance_seconds"] == 508
+    assert (await database.brew_profiles.find_one({"_id": OWNER}))["balance"] == 0
 
 
 @pytest.mark.asyncio
@@ -959,3 +959,122 @@ async def test_hardware_prize_preserves_delivery_and_subscription_independently(
     assert auth.cipher().decrypt(delivered["tracking_encrypted"].encode()).decode() == "synthetic-shipment"
     with pytest.raises(HTTPException):
         await change("subscription_activated",entitlement_id="synthetic-real-profile")
+
+
+@pytest.mark.asyncio
+async def test_guest_http_deletion_erases_game_data_and_revokes_old_credentials(db):
+    database, clock = db
+    info = {"installation_id": str(uuid.uuid4()), "platform": "ios", "device_name": "Deletion fixture",
+            "secret": secrets.token_urlsafe(32)}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url="http://local.invalid") as http:
+        created = await http.post("/api/tea-brew/v1/auth/guest", json=info)
+        assert created.status_code == 200
+        guest = created.json(); headers = {"Authorization": "Bearer " + guest["token"]}
+        claims = auth.guest_payload(guest["token"])
+        vpn_headers = {"Authorization": "Bearer " + auth.vpn_token(claims)["token"]}
+        for collection in ("brew_events", "brew_batches", "brew_tap_sessions", "brew_days", "brew_risks", "brew_notifications", "brew_awards"):
+            await database[collection].insert_one({"_id": "guest-owned", "owner": guest["owner"]})
+            await database[collection].insert_one({"_id": "unrelated", "owner": "other"})
+        # An acknowledgement is still mandatory, and guests cannot use customer APIs.
+        assert (await http.request("DELETE", "/api/tea-brew/v1/auth/account", headers=headers, json={"confirmation": "NO"})).status_code == 422
+        assert (await http.request("DELETE", "/api/tea-brew/v1/auth/account", headers=vpn_headers, json={"confirmation": "DELETE"})).status_code in (401, 403)
+        removed = await http.request("DELETE", "/api/tea-brew/v1/auth/account", headers=headers, json={"confirmation": "DELETE"})
+        assert removed.status_code == 200 and removed.json()["deleted"] is True
+        assert (await http.get("/api/tea-brew/v1/state", headers=headers)).status_code == 401
+        assert (await http.post("/api/tea-brew/v1/auth/guest", json=info)).status_code == 401
+        assert (await database.brew_profiles.find_one({"_id": guest["owner"]}))["deleted_at"]
+        for collection in ("brew_events", "brew_batches", "brew_tap_sessions", "brew_days", "brew_risks", "brew_notifications", "brew_awards"):
+            assert await database[collection].count_documents({"owner": guest["owner"]}) == 0
+            assert await database[collection].count_documents({"owner": "other"}) == 1
+        with pytest.raises(HTTPException) as error:
+            await auth.vpn_player(SimpleNamespace(credentials=vpn_headers["Authorization"][7:]))
+        assert error.value.status_code == 401
+        with pytest.raises(HTTPException) as error:
+            await game.tap_session(database, guest["owner"], claims["device"])
+        assert error.value.status_code == 401
+        # Rotating the installation secret creates an independent empty guest.
+        fresh = await http.post("/api/tea-brew/v1/auth/guest", json={**info, "secret": secrets.token_urlsafe(32)})
+        assert fresh.status_code == 200 and fresh.json()["owner"] != guest["owner"]
+
+
+@pytest.mark.asyncio
+async def test_registered_http_deletion_requires_fresh_login_and_revokes_token(db):
+    database, clock = db
+    user = await auth.create_customer(database, "email:http-delete", None, email="delete-http@example.test")
+    info = {"installation_id": str(uuid.uuid4()), "platform": "ios", "device_name": "Deletion fixture"}
+    login = await mobile.transaction(database, lambda session: mobile.new_session(database, user, info, session))
+    headers = {"Authorization": "Bearer " + login["token"]}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app()), base_url="http://local.invalid") as http:
+        claims = dependencies.verify_jwt_token(login["token"])
+        old = jwt.encode({**claims, "iat": clock.value.timestamp()-601}, dependencies.JWT_SECRET, algorithm="HS256")
+        assert (await http.request("DELETE", "/api/tea-brew/v1/auth/account", headers={"Authorization": "Bearer "+old}, json={"confirmation": "DELETE"})).status_code == 403
+        removed = await http.request("DELETE", "/api/tea-brew/v1/auth/account", headers=headers, json={"confirmation": "DELETE"})
+        assert removed.status_code == 200 and removed.json()["deleted"] is True
+        assert (await http.get("/api/tea-brew/v1/state", headers=headers)).status_code == 401
+        assert (await database.users.find_one({"id": user["id"]}))["status"] == "deleted"
+
+
+@pytest.mark.asyncio
+async def test_deleted_guest_lease_closes_without_recreating_erased_records(db):
+    database, clock = db
+    payload, row, secret = await provision_free(database, clock)
+    assert (await auth.delete_account(database, {**payload, "role": "brew_guest"}))["deleted"]
+    clock.value += timedelta(seconds=2)
+    for sequence, state, expected in [(1, "active", "closing"), (2, "closed", "closed")]:
+        reply = await vpn.node_sync(database, "kg-free-test", secret, models.NodeSync(receipts=[models.Receipt(
+            lease_id=row["_id"], sequence=sequence, active_ms=1000, bytes=100, state=state)]))
+        assert (await database.brew_leases.find_one({"_id": row["_id"]}))["status"] == expected
+        assert not await database.brew_days.count_documents({"owner": OWNER})
+        assert not await database.brew_notifications.count_documents({"owner": OWNER})
+    assert not reply["grants"]
+
+
+@pytest.mark.asyncio
+async def test_merge_combines_overlapping_days_without_duplicate_milestones(db):
+    database, clock = db
+    # Both identities earned a real active-day milestone, plus distinct taps.
+    await brew(database, clock, 270)
+    other = "existing-merge-user"
+    await game.snapshot(database, other)
+    source_day = await database.brew_days.find_one({"owner": OWNER})
+    await database.brew_days.replace_one({"_id": other+":"+source_day["day"]}, {**source_day, "_id": other+":"+source_day["day"], "owner": other})
+    await database.brew_profiles.update_one({"_id": other}, {"$set": {"balance": 270, "nickname": "Keep my name"}})
+    await database.brew_lots.insert_one({"_id": "other-lot", "owner": other, "remaining": 270,
+        "expires_at": (clock.value+timedelta(days=30)).isoformat()})
+    award = await database.brew_awards.find_one({"_id": "active:"+OWNER+":"+source_day["day"]})
+    await database.brew_awards.insert_one({**award,"_id":award["_id"].replace(OWNER,other),"owner":other})
+    score = await database.brew_scores.find_one({"owner": OWNER})
+    await database.brew_scores.insert_one({**score, "_id": score["season"]+":"+other,"owner":other,"points":50})
+    assert (await game.merge_guest(database, OWNER, other))["merged"]
+    merged = await game.snapshot(database, other)
+    assert merged["daily_taps"] == 540 and merged["balance_seconds"] == 540
+    assert (await database.brew_profiles.find_one({"_id":other}))["nickname"] == "Keep my name"
+    assert await database.brew_days.count_documents({"owner":other,"day":source_day["day"]}) == 1
+    merged_score = await database.brew_scores.find_one({"owner":other})
+    assert merged_score["active_days"] == 1
+    assert merged_score["points"] == score["points"]  # duplicate active milestone adds no points
+    assert (await database.brew_awards.find_one({"_id":award["_id"]}))["points"] == 0
+    before = merged["balance_seconds"]
+    assert (await game.merge_guest(database, OWNER, other))["merged"]
+    assert (await game.snapshot(database, other))["balance_seconds"] == before
+
+
+@pytest.mark.asyncio
+async def test_merge_caps_preserve_both_wallets_and_retry_after_lost_reply(db):
+    database, clock = db
+    data={"installation_id":str(uuid.uuid4()),"secret":secrets.token_urlsafe(32),"platform":"ios"}
+    guest=await auth.guest(database,data,"test-ip")
+    user="merge-retry-user"
+    await game.snapshot(database,user)
+    assert (await game.merge_guest(database,guest["owner"],user))["merged"]
+    # The client renews the guest token before retrying a lost merge response.
+    renewed=await auth.guest(database,data,"test-ip")
+    assert auth.guest_payload(renewed["token"])["sub"]==guest["owner"]
+    assert (await game.merge_guest(database,guest["owner"],user))["merged"]
+    with pytest.raises(HTTPException):await game.snapshot(database,guest["owner"])
+    await database.brew_profiles.update_one({"_id":OWNER},{"$set":{"balance":86400}})
+    await database.brew_profiles.update_one({"_id":user},{"$set":{"balance":1}})
+    with pytest.raises(HTTPException) as error:await game.merge_guest(database,OWNER,user)
+    assert error.value.status_code==409
+    assert (await database.brew_profiles.find_one({"_id":OWNER}))["balance"]==86400
+    assert (await database.brew_profiles.find_one({"_id":user}))["balance"]==1

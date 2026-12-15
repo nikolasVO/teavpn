@@ -9,6 +9,8 @@ final class BrewModel: ObservableObject {
     @Published private(set) var issue: String?
     @Published private(set) var pendingCount = 0
     @Published private(set) var creditedSeconds = 0
+    @Published private(set) var guestDeleted = false
+    @Published private(set) var deleting = false
     private(set) var token: String?
     private let api: any BrewAPI
     private let store: any BrewIdentityStore
@@ -26,26 +28,30 @@ final class BrewModel: ObservableObject {
     init(api: any BrewAPI = BrewHTTPClient.shared, store: any BrewIdentityStore = BrewKeychainStore()) {
         self.api = api; self.store = store
         do {
-            guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
-            identity = try store.load(); token = identity?.token
+            guard !RuntimeFlags.uiTesting else { return }
+            identity = try store.load(); guestDeleted = identity?.deleted == true; token = guestDeleted ? nil : identity?.token
             inFlight = identity?.pending; pendingCount = inFlight?.events.count ?? 0
         } catch { issue = BrewIssue.storage.localizedDescription }
     }
+    var hasGuestIdentity: Bool { !guestDeleted && signedToken == nil && identity?.token != nil }
     var canTap: Bool {
-        state?.enabled == true && (state?.dailyTaps ?? 0) + pendingCount < (state?.dailyTapLimit ?? 0)
+        !guestDeleted && !deleting && state?.enabled == true && (state?.dailyTaps ?? 0) + pendingCount < (state?.dailyTapLimit ?? 0)
             && tapSession != nil && pendingCount < 64
     }
     var canConnect: Bool { state?.freeConnectionsEnabled == true && (state?.balanceSeconds ?? 0) > 0 && token != nil }
     var guest: Bool { state?.guest ?? true }
 
     func synchronize(accountToken: String?) async {
-        guard !loading else { return }
+        guard !loading, !deleting, !(guestDeleted && accountToken == nil) else { return }
         loading = true
         defer { loading = false }
         do {
+            if accountToken != nil, identity?.deleted == true {
+                try store.clear(); identity = nil; guestDeleted = false
+            }
             // Renewal preserves the installation and outbox. An expired JWT must
             // not prevent replay of a batch whose response was lost.
-            if var value = identity {
+            if var value = identity, value.deleted != true {
                 let reply = try await api.guest(installation: value.installation, secret: value.secret)
                 value.token = reply.token
                 try store.save(value); identity = value; token = reply.token
@@ -85,6 +91,31 @@ final class BrewModel: ObservableObject {
         } catch is CancellationError {
             // Screen/identity changes cancel work; keep the last genuine error.
         } catch { if !Task.isCancelled { issue = error.localizedDescription } }
+    }
+    /// The server must confirm revocation before local credentials are forgotten.
+    func deleteGuest() async throws -> BrewDeletionReply {
+        guard hasGuestIdentity, !loading, !deleting, let token else { throw BrewIssue.invalidResponse }
+        deleting = true
+        defer { deleting = false }
+        let reply = try await api.deleteAccount(token: token)
+        guard reply.deleted else { throw BrewIssue.invalidResponse }
+        do { try rememberDeletion() }
+        catch { issue = BrewIssue.storage.localizedDescription }
+        return reply
+    }
+    /// A durable marker prevents lifecycle tasks/relaunch from silently recreating a guest.
+    /// It contains no former guest secret or token. Fresh play requires a separate user action.
+    func rememberDeletion() throws {
+        invalidate(); token = nil; signedToken = nil; guestDeleted = true
+        let marker = BrewLocalIdentity(installation: UUID(), secret: "", deleted: true)
+        identity = marker
+        try store.save(marker)
+    }
+    func startNewGuest() async {
+        guard guestDeleted, !loading, !deleting else { return }
+        do { try store.clear(); identity = nil; guestDeleted = false; issue = nil }
+        catch { issue = BrewIssue.storage.localizedDescription; return }
+        await synchronize(accountToken: nil)
     }
     func refresh() async {
         guard let token, !loading else { return }

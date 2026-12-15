@@ -40,3 +40,21 @@ async def managed_routes(db, client, base, country, legacy):
         if error.status_code != 503:
             raise
         return deepcopy(legacy)
+
+
+async def native_single_route(db, client, base, country, legacy):
+    """An attested, country-scoped encrypted route supported by native Build 9.
+
+    Never return a guessed public key or unprovisioned identity. Ordinary route
+    health filtering runs first; RU4 is preferred among healthy MAX entries.
+    """
+    routes = await managed_routes(db, client, base, country, legacy)
+    pattern = re.compile(r'max-ru[34]-' + re.escape(country.lower()))
+    available = [row for row in routes if pattern.fullmatch(row.get('tag', ''))
+                 and row.get('protocol') == 'vless'
+                 and row.get('streamSettings', {}).get('network') == 'tcp'
+                 and row.get('streamSettings', {}).get('security') == 'reality'
+                 and row['streamSettings'].get('realitySettings', {}).get('serverName') == 'max.ru']
+    if not available:
+        raise HTTPException(503, 'Verified native VPN route temporarily unavailable')
+    return sorted(available, key=lambda row: row['tag'] != 'max-ru4-' + country.lower())[0]

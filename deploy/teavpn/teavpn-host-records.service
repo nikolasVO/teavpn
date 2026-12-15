@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore persistent TeaVPN database host aliases
+After=cloud-config.service
+Before=mongod.service vpntea-backend.service teavpn-controller.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/teavpn/persist_hosts.py apply
+RemainAfterExit=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

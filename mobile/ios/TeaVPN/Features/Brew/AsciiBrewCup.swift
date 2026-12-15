@@ -1,4 +1,10 @@
 import SwiftUI
+import CoreText
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// Orthographic 3-D glass mesh, sampled into a fixed, depth-aware character grid.
 /// The business state is supplied by the caller; this view only visualises it.
@@ -10,15 +16,26 @@ struct AsciiBrewCup: View {
     var preview = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
+    @Environment(\.displayScale) private var displayScale
+    @State private var recentlyTapped = false
 
     var body: some View {
-        let active = (drops.last?.timeIntervalSinceNow ?? -2) > -1.4
-        let cadence = active ? (ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0/15 : 1.0/60) : 1.0/10
+        let cadence = recentlyTapped ? (ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0/15 : 1.0/60) : 1.0/10
         TimelineView(.animation(minimumInterval: cadence, paused: preview || reducedMotion || scenePhase != .active)) { frame in
             Canvas(rendersAsynchronously: true) { context, size in
                 draw(context: &context, size: size, date: frame.date)
             }
-        }
+        }.accessibilityHidden(true) // The enclosing cup button supplies its semantic label/value.
+            .task(id:drops.last) {
+                guard !preview, !reducedMotion, let last = drops.last else { recentlyTapped = false; return }
+                let remaining = 1.4 + last.timeIntervalSinceNow
+                guard remaining > 0 else { recentlyTapped = false; return }
+                recentlyTapped = true
+                do { try await Task.sleep(nanoseconds:UInt64(remaining*1_000_000_000)) } catch { return }
+                // TimelineView ticks do not reevaluate its parent's cadence.
+                // End the 60 Hz burst even when no new model update arrives.
+                recentlyTapped = false
+            }
     }
 
     private func draw(context: inout GraphicsContext, size: CGSize, date: Date) {
@@ -44,10 +61,10 @@ struct AsciiBrewCup: View {
         let highlight = Color(red:0.82,green:0.89,blue:0.75)
         let amber = Color(red:0.60-power*0.19,green:0.46-power*0.16,blue:0.13-power*0.05)
         let ramp = Array(" .:;+-=*#%@").map(String.init)
-        let font = Font.system(size:max(4.5,scale*0.047),weight:.medium,design:.monospaced)
-        let green = ramp.map { context.resolve(Text($0).font(font).foregroundColor(glass)) }
-        let bright = ramp.map { context.resolve(Text($0).font(font).foregroundColor(highlight)) }
-        let teaGlyph = ramp.map { context.resolve(Text($0).font(font).foregroundColor(amber)) }
+        let fontSize = max(4.5,scale*0.047)
+        let green = BrewGlyph.make(ramp, size:fontSize, color:glass, context:context, displayScale:displayScale)
+        let bright = BrewGlyph.make(ramp, size:fontSize, color:highlight, context:context, displayScale:displayScale)
+        let teaGlyph = BrewGlyph.make(ramp, size:fontSize, color:amber, context:context, displayScale:displayScale)
         func line(_ a: CGPoint,_ b: CGPoint,step: Double = 2.4) -> [CGPoint] {
             let n = max(1,Int(hypot(b.x-a.x,b.y-a.y)/step))
             return (0...n).map { i in let t=Double(i)/Double(n); return CGPoint(x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t) }
@@ -56,8 +73,8 @@ struct AsciiBrewCup: View {
             context.opacity = opacity
             for p in points { context.draw(green[level],at:p) }
         }
-        BrewGlassRenderer.draw(layer: .shadow, context: &context, size: size, variant: variant, time: time)
-        BrewGlassRenderer.draw(layer: .back, context: &context, size: size, variant: variant, time: time)
+        BrewGlassRenderer.draw(layer: .shadow, context: &context, size: size, variant: variant, time: time, displayScale:displayScale)
+        BrewGlassRenderer.draw(layer: .back, context: &context, size: size, variant: variant, time: time, displayScale:displayScale)
         // The liquid is a separate optical volume. Glass lighting is rendered
         // independently, so brewing never dims the rim, handle or outer wall.
         let waterY = 0.38
@@ -163,7 +180,7 @@ struct AsciiBrewCup: View {
             outline.closeSubpath()
             layer.fill(outline,with:.linearGradient(Gradient(colors:[paper.opacity(0.40),Color(red:0.32,green:0.22,blue:0.08).opacity(0.75)]),startPoint:CGPoint(x:0,y:-h*0.5),endPoint:CGPoint(x:0,y:h*0.5)))
             layer.stroke(outline,with:.color(paper),style:StrokeStyle(lineWidth:0.8,dash:[0.8,1.4]))
-            let weave = [":",";","+","."].map { layer.resolve(Text($0).font(font).foregroundColor(paper)) }
+            let weave = BrewGlyph.make([":",";","+","."], size:fontSize, color:paper, context:layer, displayScale:displayScale)
             for row in 0..<8 { for col in 0..<6 {
                 let fy = Double(row)/7, fx = (Double(col)-2.5)/6
                 let bulge = sin(fy * .pi) * 0.025 * sin(Double(col)*2.1+Double(row))
@@ -194,7 +211,7 @@ struct AsciiBrewCup: View {
                 bag(at:project(x,y,z),angle:sin(a*1.3)*0.42,opacity:visibility,sizeFactor:0.90+Double(i%3)*0.06)
             }
         }
-        BrewGlassRenderer.draw(layer: .front, context: &context, size: size, variant: variant, time: time)
+        BrewGlassRenderer.draw(layer: .front, context: &context, size: size, variant: variant, time: time, displayScale:displayScale)
         func tag(top: CGPoint,end: CGPoint) {
             glyphLine(line(top,end),opacity:0.73,level:3)
             let w=scale*0.13,h=scale*0.15
@@ -246,11 +263,114 @@ struct AsciiBrewCup: View {
                 }
             }
         }
-        BrewGlassRenderer.draw(layer: .atmosphere, context: &context, size: size, variant: variant, time: time)
+        BrewGlassRenderer.draw(layer: .atmosphere, context: &context, size: size, variant: variant, time: time, displayScale:displayScale)
         // The small leaf remains a surface marking rather than a flat sticker.
         let center=project(0,-0.52,0.61),r=scale*0.10
         var logo=Path();logo.move(to:center);logo.addQuadCurve(to:CGPoint(x:center.x-r,y:center.y-r),control:CGPoint(x:center.x-r*1.2,y:center.y+r*0.3));logo.addQuadCurve(to:center,control:CGPoint(x:center.x,y:center.y-r));logo.move(to:center);logo.addQuadCurve(to:CGPoint(x:center.x+r,y:center.y-r),control:CGPoint(x:center.x,y:center.y-r));logo.addQuadCurve(to:center,control:CGPoint(x:center.x+r*1.2,y:center.y+r*0.3))
         context.opacity=0.85;context.stroke(logo,with:.color(highlight),style:StrokeStyle(lineWidth:1,dash:[1,1]))
+    }
+}
+
+/// Decorative glyphs are vector outlines, not thousands of independent text
+/// draws. Text draws enqueue accessibility annotations on the main thread even
+/// for a Canvas; an animated cup can overwhelm input with their cleanup work.
+private struct BrewGlyph {
+    let path: CGPath
+    let color: Color
+    let image: GraphicsContext.ResolvedImage?
+
+    private final class Atlas: NSObject {
+        let paths: [CGPath]
+        init(_ paths: [CGPath]) { self.paths = paths }
+    }
+    private static let cache: NSCache<NSString, Atlas> = {
+        let cache = NSCache<NSString, Atlas>()
+        cache.countLimit = 32
+        return cache
+    }()
+    private final class RasterAtlas: NSObject {
+        let images: [CGImage?]
+        init(_ images: [CGImage?]) { self.images = images }
+    }
+    private static let rasters: NSCache<NSString, RasterAtlas> = {
+        let cache = NSCache<NSString, RasterAtlas>()
+        cache.totalCostLimit = 2 * 1024 * 1024
+        cache.countLimit = 64
+        return cache
+    }()
+
+    static func make(_ characters: [String], size: CGFloat, color: Color,
+                     context: GraphicsContext, displayScale: CGFloat) -> [BrewGlyph] {
+        let key = "\(size):\(characters.joined())" as NSString
+        let atlas: Atlas
+        if let saved = cache.object(forKey: key) {
+            atlas = saved
+        } else {
+            #if canImport(UIKit)
+            let systemFont = UIFont.monospacedSystemFont(ofSize:size, weight:.medium)
+            #else
+            let systemFont = NSFont.monospacedSystemFont(ofSize:size, weight:.medium)
+            #endif
+            let font = CTFontCreateWithName(systemFont.fontName as CFString, size, nil)
+            let baseline = (CTFontGetAscent(font) - CTFontGetDescent(font)) / 2
+            atlas = Atlas(characters.map { character in
+                var code = character.utf16.first ?? 32
+                var glyph: CGGlyph = 0
+                CTFontGetGlyphsForCharacters(font, &code, &glyph, 1)
+                var advance = CGSize.zero
+                CTFontGetAdvancesForGlyphs(font, .horizontal, &glyph, &advance, 1)
+                var transform = CGAffineTransform(a:1,b:0,c:0,d:-1,tx:-advance.width/2,ty:baseline)
+                return CTFontCreatePathForGlyph(font, glyph, &transform) ?? CGMutablePath()
+            })
+            cache.setObject(atlas, forKey:key)
+        }
+        // Moving glyphs use texture quads as well. Re-tessellating hundreds of
+        // tiny vector paths every frame costs much more than reusing an atlas.
+        let pixelScale = min(3,max(1,displayScale))
+        let fill = color.cgColor ?? CGColor(gray:1,alpha:1)
+        let rasterKey = "\(key):\(pixelScale):\(fill.components ?? [])" as NSString
+        let raster: RasterAtlas
+        if let saved = rasters.object(forKey:rasterKey) {
+            raster = saved
+        } else {
+            let width = Int(ceil(size*1.5*pixelScale)), height = Int(ceil(size*2*pixelScale))
+            raster = RasterAtlas(atlas.paths.map { path in
+                guard !path.isEmpty, let bitmap = CGContext(data:nil,width:width,height:height,
+                    bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                bitmap.translateBy(x:CGFloat(width)/2,y:CGFloat(height)/2)
+                bitmap.scaleBy(x:pixelScale,y:-pixelScale)
+                bitmap.setFillColor(fill)
+                bitmap.addPath(path); bitmap.fillPath()
+                return bitmap.makeImage()
+            })
+            let cost = raster.images.compactMap { $0 }.reduce(0) { $0+$1.bytesPerRow*$1.height }
+            rasters.setObject(raster,forKey:rasterKey,cost:cost)
+        }
+        return zip(atlas.paths,raster.images).map { path,image in
+            BrewGlyph(path:path,color:color,image:image.map { context.resolve(Image(decorative:$0,scale:pixelScale)) })
+        }
+    }
+
+    func draw(in context: CGContext, at point: CGPoint, opacity: Double) {
+        guard !path.isEmpty else { return }
+        context.saveGState()
+        context.translateBy(x:point.x,y:point.y)
+        context.setAlpha(opacity)
+        context.setFillColor(color.cgColor ?? CGColor(gray:1,alpha:1))
+        context.addPath(path)
+        context.fillPath()
+        context.restoreGState()
+    }
+}
+
+private extension GraphicsContext {
+    func draw(_ glyph: BrewGlyph, at point: CGPoint) {
+        guard !glyph.path.isEmpty else { return }
+        if let image = glyph.image { draw(image,at:point); return }
+        var layer = self
+        layer.translateBy(x:point.x,y:point.y)
+        layer.fill(Path(glyph.path), with:.color(glyph.color))
     }
 }
 
@@ -278,14 +398,47 @@ private enum BrewGlassRenderer {
         c.countLimit = 12
         return c
     }()
+    private final class Raster: NSObject {
+        let image: CGImage
+        init(_ image: CGImage) { self.image = image }
+    }
+    private static let rasters: NSCache<NSString, Raster> = {
+        let cache = NSCache<NSString, Raster>()
+        cache.totalCostLimit = 16 * 1024 * 1024
+        cache.countLimit = 12
+        return cache
+    }()
     private static let widths = [1.0, 1.04, 0.96, 1.0, 1.05, 0.98]
     private static let heights = [1.0, 0.96, 1.04, 1.02, 1.04, 1.06]
     private static let ramp = Array(" .,:;!+*xo").map(String.init)
 
-    static func draw(layer: Layer, context: inout GraphicsContext, size: CGSize, variant: Int, time: Double) {
+    static func draw(layer: Layer, context: inout GraphicsContext, size: CGSize, variant: Int, time: Double, displayScale: CGFloat) {
         let v = max(0, min(5, variant))
         let scale = min(size.width / 2.45, size.height / 2.48)
         guard scale > 0 else { return }
+        let pixelScale = min(3,max(1,displayScale))
+        let rasterKey = "\(layer):\(size.width):\(size.height):\(pixelScale):\(v)" as NSString
+        let animated: Bool
+        if case .atmosphere = layer { animated = true } else { animated = false }
+        if !animated, let saved = rasters.object(forKey:rasterKey) {
+            context.opacity = 1
+            context.draw(Image(decorative:saved.image,scale:pixelScale),in:CGRect(origin:.zero,size:size))
+            return
+        }
+        let bitmap: CGContext? = animated ? nil : CGContext(
+            data:nil,width:Int(ceil(size.width*pixelScale)),height:Int(ceil(size.height*pixelScale)),
+            bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)
+        bitmap?.translateBy(x:0,y:CGFloat(bitmap?.height ?? 0))
+        bitmap?.scaleBy(x:pixelScale,y:-pixelScale)
+        func finishRaster() {
+            if let bitmap, let image = bitmap.makeImage() {
+                rasters.setObject(Raster(image),forKey:rasterKey,cost:image.bytesPerRow*image.height)
+                context.opacity = 1
+                context.draw(Image(decorative:image,scale:pixelScale),in:CGRect(origin:.zero,size:size))
+            }
+            context.opacity = 1
+        }
         let yaw = 0.18, tilt = 0.24
         func project(_ x: Double, _ y: Double, _ z: Double) -> CGPoint {
             let xr = x * widths[v] * cos(yaw) + z * sin(yaw)
@@ -295,9 +448,9 @@ private enum BrewGlassRenderer {
         }
         let green = Color(red: 0.678, green: 0.773, blue: 0.624) // #ADC59F
         let pale = Color(red: 0.816, green: 0.886, blue: 0.745) // #D0E2BE
-        let font = Font.system(size: max(4.5, scale * 0.041), weight: .medium, design: .monospaced)
-        let darkGlyphs = ramp.map { context.resolve(Text($0).font(font).foregroundColor(green)) }
-        let brightGlyphs = ramp.map { context.resolve(Text($0).font(font).foregroundColor(pale)) }
+        let fontSize = max(4.5, scale * 0.041)
+        let darkGlyphs = BrewGlyph.make(ramp,size:fontSize,color:green,context:context,displayScale:displayScale)
+        let brightGlyphs = BrewGlyph.make(ramp,size:fontSize,color:pale,context:context,displayScale:displayScale)
         let sx = max(2.9, scale * 0.034), sy = max(3.2, scale * 0.041)
 
         if case .shadow = layer {
@@ -306,12 +459,16 @@ private enum BrewGlassRenderer {
                 for col in -32...32 where (col + row).isMultiple(of: 2) {
                     let x = Double(col) / 32, y = Double(row) / 3.5
                     let attenuation = max(0, 1 - x*x) * max(0, 1 - y*y)
-                    context.opacity = 0.22 * attenuation
-                    context.draw(darkGlyphs[1], at: CGPoint(x: origin.x + Double(col)*sx,
-                                                            y: origin.y + Double(row)*sy))
+                    let point = CGPoint(x:origin.x+Double(col)*sx,y:origin.y+Double(row)*sy)
+                    if let bitmap {
+                        darkGlyphs[1].draw(in:bitmap,at:point,opacity:0.22*attenuation)
+                    } else {
+                        context.opacity = 0.22 * attenuation
+                        context.draw(darkGlyphs[1],at:point)
+                    }
                 }
             }
-            context.opacity = 1
+            finishRaster()
             return
         }
         if case .atmosphere = layer {
@@ -435,8 +592,13 @@ private enum BrewGlassRenderer {
         }
         func paint(_ cells: [Sample]) {
             for sample in cells {
-                context.opacity = sample.alpha
-                context.draw(sample.highlight ? brightGlyphs[sample.level] : darkGlyphs[sample.level], at: sample.point)
+                let glyph = sample.highlight ? brightGlyphs[sample.level] : darkGlyphs[sample.level]
+                if let bitmap {
+                    glyph.draw(in:bitmap,at:sample.point,opacity:sample.alpha)
+                } else {
+                    context.opacity = sample.alpha
+                    context.draw(glyph,at:sample.point)
+                }
             }
         }
         if case .back = layer {
@@ -447,6 +609,6 @@ private enum BrewGlassRenderer {
             paint(geometry.base)
             paint(geometry.rim)
         }
-        context.opacity = 1
+        finishRaster()
     }
 }

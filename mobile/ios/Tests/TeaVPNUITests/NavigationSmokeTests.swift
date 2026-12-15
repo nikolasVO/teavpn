@@ -225,6 +225,19 @@ final class NavigationSmokeTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
+    func testAnimatedCupKeepsNavigationResponsive() {
+        for _ in 0..<3 {
+            app.buttons["tab.brew"].tap()
+            sleep(2)
+            let start = Date()
+            XCTAssertTrue(app.buttons["brew.cup"].exists)
+            XCTAssertEqual(app.buttons["brew.cup"].label,"Заварить чай")
+            app.buttons["tab.home"].tap()
+            XCTAssertTrue(app.staticTexts["connection.status"].waitForExistence(timeout:3))
+            XCTAssertLessThan(Date().timeIntervalSince(start),5,
+                              "Animated ASCII must not block snapshots or navigation input")
+        }
+    }
     func testFourTabsAndGuestBrewEntry() {
         for tab in ["home", "brew", "router", "settings"] { XCTAssertTrue(app.buttons["tab." + tab].waitForExistence(timeout: 5)) }
         XCTAssertFalse(app.buttons["tab.servers"].exists); XCTAssertFalse(app.buttons["tab.profile"].exists)
@@ -312,7 +325,18 @@ final class NavigationSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["connection.power"].isEnabled)
     }
     func testGuestBrewEntryAfterLanguageChange() {
-        app.buttons["tab.settings"].tap(); app.buttons["settings.language"].tap()
+        app.buttons["tab.settings"].tap()
+        let language = app.buttons["settings.language"]
+        // Guest deletion adds a Settings row. On smaller phones the language
+        // row starts below the tab bar and must be scrolled into the viewport.
+        for _ in 0..<5 {
+            if language.isHittable && language.frame.maxY < app.buttons["tab.home"].frame.minY - 4 { break }
+            app.scrollViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(language.isHittable)
+        XCTAssertLessThan(language.frame.maxY, app.buttons["tab.home"].frame.minY - 4)
+        language.tap()
+        XCTAssertTrue(app.buttons["language.en"].waitForExistence(timeout: 5))
         app.buttons["language.en"].tap(); app.buttons["tab.home"].tap()
         XCTAssertEqual(app.staticTexts["connection.status"].label, "□ VPN IS OFF")
         XCTAssertTrue(app.buttons["connection.power"].isEnabled)

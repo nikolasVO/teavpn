@@ -48,6 +48,82 @@ def test_buyer_phone_email_and_separate_consent_are_required():
     with pytest.raises(ValidationError):xp.Buyer(customer_email='buyer@example.org',customer_phone='+79001234567')
 
 
+@pytest.mark.parametrize('status', ['paid', 'settled'])
+@pytest.mark.parametrize('actual', ['missing', None, '450.00'])
+def test_confirmed_sbp_amount_handles_nullable_actual_without_deducting_commission(status, actual):
+    response = payment(status=status, paid_at=datetime.now(timezone.utc).isoformat(),
+                       amount_received=None, net_amount_rub='427.50')
+    if actual == 'missing':
+        response.pop('actual_amount_rub')
+    else:
+        response['actual_amount_rub'] = actual
+    assert xhub.paid_amount_minor(response) == 45000
+
+
+@pytest.mark.parametrize('actual', ['0.00', '449.00', '451.00'])
+def test_explicit_actual_amount_is_never_replaced_by_requested_amount(actual):
+    assert xhub.paid_amount_minor(payment(actual_amount_rub=actual)) == xhub.amount_minor(actual)
+
+
+@pytest.mark.parametrize('patch', [
+    {'paid_at':None}, {'paid_at':'bad'}, {'paid_at':'2026-01-01T00:00:00'},
+    {'paid_at':(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()},
+    {'status':'pending'}, {'status':'amount_mismatch'}, {'status':'refunded'},
+])
+def test_incomplete_or_unconfirmed_payment_cannot_use_nominal_amount(patch):
+    with pytest.raises(HTTPException):
+        xhub.paid_amount_minor(payment(actual_amount_rub=None, **patch))
+
+
+@pytest.mark.asyncio
+async def test_live_paid_sbp_with_null_actual_reaches_settlement_and_updates_status(monkeypatch):
+    db = SimpleNamespace(xhub_payments=Collection(), commerce_orders=Collection())
+    row = record()
+    db.xhub_payments.rows.append(row)
+    db.commerce_orders.rows.append({'id':row['order_id']})
+    settled = []
+    async def settle(db, row, payment): settled.append(row['order_id'])
+    monkeypatch.setattr(xp, 'settle_commerce', settle)
+    await xp.apply_status(db, row, payment(actual_amount_rub=None,
+        paid_at=datetime.now(timezone.utc).isoformat(), net_amount_rub='427.50'))
+    assert settled == [row['order_id']]
+    assert db.xhub_payments.rows[0]['provider_status'] == 'paid'
+    assert db.commerce_orders.rows[0]['payment_state'] == 'paid'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('patch,expected_receipts', [
+    ({'actual_amount_rub':None}, 1),
+    ({'actual_amount_rub':None,'refund_pending':True}, 0),
+    ({'actual_amount_rub':'449.00'}, 0),
+    ({'status':'amount_mismatch','actual_amount_rub':None}, 0),
+])
+async def test_paid_response_reconciliation_queues_exactly_one_purchase(monkeypatch,patch,expected_receipts):
+    from test_xhub_recurring import Database
+    from services import commerce
+    db=Database()
+    await db.users.insert_one({'id':'owner','status':'active'})
+    await db.servers.insert_one({'id':'server','status':'active','protocol':'VLESS'})
+    await db.commerce_orders.insert_one({'id':'order','user_id':'owner','kind':'vpn',
+        'status':'awaiting_payment','quote':commerce.build_quote(purchase())})
+    row=record()
+    await db.xhub_payments.insert_one(row)
+    async def tx(db,fn):return await fn(None)
+    monkeypatch.setattr(xp,'transaction',tx)
+    response=payment(paid_at=datetime.now(timezone.utc).isoformat(),**patch)
+    await xp.apply_status(db,row,response)
+    await xp.apply_status(db,row,response)
+    assert db.value.commerce_receipts.count_documents({})==expected_receipts
+    assert db.value.provisioning_jobs.count_documents({})==expected_receipts
+    shadow=await db.orders.find_one({'id':'retail:order'})
+    if expected_receipts:
+        assert shadow['amount']==450 and shadow['currency']=='RUB'
+        assert shadow['devices']==5 and shadow['duration_days']==30
+        assert (await db.commerce_orders.find_one({'id':'order'}))['status']=='paid'
+    else:
+        assert shadow is None
+
+
 def headers(raw,when,secret='test-only-webhook-secret'):
     stamp=when.isoformat();return {'x-webhook-id':str(uuid.uuid4()),'x-webhook-timestamp':stamp,
         'x-webhook-signature':'sha256='+hmac.new(secret.encode(),stamp.encode()+b'.'+raw,hashlib.sha256).hexdigest()}

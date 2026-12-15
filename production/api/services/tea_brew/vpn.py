@@ -119,7 +119,6 @@ async def node_sync(db, node_id, secret, body):
                 mobile.fail(404, "Разрешение не найдено")
             if receipt.sequence <= row["sequence"]:
                 return
-            profile = await game.lock_player(db, row["owner"], session)
             if row["status"] in {"closed", "failed"}:
                 return
             if receipt.active_ms < row["active_ms"] or receipt.bytes < row["bytes"]:
@@ -127,6 +126,16 @@ async def node_sync(db, node_id, secret, body):
             age = max(0, (min(stamp, datetime.fromisoformat(row["expires_at"])) - datetime.fromisoformat(row["created_at"])).total_seconds())
             if receipt.active_ms > age * 1000 + 1000 or receipt.bytes > row["byte_budget"] + 65536:
                 mobile.fail(422, "Счётчики превышают разрешение")
+            profile = await db.brew_profiles.find_one({"_id": row["owner"]}, session=session)
+            if profile and profile.get("deleted_at"):
+                # The node must still receive a close acknowledgement after
+                # erasure, without recreating daily play records or messages.
+                await db.brew_leases.update_one({"_id": row["_id"]}, {"$set": {
+                    "sequence": receipt.sequence, "active_ms": receipt.active_ms, "bytes": receipt.bytes,
+                    "status": "closed" if receipt.state in {"closed", "failed"} else "closing",
+                    "last_receipt_at": stamp.isoformat()}}, session=session)
+                return
+            profile = await game.lock_player(db, row["owner"], session)
             config, _ = await game.settings(db, session)
             day = await game.daily(db, row["owner"], row["day"], session)
             whole = math.ceil(receipt.active_ms / 1000)

@@ -129,7 +129,11 @@ private struct TeaServiceView: View {
         }
         #endif
         .task(id: model.routerAccount.credential?.token) {
-            guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
+            if RuntimeFlags.uiTestingGuest {
+                await model.brew.synchronize(accountToken: nil)
+                return
+            }
+            guard !RuntimeFlags.uiTesting else { return }
             let token=model.routerAccount.credential?.token
             for attempt in 0..<7 {
                 guard !Task.isCancelled,model.routerAccount.credential?.token == token else { return }

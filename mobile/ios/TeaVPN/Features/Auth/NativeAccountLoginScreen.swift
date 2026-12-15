@@ -126,7 +126,7 @@ struct NativeAccountLoginScreen: View {
         .onChange(of:account.telegramURL) { _, url in if let url { model.open(url,using:openURL,feature:"Telegram") } }
         .onChange(of:account.signingIn) { _, busy in if linkApple && submitted && !busy && account.issue == nil { model.goBack() } }
         .task {
-            guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
+            guard !RuntimeFlags.uiTesting else { return }
             do { providers = try await api.request("/auth/providers"); await prepareApple() }
             catch { issue=error.localizedDescription }
         }

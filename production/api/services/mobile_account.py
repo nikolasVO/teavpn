@@ -762,6 +762,10 @@ async def vpn_config(db, payload, data):
                                   capabilities=body.capabilities, client_version=body.client_version)
     if strict:
         outbound = strict['outbound']
+    native_max = session.get("platform") == "ios" and assigned is None and not strict
+    if native_max:
+        from services.managed_transports import native_single_route
+        outbound = copy.deepcopy(await native_single_route(db, client, build_config(client), body.country, countries[body.country]["outbounds"]))
     from services.relay_routing import route_status
     observed_route = await route_status(db, outbound) if not strict and assigned is None else {}
     outbound["tag"] = "proxy"
@@ -788,8 +792,13 @@ async def vpn_config(db, payload, data):
             from services.managed_transports import managed_routes
             spec['ru_routes'] = await managed_routes(db, client, base, body.country, countries[body.country]['outbounds'])
             config.setdefault('teavpn', {}).update(kill_switch=True, resilience=spec)
-    from services.gost_transport import attach as attach_gost
-    config = attach_gost(config, body.capabilities)
+    if native_max:
+        # Build 9 accepts the attested encrypted MAX transport directly. Keep
+        # the optional native GOST envelope off this route after failed probes.
+        config.setdefault('teavpn', {})['native_transport'] = 'reality-max-v1'
+    else:
+        from services.gost_transport import attach as attach_gost
+        config = attach_gost(config, body.capabilities)
     await validate_session(db, payload)
     await db.mobile_sessions.update_one({"id": session["id"], "status": "active"},
         {"$set": {"profile_id": client["id"], "country": body.country, "last_seen_at": now().isoformat()}})

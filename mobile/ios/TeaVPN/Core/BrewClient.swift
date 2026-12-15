@@ -163,12 +163,20 @@ public enum BrewIssue: Error, LocalizedError {
     }
 }
 
+public struct BrewDeletionReply: Decodable, Sendable {
+    public let deleted: Bool
+    public let requestId: String?
+    public let completionDeadline: String?
+    public let status: String?
+}
+
 public protocol BrewAPI: Sendable {
     func guest(installation: UUID, secret: String) async throws -> BrewGuestReply
     func state(token: String) async throws -> BrewState
     func beginTaps(token: String) async throws -> BrewTapSession
     func taps(token: String, batch: BrewBatch) async throws -> BrewTapReply
     func merge(token: String, guest: String) async throws
+    func deleteAccount(token: String) async throws -> BrewDeletionReply
 }
 
 public final class BrewHTTPClient: BrewAPI, @unchecked Sendable {
@@ -253,6 +261,11 @@ public final class BrewHTTPClient: BrewAPI, @unchecked Sendable {
         try await request("/taps", token: token, method: "POST", body: ["session_id": batch.sessionId, "batch_id": batch.batchId,
             "events": batch.events.map { ["id": $0.id, "offset_ms": $0.offsetMs] as [String: Any] }])
     }
+    public func deleteAccount(token: String) async throws -> BrewDeletionReply {
+        let reply: BrewDeletionReply = try await request("/auth/account", token: token, method: "DELETE", body: ["confirmation": "DELETE"])
+        guard reply.deleted else { throw BrewIssue.invalidResponse }
+        return reply
+    }
     private struct Saved: Decodable { let merged: Bool }
     public func merge(token: String, guest: String) async throws {
         let result: Saved = try await request("/auth/merge", token: token, method: "POST", body: [:], headers: ["X-Tea-Guest": guest])
@@ -265,6 +278,7 @@ struct BrewLocalIdentity: Codable {
     let secret: String
     var token: String?
     var pending: BrewBatch?
+    var deleted: Bool?
 }
 protocol BrewIdentityStore {
     func load() throws -> BrewLocalIdentity?
@@ -272,9 +286,10 @@ protocol BrewIdentityStore {
     func clear() throws
 }
 struct BrewKeychainStore: BrewIdentityStore {
+    var namespace = "app.teavpn.brew.guest"
     private var query: [String: Any] {
         var value:[String:Any] = [kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "app.teavpn.brew.guest", kSecAttrAccount as String: "current", kSecAttrSynchronizable as String: false]
+            kSecAttrService as String: namespace, kSecAttrAccount as String: "current", kSecAttrSynchronizable as String: false]
         if let shared=Bundle.main.object(forInfoDictionaryKey:"VPNKeychainGroup") as? String,shared.hasSuffix(".shared") {
             value[kSecAttrAccessGroup as String]=String(shared.dropLast(7))
         }
