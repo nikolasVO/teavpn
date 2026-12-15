@@ -1,3 +1,15 @@
+> Актуальное продолжение 15.12: raw Xray/Nginx logging на NL2 отключены с сохранением
+> старых файлов; проверены zero configured clients/established Xray TCP sessions.
+> Backend deletion-retry overlay активирован на API/LV2: 301 paths + auth/health
+> PASS, live disposable guest/registered delete/retry PASS, revoked access=401.
+> Registry code присутствует, feature/independent authority остаётся disabled.
+> Physical TLS теперь PASS (TeaVPN/Apple 200); старт VPN оборвал Xcode remote
+> channel, полный цикл ещё проверяется. Source публикуется в main по прямому
+> поручению владельца. Текущий candidate: 20261215-194829, disclosure .2;
+> 185531 также superseded. Последующие документы инвестора: docs/investor.
+> Исторические результаты ниже, где они расходятся с этим update, не являются
+> текущими. App Store upload/resubmit/public release не выполнялись.
+
 # TeaVPN 0.5.0 (10): FINAL RELEASE STATUS
 
 15 декабря 2026 года, МСК. **Подписанный финальный кандидат подготовлен;
@@ -16,14 +28,14 @@ BUILD9_HANDOFF/BUILD10_FINAL_REPORT и historical baseline.
 | 5. iOS-клиент | DONE | Guest deletion, confirm/cancel, durable deletion marker, RU/EN disclosure; новый fix: UI-test/live-QA paths только DEBUG, Release test flags всегда false. Дизайн/тарифы/IAP не менялись |
 | 6. Локальные unit/integration/UI проверки | DONE | Swift 170; AppModel 39; flags guard PASS. Store Preview 23 tests/9 skips/0 failures, iPad13 privacy 5/5. Debug initial 2 failures и targeted reruns сохранены; после исправления scroll теста финальные 2/2 PASS. Remote Actions не запускался |
 | 7. Physical/network/auth QA | OWNER ACTION REQUIRED | Предыдущий physical API TLS −9816/utun5[lte] не закрыт; подтверждения готовности телефона после отключения других VPN/фильтров пока нет. Apple/email OTP/Telegram interactive, Wi-Fi/LTE/lock/reconnect/leaks/IPv6 на physical не PASS |
-| 8. Финальная сборка | DONE | 0.5.0 (10), archive 20261215-185531. XCArchive/IPA, 4 signatures/entitlements/profiles/cert checks PASS; IPA Distribution, arm64, manifests 14/6, native sections 43/43 unchanged |
+| 8. Финальная сборка | DONE | 0.5.0 (10), archive 20261215-194829. XCArchive/IPA, 4 signatures/entitlements/profiles/cert checks PASS; IPA Distribution, arm64, manifests 14/6, native sections 43/43 unchanged |
 | 9. Загрузка в Apple | BLOCKED | Developer может быть допустим для upload, но пользователь разрешил загрузку после обязательных технических/юридических проверок. FileTimestamp, export, publisher и physical/residual privacy ещё open; upload не запускался. Нужный архив открыт в Xcode |
 | 10. Export Compliance | OWNER ACTION REQUIRED | Фактическое шифрование проверено. У Build 9/8/7 сохранено usesNonExemptEncryption=false; основание exemption не доказано. Новые ответы/коды не назначены наугад. Нужны классификация exact supplied crypto и полномочия экспортёра |
 | 11. TestFlight | BLOCKED | Existing TeaVPN Internal найдена, новая группа не создавалась; 9/8/7 остаются. Build 10 отсутствует, поэтому добавить его/проверить установку пока невозможно |
 | 12. Скриншоты | DONE | 34 реальных simulator PNG RU/EN: iPhone17ProMax 1320×2868, iPad13 2064×2752; ZIP/receipt готовы. Guest result — isolated mock UI evidence, не production erasure. Снимки в ASC не заменялись |
 | 13. App Privacy | DONE | Реальная опубликованная декларация прочитана: 14 категорий/15 purposes, linked/no tracking, Analytics только User ID. Совпадает с таблицей/manifest. Browsing History сохраняется из-за остаточных copies/provider scope; новое publish не требовалось/не выполнялось |
 | 14. Карточка/территории/контакты | OWNER ACTION REQUIRED | Имя/Bundle/Utilities, primary en-US, content-rights, 4+, review contact/credentials и MANUAL прочитаны. Pricing/availability — 403 под Developer, RUS-only/free не подтверждены независимо. Advertising=true/contests=INFREQUENT_OR_MILD questionnaire нужно сверить под нужной ролью |
-| 15. Ответ Apple/Notes | DONE | EN/RU ответы обновлены после purge; Notes 3929 символов сохраняют login/VPN/Brew/router/deletion инструкции и 3 ответа. В переписку и live Notes не отправлены |
+| 15. Ответ Apple/Notes | DONE | EN/RU ответы обновлены после purge; Notes 3939 символов сохраняют login/VPN/Brew/router/deletion инструкции и 3 ответа. В переписку и live Notes не отправлены |
 | 16. Resubmit | BLOCKED | Нельзя просить единое подтверждение «всё готово», пока открыты критические требования. После их закрытия — итоговый отчёт/одно подтверждение, затем Reply + Notes + processed final build + resubmit + receipt статуса |
 | 17. После одобрения / public release | BLOCKED | Сейчас REJECTED, не Pending Developer Release. Публичный выпуск потребует отдельного подтверждения после одобрения и свежего smoke |
 
@@ -46,8 +58,8 @@ BUILD9_HANDOFF/BUILD10_FINAL_REPORT и historical baseline.
 ## Фактическая передача и 13 обязательных пунктов
 
 1. **Финальная локальная сборка:** 0.5.0 (10). В Apple фактически загружена последней 0.5.0 (9). Ранние локальные Build 10 archives 161401/163415 superseded.
-2. **XCArchive:** `mobile/ios/build/app-store/20261215-185531/TeaVPN.xcarchive`. **IPA:** `mobile/ios/build/app-store/20261215-185531/export/TeaVPN.ipa`. Архив открыт в Xcode; Distribute/Upload/Submit не нажимались.
-3. **IPA SHA-256:** `873f336361be8d978b9ed41590070aa1453d5ccbcce2a972ddac490429f76611`.
+2. **XCArchive:** `mobile/ios/build/app-store/20261215-194829/TeaVPN.xcarchive`. **IPA:** `mobile/ios/build/app-store/20261215-194829/export/TeaVPN.ipa`. Архив открыт в Xcode; Distribute/Upload/Submit не нажимались.
+3. **IPA SHA-256:** `91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f`.
 4. **CI:** локальные результаты выше; remote GitHub Actions не запускался, незакоммиченное дерево целиком не публиковалось. Backend 65 + отдельная selection 89 PASS из предыдущего прогона применимы к неизменившимся модулям, hashes backend-пакета проверяются. Full Debug initial FAIL/targeted corrected PASS явно разделены.
 5. **Physical:** новый PASS не получен; прежний TLS −9816, необходим повтор после действий с телефоном. Canary/core/UI не заменяют physical сценарии.
 6. **Production:** разрешённый Mongo purge committed, все три replicas 0/0/0/0; API/LV2 health/ready/providers 200 после purge. Reviewer account: 200/200, active до 08.06.2027, созданный QA session отозван=200. Post-purge data-plane canary: 36/36 routes, up=true, checked_at 2026-12-15T19:27:41.137009+00:00; receipt post-erasure-canary.json. Защитные механизмы/активные права/тарифы не отключались и не менялись.

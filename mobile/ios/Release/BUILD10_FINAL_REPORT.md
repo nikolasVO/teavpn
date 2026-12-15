@@ -3,8 +3,8 @@
 Главный текущий отчёт: [FINAL_RELEASE_STATUS.md](FINAL_RELEASE_STATUS.md).
 Технические доказательства: [APP_REVIEW_VPN_EVIDENCE.md](APP_REVIEW_VPN_EVIDENCE.md).
 
-Единственный текущий финальный кандидат: `20261215-185531`.
-IPA SHA-256: `873f336361be8d978b9ed41590070aa1453d5ccbcce2a972ddac490429f76611`.
+Единственный текущий финальный кандидат: `20261215-194829`.
+IPA SHA-256: `91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f`.
 Ранние `20261215-161401`/`20261215-163415` superseded, в Apple не загружены.
 
 Разрешённый purge 50 161 records выполнен; все три live replicas пусты в четырёх

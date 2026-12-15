@@ -15,7 +15,7 @@ Git автоматически предоставляет Source code ZIP/TAR д
 IPA SHA-256:
 
 ```text
-873f336361be8d978b9ed41590070aa1453d5ccbcce2a972ddac490429f76611
+91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f
 ```
 
 Сверить скачанный файл на macOS:

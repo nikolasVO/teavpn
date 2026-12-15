@@ -1,3 +1,19 @@
+# Продолжение исправлений для передачи исходников в main
+
+15.12.2026. NL2 raw Xray и Nginx logging отключены; до Xray restart 0 клиентов
+и 0 установленных TCP sessions, non-log config SHA сохранён; nginx -t/reload PASS.
+Старые файлы не удалены. API/LV2 deletion receipt/idempotent retry overlay
+активирован после 301 routes/auth/health checks; isolated live guest/registered
+DELETE+retry 200, revoked tokens/guest secret 401, granular game records 0.
+Опциональный independent registry не включён, complete-erasure deadline не придуман.
+Физический TLS PASS после отключения других VPN; guest accrual UI выполнен,
+при connect потерян Xcode remote channel — VPN success пока не заявлен.
+Новые receipts: artifacts/investor-handoff-20261215 (приватные), публичная
+техническая передача: docs/investor. Артефакты предшествующего финального этапа
+ниже исторические; текущий signed candidate 20261215-194829, disclosure .2.
+
+---
+
 # TeaVPN 0.5.0 (10): текущие доказательства завершения подготовки
 
 15.12.2026. **Приоритет у этого обновления.** Следующие ниже прежние Build 10/9
