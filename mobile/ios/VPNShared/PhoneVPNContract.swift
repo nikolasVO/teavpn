@@ -126,9 +126,12 @@ enum PhoneVPNConfiguration {
             safeStream["xhttpSettings"] = safeHTTP
         }
         if tlsLocalPort != nil { safeStream = ["network": "tcp", "security": "none"] }
-        let outbound: [String: Any] = ["tag": "tea-proxy", "protocol": "vless",
+        var outbound: [String: Any] = ["tag": "tea-proxy", "protocol": "vless",
             "settings": ["vnext": [["address": gost == nil && tlsLocalPort == nil ? address : "127.0.0.1",
                                     "port": tlsLocalPort.map(Int.init) ?? gostLocalPort.map(Int.init) ?? port, "users": [runtimeUser]]]], "streamSettings": safeStream]
+        if tlsLocalPort != nil {
+            outbound["mux"] = ["enabled": true, "concurrency": 8, "xudpConcurrency": 8, "xudpProxyUDP443": "allow"]
+        }
         let runtime: [String: Any] = ["log": ["loglevel": "none", "access": "none", "error": "none"],
             "env": ["xray.tun.fd": String(tunFD)],
             "inbounds": [["tag": "tea-tun", "protocol": "tun", "settings": ["name": "teavpn", "mtu": mtu]]],

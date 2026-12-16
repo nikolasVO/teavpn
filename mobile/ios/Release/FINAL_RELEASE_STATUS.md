@@ -2,7 +2,8 @@
 
 > Обновление 16.12: новый guest TLS transport использует системную проверку TLS
 > Apple. 173 Swift tests PASS, включая отказ недоверенному сертификату. На iPhone
-> подтверждены HTTPS и KG2 exit, но API/некоторые запросы ещё нестабильны; IPv6
+> подтверждены HTTPS и KG2 exit. После Mux: 4/4 HTTPS=200 и authenticated guest
+> state через VPN PASS, 5 carriers без отказов вместо прежнего насыщения 32. IPv6
 > baseline отсутствует. Подробности: NATIVE_TLS_GUEST_FIX_20261216.md.
 > Archive 194829 ниже предшествует этому изменению и будет заменён новым
 > подписанным кандидатом; его 43-section comparison не относится к новому коду.

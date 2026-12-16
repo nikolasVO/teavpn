@@ -36,7 +36,10 @@ The locally unencrypted hop is confined to 127.0.0.1; the off-device hop is TLS.
 No TCP listener is exposed on Wi-Fi/cellular interfaces.
 
 Both directions apply backpressure with one 16 KiB receive buffer each. At most
-32 adapter connections are retained. The transport does not inspect, persist or
+32 adapter connections are retained. The local Xray outbound enables Mux with
+concurrency 8 and XUDP (UDP/443 allowed), so background application streams share
+encrypted carriers instead of exhausting the adapter's carrier limit. This
+does not change server-side account, time or traffic budgets. The transport does not inspect, persist or
 log payloads. A failed TLS handshake closes that connection before any VLESS
 application bytes are forwarded. Listener failure is checked by the existing
 watchdog. Lease expiry, revocation, stop and profile replacement close the
@@ -67,6 +70,12 @@ It does not establish no-logs, remove old copies, change retention or resolve 5.
   A short probe timeout alone is not substituted for the app's 15/20-second
   transport budget. Authenticated API/state and physical deletion are separate
   checks, not inferred from public-website success.
+- The pre-Mux adapter saturated at 32 carriers: 99 TLS handshakes succeeded but
+  217 new connections were rejected. After enabling Mux, the real iPhone run
+  used 5 carriers with no rejections: all four HTTPS probes returned 200,
+  including TeaVPN API; authenticated guest state loaded through the VPN;
+  KG2 exit and KG location were confirmed. Original failed runs remain private
+  receipts rather than being rewritten as successful.
 - IPv6 was unavailable on the baseline network and through the tested tunnel.
   A false same-address flag with no IPv6 baseline is not proof of leak freedom.
 - Wi-Fi/LTE, lock/reconnect and interactive Apple/OTP/Telegram remain separately

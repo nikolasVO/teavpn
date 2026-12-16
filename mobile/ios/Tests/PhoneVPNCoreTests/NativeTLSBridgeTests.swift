@@ -22,6 +22,10 @@ final class NativeTLSBridgeTests: XCTestCase {
         XCTAssertEqual(peer["port"] as? Int, 45678)
         XCTAssertEqual((peer["users"] as! [[String: Any]])[0]["id"] as? String, "00000000-0000-4000-8000-000000000001")
         XCTAssertEqual((outbound["streamSettings"] as! [String: Any])["security"] as? String, "none")
+        let mux = outbound["mux"] as! [String: Any]
+        XCTAssertEqual(mux["enabled"] as? Bool, true)
+        XCTAssertEqual(mux["concurrency"] as? Int, 8)
+        XCTAssertEqual(mux["xudpProxyUDP443"] as? String, "allow")
         XCTAssertEqual((root["log"] as! [String: String])["loglevel"], "none")
         XCTAssertThrowsError(try PhoneVPNConfiguration.runtime(source, tunFD: 42, tlsLocalPort: 0))
         XCTAssertThrowsError(try PhoneVPNConfiguration.runtime(node { $0["allowInsecure"] = true }, tunFD: 42, tlsLocalPort: 45678))
