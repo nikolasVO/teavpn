@@ -22,8 +22,10 @@ raise SystemExit('No available iPhone simulator. Install an iOS runtime in Xcode
 PY
 )}"
 RESULT="build/TestResults-$(date +%Y%m%d-%H%M%S).xcresult"
+# Match shipping Swift optimization while keeping the scheme's DEBUG QA stores
+# and App Store policy conditions. XCTest assertions and animated UI stay enabled.
 xcodebuild -project TeaVPN.xcodeproj -scheme "$SCHEME" \
   -destination "platform=iOS Simulator,id=$DEVICE_ID" \
   -derivedDataPath build/DerivedData -resultBundlePath "$RESULT" \
-  CODE_SIGNING_ALLOWED=NO test
+  CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O test
 printf '\nResults and screenshots: %s\n' "$RESULT"

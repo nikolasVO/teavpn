@@ -61,7 +61,7 @@ jobs:
     # Pin the supported x64 image: the arm64 pool behind macos-15 failed
     # to acquire a runner. Both native libraries include x86_64 slices.
     runs-on: macos-15-intel
-    # Native compilation plus all three UI suites need room on the x64 image.
+    # Native compilation, offline checks and device build use their own runner.
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -96,14 +96,51 @@ jobs:
           bash mobile/ios/Scripts/test-xray-macos.sh
       - name: Build current Release iPhone app and VPN extension
         run: bash mobile/ios/Scripts/build-device-unsigned.sh
-      - name: iOS Simulator UI tests (development)
-        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Demo'
-      - name: iOS Simulator UI tests (store policy)
-        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Store Preview'
-      - name: iPad Simulator UI tests (store policy)
-        env:
-          SIMULATOR_DEVICE_NAME_PREFIX: iPad
-        run: bash mobile/ios/Scripts/test-ios.sh 'TeaVPN Store Preview'
+      - name: Keep unsigned device build evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-device-build-${{ github.run_id }}
+          path: mobile/ios/build/device-unsigned/
+          if-no-files-found: ignore
+          retention-days: 7
+  ui:
+    name: ui-${{ matrix.id }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: phone-development
+            scheme: TeaVPN Demo
+            family: iPhone
+          - id: phone-store
+            scheme: TeaVPN Store Preview
+            family: iPhone
+          - id: pad-store
+            scheme: TeaVPN Store Preview
+            family: iPad
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      SIMULATOR_DEVICE_NAME_PREFIX: ${{ matrix.family }}
+      UI_TEST_SCHEME: ${{ matrix.scheme }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: Verified native library
+        run: python3 mobile/ios/Scripts/fetch-vpn-core.py
+      - name: Reproducible project and public configuration
+        run: |
+          python3 scripts/configure.py --check
+          python3 mobile/ios/Scripts/generate-project.py
+          git diff --exit-code -- mobile/ios/TeaVPN.xcodeproj
+          python3 mobile/ios/Scripts/verify-project.py
+      - name: Full simulator UI suite with Release Swift optimization
+        run: bash mobile/ios/Scripts/test-ios.sh "$UI_TEST_SCHEME"
       - name: Export screenshots for visual review
         if: always()
         run: |
@@ -117,9 +154,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ios-release-candidate-${{ github.run_id }}
+          name: ios-ui-${{ matrix.id }}-${{ github.run_id }}
           path: |
-            mobile/ios/build/device-unsigned/
             mobile/ios/build/*.xcresult
             mobile/ios/build/screenshots/
           if-no-files-found: ignore
