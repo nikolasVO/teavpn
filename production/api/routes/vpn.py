@@ -113,6 +113,7 @@ async def vpn_client_connect(data: VPNConnectRequest, node=Depends(require_node_
         "status": "active",
         "connected_at": now.isoformat(),
         "last_seen": now.isoformat(),
+        "retention_at": now,
         "bytes_sent": 0,
         "bytes_received": 0
     }
@@ -164,6 +165,7 @@ async def vpn_client_disconnect(data: VPNDisconnectRequest, node=Depends(require
         {"$set": {
             "status": "disconnected",
             "disconnected_at": now.isoformat(),
+            "retention_at": now,
             "bytes_sent": data.bytes_sent,
             "bytes_received": data.bytes_received,
             "duration_seconds": duration
@@ -214,7 +216,7 @@ async def vpn_session_heartbeat(common_name: str, client_ip: str, node_hook=Depe
 
     result = await db.vpn_sessions.update_one(
         {"common_name": common_name, "client_ip": client_ip, "status": "active"},
-        {"$set": {"last_seen": now.isoformat()}}
+        {"$set": {"last_seen": now.isoformat(), "retention_at": now}}
     )
 
     return {"success": result.modified_count > 0}
@@ -277,6 +279,7 @@ async def force_disconnect_session(session_id: str, current_user: dict = Depends
         {"$set": {
             "status": "force_disconnected",
             "disconnected_at": now.isoformat(),
+            "retention_at": now,
             "disconnect_reason": "User requested"
         }}
     )
@@ -366,6 +369,7 @@ async def admin_cleanup_stale_sessions(
         {"$set": {
             "status": "stale_disconnected",
             "disconnected_at": now.isoformat(),
+            "retention_at": now,
             "disconnect_reason": "Stale session cleanup"
         }}
     )

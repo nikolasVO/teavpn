@@ -86,7 +86,7 @@ final class PhoneVPNModel: ObservableObject {
         catch {
             guard ticket == revision else { return }
             status = .disconnected
-            issue = "Не удалось подключить VPN. Проверьте разрешение VPN, интернет и подписку."
+            issue = "Не удалось подключить VPN. Проверьте разрешение VPN, интернет и доступ аккаунта."
             try? PhoneVPNKeychain.clear()
         }
         #else

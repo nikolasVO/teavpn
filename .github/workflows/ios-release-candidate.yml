@@ -47,7 +47,8 @@ jobs:
           production/tests/test_privacy_erasure.py
           production/tests/test_tea_brew.py
           production/tests/test_brew_apple_transport.py
-          production/tests/test_domain_monitor.py
+          production/tests/test_retention.py
+          production/tests/test_usage_retention_migration.py
           production/tests/test_telegram_admin_operator.py
           production/tests/test_telegram_admin_verification.py
       - name: Remove disposable database

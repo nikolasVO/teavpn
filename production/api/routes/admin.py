@@ -11,7 +11,6 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 
 from core.dependencies import get_db, get_admin_user, TRUST_LEVELS
 from services.provisioning import provision_certificates
-from services.privacy import require_browsing_history
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 logger = logging.getLogger(__name__)
@@ -922,22 +921,6 @@ async def admin_regenerate_cert_configs(admin: dict = Depends(get_admin_user)):
 
 # ==================== MONITORING ENDPOINTS ====================
 
-@router.get("/risk-zones")
-async def admin_get_risk_zones(admin: dict = Depends(get_admin_user)):
-    """Get users in risk zones (accessing blocked content frequently)"""
-    db = get_db()
-    # Return empty for now - can be implemented based on DNS logs
-    return []
-
-
-@router.get("/stats/top-sites")
-async def admin_get_top_sites(admin: dict = Depends(get_admin_user)):
-    """Get top visited sites"""
-    db = get_db()
-    # Return empty for now
-    return []
-
-
 @router.get("/alerts")
 async def admin_get_alerts(status: str = None, admin: dict = Depends(get_admin_user)):
     """Get system alerts"""
@@ -958,88 +941,6 @@ async def admin_resolve_alert(alert_id: str, admin: dict = Depends(get_admin_use
         {"$set": {"status": "resolved", "resolved_at": datetime.now(timezone.utc).isoformat()}}
     )
     return {"success": result.modified_count > 0}
-
-
-# ==================== RKN ENDPOINTS ====================
-
-@router.get("/rkn/stats")
-async def admin_get_rkn_stats(admin: dict = Depends(get_admin_user)):
-    """Get RKN blocklist statistics"""
-    from services.domain_monitor import import_running
-    db = get_db()
-    last = await db.rkn_import_logs.find_one({}, {"_id": 0}, sort=[("created_at", -1)])
-    last_ok = await db.rkn_import_logs.find_one({"status": "success"}, {"_id": 0}, sort=[("created_at", -1)])
-    return {
-        "blocked_domains": await db.rkn_blocked_domains.estimated_document_count(),
-        "cache_size": await db.client_domains.estimated_document_count(),
-        "last_import": last_ok,
-        "last_attempt": last,
-        "import_running": import_running(),
-    }
-
-
-@router.post("/rkn/check-domain")
-async def admin_check_domain_rkn(domain: str = None, admin: dict = Depends(get_admin_user)):
-    """Check if domain is in RKN blocklist"""
-    db = get_db()
-
-    if not domain:
-        raise HTTPException(status_code=400, detail="Domain required")
-
-    domain = domain.lower().strip()
-
-    # Check exact match
-    blocked = await db.rkn_blocked_domains.find_one({"domain": domain}, {"_id": 0})
-
-    if blocked:
-        reason = blocked.get("reason", "RKN blocklist")
-        return {"blocked": True, "is_blocked": True, "domain": domain, "reason": reason, "block_reason": reason}
-
-    # Check parent domains
-    parts = domain.split(".")
-    for i in range(1, len(parts)):
-        parent = ".".join(parts[i:])
-        blocked = await db.rkn_blocked_domains.find_one({"domain": parent}, {"_id": 0})
-        if blocked:
-            reason = f"заблокирован родительский домен {parent}"
-            return {"blocked": True, "is_blocked": True, "domain": domain, "reason": reason, "block_reason": reason}
-
-    return {"blocked": False, "is_blocked": False, "domain": domain}
-
-
-@router.post("/rkn/add-blocked")
-async def admin_add_blocked_domain(domain: str = None, reason: str = None, admin: dict = Depends(get_admin_user)):
-    """Add domain to blocklist"""
-    db = get_db()
-
-    if not domain:
-        raise HTTPException(status_code=400, detail="Domain required")
-
-    domain = domain.lower().strip()
-
-    await db.rkn_blocked_domains.update_one(
-        {"domain": domain},
-        {"$set": {
-            "domain": domain,
-            "reason": reason or "Manually added",
-            "added_at": datetime.now(timezone.utc).isoformat(),
-            "added_by": admin.get("sub")
-        }},
-        upsert=True
-    )
-
-    return {"success": True, "domain": domain}
-
-
-@router.post("/rkn/import")
-async def admin_import_rkn(admin: dict = Depends(get_admin_user)):
-    """Start a full RKN registry import in the background"""
-    import asyncio
-    from services.domain_monitor import import_rkn, import_running
-    if import_running():
-        return {"success": True, "started": False, "message": "Импорт уже идёт"}
-    asyncio.create_task(import_rkn(get_db()))
-    return {"success": True, "started": True, "message": "Импорт реестра запущен, это займёт несколько минут"}
 
 
 # ==================== TELEGRAM WEBHOOK ====================
@@ -1147,35 +1048,6 @@ async def admin_set_webhook(webhook_url: str = None, admin: dict = Depends(get_a
         raise HTTPException(status_code=502, detail="Telegram webhook setup is temporarily unavailable")
 
 
-# ==================== USER DNS LOGS ====================
-
-@router.get("/users/{user_id}/dns")
-async def admin_get_user_dns_logs(user_id: str, days: int = 7, limit: int = 100, admin: dict = Depends(get_admin_user)):
-    """Get user's DNS logs"""
-    require_browsing_history()
-    db = get_db()
-
-    since = datetime.now(timezone.utc) - timedelta(days=days)
-
-    # Get total count
-    total = await db.dns_logs.count_documents({
-        "user_id": user_id,
-        "timestamp": {"$gte": since.isoformat()}
-    })
-
-    # Get logs
-    logs = await db.dns_logs.find(
-        {"user_id": user_id, "timestamp": {"$gte": since.isoformat()}},
-        {"_id": 0}
-    ).sort("timestamp", -1).limit(limit).to_list(limit)
-
-    return {
-        "dns_logs": logs,
-        "total": total,
-        "period_days": days
-    }
-
-
 # ==================== CLUB GRAPH ====================
 
 @router.get("/club/graph")
@@ -1234,22 +1106,6 @@ async def admin_get_vpn_sessions(admin: dict = Depends(get_admin_user)):
     }
 
 
-@router.get("/vpn/blocked-attempts")
-async def admin_get_blocked_attempts(admin: dict = Depends(get_admin_user)):
-    """Get blocked connection attempts"""
-    require_browsing_history()
-    db = get_db()
-
-    attempts = await db.blocked_attempts.find(
-        {},
-        {"_id": 0}
-    ).sort("timestamp", -1).limit(50).to_list(50)
-
-    return {
-        "attempts": attempts
-    }
-
-
 @router.post("/vpn/sessions/sync")
 async def admin_sync_vpn_sessions(admin: dict = Depends(get_admin_user)):
     """Sync VPN sessions from OpenVPN status"""
@@ -1283,11 +1139,12 @@ async def admin_sync_vpn_sessions(admin: dict = Depends(get_admin_user)):
         except:
             continue
 
-    # Update database
+    # Refresh the usage retention timestamp without changing the response shape.
+    observed_at = datetime.now(timezone.utc)
     for session in sessions:
         await db.vpn_sessions.update_one(
             {"common_name": session["common_name"]},
-            {"$set": session},
+            {"$set": {**session, "retention_at": observed_at}},
             upsert=True
         )
 
@@ -1331,61 +1188,6 @@ async def admin_get_user_activity(user_id: str, days: int = 7, admin: dict = Dep
     }
 
 
-@router.get("/users/{user_id}/stats")
-async def admin_get_user_stats(user_id: str, days: int = 7, admin: dict = Depends(get_admin_user)):
-    """Get user's DNS and traffic statistics"""
-    require_browsing_history()
-    db = get_db()
-
-    since = datetime.now(timezone.utc) - timedelta(days=days)
-
-    # Get DNS logs count
-    total_dns_queries = await db.dns_logs.count_documents({
-        "user_id": user_id,
-        "timestamp": {"$gte": since.isoformat()}
-    })
-
-    # Get top domains
-    pipeline = [
-        {"$match": {"user_id": user_id, "timestamp": {"$gte": since.isoformat()}}},
-        {"$group": {"_id": "$domain", "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}},
-        {"$limit": 20}
-    ]
-    top_domains_cursor = db.dns_logs.aggregate(pipeline)
-    top_domains = await top_domains_cursor.to_list(20)
-
-    # Get category breakdown
-    category_pipeline = [
-        {"$match": {"user_id": user_id, "timestamp": {"$gte": since.isoformat()}}},
-        {"$group": {"_id": "$category", "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}}
-    ]
-    categories_cursor = db.dns_logs.aggregate(category_pipeline)
-    categories = await categories_cursor.to_list(20)
-
-    # Daily activity
-    daily_pipeline = [
-        {"$match": {"user_id": user_id, "timestamp": {"$gte": since.isoformat()}}},
-        {"$addFields": {
-            "date_str": {"$substr": ["$timestamp", 0, 10]}
-        }},
-        {"$group": {"_id": "$date_str", "queries": {"$sum": 1}}},
-        {"$sort": {"_id": 1}}
-    ]
-    daily_cursor = db.dns_logs.aggregate(daily_pipeline)
-    daily_raw = await daily_cursor.to_list(days + 1)
-    daily_activity = [{"date": d["_id"], "queries": d["queries"]} for d in daily_raw]
-
-    return {
-        "total_dns_queries": total_dns_queries,
-        "top_domains": [{"domain": d["_id"], "count": d["count"]} for d in top_domains],
-        "categories": [{"category": c["_id"] or "other", "count": c["count"]} for c in categories],
-        "daily_activity": daily_activity,
-        "period_days": days
-    }
-
-
 @router.get("/users/{user_id}/details")
 async def admin_get_user_details(user_id: str, admin: dict = Depends(get_admin_user)):
     """Get detailed user information"""
@@ -1417,63 +1219,6 @@ async def admin_get_user_details(user_id: str, admin: dict = Depends(get_admin_u
         "active_certificates": len([c for c in certificates if c.get("status") == "active"]),
         "orders": orders,
         "subscription": subscription
-    }
-
-
-@router.get("/users/{user_id}/risk-analysis")
-async def admin_get_user_risk_analysis(user_id: str, days: int = 7, admin: dict = Depends(get_admin_user)):
-    """Get user's risk analysis based on DNS activity"""
-    require_browsing_history()
-    db = get_db()
-
-    since = datetime.now(timezone.utc) - timedelta(days=days)
-
-    # Count high-risk queries
-    high_risk_count = await db.dns_logs.count_documents({
-        "user_id": user_id,
-        "risk_level": "high",
-        "timestamp": {"$gte": since.isoformat()}
-    })
-
-    # Count blocked queries
-    blocked_count = await db.dns_logs.count_documents({
-        "user_id": user_id,
-        "blocked": True,
-        "timestamp": {"$gte": since.isoformat()}
-    })
-
-    # Get risky domains accessed
-    risky_pipeline = [
-        {"$match": {
-            "user_id": user_id,
-            "risk_level": {"$in": ["high", "medium"]},
-            "timestamp": {"$gte": since.isoformat()}
-        }},
-        {"$group": {"_id": "$domain", "count": {"$sum": 1}, "risk": {"$first": "$risk_level"}}},
-        {"$sort": {"count": -1}},
-        {"$limit": 10}
-    ]
-    risky_cursor = db.dns_logs.aggregate(risky_pipeline)
-    risky_domains = await risky_cursor.to_list(10)
-
-    # Calculate risk score (0-100)
-    total_queries = await db.dns_logs.count_documents({
-        "user_id": user_id,
-        "timestamp": {"$gte": since.isoformat()}
-    })
-
-    if total_queries > 0:
-        risk_score = min(100, int((high_risk_count / total_queries) * 500 + blocked_count * 2))
-    else:
-        risk_score = 0
-
-    return {
-        "risk_score": risk_score,
-        "high_risk_queries": high_risk_count,
-        "blocked_queries": blocked_count,
-        "total_queries": total_queries,
-        "risky_domains": [{"domain": d["_id"], "count": d["count"], "risk": d["risk"]} for d in risky_domains],
-        "period_days": days
     }
 
 
@@ -1768,18 +1513,6 @@ async def admin_get_vpn_realtime_status(admin: dict = Depends(get_admin_user)):
         return {"success": False, "error": "VPN monitor module not available"}
 
 
-@router.get("/vpn/logs")
-async def admin_get_vpn_logs(lines: int = 100, admin: dict = Depends(get_admin_user)):
-    """Get recent VPN logs"""
-    require_browsing_history()
-    try:
-        from services.vpn_monitor import get_vpn_logs
-        logs = await get_vpn_logs(lines)
-        return {"logs": logs, "count": len(logs)}
-    except ImportError:
-        return {"logs": [], "error": "VPN monitor module not available"}
-
-
 @router.get("/vpn/health")
 async def admin_get_vpn_health(admin: dict = Depends(get_admin_user)):
     """Get VPN server health status"""
@@ -1788,84 +1521,6 @@ async def admin_get_vpn_health(admin: dict = Depends(get_admin_user)):
         return await get_server_health()
     except ImportError:
         return {"healthy": False, "error": "VPN monitor module not available"}
-
-
-# ==================== ENHANCED RKN ENDPOINTS ====================
-
-@router.post("/rkn/import-list")
-async def admin_import_rkn_list(data: dict = None, admin: dict = Depends(get_admin_user)):
-    """Import RKN blocked domains list"""
-    db = get_db()
-
-    # Sample blocked domains for testing
-    sample_domains = [
-        {"domain": "rutracker.org", "reason": "Пиратский контент", "added_at": datetime.now(timezone.utc).isoformat()},
-        {"domain": "linkedin.com", "reason": "Нарушение законодательства о персональных данных", "added_at": datetime.now(timezone.utc).isoformat()},
-        {"domain": "telegram.org", "reason": "Исторически заблокирован", "added_at": datetime.now(timezone.utc).isoformat()},
-        {"domain": "pornhub.com", "reason": "Взрослый контент", "added_at": datetime.now(timezone.utc).isoformat()},
-        {"domain": "4chan.org", "reason": "Экстремизм", "added_at": datetime.now(timezone.utc).isoformat()},
-    ]
-
-    # If domains provided in data, use them
-    domains_to_import = data.get("domains", sample_domains) if data else sample_domains
-
-    imported = 0
-    for domain_data in domains_to_import:
-        try:
-            await db.rkn_blocked_domains.update_one(
-                {"domain": domain_data["domain"]},
-                {"": domain_data},
-                upsert=True
-            )
-            imported += 1
-        except:
-            pass
-
-    # Update import timestamp
-    await db.rkn_import_log.insert_one({
-        "imported_at": datetime.now(timezone.utc).isoformat(),
-        "count": imported,
-        "admin_id": admin.get("id")
-    })
-
-    return {
-        "success": True,
-        "imported": imported,
-        "message": f"Импортировано {imported} доменов"
-    }
-
-
-@router.get("/rkn/domains")
-async def admin_get_rkn_domains(skip: int = 0, limit: int = 100, admin: dict = Depends(get_admin_user)):
-    """Get list of blocked domains"""
-    db = get_db()
-
-    domains = await db.rkn_blocked_domains.find(
-        {},
-        {"_id": 0}
-    ).skip(skip).limit(limit).to_list(limit)
-
-    total = await db.rkn_blocked_domains.count_documents({})
-
-    return {
-        "domains": domains,
-        "total": total,
-        "skip": skip,
-        "limit": limit
-    }
-
-
-@router.delete("/rkn/domains/{domain}")
-async def admin_delete_rkn_domain(domain: str, admin: dict = Depends(get_admin_user)):
-    """Remove domain from blocked list"""
-    db = get_db()
-
-    result = await db.rkn_blocked_domains.delete_one({"domain": domain})
-
-    return {
-        "success": result.deleted_count > 0,
-        "deleted": result.deleted_count
-    }
 
 
 # ==================== ALERTS SYSTEM ====================
@@ -1914,19 +1569,11 @@ async def admin_get_monitoring_summary(admin: dict = Depends(get_admin_user)):
     except:
         vpn_health = {"healthy": False, "issues": ["Monitor unavailable"]}
 
-    # Get RKN stats
-    rkn_blocked = await db.rkn_blocked_domains.count_documents({})
-
     # Get pending alerts
     pending_alerts = await db.alerts.count_documents({"status": "pending"})
 
     # Get active users
     active_users = await db.users.count_documents({"subscription_end_date": {"": datetime.now(timezone.utc).isoformat()}})
-
-    # Get recent DNS queries (if available)
-    dns_queries_24h = await db.dns_queries.count_documents({
-        "timestamp": {"": (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()}
-    }) if await db.list_collection_names() else 0
 
     # Xray connected users
     xray_active_clients = await db.xray_clients.count_documents({"status": "active"})
@@ -1941,105 +1588,11 @@ async def admin_get_monitoring_summary(admin: dict = Depends(get_admin_user)):
             "active_clients": xray_active_clients,
             "running": True
         },
-        "rkn": {
-            "blocked_domains": rkn_blocked
-        },
         "alerts": {
             "pending": pending_alerts
         },
         "users": {
             "active": active_users
         },
-        "dns": {
-            "queries_24h": dns_queries_24h
-        },
         "timestamp": datetime.now(timezone.utc).isoformat()
-    }
-
-
-# ==================== REAL RKN IMPORT ENDPOINTS ====================
-
-@router.post("/rkn/import-real")
-async def admin_import_real_rkn(
-    limit: int = 1000,
-    source: str = "antifilter_domains",
-    admin: dict = Depends(get_admin_user)
-):
-    """
-    Import real RKN blocked domains from antifilter.download
-
-    Args:
-        limit: Maximum domains to import (default 1000)
-        source: Source - 'antifilter_domains' or 'antifilter_allyouneed'
-    """
-    db = get_db()
-
-    try:
-        from services.rkn_service import fetch_blocked_domains, import_domains_to_db
-
-        # Fetch domains
-        result = await fetch_blocked_domains(source=source, limit=limit)
-
-        if not result.get('success'):
-            return {
-                "success": False,
-                "error": result.get('error', 'Failed to fetch domains')
-            }
-
-        domains = result.get('domains', [])
-
-        if not domains:
-            return {
-                "success": False,
-                "error": "No domains fetched"
-            }
-
-        # Import to database
-        import_result = await import_domains_to_db(db, domains)
-
-        # Log import
-        await db.rkn_import_log.insert_one({
-            "imported_at": datetime.now(timezone.utc).isoformat(),
-            "source": source,
-            "count": import_result['imported'],
-            "updated": import_result['updated'],
-            "errors": import_result['errors'],
-            "admin_id": admin.get("id"),
-            "source_url": result.get('source_url')
-        })
-
-        return {
-            "success": True,
-            "imported": import_result['imported'],
-            "updated": import_result['updated'],
-            "errors": import_result['errors'],
-            "total_in_source": result.get('total_in_source', 0),
-            "message": f"Импортировано {import_result['imported']} новых доменов, обновлено {import_result['updated']}"
-        }
-
-    except ImportError as e:
-        return {"success": False, "error": "RKN service module not available"}
-    except Exception as e:
-        logger.error(f"RKN import error: {e}")
-        return {"success": False, "error": str(e)}
-
-
-@router.get("/rkn/sources")
-async def admin_get_rkn_sources(admin: dict = Depends(get_admin_user)):
-    """Get available RKN data sources"""
-    return {
-        "sources": [
-            {
-                "id": "antifilter_domains",
-                "name": "Antifilter - Домены",
-                "url": "https://antifilter.download/list/domains.lst",
-                "description": "Полный список заблокированных доменов"
-            },
-            {
-                "id": "antifilter_allyouneed",
-                "name": "Antifilter - All You Need",
-                "url": "https://antifilter.download/list/allyouneed.lst",
-                "description": "Компактный список популярных заблокированных ресурсов"
-            }
-        ]
     }

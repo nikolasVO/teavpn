@@ -7,5 +7,5 @@
   "terms_url": "https://teavpn.cc/legal/terms",
   "google_client_id": "",
   "telegram_client_id": "",
-  "allow_development_website_link": true
+  "allow_development_website_link": false
 }

@@ -57,8 +57,8 @@ async def collect_traffic(db):
                 if client.get('retail_entitlement_id'):
                     from services.retail_fulfillment import record_usage
                     await record_usage(db,client['retail_entitlement_id'],total,now,session)
-                await db.xray_traffic_daily.update_one({'uuid':client['uuid'],'date':day,'node':node},{'$inc':usage,'$set':{'name':client.get('name')}},upsert=True,session=session)
-            await db.node_traffic_daily.update_one({'node':node,'date':day},{'$inc':{'up':node_up,'down':node_down}},upsert=True,session=session)
+                await db.xray_traffic_daily.update_one({'uuid':client['uuid'],'date':day,'node':node},{'$inc':usage,'$set':{'name':client.get('name'),'retention_at':now}},upsert=True,session=session)
+            await db.node_traffic_daily.update_one({'node':node,'date':day},{'$inc':{'up':node_up,'down':node_down},'$set':{'retention_at':now}},upsert=True,session=session)
             await db.traffic_snapshots.update_one({'_id':snapshot_id},{'$set':{'counters':current,'sampled_at':now.isoformat(),'sampled_ns':sampled_ns,'node':node}},upsert=True,session=session)
         await transaction(db,persist)
     from services.retail_fulfillment import tick

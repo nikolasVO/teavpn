@@ -57,7 +57,7 @@ struct RouterScreen: View {
                     TeaText(networks.ssidVpn + model.t(" · 5 ГГц · через VPN", " · 5 GHz · via VPN"), size: 14).foregroundStyle(c.text)
                     TeaText(networks.ssid5g + model.t(" · 5 ГГц · без VPN", " · 5 GHz · direct"), size: 14).foregroundStyle(c.text)
                     TeaText(networks.ssid2g + model.t(" · 2,4 ГГц · без VPN", " · 2.4 GHz · direct"), size: 14).foregroundStyle(c.text)
-                    TeaText(model.t("Две обычные сети работают независимо от VPN и подписки.", "The two direct networks work independently of VPN and subscription."), size: 12).foregroundStyle(c.muted)
+                    TeaText(model.t("Две обычные сети работают независимо от VPN и доступа аккаунта.", "The two direct networks work independently of VPN and account access."), size: 12).foregroundStyle(c.muted)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(16).terminalBorder().accessibilityIdentifier("router.networks")
             } else {
                 InfoCard(title: model.t("Нет данных о сетях", "Network data unavailable"), message: model.t("Обновите прошивку и состояние роутера, чтобы увидеть три сети.", "Update the firmware and refresh router status to see all three networks."))
@@ -65,7 +65,7 @@ struct RouterScreen: View {
             if let lanVpn = router.networks?.lanVpn {
                 PreferenceToggle(title: model.t("LAN через VPN", "LAN via VPN"), subtitle: model.t("Все проводные LAN-порты", "All wired LAN ports"), isOn: Binding(get: { lanVpn }, set: { account.submit($0 ? .lanVpnEnable : .lanVpnDisable) }))
                     .disabled(!account.canMutate || router.canSetLanVpn != true).accessibilityIdentifier("router.lan")
-                TeaText(model.t("После переключения переподключите LAN-устройства для получения нового IP. Режим VPN использует состояние и подписку VPN роутера.", "After switching, reconnect wired devices to obtain a new IP. VPN mode follows the router VPN state and subscription."), size: 12).foregroundStyle(c.muted)
+                TeaText(model.t("После переключения переподключите LAN-устройства для получения нового IP. Режим VPN использует состояние VPN и доступ аккаунта роутера.", "After switching, reconnect wired devices to obtain a new IP. VPN mode follows the router VPN state and account access."), size: 12).foregroundStyle(c.muted)
             } else {
                 TeaText(model.t("Проводной LAN: режим пока недоступен", "Wired LAN: mode unavailable"), size: 12).foregroundStyle(c.muted)
             }

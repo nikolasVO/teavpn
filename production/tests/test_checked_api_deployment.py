@@ -290,3 +290,26 @@ def test_infrastructure_sidecar_is_complete_independent_and_preserves_customer_s
     manifest(payload)
     with pytest.raises(ValueError, match='sidecar index'):
         deploy.validate_payload(payload)
+
+
+@pytest.mark.parametrize('modified', [False, True])
+def test_reviewed_history_sources_removed_only_from_verified_candidate(host, modified):
+    relative = 'api/services/domain_monitor.py'
+    old_file = put(host['previous'], relative, '# old history source')
+    manifest_path = host['payload'] / 'manifest.json'
+    payload_spec = json.loads(manifest_path.read_text())
+    payload_spec['schema_version'] = 2
+    payload_spec['remove'] = dict.fromkeys(deploy.RETIRED_HISTORY_FILES)
+    payload_spec['remove'][relative] = deploy.digest(old_file)
+    manifest_path.write_text(json.dumps(payload_spec))
+
+    if modified:
+        old_file.write_text('# changed since review')
+        with pytest.raises(ValueError, match='differs from manifest'):
+            prepared(host)
+    else:
+        metadata = prepared(host)
+        assert not (Path(metadata['target']) / relative).exists()
+        assert (Path(metadata['target']) / 'api/unpublished_extra.py').is_file()
+    assert old_file.is_file()
+    assert host['current'].resolve() == host['previous']

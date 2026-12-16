@@ -20,7 +20,7 @@ struct ProfileScreen: View {
                     if let email = user.email { TeaText(email, size: 13).foregroundStyle(c.muted).textSelection(.enabled) }
                     if let username = user.username { TeaText("@" + username, size: 13).foregroundStyle(c.muted) }
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading).terminalBorder(dashed: false)
-                MenuRow(title: model.t("Подписка", "Subscription"), subtitle: account.snapshot?.subscription.planName ?? "", icon: "shield") { model.navigate(.subscription) }
+                MenuRow(title: model.t("Доступ аккаунта", "Account access"), subtitle: model.t("Статус и срок доступа", "Access status and period"), icon: "shield") { model.navigate(.subscription) }
                 MenuRow(title: model.t("Мои устройства", "My devices"), subtitle: model.t("Сеансы аккаунта", "Account sessions"), icon: "phone") { model.navigate(.devices) }
                 MenuRow(title:model.t("Привязать Apple ID", "Link Apple ID"),subtitle:model.t("Вход в этот же аккаунт", "Sign in to this account"),icon:"apple.logo") { model.navigate(.linkApple) }
             } else if !account.authenticated {

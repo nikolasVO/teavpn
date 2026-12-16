@@ -2,7 +2,8 @@
 """Publish a hash-checked API overlay while preserving the actual live release.
 
 Run as root on either application host. The payload is manifest.json plus api/;
-manifest format: {"schema_version": 1, "files": {"api/server.py": "<sha256>", ...}}.
+schema 1 lists overlay files. Schema 2 also lists the expected hashes or absence
+of retired history files to remove from the staged copy.
 Complete router and infrastructure admin sidecars may accompany the API tree.
 No database restore, environment rewrite, public DNS change or VPN restart occurs.
 """
@@ -37,6 +38,18 @@ BASE = 'http://127.0.0.1:8001'
 METHODS = {'get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'}
 JSON_FILES = {'api/services/client_template.json', 'api/services/pinned_ru/seed.json'}
 WEB_INDEX = 'web/admin/routers/index.html'
+# Browsing/DNS history endpoints were deliberately removed; their absence is expected.
+RETIRED_HISTORY_PATHS = re.compile(
+    r'^/api/(?:dns/|admin/xray/domains(?:/|$)|admin/rkn/'
+    r'|admin/xray/(?:parse-logs|rkn-violations|activity-stats|clients/\{client_id\}/activity)$'
+    r'|admin/(?:risk-zones|stats/top-sites|vpn/blocked-attempts|vpn/logs'
+    r'|users/\{user_id\}/(?:dns|stats|risk-analysis))$)')
+
+
+def kept_paths(original_paths):
+    if isinstance(original_paths, dict):
+        return {path: methods for path, methods in original_paths.items() if not RETIRED_HISTORY_PATHS.match(path)}
+    return [path for path in original_paths if not RETIRED_HISTORY_PATHS.match(path)]
 WEB_ASSET = re.compile(r'web/admin/routers/assets/router-fleet-[A-Z0-9]{8}\.(?:js|css)')
 WEB_NAV = re.compile(r'web/admin/infrastructure/infrastructure-navigation-([a-f0-9]{16})\.js')
 SIDECARS = {
@@ -58,6 +71,12 @@ def web_path(name):
     return WEB_NAV.fullmatch(name) or any(name == index or pattern.fullmatch(name) for index, pattern in SIDECARS.values())
 REQUIRED = {'api/server.py', 'api/routes/__init__.py', 'api/core/config.py',
             'api/core/dependencies.py', 'api/services/subscriptions.py'}
+RETIRED_HISTORY_FILES = {
+    'api/dns_monitor.py', 'api/routes/dns.py', 'api/routes/xray_domains.py',
+    'api/services/dns_sniffer.py', 'api/services/domain_monitor.py',
+    'api/services/privacy.py', 'api/services/rkn_service.py',
+    'api/services/xray_log_parser.py',
+}
 TAG = re.compile(r'3\.1\.0-checked-api-\d{8}T\d{6}Z-[0-9a-f]{8}')
 
 
@@ -117,12 +136,23 @@ def validate_payload(payload):
     if manifest_path.stat().st_size > 1000000:
         raise ValueError('Payload manifest too large')
     manifest = strict_json(manifest_path.read_text())
-    if (not isinstance(manifest, dict) or set(manifest) != {'schema_version', 'files'}
-            or type(manifest['schema_version']) is not int or manifest['schema_version'] != 1
+    if not isinstance(manifest, dict) or type(manifest.get('schema_version')) is not int:
+        raise ValueError('Incomplete API manifest')
+    version = manifest['schema_version']
+    keys = {'schema_version', 'files'} if version == 1 else {'schema_version', 'files', 'remove'}
+    if (version not in (1, 2) or set(manifest) != keys
             or not isinstance(manifest['files'], dict) or not REQUIRED <= manifest['files'].keys()
             or len(manifest['files']) > 1000):
         raise ValueError('Incomplete API manifest')
     files = manifest['files']
+    removal = manifest.get('remove', {})
+    if version == 2 and (
+        not isinstance(removal, dict) or removal.keys() != RETIRED_HISTORY_FILES
+        or removal.keys() & files.keys()
+        or any(value is not None and (not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{64}', value))
+               for value in removal.values())
+    ):
+        raise ValueError('Invalid retired history file manifest')
     if actual.keys() != files.keys() | {'manifest.json'}:
         raise ValueError('Payload files differ from manifest')
     web_files = {name for name in files if name.startswith('web/')}
@@ -171,7 +201,10 @@ def validate_payload(payload):
                 or actual[name]['sha256'] != expected
                 or (payload / name).stat().st_size > 4000000):
             raise ValueError('Unsafe or mismatched payload path: ' + name)
-    return {'files': files, 'manifest_sha256': digest(manifest_path)}
+    receipt = {'files': files, 'manifest_sha256': digest(manifest_path)}
+    if version == 2:
+        receipt['remove'] = removal
+    return receipt
 
 
 def config_hashes():
@@ -246,6 +279,7 @@ def wait_health(base):
 def check_api(base, original_paths):
     wait_health(base)
     actual = schema_paths(base)
+    original_paths = kept_paths(original_paths)
     if any(path not in actual or not set(methods) <= set(actual[path])
            for path, methods in original_paths.items()):
         raise RuntimeError('Existing API path or method disappeared')
@@ -347,10 +381,22 @@ def prepare(payload, expected, commit):
     with socket.socket() as check:
         check.bind(('127.0.0.1', PORT))
     original, configs = tree(previous), config_hashes()
+    removal = receipt.get('remove', {})
+    for relative, expected_digest in removal.items():
+        existing = original.get(relative)
+        if expected_digest is None:
+            matches = existing is None
+        else:
+            matches = existing is not None and existing.get('sha256') == expected_digest
+        if not matches:
+            raise ValueError('Retired history source differs from manifest: ' + relative)
     paths = schema_paths(BASE)
     tag = '3.1.0-checked-api-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + secrets.token_hex(4)
     target = RELEASES / tag
     shutil.copytree(previous, target, symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    for relative, expected_digest in removal.items():
+        if expected_digest is not None:
+            destination(target, relative).unlink()
     for relative in receipt['files']:
         path = destination(target, relative)
         if (web_asset(relative) and path.exists()
@@ -364,8 +410,11 @@ def prepare(payload, expected, commit):
             parent.chmod(0o755)
             parent = parent.parent
     staged = tree(target)
-    if any(staged.get(name) != value for name, value in original.items() if name not in receipt['files']):
+    expected_changes = receipt['files'].keys() | removal.keys()
+    if any(staged.get(name) != value for name, value in original.items() if name not in expected_changes):
         raise RuntimeError('Unrelated release content changed')
+    if staged.keys() & removal.keys():
+        raise RuntimeError('Retired history files remain in the staged release')
     for relative, expected_digest in receipt['files'].items():
         if staged[relative]['sha256'] != expected_digest:
             raise RuntimeError('Staged API file differs from payload')

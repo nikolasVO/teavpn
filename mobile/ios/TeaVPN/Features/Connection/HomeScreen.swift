@@ -20,12 +20,12 @@ struct HomeScreen: View {
             }.frame(maxWidth:.infinity)
             Button {
                 if paidAccess { model.navigate(.regions) }
-                else { model.show(model.t("Другие страны", "Other countries"),model.t("Бесплатный VPN работает в режиме Авто через Кыргызстан. Ручной выбор страны доступен по платной подписке.", "Free VPN uses Auto through Kyrgyzstan. A paid subscription provides manual country selection.")) }
+                else { model.show(model.t("Другие страны", "Other countries"),model.t("Бесплатный VPN работает в режиме Авто через Кыргызстан. Ручной выбор страны доступен для аккаунтов с активным доступом.", "Free VPN uses Auto through Kyrgyzstan. Manual country selection is available with active account access.")) }
             } label: {
                 HStack(spacing:15) {
                     CountryTag(code:accountPending ? "--" : paidAccess ? (account.chosenServer?.countryCode ?? "--") : "KG")
                     VStack(alignment:.leading,spacing:5) {
-                        TeaText(accountPending ? model.t("Проверка подписки", "Checking subscription") : paidAccess ? (account.chosenServer?.countryName ?? model.t("Выберите регион", "Choose a region")) : model.t("Авто · Кыргызстан", "Auto · Kyrgyzstan"),size:15).foregroundStyle(c.text)
+                        TeaText(accountPending ? model.t("Проверка доступа", "Checking access") : paidAccess ? (account.chosenServer?.countryName ?? model.t("Выберите регион", "Choose a region")) : model.t("Авто · Кыргызстан", "Auto · Kyrgyzstan"),size:15).foregroundStyle(c.text)
                         TeaText(account.loading ? model.t("Загрузка…", "Loading…") : (account.chosenServer?.city ?? model.t("Серверы вашего аккаунта", "Your account’s servers")),size:12).foregroundStyle(c.muted)
                     }.frame(maxWidth:.infinity,alignment:.leading)
                     TeaText("›",size:27).foregroundStyle(c.accentText)
@@ -86,9 +86,9 @@ struct HomeScreen: View {
             case .refreshAccount:
                 model.show(model.t("Не удалось загрузить аккаунт", "Could not load account"), account.issue ?? model.t("Проверьте интернет и повторите подключение.", "Check your internet connection and try again."))
             case .unavailable:
-                model.show(model.t("Сервер недоступен", "Server unavailable"), model.t("Не удалось выбрать доступный сервер подписки. Обновите данные аккаунта и повторите подключение.", "No subscription server is available. Refresh your account and try again."))
+                model.show(model.t("Сервер недоступен", "Server unavailable"), model.t("Не удалось выбрать доступный сервер для вашего аккаунта. Обновите данные аккаунта и повторите подключение.", "No server is available for your account. Refresh your account and try again."))
             case .needsTime:
-                model.show(model.t("Нет доступа к VPN", "VPN access required"), model.t("В этом аккаунте нет активной подписки и бесплатного времени. Если подписка есть, войдите в аккаунт, к которому она привязана. Бесплатное время можно накопить во вкладке «Чай».", "This account has no active subscription or free time. If you have a subscription, sign in to the account that owns it. You can earn free time in the Tea tab."))
+                model.show(model.t("Нет доступа к VPN", "VPN access required"), model.t("В этом аккаунте нет активного доступа и бесплатного времени. Если доступ есть, войдите в аккаунт, к которому он привязан. Бесплатное время можно накопить во вкладке «Чай».", "This account has no active access or free time. If you have access, sign in to the account it belongs to. You can earn free time in the Tea tab."))
             case .paid:
                 guard let token = model.routerAccount.credential?.token, let country = account.chosenServer?.countryCode else { return }
                 await vpn.connect(token: token, country: country)

@@ -2,12 +2,12 @@
 
 Nothing in this directory is installed automatically.
 
-`journald-retention.conf` proposes fourteen days and bounded storage. This can
-erase pre-existing journals, so it requires the owner-approved inventory/hold
-review first. Keep UFW enforcement, source evidence needed for SSH abuse defence,
-and the existing fail2ban inputs. Align rsyslog file rotation separately; journals
-and backups do not inherit logrotate limits. Avoid claiming all data expires in
-fourteen days. Raw per-packet UFW logging is still active in production.
+`journald-retention.conf` sets seven days and bounded storage; new nodes get it from
+`install_vpn_node.py` together with `ufw logging off`. Existing hosts can apply the log policy through
+`../privacy_cleanup_production.sh --apply-config` following
+`docs/PRIVACY_CLEANUP_RU.md`, which also covers old backups and retired servers.
+Browsing/DNS history collectors were removed from the codebase; the history
+records use the reviewed `privacy_history_purge.py` manifest workflow.
 
 `unbound.conf` is a loopback-only recursive DNS candidate. It has no forwarding
 zone and disables query/reply/SERVFAIL history; it retains a bounded RAM cache.

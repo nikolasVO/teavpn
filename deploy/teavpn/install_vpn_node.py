@@ -18,6 +18,10 @@ import subprocess
 import sys
 
 
+JOURNALD_DROPIN = '/etc/systemd/journald.conf.d/teavpn-retention.conf'
+JOURNALD_RETENTION = '[Journal]\nMaxRetentionSec=7day\nMaxFileSec=1day\nSystemMaxUse=256M\n'
+
+
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, capture_output=True, text=True, **kwargs)
 
@@ -159,6 +163,10 @@ WantedBy=timers.target
     for port in ('22/tcp', '80/tcp', '443/tcp'):
         run('ufw', 'allow', port)
     run('ufw', '--force', 'enable')
+    # No per-packet firewall logs (they would contain client source/destination addresses).
+    run('ufw', 'logging', 'off')
+    write(JOURNALD_DROPIN, JOURNALD_RETENTION)
+    run('systemctl', 'restart', 'systemd-journald')
     run('systemctl', 'reload', 'ssh')
     for unit in ('xray', 'nginx', 'teavpn-expiry.timer'):
         run('systemctl', 'is-active', '--quiet', unit)

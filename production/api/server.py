@@ -318,6 +318,8 @@ async def startup_event():
         from services.vpn_infrastructure.migration import ensure_indexes as ensure_vpn_infrastructure_indexes
         await ensure_vpn_infrastructure_indexes(db)
     await db.failover_samples.create_index('purge_at', expireAfterSeconds=0)
+    from services.retention import ensure_indexes as ensure_retention_indexes
+    await ensure_retention_indexes(db)
     import importlib
     for module_name in ('scheduler','traffic_collector','node_health'):
         loaded=importlib.import_module(module_name)

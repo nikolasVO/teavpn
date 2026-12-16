@@ -297,9 +297,10 @@ async def tap_session(db, owner, device):
         if active and active["device"] != device:
             fail(409, "Кружка уже открыта на другом устройстве")
         stamp = now()
+        expires = min(stamp + timedelta(minutes=5), next_reset(stamp, config))
         row = {"_id": "bts_" + secrets.token_urlsafe(18), "owner": owner, "device": device,
             "day": game_day(stamp, config), "created_at": stamp.isoformat(),
-            "expires_at": min(stamp + timedelta(minutes=5), next_reset(stamp, config)).isoformat()}
+            "expires_at": expires.isoformat(), "retention_at": expires}
         if active:
             row = active
         else:
@@ -348,7 +349,7 @@ async def taps(db, owner, device, body):
             recent = [t for t in recent if t > ms - 1000]
             allowed = ms >= last_ms and len(recent) < config["taps_per_second"] and day["taps"] < config["daily_tap_limit"]
             records.append({"_id": event_key, "owner": owner, "batch": batch_key,
-                "accepted": allowed, "at_ms": ms})
+                "accepted": allowed, "at_ms": ms, "retention_at": now()})
             if allowed:
                 if last_ms >= 0 and ms >= last_ms:
                     intervals.append(ms-last_ms)

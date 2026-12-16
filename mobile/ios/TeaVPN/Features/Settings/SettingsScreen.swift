@@ -16,7 +16,7 @@ struct SettingsScreen: View {
                     MenuRow(title: model.t("Гостевой аккаунт и удаление", "Guest account and deletion"), subtitle: model.t("TEA BREW и ваши данные", "TEA BREW and your data"), icon: "user") { model.navigate(.profile) }
                         .accessibilityIdentifier("settings.guest")
                 }
-                MenuRow(title: model.t("Подписка", "Subscription"), subtitle: account.snapshot?.subscription.planName ?? model.t("Тариф и срок доступа", "Plan and access period"), icon: "shield") { model.navigate(.subscription) }
+                MenuRow(title: model.t("Доступ аккаунта", "Account access"), subtitle: model.t("Статус и срок доступа", "Access status and period"), icon: "shield") { model.navigate(.subscription) }
                     .accessibilityIdentifier("settings.subscription")
             }
             section(model.t("ПОДКЛЮЧЕНИЕ", "CONNECTION")) {

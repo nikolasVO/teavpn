@@ -25,12 +25,3 @@ struct VPNSettingsScreen: View {
         }
     }
 }
-struct NotificationsScreen: View {
-    @EnvironmentObject private var model: AppModel
-    var body: some View {
-        ScreenBody {
-            PageHeading(title: model.t("Уведомления", "Notifications"), subtitle: "")
-            InfoCard(title: model.t("Уведомления пока недоступны", "Notifications unavailable"), message: model.t("В этой сборке не подключены напоминания о подписке и уведомления о VPN. Состояние аккаунта можно обновить в профиле.", "Subscription reminders and VPN notifications are not configured in this build. Refresh your account status in Profile."))
-        }
-    }
-}

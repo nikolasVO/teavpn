@@ -55,7 +55,7 @@ struct RouterFeedback: View {
         case .invalidCountry: return model.t("Выберите страну из списка роутера. Обновите состояние, если список изменился.", "Choose a country from the router list. Refresh if it has changed.")
         case .invalidCredentials: return model.t("Проверьте email и пароль.", "Check email and password.")
         case .unauthenticated: return model.t("Сеанс завершён. Войдите снова.", "Session expired. Sign in again.")
-        case .forbidden: return model.t("Нет доступа к действию. Проверьте подписку или обратитесь в поддержку.", "Action unavailable. Check your subscription or contact support.")
+        case .forbidden: return model.t("Нет доступа к действию. Проверьте доступ аккаунта или обратитесь в поддержку.", "Action unavailable. Check your account access or contact support.")
         case .offline: return model.t("Роутер не в сети. Проверьте питание и интернет.", "Router offline. Check its power and internet.")
         case .conflict: return model.t("Команда недоступна. Обновите состояние роутера.", "Command unavailable. Refresh the router status.")
         case .storage: return model.t("Связка ключей недоступна. Разблокируйте iPhone и попробуйте снова.", "Keychain unavailable. Unlock your iPhone and retry.")

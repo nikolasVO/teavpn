@@ -30,6 +30,18 @@ final class PrivacyConsentTests: XCTestCase {
         XCTAssertFalse(PrivacyConsentStore(defaults: defaults).accepted)
         XCTAssertEqual(defaults.string(forKey: "another-preference"), "retain")
     }
+    func testDisclosureIdentifiesProvidersAndBackupRetention() {
+        XCTAssertEqual(PrivacyConsentStore.currentVersion, "2026-12-16.1")
+        XCTAssertEqual(PrivacyDisclosure.sections.map(\.id), ["vpn", "account", "recipients", "deletion"])
+        let english = PrivacyDisclosure.sections.map(\.bodyEN).joined(separator: " ")
+        let russian = PrivacyDisclosure.sections.map(\.bodyRU).joined(separator: " ")
+        for name in ["Cloudflare", "Google", "Resend", "Apple", "Telegram"] {
+            XCTAssertTrue(english.contains(name), name)
+            XCTAssertTrue(russian.contains(name), name)
+        }
+        XCTAssertTrue(english.contains("may remain in backups"))
+        XCTAssertTrue(russian.contains("может сохраняться в резервных копиях"))
+    }
     func testIncompleteAndFutureDatedRecordsFailClosed() {
         defaults.set(["version": PrivacyConsentStore.currentVersion], forKey: "privacy.serviceConsent")
         XCTAssertFalse(PrivacyConsentStore(defaults: defaults).accepted)
