@@ -122,12 +122,21 @@ func revealPrivacyActions(_ app: XCUIApplication) {
 }
 
 func acceptPrivacyDisclosureIfNeeded(_ app: XCUIApplication) {
-    guard app.staticTexts["privacy.title"].waitForExistence(timeout: 4) else { return }
+    let launched = NSPredicate { _, _ in
+        app.staticTexts["privacy.title"].exists || app.buttons["tab.home"].exists
+    }
+    guard XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: launched, object: nil)], timeout: 20) == .completed else {
+        XCTFail("Launch must show the disclosure or an already accepted service screen")
+        return
+    }
+    if app.buttons["tab.home"].exists { return }
     revealPrivacyActions(app)
     let accept = app.buttons["privacy.accept"]
     XCTAssertFalse(accept.isEnabled, "Agreement must never be preselected")
     app.switches["privacy.acknowledge"].tap()
-    XCTAssertTrue(accept.isEnabled)
+    let acknowledged = NSPredicate { _, _ in accept.isEnabled }
+    XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: acknowledged, object: nil)], timeout: 8), .completed,
+                   "The acknowledgement tap must enable acceptance")
     accept.tap()
     XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 10))
 }
