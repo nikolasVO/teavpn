@@ -229,13 +229,18 @@ final class NavigationSmokeTests: XCTestCase {
         for _ in 0..<3 {
             app.buttons["tab.brew"].tap()
             sleep(2)
-            let start = Date()
+            let snapshotStart = Date()
             XCTAssertTrue(app.buttons["brew.cup"].exists)
             XCTAssertEqual(app.buttons["brew.cup"].label,"Заварить чай")
+            XCTAssertLessThan(Date().timeIntervalSince(snapshotStart),3,
+                              "Animated ASCII must not block accessibility snapshots")
+            let navigationStart = Date()
             app.buttons["tab.home"].tap()
+            // XCTest adds its own idle checks and a polling delay when resolving
+            // the next element. Measure input separately from that lookup.
+            XCTAssertLessThan(Date().timeIntervalSince(navigationStart),5,
+                              "Animated ASCII must not block navigation input")
             XCTAssertTrue(app.staticTexts["connection.status"].waitForExistence(timeout:3))
-            XCTAssertLessThan(Date().timeIntervalSince(start),5,
-                              "Animated ASCII must not block snapshots or navigation input")
         }
     }
     func testFourTabsAndGuestBrewEntry() {
