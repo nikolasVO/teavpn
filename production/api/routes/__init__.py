@@ -20,10 +20,8 @@ from .invitations import router as invitations_router
 from .admin import router as admin_router
 from .vpn import router as vpn_router
 from .stats import router as stats_router
-from .dns import router as dns_router
 from .utils import router as utils_router
 from .xray import router as xray_router
-from .xray_domains import router as xray_domains_router
 from .pinned_ru_monitor import router as pinned_ru_monitor_router
 from .infrastructure import router as infrastructure_router
 from .router_devices import router as router_devices_router
@@ -54,10 +52,8 @@ api_router.include_router(invitations_router)
 api_router.include_router(admin_router)
 api_router.include_router(vpn_router)
 api_router.include_router(stats_router)
-api_router.include_router(dns_router)
 api_router.include_router(utils_router)
 api_router.include_router(xray_router)
-api_router.include_router(xray_domains_router)
 api_router.include_router(pinned_ru_monitor_router)
 api_router.include_router(infrastructure_router)
 api_router.include_router(router_devices_router)

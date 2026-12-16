@@ -22,6 +22,14 @@ assets доступны без приглашения. Видимость в р�
 Смена владельца Apple
 Developer account или передача чужих паролей для чтения кода не требуется.
 
+## Доработка Build 11
+
+Проверенный внешний patch переработан: source retirement, безопасный deployment,
+opt-in retention и UI fixes. [Текущая evidence](../../mobile/ios/Release/BUILD11_FIXES_EVIDENCE.md),
+[условия отправки](../../mobile/ios/Release/BUILD11_SUBMISSION.md).
+Подписанная сборка 10 ниже — предыдущий кандидат; новый archive/receipt
+публикуется после фактической проверки. Готовность к App Store не объявляется.
+
 ## Коротко о состоянии
 
 Build 10 подписан; последний загруженный в Apple build — 9, версия 0.5.0

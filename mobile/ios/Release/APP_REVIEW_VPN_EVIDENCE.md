@@ -1,3 +1,25 @@
+# Продолжение: проверенные исправления Build 11
+
+16.12.2026. Build 11 source, disclosure 2026-12-16.1. Коллекторы истории,
+scheduler jobs и 32 history API paths удалены из source. Checked deployment v2
+проверяет hashes восьми удаляемых source files и сохраняет rollback; отдельный
+node helper retirement сохраняет все остальные функции/конфигурацию.
+Новые TTL indexes disabled по умолчанию, требуют явных reviewed durations;
+active sessions исключены, admin sync снимает marker. Blanket cleanup не
+импортирован: совместимые CLI теперь только inventory и отвергают apply flags.
+
+Source/local evidence: artifacts/build11-remediation-20261216. Действующее
+production и новый signed artifact будут указаны по фактическим receipts;
+наличие кода не означает deployment или очистку backup. C617.1 без основания,
+анонимность guest, отсутствие provider access, договор AVISEN и расширение
+территорий на все страны из внешнего предложения не принимались.
+
+Предыдущие Build 10/9 evidence ниже остаются историческими. Текущий статус:
+[FINAL_RELEASE_STATUS.md](FINAL_RELEASE_STATUS.md), пакет:
+[BUILD11_SUBMISSION.md](BUILD11_SUBMISSION.md).
+
+---
+
 # Актуальное дополнение: 16 декабря 2026 года (МСК)
 
 Этот раздел имеет приоритет над прежними срезами ниже. Старые failures и

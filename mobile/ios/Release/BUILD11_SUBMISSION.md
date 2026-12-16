@@ -1,0 +1,46 @@
+# TeaVPN 0.5.0 (11): материалы и условия отправки
+
+Подготовленный кандидат. Не загружен, не отправлен Apple; отсутствие всех
+release blockers не объявляется. Нет неподтверждённого publishing agreement,
+обещания no-logs/отсутствия third parties или вымышленного C617.1.
+
+- Полный [ответ EN](APP_REVIEW_VPN_RESPONSE_EN.md) и [перевод RU](APP_REVIEW_VPN_RESPONSE_RU.md).
+- [Review Notes](APP_REVIEW_NOTES_FINAL.md), максимум 4000 символов.
+- [App Store metadata RU/EN](APP_STORE_METADATA.json).
+- [App Privacy: 14 категорий, включая Email Address](APP_PRIVACY_FINAL.md).
+- [Production cleanup и retention scope](../../../docs/PRIVACY_CLEANUP_RU.md).
+- [Exact signed artifact и текущая готовность](FINAL_RELEASE_STATUS.md).
+
+## Изменения кандидата
+
+Удалены неиспользуемые history collectors/jobs/routes; checked manifest v2
+действительно удаляет только перечисленные source files в клоне release и
+сохраняет rollback. Сроки TTL требуют явной активации и согласования; active
+sessions исключены, admin sync корректно обрабатывает marker. Массовое удаление
+коллекций/logs/backups заменено read-only census и ссылкой на exact-hash procedure.
+
+В iOS раскрываются реальные данные, recipients и оставшиеся copies. Disclosure
+2026-12-16.1 отражает выполненный live Mongo purge. Не добавлен произвольный
+FileTimestamp reason, Browsing History не снята без проверки. Убраны незавершённые
+notification/demo screens, prize UI, purchase CTA; «Account access» описывает
+права, но не устанавливает само по себе соответствие правилам покупок.
+Тарифы/балансы/права не меняются.
+
+## Территория и шифрование
+
+Первый storefront по заданию — только Россия. Фактическое availability/price
+требует роли ASC с соответствующими правами; страны самостоятельно не менялись.
+Сторонняя криптография остаётся в поставке. Exact export classification и
+FileTimestamp требуют подтверждённого основания; сохранённый Build 9 exemption
+flag не переносится автоматически. Нет придуманных CCATS/ANSSI/licence codes.
+
+## Порядок после закрытия условий
+
+1. Подтвердить полномочия издателя/оператора, recipients/retention и native/export.
+2. Проверить exact signed source/hash, production receipts и оставшийся physical QA.
+3. Опубликовать согласованную policy после выполнения её operator/legal условий.
+4. Разрешённый upload → processing/export → existing TeaVPN Internal → TestFlight.
+5. Проверить metadata/App Privacy/Notes, цену/территорию и exact attached build.
+6. Единое подтверждение владельца → Reply/Notes/Resubmit. Public release отдельно.
+
+Изменение build number не подтверждает готовность или успешную отправку.

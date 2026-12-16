@@ -76,7 +76,7 @@ def acknowledge_strict_snapshots(result, targets):
 
 def main():
     os.umask(0o077)
-    if len(sys.argv) not in (2,3) or sys.argv[1] not in ('sync','info','stats','health','domains','drain','strict_health'): raise SystemExit(2)
+    if len(sys.argv) not in (2,3) or sys.argv[1] not in ('sync','info','stats','health','drain','strict_health'): raise SystemExit(2)
     action = sys.argv[1]
     nodes = json.loads(Path('/etc/teavpn/nodes.json').read_text())
     selected = sys.argv[2] if len(sys.argv) == 3 else 'all'
@@ -172,6 +172,6 @@ def execute(action, nodes, selected, local_name, writer=None, settings=None):
         failed = not ready
     print(json.dumps(result))
     partial = settings.get('partial_reads') and action in ('stats', 'health')
-    if failed and action != 'domains' and not partial: raise SystemExit(1)
+    if failed and not partial: raise SystemExit(1)
 
 if __name__ == '__main__': main()

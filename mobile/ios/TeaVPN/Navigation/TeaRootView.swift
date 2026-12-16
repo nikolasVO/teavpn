@@ -292,14 +292,12 @@ private struct TeaServiceView: View {
         case .appearance: AppearanceScreen()
         case .language: LanguageScreen()
         case .vpnSettings: VPNSettingsScreen()
-        case .notifications: NotificationsScreen()
         case .devices: DevicesScreen()
         case .help: HelpScreen()
         case .about: AboutScreen()
         case .privacy: PrivacyDisclosureScreen(reviewOnly: true)
         case .demoLab: DemoLabScreen()
         case .permission: PermissionScreen()
-        case .activated: ActivatedScreen()
         case .router: RouterScreen()
         case .regions: ServersScreen()
         case .routerRegions: RouterRegionSelectionScreen()
@@ -352,8 +350,8 @@ struct TeaScaffold<Content: View>: View {
         }
     }
     @ViewBuilder private var planBadge: some View {
-        if let subscription = account.snapshot?.subscription {
-            TeaText("[ " + subscription.planName.uppercased() + " ]",size:13).foregroundStyle(c.accentText)
+        if account.snapshot?.subscription.status == "active" {
+            TeaText("[ " + model.t("ДОСТУП АКТИВЕН", "ACCESS ACTIVE") + " ]",size:13).foregroundStyle(c.accentText)
                 .accessibilityIdentifier("account.plan")
         }
     }

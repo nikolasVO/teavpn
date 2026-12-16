@@ -1,3 +1,12 @@
+> Продолжение 16.12: интегрируется проверенный Build 11, disclosure 2026-12-16.1.
+> Удалены history collectors/jobs/routes из source; checked manifest v2 и
+> source-only node retirement проверены. TTL по умолчанию disabled, массовая
+> очистка заменена read-only census. 173 Swift tests и основной backend suite
+> 228 PASS; дополнительные TTL/helper safety tests PASS. UI/новый signed archive
+> и production activation оформляются отдельными receipts. Build 10 ниже —
+> предыдущий подписанный кандидат; неподтверждённые statements внешнего patch
+> не приняты. Юридические/native/backup/physical условия не объявлены закрытыми.
+
 # TeaVPN 0.5.0 (10): текущая готовность и передача
 
 Срез 16 декабря 2026 года (МСК). **Новый кандидат подписан, исправленный гостевой

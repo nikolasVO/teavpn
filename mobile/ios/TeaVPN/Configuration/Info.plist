@@ -60,7 +60,7 @@
 		<key>TermsURL</key>
 		<string>https://teavpn.cc/legal/terms</string>
 		<key>AllowDevelopmentWebsiteLink</key>
-		<true/>
+		<false/>
 		<key>GoogleClientID</key>
 		<string></string>
 		<key>TelegramClientID</key>

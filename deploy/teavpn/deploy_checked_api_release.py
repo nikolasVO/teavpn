@@ -50,6 +50,151 @@ WEB_DIRS = {'web', 'web/admin'} | {
     'web/admin/' + name + suffix for name in SIDECARS for suffix in ('', '/assets')}
 
 
+# Only obsolete Python history collectors may be removed from a cloned release.
+# User records, logs, backups and the previous rollback release are outside this scope.
+RETIRED_HISTORY_FILES = frozenset({
+    'api/dns_monitor.py', 'api/routes/dns.py', 'api/routes/xray_domains.py',
+    'api/services/dns_sniffer.py', 'api/services/domain_monitor.py',
+    'api/services/privacy.py', 'api/services/rkn_service.py', 'api/services/xray_log_parser.py',
+})
+RETIRED_HISTORY_ROUTES = {
+    "/api/admin/risk-zones": [
+        "get"
+    ],
+    "/api/admin/rkn/add-blocked": [
+        "post"
+    ],
+    "/api/admin/rkn/check-domain": [
+        "post"
+    ],
+    "/api/admin/rkn/domains": [
+        "get"
+    ],
+    "/api/admin/rkn/domains/{domain}": [
+        "delete"
+    ],
+    "/api/admin/rkn/import": [
+        "post"
+    ],
+    "/api/admin/rkn/import-list": [
+        "post"
+    ],
+    "/api/admin/rkn/import-real": [
+        "post"
+    ],
+    "/api/admin/rkn/sources": [
+        "get"
+    ],
+    "/api/admin/rkn/stats": [
+        "get"
+    ],
+    "/api/admin/stats/top-sites": [
+        "get"
+    ],
+    "/api/admin/users/{user_id}/dns": [
+        "get"
+    ],
+    "/api/admin/users/{user_id}/risk-analysis": [
+        "get"
+    ],
+    "/api/admin/users/{user_id}/stats": [
+        "get"
+    ],
+    "/api/admin/vpn/blocked-attempts": [
+        "get"
+    ],
+    "/api/admin/vpn/logs": [
+        "get"
+    ],
+    "/api/admin/xray/activity-stats": [
+        "get"
+    ],
+    "/api/admin/xray/clients/{client_id}/activity": [
+        "get"
+    ],
+    "/api/admin/xray/domains/client/{uid}": [
+        "get"
+    ],
+    "/api/admin/xray/domains/clients": [
+        "get"
+    ],
+    "/api/admin/xray/domains/collect": [
+        "post"
+    ],
+    "/api/admin/xray/domains/summary": [
+        "get"
+    ],
+    "/api/admin/xray/domains/top": [
+        "get"
+    ],
+    "/api/admin/xray/domains/violations": [
+        "get"
+    ],
+    "/api/admin/xray/parse-logs": [
+        "post"
+    ],
+    "/api/admin/xray/rkn-violations": [
+        "get"
+    ],
+    "/api/dns/check/{domain}": [
+        "get"
+    ],
+    "/api/dns/import-blocklist": [
+        "post"
+    ],
+    "/api/dns/log": [
+        "post"
+    ],
+    "/api/dns/log-batch": [
+        "post"
+    ],
+    "/api/dns/top-blocked": [
+        "get"
+    ],
+    "/api/dns/user-stats/{user_id}": [
+        "get"
+    ]
+}
+
+
+def retirement_manifest(previous, original_paths):
+    """Plan source-only retirement; pin each old file hash or its absence."""
+    previous = Path(previous)
+    removals = {}
+    for name in sorted(RETIRED_HISTORY_FILES):
+        path = destination(previous, name)
+        if path.exists() and not path.is_file():
+            raise ValueError('Retired source must be a regular file: ' + name)
+        removals[name] = digest(path) if path.exists() else None
+    retired = {path: methods for path, methods in original_paths.items()
+               if path in RETIRED_HISTORY_ROUTES and sorted(methods) == RETIRED_HISTORY_ROUTES[path]}
+    return {'remove': removals, 'retire_routes': retired}
+
+
+def validate_retirement(removals, routes, files):
+    if not isinstance(removals, dict) or set(removals) != RETIRED_HISTORY_FILES:
+        raise ValueError('Retirement must enumerate exactly the obsolete source allowlist')
+    if set(removals) & set(files) or any(value is not None and
+            (not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{64}', value))
+            for value in removals.values()):
+        raise ValueError('Invalid source retirement hashes or conflicting payload')
+    if not isinstance(routes, dict) or any(path not in RETIRED_HISTORY_ROUTES or
+            methods != RETIRED_HISTORY_ROUTES[path] for path, methods in routes.items()):
+        raise ValueError('Only exact obsolete history API methods may retire')
+
+
+def verify_retirement_inputs(previous, removals, routes, original_paths):
+    for name, expected in removals.items():
+        path = destination(Path(previous), name)
+        if expected is None:
+            if path.exists():
+                raise RuntimeError('Source appeared after retirement plan: ' + name)
+        elif not path.is_file() or digest(path) != expected:
+            raise RuntimeError('Retired source differs from reviewed hash: ' + name)
+    if any(original_paths.get(path) != methods for path, methods in routes.items()):
+        raise RuntimeError('Retired API methods changed after planning')
+
+
 def web_asset(name):
     return WEB_NAV.fullmatch(name) or any(pattern.fullmatch(name) for _, pattern in SIDECARS.values())
 
@@ -117,12 +262,16 @@ def validate_payload(payload):
     if manifest_path.stat().st_size > 1000000:
         raise ValueError('Payload manifest too large')
     manifest = strict_json(manifest_path.read_text())
-    if (not isinstance(manifest, dict) or set(manifest) != {'schema_version', 'files'}
-            or type(manifest['schema_version']) is not int or manifest['schema_version'] != 1
+    if (not isinstance(manifest, dict) or type(manifest.get('schema_version')) is not int
+            or manifest['schema_version'] not in (1, 2)
+            or set(manifest) != ({'schema_version', 'files'} if manifest['schema_version'] == 1 else
+                                {'schema_version', 'files', 'remove', 'retire_routes'})
             or not isinstance(manifest['files'], dict) or not REQUIRED <= manifest['files'].keys()
             or len(manifest['files']) > 1000):
         raise ValueError('Incomplete API manifest')
     files = manifest['files']
+    if manifest['schema_version'] == 2:
+        validate_retirement(manifest['remove'], manifest['retire_routes'], files)
     if actual.keys() != files.keys() | {'manifest.json'}:
         raise ValueError('Payload files differ from manifest')
     web_files = {name for name in files if name.startswith('web/')}
@@ -171,7 +320,10 @@ def validate_payload(payload):
                 or actual[name]['sha256'] != expected
                 or (payload / name).stat().st_size > 4000000):
             raise ValueError('Unsafe or mismatched payload path: ' + name)
-    return {'files': files, 'manifest_sha256': digest(manifest_path)}
+    result = {'files': files, 'manifest_sha256': digest(manifest_path)}
+    if manifest['schema_version'] == 2:
+        result.update(remove=manifest['remove'], retire_routes=manifest['retire_routes'])
+    return result
 
 
 def config_hashes():
@@ -243,9 +395,16 @@ def wait_health(base):
     raise RuntimeError('API health/readiness did not pass')
 
 
-def check_api(base, original_paths):
+def check_api(base, original_paths, retired_paths=None):
+    retired_paths = retired_paths or {}
+    if any(path not in RETIRED_HISTORY_ROUTES or methods != RETIRED_HISTORY_ROUTES[path]
+           or original_paths.get(path) != methods for path, methods in retired_paths.items()):
+        raise ValueError('Invalid API retirement scope')
     wait_health(base)
     actual = schema_paths(base)
+    if any(path in actual for path in retired_paths):
+        raise RuntimeError('Retired history route is still registered')
+    original_paths = {path: methods for path, methods in original_paths.items() if path not in retired_paths}
     if any(path not in actual or not set(methods) <= set(actual[path])
            for path, methods in original_paths.items()):
         raise RuntimeError('Existing API path or method disappeared')
@@ -348,6 +507,7 @@ def prepare(payload, expected, commit):
         check.bind(('127.0.0.1', PORT))
     original, configs = tree(previous), config_hashes()
     paths = schema_paths(BASE)
+    verify_retirement_inputs(previous, receipt.get('remove', {}), receipt.get('retire_routes', {}), paths)
     tag = '3.1.0-checked-api-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + secrets.token_hex(4)
     target = RELEASES / tag
     shutil.copytree(previous, target, symlinks=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
@@ -363,8 +523,14 @@ def prepare(payload, expected, commit):
         while parent != target:
             parent.chmod(0o755)
             parent = parent.parent
+    for relative in receipt.get('remove', {}):
+        # Only the cloned, not-yet-active release is changed; rollback is preserved.
+        destination(target, relative).unlink(missing_ok=True)
     staged = tree(target)
-    if any(staged.get(name) != value for name, value in original.items() if name not in receipt['files']):
+    if any(name in staged for name in receipt.get('remove', {})):
+        raise RuntimeError('Retired history source remains in candidate')
+    if any(staged.get(name) != value for name, value in original.items()
+           if name not in receipt['files'] and name not in receipt.get('remove', {})):
         raise RuntimeError('Unrelated release content changed')
     for relative, expected_digest in receipt['files'].items():
         if staged[relative]['sha256'] != expected_digest:
@@ -384,7 +550,7 @@ def prepare(payload, expected, commit):
              '--property=PrivateTmp=true', '--setenv=TEAVPN_BACKGROUND_JOBS=false',
              '--setenv=PYTHONDONTWRITEBYTECODE=1', PYTHON, '-m', 'uvicorn', 'server:app',
              '--host', '127.0.0.1', '--port', str(PORT), '--no-access-log'], timeout=30)
-        metadata['checks'] = check_api('http://127.0.0.1:' + str(PORT), paths)
+        metadata['checks'] = check_api('http://127.0.0.1:' + str(PORT), paths, receipt.get('retire_routes', {}))
         verify(metadata)
         if current_release() != previous:
             raise RuntimeError('Active release changed during preparation')
@@ -430,7 +596,8 @@ def activate(tag):
     try:
         switch(Path(metadata['target']))
         run(['systemctl', 'restart', 'vpntea-backend'], timeout=60)
-        metadata['active_checks'] = check_api(BASE, metadata['original_paths'])
+        metadata['active_checks'] = check_api(BASE, metadata['original_paths'],
+                                             metadata['payload_receipt'].get('retire_routes', {}))
         verify(metadata)
         if current_release() != Path(metadata['target']):
             raise RuntimeError('Active release changed during activation')

@@ -365,13 +365,10 @@ final class NavigationSmokeTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 10), .completed)
         capture("iPad-landscape-settings")
     }
-    func testStorePurchasePolicyInSubscriptionScreen() {
+    func testAccountAccessScreenHasNoWebsiteOrPurchaseLink() {
         app.buttons["tab.settings"].tap()
         app.buttons["settings.subscription"].tap()
-        #if DEBUG && !APP_STORE_PREVIEW
-        XCTAssertTrue(app.buttons["access.website"].exists)
-        #else
+        XCTAssertTrue(app.staticTexts["Доступ аккаунта"].waitForExistence(timeout: 5) || app.staticTexts["Account access"].exists)
         XCTAssertFalse(app.buttons["access.website"].exists)
-        #endif
     }
 }

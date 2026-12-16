@@ -12,7 +12,6 @@ import re
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from services.privacy import require_browsing_history, dns_history_enabled
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
 from pydantic import BaseModel
 
@@ -155,8 +154,7 @@ def _observation_fresh(value, now, seconds):
 
 @router.get('/clients/{client_id}/diagnostics')
 async def client_diagnostics(client_id: str, admin: dict = Depends(get_profile_operator),
-                             days: int = Query(0, ge=0, le=366),
-                             domain_offset: int = Query(0, ge=0, le=100000)):
+                             days: int = Query(0, ge=0, le=366)):
     """Only this operator's profile; saved counters, observations and errors."""
     db = get_db()
     scope = {'id': client_id, 'status': {'$nin': ['deleted']}}
@@ -203,18 +201,6 @@ async def client_diagnostics(client_id: str, admin: dict = Depends(get_profile_o
             'latency_ms': row.get('latency_ms') if fresh else None,
             'checked_at': row.get('checked_at'), 'down_since': row.get('down_since') if fresh else None})
 
-    domains, domain_total, ambiguous, monitor = [], 0, False, None
-    if dns_history_enabled():
-        # The collector uses only the first eight UUID characters. Fail closed on
-        # collisions instead of showing another customer's domain observations.
-        uid = client['uuid'][:8].lower()
-        ambiguous = await db.xray_clients.count_documents({'uuid': {'$regex': '^' + re.escape(uid)}}) != 1
-        domains, domain_total = [], 0
-        if not ambiguous:
-            domain_total = await db.client_domains.count_documents({'uid': uid})
-            rows = await db.client_domains.find({'uid': uid}, {'_id': 0}).sort([('last_seen', -1), ('domain', 1)]).skip(domain_offset).limit(50).to_list(50)
-            domains = [{k: r.get(k) for k in ('domain', 'hits', 'nodes', 'first_seen', 'last_seen')} for r in rows]
-        monitor = await db.domain_monitor_state.find_one({'_id': 'nodes'}, {'updated_at': 1})
     events = [{k: event.get(k) for k in ('at', 'phase', 'code')} for event in client.get('diagnostic_events', [])]
     # Older retry fields remain useful even when no historical journal existed.
     for phase in ('provisioning', 'deletion'):
@@ -230,8 +216,6 @@ async def client_diagnostics(client_id: str, admin: dict = Depends(get_profile_o
             'days': [{'date': r['_id'], **usage(r)} for r in daily[:4000]],
             'nodes': [{'node': r['_id'], **usage(r)} for r in per_node[:200]],
             'history_truncated': len(daily) > 4000 or len(per_node) > 200},
-        'activity': {'domains': domains, 'total': domain_total, 'offset': domain_offset, 'limit': 50,
-            'ambiguous': ambiguous, 'updated_at': (monitor or {}).get('updated_at'), 'retention_days': 90},
         'failures': {'events': events, 'total_recorded': client.get('diagnostic_event_count', len(events)),
             'history_truncated': client.get('diagnostic_event_count', 0) > len(events),
             'installation_attempts': client.get('provisioning_attempts', 0),
@@ -393,141 +377,6 @@ async def save_traffic_stats(admin: dict = Depends(get_admin_user)):
     from traffic_collector import collect_traffic
     await collect_traffic(get_db())
     return {"success": True, "timestamp": datetime.now(timezone.utc).isoformat()}
-
-
-# ==================== USER ACTIVITY & RKN MONITORING ====================
-
-@router.post("/parse-logs")
-async def parse_xray_logs(admin: dict = Depends(get_admin_user)):
-    """Parse xray access log and store user activity"""
-    require_browsing_history()
-    db = get_db()
-    from services.xray_log_parser import parse_and_store
-    result = await parse_and_store(db)
-    return result
-
-
-@router.get("/clients/{client_id}/activity")
-async def get_client_activity(
-    client_id: str,
-    admin: dict = Depends(get_admin_user),
-    limit: int = 100,
-    rkn_only: bool = False,
-    search: Optional[str] = None,
-    sort_by: str = "hit_count"
-):
-    """Get sites visited by a specific client"""
-    require_browsing_history()
-    db = get_db()
-
-    client = await db.xray_clients.find_one({"id": client_id}, {"_id": 0})
-    if not client:
-        raise HTTPException(status_code=404, detail="Client not found")
-
-    email_prefix = client["uuid"][:8] + "_" + client.get("name", "user").replace(" ", "_")
-
-    query = {"email": email_prefix}
-    if rkn_only:
-        query["is_rkn_blocked"] = True
-    if search:
-        query["$or"] = [
-            {"domain": {"$regex": search, "$options": "i"}},
-            {"dst_ip": {"$regex": search}}
-        ]
-
-    sort_field = "hit_count" if sort_by == "hits" else "last_seen" if sort_by == "recent" else "hit_count"
-    sort_dir = -1
-
-    sites = await db.xray_activity.find(query, {"_id": 0}).sort(sort_field, sort_dir).to_list(limit)
-
-    total = await db.xray_activity.count_documents({"email": email_prefix})
-    rkn_count = await db.xray_activity.count_documents({"email": email_prefix, "is_rkn_blocked": True})
-
-    return {
-        "client": {"id": client["id"], "name": client["name"], "uuid": client["uuid"][:8]},
-        "sites": sites,
-        "total_sites": total,
-        "rkn_violations": rkn_count,
-        "limit": limit
-    }
-
-
-@router.get("/rkn-violations")
-async def get_all_rkn_violations(admin: dict = Depends(get_admin_user), limit: int = 100):
-    """Get all RKN violations across all users"""
-    require_browsing_history()
-    db = get_db()
-
-    violations = await db.xray_activity.find(
-        {"is_rkn_blocked": True},
-        {"_id": 0}
-    ).sort("hit_count", -1).to_list(limit)
-
-    # Enrich with client names
-    clients = {}
-    for v in violations:
-        email = v.get("email", "")
-        if email not in clients:
-            uuid_prefix = email.split("_")[0] if "_" in email else email
-            client = await db.xray_clients.find_one(
-                {"uuid": {"$regex": f"^{uuid_prefix}"}},
-                {"_id": 0, "name": 1, "id": 1}
-            )
-            clients[email] = client.get("name", email) if client else email
-        v["client_name"] = clients[email]
-
-    total = await db.xray_activity.count_documents({"is_rkn_blocked": True})
-    unique_users = len(set(v.get("email") for v in violations))
-
-    return {
-        "violations": violations,
-        "total": total,
-        "unique_users": unique_users
-    }
-
-
-@router.get("/activity-stats")
-async def get_activity_stats(admin: dict = Depends(get_admin_user)):
-    """Get overall activity statistics"""
-    require_browsing_history()
-    db = get_db()
-
-    total_sites = await db.xray_activity.count_documents({})
-    rkn_violations = await db.xray_activity.count_documents({"is_rkn_blocked": True})
-
-    # Top visited sites
-    pipeline = [
-        {"$group": {"_id": "$domain", "total_hits": {"$sum": "$hit_count"}, "users": {"$addToSet": "$email"}}},
-        {"$sort": {"total_hits": -1}},
-        {"$limit": 20},
-        {"$project": {"domain": "$_id", "total_hits": 1, "user_count": {"$size": "$users"}, "_id": 0}}
-    ]
-    top_sites = await db.xray_activity.aggregate(pipeline).to_list(20)
-
-    # Top users by activity
-    user_pipeline = [
-        {"$group": {"_id": "$email", "total_hits": {"$sum": "$hit_count"}, "unique_sites": {"$sum": 1}, "rkn_hits": {"$sum": {"$cond": ["$is_rkn_blocked", "$hit_count", 0]}}}},
-        {"$sort": {"total_hits": -1}},
-        {"$limit": 20}
-    ]
-    top_users = await db.xray_activity.aggregate(user_pipeline).to_list(20)
-
-    # Resolve user names
-    for u in top_users:
-        email = u["_id"]
-        uuid_prefix = email.split("_")[0] if "_" in email else email
-        client = await db.xray_clients.find_one(
-            {"uuid": {"$regex": f"^{uuid_prefix}"}},
-            {"_id": 0, "name": 1}
-        )
-        u["name"] = client.get("name", email) if client else email
-
-    return {
-        "total_unique_sites": total_sites,
-        "rkn_violations": rkn_violations,
-        "top_sites": top_sites,
-        "top_users": top_users
-    }
 
 
 # ==================== SUBSCRIPTION ====================

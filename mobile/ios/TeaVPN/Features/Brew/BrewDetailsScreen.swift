@@ -8,15 +8,10 @@ struct BrewDetailsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var calendar:BrewCalendar?
-    @State private var league:BrewLeague?
     @State private var notifications:[BrewNotification]=[]
-    @State private var prizes:[BrewPrizeClaim]=[]
     @State private var month=Date()
     @State private var selectedDay:BrewDay?
     @State private var issue:String?
-    @State private var contact=""
-    @State private var prizeConsent=false
-    @State private var claiming=false
     @State private var loading=false
     @State private var nickname=""
     @State private var invitationURL:URL?
@@ -49,7 +44,7 @@ struct BrewDetailsScreen: View {
             .task(id:monthID) { await load() }
     }
     private var title:String {
-        switch panel { case .calendar:return "DAILY BREW_"; case .league:return "TEA LEAGUE_"; case .collection:return "TEA COLLECTION_"; case .information:return "FREE VPN_"; case .notifications:return "TEA REWARDS_" }
+        switch panel { case .calendar:return "DAILY BREW_"; case .league:return "TEA BREW_"; case .collection:return "TEA COLLECTION_"; case .information:return "FREE VPN_"; case .notifications:return "TEA REWARDS_" }
     }
     @ViewBuilder private var calendarView:some View {
         HStack {
@@ -99,32 +94,9 @@ struct BrewDetailsScreen: View {
         let first=moscow.date(from:moscow.dateComponents([.year,.month],from:month))!
         return (moscow.component(.weekday,from:first)+5)%7
     }
+    // Seasons, leaderboard and prizes are not offered in this build.
     @ViewBuilder private var leagueView:some View {
-        if let league,league.enabled {
-            TeaText(league.season ?? "",size:20).foregroundStyle(c.accentText)
-            if let end=league.endsAt.flatMap(NativeAccountHTTPClient.date) { Text(end,style:.timer).font(.system(.body,design:.monospaced)).foregroundStyle(c.muted) }
-            InfoCard(title:model.t("Ваша позиция", "Your position"),message:"\(league.position.map(String.init) ?? "—") / \(league.points ?? 0) "+model.t("очков", "points"))
-            if let remaining=league.pointsToPrize { TeaText(model.t("До призового места: ", "To a prize place: ")+"\(remaining)",size:12).foregroundStyle(c.muted) }
-            ForEach(league.leaderboard) { row in
-                HStack { TeaText(String(format:"%02d",row.place),size:14).frame(width:35); TeaText(row.nickname,size:13); Spacer(); TeaText("\(row.points)",size:14) }.foregroundStyle(c.text).padding(.vertical,7)
-            }
-            TeaText(model.t("Призовой фонд", "Prizes"),size:17).foregroundStyle(c.accentText)
-            ForEach(league.prizes ?? [],id:\.place) { prize in
-                if prize.product != "SUBSCRIPTION" {
-                    AsciiRouter(variant:prize.product).frame(height:130).frame(maxWidth:.infinity)
-                }
-                InfoCard(title:"\(prize.place) / "+prize.title,message:"\(prize.months) "+model.t("мес. · получение по официальным правилам", "months · subject to official rules"))
-            }
-            ForEach(league.history ?? []) { season in
-                TeaText(season.season+" / "+model.t("Результаты утверждены", "Results approved"),size:14).foregroundStyle(c.accentText)
-                ForEach(season.winners) { winner in TeaText("\(winner.place). \(winner.nickname) · \(winner.points)",size:12).foregroundStyle(c.muted) }
-            }
-            TeaText(model.t("Официальные правила", "Official rules"),size:17).foregroundStyle(c.accentText)
-            TeaText(league.officialRules ?? "",size:12).foregroundStyle(c.text)
-            TeaText(league.appleDisclaimer ?? "",size:11).foregroundStyle(c.muted)
-        } else if let league {
-            InfoCard(title:"TEA LEAGUE_",message:league.message ?? model.t("Сезон готовится", "The season is being prepared"))
-        }
+        InfoCard(title:"TEA BREW_",message:model.t("Заваривайте чай каждый день и копите бесплатное время VPN.", "Brew tea every day to earn free VPN time."))
     }
     @ViewBuilder private var collectionView:some View {
         ForEach(brew.state?.badges ?? [],id:\.self) { badge in
@@ -154,23 +126,22 @@ struct BrewDetailsScreen: View {
         case "MATCHA":return model.t("7 дней подряд", "7-day streak")
         case "SENCHA":return model.t("14 дней подряд", "14-day streak")
         case "DARK TEA":return model.t("30 дней подряд", "30-day streak")
-        case "TEA ULTRA":return model.t("Топ-100 завершённого сезона", "Top 100 in a completed season")
-        default:return model.t("Призовое место в завершённом сезоне", "Prize place in a completed season")
+        case "TEA ULTRA":return model.t("Открывается за особые достижения", "Unlocked by special achievements")
+        default:return model.t("Открывается за особые достижения", "Unlocked by special achievements")
         }
     }
     @ViewBuilder private var informationView:some View {
         InfoCard(title:model.t("Заваривай чай. Получай интернет.", "Brew tea. Get connected."),message:model.t("Тапы подтверждает сервер. По базовым правилам: +1 секунда за тап, до 2 700 тапов и 45 минут в день. Сброс — в 00:00 МСК. Каждый бонус действует 30 дней; общий баланс — до 24 часов.", "The server confirms your taps. Default rules: +1 second per tap, up to 2,700 taps and 45 minutes a day. Reset at 00:00 Moscow. Each credit lasts 30 days; the wallet holds up to 24 hours."))
         InfoCard(title:"[ AUTO / KG ]",message:model.t("Бесплатный доступ — только через Кыргызстан: до 20 Мбит/с, до 5 ГБ в сутки, один сеанс одновременно. При недоступности этого пула подключение в другую страну автоматически не выполняется.", "Free access is through Kyrgyzstan only: up to 20 Mbps, 5 GB a day, one session at a time. If this pool is unavailable, the app does not switch to another country."))
-        InfoCard(title:model.t("Расход времени", "Time usage"),message:model.t("Время учитывается сервером при активном бесплатном подключении. Неуспешная попытка не расходует баланс. При действующей платной подписке бесплатное время сохраняется.", "The server meters time during active free connections. Failed connection attempts do not spend your balance. Active paid subscriptions preserve your free time."))
+        InfoCard(title:model.t("Расход времени", "Time usage"),message:model.t("Время учитывается сервером при активном бесплатном подключении. Неуспешная попытка не расходует баланс. При активном доступе аккаунта бесплатное время сохраняется.", "The server meters time during active free connections. Failed connection attempts do not spend your balance. With active account access, your free time is preserved."))
         Button(model.t("Политика конфиденциальности", "Privacy policy")) { model.open(Validation.httpsURL(model.configuration.privacyURL),using:openURL,feature:"Privacy") }
         Button(model.t("Условия использования", "Terms of use")) { model.open(Validation.httpsURL(model.configuration.termsURL),using:openURL,feature:"Terms") }
         if let state=brew.state {
-            AuthField(title:model.t("Никнейм в TEA LEAGUE", "TEA LEAGUE nickname"),placeholder:state.nickname,value:$nickname)
+            AuthField(title:model.t("Никнейм в TEA BREW", "TEA BREW nickname"),placeholder:state.nickname,value:$nickname)
             TeaButton(title:model.t("СОХРАНИТЬ НИКНЕЙМ", "SAVE NICKNAME"),kind:.secondary) { Task { await preferences(haptics:state.haptics,marketing:state.marketingNotifications) } }
                 .disabled(nickname.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
             Toggle(model.t("Тактильный отклик", "Haptic feedback"),isOn:Binding(get:{brew.state?.haptics ?? true},set:{ value in Task { await preferences(haptics:value,marketing:state.marketingNotifications) } }))
-            Toggle(model.t("Игровые напоминания", "Game reminders"),isOn:Binding(get:{brew.state?.marketingNotifications ?? false},set:{ value in Task { await preferences(haptics:state.haptics,marketing:value) } }))
-            TeaText(model.t("Награды и важные сообщения доступны в разделе уведомлений. Push-уведомления пока не подключены.", "Rewards and important messages appear in Notifications. Push notifications are not connected yet."),size:11).foregroundStyle(c.muted)
+            TeaText(model.t("Награды и важные сообщения доступны в разделе наград.", "Rewards and important messages appear in Rewards."),size:11).foregroundStyle(c.muted)
         }
         if brew.guest {
             TeaButton(title:model.t("ВОЙТИ ДЛЯ ПРИГЛАШЕНИЙ", "SIGN IN TO INVITE"),kind:.secondary) { dismiss(); model.navigate(.authentication) }
@@ -183,19 +154,6 @@ struct BrewDetailsScreen: View {
     @ViewBuilder private var notificationsView:some View {
         if notifications.isEmpty && !loading { TeaText(model.t("Здесь появятся подтверждённые награды", "Confirmed rewards will appear here"),size:13).foregroundStyle(c.muted) }
         ForEach(notifications) { item in InfoCard(title:item.title,message:String(item.createdAt.prefix(16)).replacingOccurrences(of:"T",with:" ")) }
-        ForEach(prizes) { prize in
-            InfoCard(title:"\(prize.season) / \(prize.place)",message:prize.prize.title+" · "+prize.status)
-            if prize.status == "awaiting_claim" && brew.state?.leagueEnabled == true {
-                if brew.guest {
-                    TeaButton(title:model.t("ВОЙТИ ДЛЯ ПОЛУЧЕНИЯ", "SIGN IN TO CLAIM")) { dismiss(); model.navigate(.authentication) }
-                } else {
-                    AuthField(title:model.t("Контакт для связи по призу", "Prize contact"),placeholder:model.t("Email или имя пользователя Telegram", "Email or Telegram username"),value:$contact)
-                    Toggle(model.t("Принимаю официальные правила получения приза", "I accept the official prize rules"),isOn:$prizeConsent)
-                    TeaButton(title:model.t("ПОЛУЧИТЬ ПРИЗ", "CLAIM PRIZE"),busy:claiming) { Task { await claim(prize.id) } }
-                        .disabled(!prizeConsent || contact.count<3)
-                }
-            }
-        }
     }
     private func load() async {
         guard let token=brew.token else { return }
@@ -203,11 +161,9 @@ struct BrewDetailsScreen: View {
         do {
             switch panel {
             case .calendar:calendar=try await api.request("/calendar?month="+monthID,token:token)
-            case .league:league=try await api.request("/league",token:token)
             case .notifications:
                 let notes:BrewItems<BrewNotification>=try await api.request("/notifications",token:token)
                 notifications=notes.items
-                let claims:BrewItems<BrewPrizeClaim>=try await api.request("/prizes",token:token); prizes=claims.items
             default:if nickname.isEmpty { nickname=brew.state?.nickname ?? "" }
             }
             issue=nil
@@ -219,15 +175,6 @@ struct BrewDetailsScreen: View {
             struct Reply:Decodable { let saved:Bool }
             let _:Reply=try await api.request("/profile",token:token,method:"PUT",body:["nickname":nickname.isEmpty ? state.nickname : nickname,"haptics":haptics,"marketing_notifications":marketing])
             await brew.refresh()
-        } catch { issue=error.localizedDescription }
-    }
-    private func claim(_ id:String) async {
-        guard let token=brew.token else { return }
-        claiming=true; defer { claiming=false }
-        do {
-            struct Reply:Decodable { let status:String }
-            let _:Reply=try await api.request("/prizes/"+id+"/claim",token:token,method:"POST",body:["consent":true,"contact":contact])
-            contact=""; prizeConsent=false; await load()
         } catch { issue=error.localizedDescription }
     }
     private func invite() async {

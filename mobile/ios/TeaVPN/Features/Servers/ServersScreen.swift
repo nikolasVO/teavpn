@@ -18,7 +18,7 @@ struct ServersScreen: View {
                 InfoCard(title:model.t("Войдите в аккаунт", "Sign in"),message:model.t("Доступные страны поступают из вашего аккаунта TeaVPN.", "Available countries come from your TeaVPN account."))
                 TeaButton(title:model.t("ВОЙТИ", "SIGN IN")) { model.navigate(.authentication) }
             } else if servers.isEmpty && !account.loading {
-                InfoCard(title:model.t("Нет доступных регионов", "No available regions"),message:model.t("Проверьте подписку и обновите список серверов.", "Check your subscription and refresh the server list."))
+                InfoCard(title:model.t("Нет доступных регионов", "No available regions"),message:model.t("Проверьте доступ аккаунта и обновите список серверов.", "Check your account access and refresh the server list."))
             }
             VStack(spacing:12) {
                 ForEach(servers) { server in

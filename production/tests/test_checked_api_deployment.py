@@ -290,3 +290,69 @@ def test_infrastructure_sidecar_is_complete_independent_and_preserves_customer_s
     manifest(payload)
     with pytest.raises(ValueError, match='sidecar index'):
         deploy.validate_payload(payload)
+
+
+def retirement_payload(host, monkeypatch):
+    previous, payload = host['previous'], host['payload']
+    old_paths = {'/api/existing': ['get', 'post'], '/api/dns/log': ['post']}
+    put(previous, 'api/services/domain_monitor.py', '# obsolete collector\n')
+    plan = deploy.retirement_manifest(previous, old_paths)
+    body = json.loads((payload / 'manifest.json').read_text())
+    body.update(schema_version=2, **plan)
+    (payload / 'manifest.json').write_text(json.dumps(body))
+    monkeypatch.setattr(deploy, 'schema_paths', lambda base: old_paths)
+    return body
+
+
+def test_retirement_only_changes_clone_and_preserves_rollback_and_user_files(host, monkeypatch):
+    body = retirement_payload(host, monkeypatch)
+    before = deploy.tree(host['previous'])
+    metadata = prepared(host)
+    target = Path(metadata['target'])
+    assert deploy.tree(host['previous']) == before
+    assert host['current'].resolve() == host['previous']
+    assert all(not (target / name).exists() for name in deploy.RETIRED_HISTORY_FILES)
+    assert (target / 'api/.env').read_bytes() == (host['previous'] / 'api/.env').read_bytes()
+    assert metadata['payload_receipt']['remove'] == body['remove']
+    assert host['checker'].call_args.args[2] == {'/api/dns/log': ['post']}
+    deploy.activate(metadata['tag'])
+    deploy.restore(deploy.read_state(metadata['tag']))
+    assert host['current'].resolve() == host['previous']
+    assert host['checker'].call_args.args == (deploy.BASE, metadata['original_paths'])
+
+
+@pytest.mark.parametrize('attack', ['unrelated_file', 'wrong_hash', 'appeared_file', 'route_scope', 'symlink'])
+def test_retirement_refuses_unreviewed_paths_hash_drift_routes_and_links(host, monkeypatch, attack):
+    body = retirement_payload(host, monkeypatch)
+    manifest_file = host['payload'] / 'manifest.json'
+    if attack == 'unrelated_file':
+        body['remove']['api/core/config.py'] = deploy.digest(host['previous'] / 'api/core/config.py')
+    elif attack == 'route_scope':
+        body['retire_routes']['/api/existing'] = ['get', 'post']
+    elif attack == 'wrong_hash':
+        put(host['previous'], 'api/services/domain_monitor.py', '# changed after planning\n')
+    elif attack == 'appeared_file':
+        put(host['previous'], 'api/dns_monitor.py', '# appeared after planning\n')
+    else:
+        path = host['previous'] / 'api/services/domain_monitor.py'
+        path.unlink(); path.symlink_to(host['config'])
+    manifest_file.write_text(json.dumps(body))
+    with pytest.raises((ValueError, RuntimeError)):
+        prepared(host)
+    assert host['current'].resolve() == host['previous']
+    assert host['config'].read_text() == 'SYNTHETIC_SETTING=unchanged\n'
+
+
+def test_retired_route_requires_exact_manifest_and_actual_absence(host, monkeypatch):
+    monkeypatch.setattr(deploy, 'wait_health', lambda base: None)
+    original = {'/api/existing': ['get'], '/api/dns/log': ['post']}
+    monkeypatch.setattr(deploy, 'schema_paths', lambda base: {'/api/existing': ['get']})
+    monkeypatch.setattr(deploy, 'request', lambda *args: (401, b'{}', {'Cache-Control': 'no-store'}))
+    assert CHECK_API('http://synthetic', original, {'/api/dns/log': ['post']})['existing_paths'] == 1
+    with pytest.raises(RuntimeError, match='disappeared'):
+        CHECK_API('http://synthetic', original)
+    with pytest.raises(ValueError, match='scope'):
+        CHECK_API('http://synthetic', original, {'/api/existing': ['get']})
+    monkeypatch.setattr(deploy, 'schema_paths', lambda base: original)
+    with pytest.raises(RuntimeError, match='still registered'):
+        CHECK_API('http://synthetic', original, {'/api/dns/log': ['post']})

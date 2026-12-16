@@ -229,26 +229,6 @@ async def process_single_auto_renewal(cert: dict):
     return await renew_order(db,cert['order_id'])
 
 
-async def import_rkn_blocklist_job():
-    """Import the full RKN domain registry daily"""
-    if db is None:
-        return
-    from services.domain_monitor import import_rkn
-    await import_rkn(db)
-
-
-async def collect_domains_job():
-    """Collect visited domains from all Xray nodes"""
-    if db is None:
-        return
-    try:
-        from services.domain_monitor import collect_domains
-        await collect_domains(db)
-    except Exception as e:
-        logger.error(f"Domain collection error: {e}", exc_info=True)
-
-
-
 async def expire_xray_clients():
     if db is None:return
     from services.node_control import control
@@ -326,8 +306,6 @@ def start_scheduler():
                       name='Revoke access on retired VPN nodes', replace_existing=True)
     scheduler.add_job(node_health_job, trigger='date', run_date=datetime.now(timezone.utc) + timedelta(seconds=20),
                       id="initial_node_health", name="Initial node health check")
-    scheduler.add_job(collect_domains_job, trigger=IntervalTrigger(minutes=10), id="collect_domains",
-                      name="Collect client domains", replace_existing=True)
     scheduler.add_job(traffic_collect_job, trigger=IntervalTrigger(minutes=1), id="traffic_collect",
                       name="Traffic collection", replace_existing=True)
     scheduler.add_job(service_monitor_job, trigger=IntervalTrigger(seconds=15), id='pinned_ru_service_monitor',
@@ -369,15 +347,6 @@ def start_scheduler():
         trigger=CronTrigger(hour=8, minute=0),
         id='auto_renewals',
         name='Process auto-renewals',
-        replace_existing=True
-    )
-
-    # Import RKN blocklist daily at 4 AM UTC
-    scheduler.add_job(
-        import_rkn_blocklist_job,
-        trigger=CronTrigger(hour=4, minute=0),
-        id='rkn_import',
-        name='Import RKN blocklist',
         replace_existing=True
     )
 

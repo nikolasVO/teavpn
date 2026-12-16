@@ -1,3 +1,9 @@
+> Продолжение: замечания внешнего patch исправляются в Build 11. Текущий
+> implementation/status: [BUILD11_FIXES_EVIDENCE.md](../../mobile/ios/Release/BUILD11_FIXES_EVIDENCE.md).
+> Ниже сохранён review исходного внешнего patch, а не утверждение, что все
+> перечисленные проблемы остаются в доработанном коде. Production и archive
+> проверяются по отдельным receipts.
+
 # Проверка внешнего apple-review-fixes
 
 16 декабря 2026 года, МСК. Внешний пакет содержит полезные изменения, но **не

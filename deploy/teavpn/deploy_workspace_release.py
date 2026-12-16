@@ -22,18 +22,19 @@ from deploy_router_release import (CURRENT, RELEASES, PYTHON, ENVIRONMENT, PUBLI
     contained_destination, request, wait_health, switch)
 from deploy_mobile_account_release import merge_dependencies, check_api as check_mobile_api
 from deploy_fleet_release import check_admin_routes
+from deploy_checked_api_release import RETIRED_HISTORY_FILES
 
 STATE = Path('/var/backups/teavpn/workspace-deployments')
 PORT = 18009
 PATCHED = {'api/routes/__init__.py', 'api/server.py'}
-ROUTERS = ('infrastructure', 'xray_domains', 'router_devices', 'router_fleet',
+ROUTERS = ('infrastructure', 'router_devices', 'router_fleet',
            'router_provisioning', 'router_control', 'mobile_account')
 API_FILES = {'api/node_health.py', 'api/scheduler.py', 'api/core/dependencies.py',
              'api/services/subscriptions.py', 'api/routes/admin.py'} | {
     'api/routes/' + name + '.py' for name in ROUTERS} | {
     'api/services/' + name + '.py' for name in
     ('mobile_account', 'node_registry', 'router_control', 'router_devices',
-     'router_fleet', 'router_provisioning', 'domain_monitor')}
+     'router_fleet', 'router_provisioning')}
 WEB_FIXED = {'web/admin/routers/index.html', 'web/router/activate/index.html',
              'web/router/activate/build-manifest.json', 'web/router-tools/station-package.json'}
 WEB_PATTERNS = (r'web/admin/routers/assets/router-fleet-[A-Za-z0-9_-]{8}\.css',
@@ -80,6 +81,8 @@ def validate_payload(payload):
 
 
 def patch_routes(value):
+    if 'xray_domains_router' in value or 'dns_router' in value:
+        raise ValueError('History routes require checked API retirement, not an additive workspace overlay')
     anchor = 'api_router = APIRouter(prefix="/api")'
     if value.count(anchor) != 1:
         raise ValueError('Unexpected main API router declaration')
@@ -138,7 +141,7 @@ def check_api(base, original_paths=(), schema=True):
             raise RuntimeError('Authentication regression: ' + path)
         count += 1
     if schema:
-        required = set(original_paths) | {'/api/admin/xray/domains/summary', '/api/infrastructure/status',
+        required = set(original_paths) | {'/api/infrastructure/status',
             '/api/infrastructure/probe-reports', '/api/mobile/v1/account', '/api/router/v1/account/routers'}
         actual = schema_paths(base)
         if not required <= actual.keys() or (isinstance(original_paths, dict) and any(
@@ -162,6 +165,8 @@ def verify_state(metadata):
 
 def prepare(payload, expected):
     previous = CURRENT.resolve(strict=True)
+    if any((previous / name).exists() or (previous / name).is_symlink() for name in RETIRED_HISTORY_FILES):
+        raise ValueError('Use checked API manifest v2 to retire legacy history sources before workspace deployment')
     if previous != Path(expected).resolve(strict=True):
         raise RuntimeError('Active release changed before preparation')
     payload = Path(payload)

@@ -1,4 +1,4 @@
-TeaVPN 0.5.0 (10), prepared candidate: phone VPN, free time-based TEA BREW guest VPN and optional router management. No IAP or checkout. No purchase required. Build 10 has not been uploaded by this work.
+TeaVPN 0.5.0 (11), prepared candidate: phone VPN, free time-based TEA BREW guest VPN and optional router management. No IAP or checkout. No purchase required. Build 11 has not been uploaded by this work.
 
 FIRST LAUNCH
 Select EN on Data and VPN if needed, read, check the acknowledgement and tap AGREE AND CONTINUE. Reopen at Settings > Data and VPN.
@@ -21,7 +21,7 @@ VPN QUESTIONS
 3) Third parties: rented VPN/backend/database/backup infrastructure and Cloudflare/Google DNS. Owner-confirmed sellers: IQHost, Evoxt, xHost24, Hetzner; KG nodes operated by TeaVPN. Infrastructure chain/DPA/access/snapshots are not fully verified. Configured locations RU/DE/UK/PL/FI/SG/KG are not full physical-storage guarantees. DB copies: API/RU3/GB; backups: API/LV2 (designated PL). Optional Apple/Telegram login, Telegram bot/support and Resend OTP are separate communication flows; no intentional VPN-history/payload export through those APIs was found. Resend states US storage; other provider retention/locations remain open. Website payments use X-Hub; no iOS checkout.
 
 DISCLOSURE STATUS
-Build 10 updates the pre-use screen and guest-deletion UI. The revised website policy is prepared, unpublished. Full 5.4 compliance, final deletion deadlines and AVISEN/operator authorization remain unconfirmed. See the full VPN response. Device/IPv6 QA is reported separately; server tests alone do not prove physical-phone operation.
+Build 11 updates the pre-use screen and guest-deletion UI. The revised website policy is prepared, unpublished. Full 5.4 compliance, final deletion deadlines and AVISEN/operator authorization remain unconfirmed. See the full VPN response. Device/IPv6 QA is reported separately; server tests alone do not prove physical-phone operation.
 
 Privacy: https://teavpn.cc/legal/privacy
 Support: https://teavpn.cc/help

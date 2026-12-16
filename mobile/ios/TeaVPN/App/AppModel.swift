@@ -22,7 +22,7 @@ enum MainTab: String, CaseIterable, Identifiable {
 }
 enum AppRoute: String, Hashable {
     case login, registration, passwordReset, settings, appearance, language, vpnSettings
-    case notifications, devices, help, about, privacy, demoLab, permission, activated, router
+    case devices, help, about, privacy, demoLab, permission, router
     case regions, routerRegions, routerExceptions, profile, subscription, authentication, linkApple
     var isAuthentication: Bool { self == .login || self == .registration || self == .passwordReset }
     var isAuthenticationEntry: Bool { self == .login || self == .registration }
@@ -201,7 +201,7 @@ final class AppModel: ObservableObject {
         do { try await Task.sleep(nanoseconds: 400_000_000) } catch { return }
         guard inDemo, lifecycleRevision == currentRevision else { return }
         show(t("Демонстрационные данные", "Demo data"), subscription
-             ? t("API подписки ещё не подключён. Возврат с сайта не активирует доступ: оплату должен подтвердить сервер.", "The access API is not connected. Returning from the website does not activate access: payment must be confirmed by the server.")
+             ? t("Демо-режим: доступ аккаунта проверяется только сервером TeaVPN.", "Demo mode: account access is verified only by the TeaVPN server.")
              : t("Каталог серверов локальный. API обновления будет подключён позднее.", "The server list is local. Its update API will be connected later."))
     }
     func resetSettings() {

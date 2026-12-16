@@ -92,8 +92,7 @@ struct BrewScreen: View {
                         TeaText(brew.pendingCount>0 ? "+\(brew.pendingCount) · " + model.t("подтверждаем…", "confirming…") : model.t("Тапай по кружке", "Tap the cup"),size:11)
                     }.foregroundStyle(c.muted)
                     Spacer()
-                    Button { panel = .league } label: { Image(systemName:"trophy").frame(width:44,height:44).terminalBorder(dashed:false) }
-                        .accessibilityLabel("TEA LEAGUE").accessibilityIdentifier("brew.league")
+                    Color.clear.frame(width:44,height:44)
                 }.foregroundStyle(c.accentText)
             }
             HStack {
@@ -123,7 +122,7 @@ struct BrewScreen: View {
                     TeaText(model.t("Баланс заполнен: время не начисляется, очки и задания продолжают учитываться.", "Balance is full: taps still count for points and tasks, but do not add time."),size:12).foregroundStyle(c.warning)
                 }
             }.padding(16).terminalBorder(dashed:false)
-            TeaButton(title:vpn.active ? model.t("ОТКЛЮЧИТЬ VPN", "DISCONNECT VPN") : paid ? model.t("ПОДКЛЮЧИТЬ ПО ПОДПИСКЕ", "CONNECT WITH SUBSCRIPTION") : model.t("ИСПОЛЬЗОВАТЬ VPN · АВТО", "USE VPN · AUTO"),busy:vpn.busy) {
+            TeaButton(title:vpn.active ? model.t("ОТКЛЮЧИТЬ VPN", "DISCONNECT VPN") : paid ? model.t("ПОДКЛЮЧИТЬ · ДОСТУП АККАУНТА", "CONNECT · ACCOUNT ACCESS") : model.t("ИСПОЛЬЗОВАТЬ VPN · АВТО", "USE VPN · AUTO"),busy:vpn.busy) {
                 if vpn.active { vpn.disconnect(); Task { await stopFree() } }
                 else { connect() }
             }.disabled(vpn.busy || (!vpn.active && (paid ? account.chosenServer == nil : !brew.canConnect)))
@@ -131,7 +130,7 @@ struct BrewScreen: View {
             if vpn.busy {
                 TeaButton(title:model.t("ОТМЕНИТЬ", "CANCEL"),kind:.secondary) { vpn.disconnect(clearSession:true) }
             }
-            TeaText(paid ? model.t("Действует подписка — игровое время сохраняется", "Subscription active — game time is preserved") : "[ AUTO / KG ] · "+model.t("Бесплатное подключение", "Free connection"),size:11).foregroundStyle(c.muted)
+            TeaText(paid ? model.t("Доступ аккаунта активен — игровое время сохраняется", "Account access active — game time is preserved") : "[ AUTO / KG ] · "+model.t("Бесплатное подключение", "Free connection"),size:11).foregroundStyle(c.muted)
                 .frame(maxWidth:.infinity)
             if let state=brew.state,!state.freeConnectionsEnabled,!paid {
                 TeaText(model.t("Новые бесплатные подключения приостановлены. Накопленное время сохраняется.", "New free connections are paused. Your earned time is preserved."),size:12).foregroundStyle(c.muted)
@@ -157,9 +156,9 @@ struct BrewScreen: View {
                         TeaText("\(task.progress) / \(task.target)"+(task.metric == "vpn_seconds" ? " сек VPN" : " тапов"),size:11).foregroundStyle(c.muted)
                     }
                 }
-                TeaText(model.t("Награды за задания начисляются автоматически. Покупки не дают турнирных очков.", "Task rewards are awarded automatically. Purchases never earn league points."),size:11).foregroundStyle(c.muted)
+                TeaText(model.t("Награды за задания начисляются автоматически.", "Task rewards are awarded automatically."),size:11).foregroundStyle(c.muted)
             }.padding(16).terminalBorder(dashed:false)
-            InfoCard(title:model.t("Чай с другом", "Tea with a friend"),message:"+\(brew.state?.referrals.points ?? 500) "+model.t("очков за нового приглашённого с активностью в 3 разных дня. До 5 наград за сезон.", "points for a new invitee active on 3 different days. Up to 5 rewards per season.")+"\n\(brew.state?.referrals.awarded ?? 0) / \(brew.state?.referrals.seasonLimit ?? 5)")
+            InfoCard(title:model.t("Чай с другом", "Tea with a friend"),message:"+\(brew.state?.referrals.points ?? 500) "+model.t("очков за нового приглашённого с активностью в 3 разных дня. До 5 наград.", "points for a new invitee active on 3 different days. Up to 5 rewards.")+"\n\(brew.state?.referrals.awarded ?? 0) / \(brew.state?.referrals.seasonLimit ?? 5)")
             TeaButton(title:model.t("ПРИГЛАШЕНИЯ", "INVITATIONS"),kind:.secondary) { panel = .information }
         }
         // Keep scroll content inside the area above the persistent tab bar.

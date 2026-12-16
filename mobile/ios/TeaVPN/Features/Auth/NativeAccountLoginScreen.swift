@@ -27,8 +27,8 @@ struct NativeAccountLoginScreen: View {
     private let api = BrewHTTPClient.shared
     var body: some View {
         ScreenBody {
-            PageHeading(title:model.t("Аккаунт", "Account"),subtitle:linkApple ? model.t("Привязать Apple ID", "Link Apple ID") : model.t("Ваша подписка и заварка_", "Your subscription and brew_"))
-            TeaText(model.t("Войдите в аккаунт, к которому привязана ваша подписка TeaVPN. Аккаунт также сохранит заварку на других устройствах.", "Sign in to the account that owns your TeaVPN subscription. Your account also keeps your brew across devices."),size:13).foregroundStyle(c.muted)
+            PageHeading(title:model.t("Аккаунт", "Account"),subtitle:linkApple ? model.t("Привязать Apple ID", "Link Apple ID") : model.t("Ваш доступ и заварка_", "Your access and brew_"))
+            TeaText(model.t("Войдите в аккаунт TeaVPN, чтобы использовать доступ аккаунта. Аккаунт также сохранит заварку на других устройствах.", "Sign in to your TeaVPN account to use your account access. Your account also keeps your brew across devices."),size:13).foregroundStyle(c.muted)
             VStack(spacing:12) {
             #if os(iOS)
             SignInWithAppleButton(.continue) { request in
@@ -110,7 +110,7 @@ struct NativeAccountLoginScreen: View {
             TeaButton(title:model.t("ПРОДОЛЖИТЬ БЕЗ ВХОДА", "CONTINUE WITHOUT SIGNING IN"),kind:.secondary) { model.selectTab(.brew) }
             }
             DisclosureGroup(model.t("Какие данные использует TeaVPN", "How TeaVPN uses your data")) {
-                TeaText(model.t("Для входа используются подтверждённый идентификатор Apple или Telegram либо email, сведения об устройстве и сессии. Для VPN — подписка или баланс времени и счётчики использования. Пароли и одноразовые коды на телефоне не сохраняются.", "Sign-in uses your verified Apple or Telegram identifier or email, device and session details. VPN uses your subscription or time balance and usage counters. Passwords and one-time codes are never stored on your phone."),size:11).foregroundStyle(c.muted).padding(.top,8)
+                TeaText(model.t("Для входа используются подтверждённый идентификатор Apple или Telegram либо email, сведения об устройстве и сессии. Для VPN — доступ аккаунта или баланс времени и счётчики использования. Пароли и одноразовые коды на телефоне не сохраняются.", "Sign-in uses your verified Apple or Telegram identifier or email, device and session details. VPN uses your account access or time balance and usage counters. Passwords and one-time codes are never stored on your phone."),size:11).foregroundStyle(c.muted).padding(.top,8)
             }.font(.system(size:12)).foregroundStyle(c.muted)
             HStack {
                 Button(model.t("Конфиденциальность", "Privacy")) { model.open(Validation.httpsURL(model.configuration.privacyURL),using:openURL,feature:"Privacy") }

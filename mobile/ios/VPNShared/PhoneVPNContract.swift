@@ -7,7 +7,7 @@ enum PhoneVPNError: Error, LocalizedError, Equatable {
         case .invalidConfiguration: return "Некорректная конфигурация VPN. Обновите аккаунт."
         case .unsupportedPolicy: return "Этот профиль требует пока неподдерживаемой политики маршрутизации. Выберите другую страну или обратитесь в поддержку."
         case .expired: return "Срок разрешения VPN истёк. Подключитесь заново."
-        case .unauthorized: return "Нет доступа к VPN. Проверьте вход и подписку."
+        case .unauthorized: return "Нет доступа к VPN. Проверьте вход и доступ аккаунта."
         case .service: return "Не удалось получить настройки VPN. Проверьте интернет и повторите попытку."
         case .keychain: return "Не удалось открыть защищённую сессию VPN. Разблокируйте iPhone и войдите заново."
         case .engine: return "VPN-движок не смог запуститься. Подключитесь заново."

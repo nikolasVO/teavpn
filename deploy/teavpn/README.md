@@ -4,6 +4,7 @@
 
 - `harden_xray.py`: первоначальная изоляция служебных адресов, проверка Xray и откат.
 - `node_control.py`: ограниченный JSON-протокол узла, атомарное применение клиентов, локальные сроки, Hysteria ACL и накопительные счётчики. Конфигурации и manifest доступны только root.
+- `migrations/drop_history_collections.py` и `privacy_cleanup_production.sh`: ручное удаление старой истории доменов/DNS, логов и backup-ов; по умолчанию dry-run / требуют явного подтверждения. Порядок: [docs/PRIVACY_CLEANUP_RU.md](../../docs/PRIVACY_CLEANUP_RU.md).
 - `xray_control.py`: контроллер основного сервера. Читает актуальную БД после блокировки; root-пароли API не получает. Узлы принимают отдельный SSH-ключ только с основного IP и только для fixed command.
 - `install_nodes.py`: первоначальная установка через имеющийся административный доступ; установка обновлённого кода узла после отключения паролей выполняется владельцем через его обычный SSH-ключ. Не открывайте bootstrap-доступ ради автоматического обновления.
 - `install_vpn_node.py`: установка нового REALITY-выхода Ubuntu через уже проверенный SSH-ключ владельца. В `--stage` заранее помещаются доверенный бинарник `xray`, действующие `node_control.py`/`harden_xray.py` и публичный `controller.pub`; обязательный `--xray-sha256` проверяет бинарник. Существующий VPN-конфиг не перезаписывается. Устанавливает loopback API статистики, блокировку частных адресов, expiry timer, firewall и вход по ключам. Регистрация в `/etc/teavpn/nodes.json`, закрепление SSH host keys, синхронизация доступов, каталог и публикация шаблона выполняются отдельно после проверки обоих направлений трафика. Пароли и приватные ключи в payload не входят.
@@ -124,3 +125,21 @@ VPN-каналы с этой идентичностью, не меняя кон�
 конфигурация индексов вызывает отказ. По умолчанию подключение берётся из
 `/var/www/vpntea/.env`; секреты не выводятся. Запускать серверным Python.
 Причина и проверка: [инцидент с платежом 14 декабря](../../docs/PAYMENT_SETTLEMENT_2026-12-14.md).
+
+## Privacy source retirement / Build 11
+
+Use checked API manifest schema 2 to remove the eight obsolete history source
+files and exact history paths, with old source SHA-256/absence pins. Schema 1
+remains additive for unrelated rollouts. Legacy workspace publication refuses
+a release still containing those collectors. The previous release is retained
+for verified rollback. User records, logs, backups and VPN configs are not
+removed by source retirement. See `docs/PRIVACY_CLEANUP_RU.md`.
+
+`retire_node_history.py plan/apply` removes only the legacy `domains` function
+and dispatch branch from the owned node helper. It preserves all other source
+bytes and keeps a private rollback copy; there is no Xray restart or config
+change. Apply requires the exact source-retirement plan SHA and unchanged input.
+
+New record-retention indexes are opt-in, require explicit reviewed durations,
+and never perform automatic collMod or legacy backfill. The default is disabled.
+The externally proposed blanket cleanup is replaced by a read-only census.
