@@ -108,6 +108,34 @@
       "passed": 1,
       "failures": 0,
       "receipt": "demo-bootstrap-timeouts.xcresult"
+    },
+    "final_ui_regressions": [
+      {
+        "test": "PrivacyConsentUITests/testGuestDeletionRequiresConfirmationAndOffersExplicitNewGuest",
+        "test_cases": 1,
+        "repetitions": 3,
+        "passed_repetitions": 3,
+        "failures": 0,
+        "runtime": "iOS 26.0.1",
+        "receipt": "consent-explicit-coordinate-v2.xcresult",
+        "test_source_commit": "182d312d5815071d261a88991c738af12068ac66"
+      },
+      {
+        "test": "NavigationSmokeTests/testIPadLandscape",
+        "test_cases": 1,
+        "repetitions": 3,
+        "passed_repetitions": 3,
+        "failures": 0,
+        "runtime": "iOS 26.3.1",
+        "receipt": "pad-landscape-settle.xcresult",
+        "test_source_commit": "182d312d5815071d261a88991c738af12068ac66"
+      }
+    ],
+    "final_project_checks_passed": 572,
+    "exact_simulator_boot_prefix_verified": {
+      "exit_code": 0,
+      "initial_state": "Shutdown",
+      "receipt": "simulator-boot-prefix-verification.json"
     }
   },
   "physical_iphone": {
@@ -235,37 +263,37 @@
     ]
   },
   "remote_ci": {
-    "run": 49898033849,
-    "head_commit": "303000d6a402e7ce042b0d6592d9281dbb4d3526",
-    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49898033849",
+    "run": 49911920668,
+    "head_commit": "182d312d5815071d261a88991c738af12068ac66",
+    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49911920668",
     "status": "in_progress",
-    "conclusion": "",
+    "conclusion": null,
     "hosted_runner": "macos-15-intel",
     "jobs": [
       {
         "name": "verify",
         "status": "in_progress",
-        "conclusion": ""
-      },
-      {
-        "name": "ui-phone-store",
-        "status": "in_progress",
-        "conclusion": ""
-      },
-      {
-        "name": "ui-phone-development",
-        "status": "in_progress",
-        "conclusion": ""
-      },
-      {
-        "name": "backend-access",
-        "status": "completed",
-        "conclusion": "failure"
+        "conclusion": null
       },
       {
         "name": "ui-pad-store",
         "status": "in_progress",
-        "conclusion": ""
+        "conclusion": null
+      },
+      {
+        "name": "backend-access",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "ui-phone-store",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "ui-phone-development",
+        "status": "in_progress",
+        "conclusion": null
       }
     ],
     "history": [
@@ -296,10 +324,44 @@
       {
         "run": 49884105392,
         "finding": "backend220/verify/Release build PASS. Development: no functional tests started, XCTRunner Initialization watchdog0x2182BAAD. Store Phone23/9skips/1 failure at7.787s driver snapshot timing; privacy5/5 PASS. Store iPad: first account-screen5min timeout and process terminate/launch errors, subsequent14-test recovery passed; overallFAIL. No green claim. Final303000d uses3s element-state waits and records both query/tap driver durations diagnostically; preboots/waits for simulator readiness."
+      },
+      {
+        "run": 49898033849,
+        "head_commit": "303000d6a402e7ce042b0d6592d9281dbb4d3526",
+        "status": "completed",
+        "conclusion": "failure",
+        "attempt": 2,
+        "backend_tests_passed_after_unchanged_retry": 220,
+        "first_attempt_backend_tests_started": false,
+        "first_attempt_backend_failure": "Docker Hub rejected Mongo7.0.16 pull: toomanyrequests/failed login attempts for shared IP",
+        "ui_suites": [
+          {
+            "name": "ui-phone-store",
+            "tests": 23,
+            "skipped": 9,
+            "failures": 0
+          },
+          {
+            "name": "ui-phone-development",
+            "tests": 23,
+            "skipped": 9,
+            "failures": 1
+          },
+          {
+            "name": "ui-pad-store",
+            "tests": 23,
+            "skipped": 8,
+            "failures": 1
+          }
+        ],
+        "finding": "Release verification and Store iPhone passed. Development consent activation point missed the rendered switch; iPad layout wait raced rotation. Both test-only corrections in182d312 passed three local repetitions each; full follow-up result remains pending."
       }
     ],
     "billing_is_not_current_failure": true,
-    "intermediate_superseded_runs_are_not_green_claims": true
+    "intermediate_superseded_runs_are_not_green_claims": true,
+    "attempt": 1,
+    "as_of_utc": "2026-12-16T21:42:32.756Z",
+    "full_matrix_green_claimed": false
   },
   "production": {
     "backend_deployed_to": [
@@ -380,5 +442,6 @@
     "remaining TestFlight/network-switch/IPv6/interactive-auth QA",
     "remote macOS verification result",
     "paid website-account access without IAP: substantiate applicable 3.1 model; UI renaming does not establish an exception"
-  ]
+  ],
+  "ci_snapshot_at_utc": "2026-12-16T21:42:32.756Z"
 }

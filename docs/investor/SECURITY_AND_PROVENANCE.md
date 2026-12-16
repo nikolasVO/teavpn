@@ -30,6 +30,8 @@ Build 11 подписан из clean checkpoint89f6419; production source retire
 проверен отдельно. Source scan повторён после изменений.
 Финальный handoff scan16.12:2160 source files,24 уже проверенных срабатывания,
 новых непроверенных совпадений0; реальный reviewer password в source не найден.
+После финальных UI-test corrections182d312 оба изменённых Swift-файла отдельно
+повторно проверены тем же Gitleaks:0 findings; shipping sources не менялись.
 
 Передаваемый SHA-256 IPA и фактические runtime ограничения описаны в
 BUILD_AND_REVIEW.md. Четыре archive/IPA подписи проверены, app/tunnel — arm64;

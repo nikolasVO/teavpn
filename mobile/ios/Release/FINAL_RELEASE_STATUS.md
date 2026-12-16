@@ -80,7 +80,7 @@ handling; query/tap driver durations теперь диагностические
 объявляется. Это не TestFlight. Receipts и границы:
 [verification](../../../docs/investor/VERIFICATION_20261215.md).
 
-Remote [run49898033849](https://github.com/nikolasVO/teavpn/actions/runs/49898033849) на source303000d: in_progress; полный пяти-job CI с предварительной загрузкой Simulator и3s ожиданиями элементов интерфейса. Query/tap driver round-trip сохраняются как diagnostics, не app-latency SLA. Итог remote пока не заявлен PASS.
+Последний завершённый [CI run 49898033849](https://github.com/nikolasVO/teavpn/actions/runs/49898033849), source `303000d`, итог FAIL: verify/Release build PASS; Store iPhone 23 tests/9 expected skips/0 failures; Development iPhone 23/9/1 (промах acknowledgement tap); iPad 23/8/1 (ожидание landscape layout). Backend: первая попытка остановилась на Docker Hub Mongo image pull до тестов; неизменённый повтор дал 220 PASS. В `182d312` тесты используют явную координату видимого переключателя и ждут landscape до нажатия. Оба исправленных сценария локально прошли по 3 последовательных повтора без ошибок; ни один case не исключён, согласие не предвыбирается, проверки off→on и центрирования сохранены. Полный пяти-job [повтор 49911920668](https://github.com/nikolasVO/teavpn/actions/runs/49911920668) запущен на `182d312`; на момент упаковки in_progress, итог PASS не заявлен.
 
 Свежие Build 11 development checks на iPhone17 Pro Max, isolated QA:
 новое consent16.1 подтверждено; guest KG2 — 32 taps, 4/4 HTTPS200, expected

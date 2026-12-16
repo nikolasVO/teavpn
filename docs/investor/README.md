@@ -20,7 +20,11 @@ helpers; live smoke/delete/reviewer checks PASS. Старый согласова
 50 161 Mongo records завершён. Бэкапы/старые файлы в него не входили.
 173 Swift и 228 selected backend tests PASS; подробные пересечения suites,
 iPad Store Preview23/8 expected skips/0fail PASS с shipping Swift -O;
-прежние timing failures и актуальный remote CI раскрыты в verification.
+прежние failures раскрыты в verification. Последний завершённый CI: Release
+verification, Store iPhone и backend220 после retry PASS; в двух UI jobs были
+ошибки. Исправленные сценарии прошли локально по3 повтора.
+[Полный повтор CI49911920668](https://github.com/nikolasVO/teavpn/actions/runs/49911920668)
+запущен; его итог при упаковке ещё не подтверждён.
 Свежие Build11 device checks: guest KG2 4/4 HTTPS, registered GB2/2/exit и
 manual guest cancel/delete+relaunch PASS; отдельное QA-хранилище, без личного
 аккаунта. Это development install; TestFlight и оставшиеся network/auth QA не
@@ -28,7 +32,8 @@ manual guest cancel/delete+relaunch PASS; отдельное QA-хранилищ
 
 **Кандидат пока не готов к App Store:** publisher/operator authority,
 provider contracts/страны/retention/остаточные copies, FileTimestamp/export,
-ASC price/territory access и оставшийся QA раскрыты в worklist.
+модель платного web-доступа/3.1, ASC price/territory access, оставшийся QA
+и неподтверждённый итог полного повторного CI раскрыты в worklist.
 Policy подготовлена/согласована по содержанию, не опубликована; Apple reply,
 upload/resubmit/public App Store release не выполнялись. Условия нельзя закрыть одной
 сменой слов в disclosure или неподтверждённым договором.
