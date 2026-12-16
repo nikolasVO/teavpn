@@ -74,10 +74,12 @@ iPhone Store Preview23/9skips/0fail. iPad Store Preview полный23/8skips/0f
 PASS с Swift -O, как в shipping Release, и прежними DEBUG/APP_STORE_PREVIEW flags.
 Исторические failures5.595/5.871s combined timer и8.386s tap не скрыты:
 snapshot<3s/tap<5s/destination3s измеряются отдельно; full optimized suite PASS.
-Privacy5/5 PASS. Это не TestFlight. Receipts и границы:
+Privacy5/5 PASS. Позже в phone CI9.788s driver tap включал >7s SpringBoard
+handling; этот round-trip теперь диагностический, snapshot<3s/destination3s
+сохранены. Не объявляется измеренной app latency<5s. Это не TestFlight. Receipts и границы:
 [verification](../../../docs/investor/VERIFICATION_20261215.md).
 
-Remote [run49873363176](https://github.com/nikolasVO/teavpn/actions/runs/49873363176) на source86fc25c: in_progress; backend-access=SUCCESS, verify и три независимых полных UI jobs выполняются на macos-15-intel. Итог remote пока не заявлен PASS.
+Remote [run49884105392](https://github.com/nikolasVO/teavpn/actions/runs/49884105392) на source9960292: queued; новый полный пяти-job CI с viewport/consent helper,300s per-test timeout и диагностическим driver round-trip вместо ложного app-latency assertion. Snapshot<3s и destination3s сохранены. Итог remote пока не заявлен PASS.
 
 Свежие Build 11 development checks на iPhone17 Pro Max, isolated QA:
 новое consent16.1 подтверждено; guest KG2 — 32 taps, 4/4 HTTPS200, expected

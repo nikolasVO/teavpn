@@ -31,7 +31,7 @@ PASS,0 skips/0fail: `store-pad-privacy-synchronization.xcresult`.
 
 ## GitHub Actions
 
-Remote [run49873363176](https://github.com/nikolasVO/teavpn/actions/runs/49873363176) на source86fc25c: in_progress; backend-access=SUCCESS, verify и три независимых полных UI jobs выполняются на macos-15-intel. Итог remote пока не заявлен PASS.
+Remote [run49884105392](https://github.com/nikolasVO/teavpn/actions/runs/49884105392) на source9960292: queued; новый полный пяти-job CI с viewport/consent helper,300s per-test timeout и диагностическим driver round-trip вместо ложного app-latency assertion. Snapshot<3s и destination3s сохранены. Итог remote пока не заявлен PASS.
 
 История:49760099208 — native download504, retryfix сохраняет strict TLS/URL/SHA.
 49761541878 — hosted arm64 runner не назначен/capacity constraint, retry superseded.
@@ -46,6 +46,21 @@ Run отменён при переходе на пять независимых 
 timeout75 минут на job; backend и unsigned-device/offline проверки сохранены.
 Billing относится к раннему run49716988933 и не является
 текущим диагнозом. Промежуточные cancelled runs не объявляются green.
+
+Run49873363176: verify/Release build и backend220 PASS; iPad23/8skips/1fail,
+из-за offscreen acknowledgement control; privacy5/5 PASS. Video/event coordinates
+и xcresult сохранены privately. Новый helper67b5b9e проверяет viewport containment,
+стабильные frames и переключение0→1 реальным tap. Локально6/6 PASS: five privacy
+и animated cup. Новый test-ios.sh ограничивает отдельный test300s, чтобы сохранять
+ошибку зависания; assertions/анимации и состав suites сохранены.
+
+При получении phone job logs обнаружен также завершённый Store suite23/9skips/2fail:
+checkbox и9.788s driver tap, из них >7s SpringBoard interruption handling.
+Privacy5/5 PASS; job помечен cancelled при supersede. Development navigation
+10/1skip/0fail; финальные privacy screenshots прерваны, полного PASS нет.
+Финальный cup test записывает driver round-trip как attachment; ошибочный
+порог tap<5s удалён, snapshot<3s и destination3s сохранены. Это коррекция
+измерения, не доказательство задержки приложения<5s и не скрытый skip case.
 
 ## Физический iPhone
 

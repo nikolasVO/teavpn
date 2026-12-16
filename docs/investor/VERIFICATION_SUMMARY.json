@@ -30,7 +30,7 @@
       "initial_failure": "combined automation timing 5.595s >5.0s",
       "unchanged_metric_targeted_rerun": "passed",
       "old_metric_full_retry": "5.871s aggregate timing failure; all other test bodies passed",
-      "revised_metric": "accessibility snapshots <3s, tap <5s, destination existence within3s; shipping app source unchanged",
+      "revised_metric": "Historical1eb938b separated snapshot<3s/tap<5s/destination3s. Final test retains snapshot<3s and destination3s, records driver tap round trip diagnostically because its SpringBoard waits are not app input latency. Shipping source unchanged.",
       "revised_metric_full_run": "Historical: one 8.386s tap failure while local debugger symbol loading overlapped; later optimized full suite passed",
       "focused_quiet_rerun": "passed unchanged revised test with debugger closed and no concurrent local build",
       "privacy_tests_passed": 5,
@@ -52,6 +52,29 @@
         "failures": 0,
         "status": "passed",
         "receipt": "store-pad-privacy-synchronization.xcresult"
+      },
+      "latest_visible_consent_regression": {
+        "test_source_commit": "67b5b9efe586c05a9fdfe59cfa33e87a7ad1bd12",
+        "helper_file_sha256": "45335bc6b3217dd8059aa9da46848dada7371b1954f51552903c8883278ef8af",
+        "tests": 6,
+        "passed": 6,
+        "skipped": 0,
+        "failures": 0,
+        "status": "passed",
+        "receipt": "store-pad-visible-consent.xcresult",
+        "test_timeout_cli_options_supported_by_installed_xcodebuild": true
+      },
+      "latest_driver_roundtrip_regression": {
+        "test_source_commit": "9960292e30e652c69d5f0efe29c5506b5f1f4e12",
+        "tests": 1,
+        "passed": 1,
+        "skipped": 0,
+        "failures": 0,
+        "status": "passed",
+        "receipt": "store-pad-driver-roundtrip.xcresult",
+        "driver_round_trip_is_diagnostic_not_application_latency": true,
+        "snapshot_bound_seconds": 3,
+        "destination_timeout_seconds": 3
       }
     },
     "release_bundle_signatures_verified": 4,
@@ -184,36 +207,36 @@
     ]
   },
   "remote_ci": {
-    "run": 49873363176,
-    "head_commit": "86fc25ca81cc51302072f5e76389402d16df4543",
-    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49873363176",
-    "status": "in_progress",
+    "run": 49884105392,
+    "head_commit": "9960292e30e652c69d5f0efe29c5506b5f1f4e12",
+    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49884105392",
+    "status": "queued",
     "conclusion": "",
     "hosted_runner": "macos-15-intel",
     "jobs": [
+      {
+        "name": "backend-access",
+        "status": "in_progress",
+        "conclusion": ""
+      },
       {
         "name": "verify",
         "status": "in_progress",
         "conclusion": ""
       },
       {
-        "name": "ui-pad-store",
-        "status": "in_progress",
+        "name": "ui-phone-development",
+        "status": "queued",
         "conclusion": ""
       },
       {
-        "name": "backend-access",
-        "status": "completed",
-        "conclusion": "success"
+        "name": "ui-pad-store",
+        "status": "queued",
+        "conclusion": ""
       },
       {
         "name": "ui-phone-store",
-        "status": "in_progress",
-        "conclusion": ""
-      },
-      {
-        "name": "ui-phone-development",
-        "status": "in_progress",
+        "status": "queued",
         "conclusion": ""
       }
     ],
@@ -233,12 +256,18 @@
       {
         "run": 49857604936,
         "finding": "Cancelled serial suite had missing tabs after premature startup assumption, immediate checkbox state check and unoptimized 5.229s tap failure. Replaced with independent full UI jobs, shipping Swift -O, explicit launch/acknowledgement state waits in 86fc25c; no tests skipped."
+      },
+      {
+        "run": 49873363176,
+        "finding": "backend220/verify/unsigned Release build succeeded. iPad23/8skips/1 failure at offscreen acknowledgement; privacy5/5 passed. Phone Store23/9skips/2 failures: checkbox and tap9.788s including >7s SpringBoard interruption handling; privacy5/5 passed. Phone Development navigation10/1skip/0fail, final privacy screenshots interrupted; phone jobs marked cancelled, not passed. Added viewport/stable geometry/off-to-on consent assertions and300s test timeout. XCTest tap round trip is recorded diagnostically, not asserted as app latency; snapshot<3s and destination<=3s remain."
+      },
+      {
+        "run": 49882544179,
+        "finding": "Superseded before completion after cancelled phone logs from49873363176 revealed that tap9.788s included >7s SpringBoard handling; driver round-trip assertion corrected in9960292. Not a green claim."
       }
     ],
     "billing_is_not_current_failure": true,
-    "intermediate_superseded_runs_are_not_green_claims": true,
-    "backend_tests_passed": 220,
-    "backend_count_note": "220 tests in the workflow selection; the separately recorded local 228-test selection is not added to this count."
+    "intermediate_superseded_runs_are_not_green_claims": true
   },
   "production": {
     "backend_deployed_to": [
