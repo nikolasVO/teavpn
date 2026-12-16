@@ -21,6 +21,19 @@ for runtime in sorted(x,key=version,reverse=True):
 raise SystemExit('No available iPhone simulator. Install an iOS runtime in Xcode Settings > Platforms.')
 PY
 )}"
+# Let the selected simulator finish its first boot before installing/launching
+# XCTest Runner. Hosted iOS26.2 hit an XCTRunner Initialization watchdog.
+if python3 - "$DEVICE_ID" <<'PY'
+import json, sys
+from pathlib import Path
+devices = json.loads(Path('build/available-simulators.json').read_text())['devices']
+device = next(d for group in devices.values() for d in group if d['udid'] == sys.argv[1])
+raise SystemExit(0 if device['state'] == 'Shutdown' else 1)
+PY
+then
+  xcrun simctl boot "$DEVICE_ID"
+fi
+xcrun simctl bootstatus "$DEVICE_ID" -b
 RESULT="build/TestResults-$(date +%Y%m%d-%H%M%S).xcresult"
 # Match shipping Swift optimization while keeping the scheme's DEBUG QA stores
 # and App Store policy conditions. XCTest assertions and animated UI stay enabled.
