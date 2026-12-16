@@ -28,8 +28,12 @@ owner Apple account. Нужные действия в App Store выполняю
 
 Передаваемый SHA-256 IPA и фактические runtime ограничения описаны в
 BUILD_AND_REVIEW.md. Четыре archive/IPA подписи проверены, app/tunnel — arm64;
-43 native tunnel sections совпали с Build 9. Это подтверждает содержимое и
-неизменность криптографии, но не закрывает FileTimestamp/export/publisher.
+Pinned LibXray/Go/GOST/OpenSSL payloads и locks проверены и не менялись.
+В новом кандидате изменились Swift-код и бинарные секции extension: прежнее
+совпадение 43 секций с Build 9 относится к superseded архиву 194829.
+Новый system TLS/Mux adapter не устраняет bundled crypto и не закрывает
+FileTimestamp/export/publisher. Все developer QA markers отсутствуют в
+фактических Release app/extension bytes.
 
 Source code в GitHub автоматически привязан к commit тега prerelease.
 В BUILD_ARTIFACTS.json указываются exact asset hashes и build/source provenance.

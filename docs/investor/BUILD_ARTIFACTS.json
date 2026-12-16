@@ -2,19 +2,25 @@
   "version": "0.5.0",
   "build": "10",
   "privacy_disclosure_version": "2026-12-15.2",
-  "app_source_checkpoint": "a58577c4fcd2650923c847fd113077149a433152",
+  "app_source_checkpoint": "7cef200670cdc729eff595780b59eba051f4f52a",
   "source_ref": "refs/tags/ios-0.5.0-build10-review-candidate",
   "release_url": "https://github.com/nikolasVO/teavpn/releases/tag/ios-0.5.0-build10-review-candidate",
   "app_store_uploaded": false,
   "publication_ready": false,
-  "ipa_sha256": "91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f",
+  "ipa_sha256": "01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592",
   "app_source_sha256": {
-    "mobile/ios/PacketTunnel/PacketTunnelProvider.swift": "6f39d26d47f9bd4e9546a959e52378c2c327caa5e0241a27879262dadb76cae8",
-    "mobile/ios/PacketTunnel/XrayEngine.swift": "72f2255e3431eb932456c2caeb4792e05d3a2f08a14e62c270b11be1299add96",
+    "mobile/ios/PacketTunnel/Info.plist": "2f52a3db833a176fd423164c206c2a5c1742e19f97261caed377c71ba3bfe206",
+    "mobile/ios/PacketTunnel/PacketTunnel.entitlements": "432890236fe788286310b9308a9e86694d5c426e59ddaa98fbdfb64324d5fb05",
+    "mobile/ios/PacketTunnel/PacketTunnelProvider.swift": "a2e75fd9c5aacdb939851ac8551c953ea145ffd4d0fde20ec2ed79f141af39c5",
+    "mobile/ios/PacketTunnel/PrivacyInfo.xcprivacy": "7dec60e114ebbe352881ba4b26408ce92db376a127a8d38b96dfec57a1413e7a",
+    "mobile/ios/PacketTunnel/XrayEngine.swift": "a73f833d146c6421318907f2d12d011955376efc13f53733b3d3b62985722821",
+    "mobile/ios/Release/core-lock.json": "e3743e5bfab0b66e041489ace08f5dc1c0a240ec0dc7d8af751ac76b0df8ddcb",
     "mobile/ios/TeaVPN/App/AppModel.swift": "9755a14ef432ed764b06ed6c0ac257f34436949e303622aa8aa1a2994e43636b",
     "mobile/ios/TeaVPN/App/TeaVPNApp.swift": "f5e1227cb0ac64a3c930f3ca80c683c9799ea66a140a4e3040366e20d85ea141",
     "mobile/ios/TeaVPN/Configuration/AppConfiguration.swift": "fed85d21e8f510f1559d893a4a1ed8f626c8423f735fab93f0fcf8b490fd0e6b",
     "mobile/ios/TeaVPN/Configuration/ExternalLinks.swift": "ba93f1165d5488e3ab9c0afc3ba16c88bd86980c3670f7a28a960655406b3240",
+    "mobile/ios/TeaVPN/Configuration/Info.plist": "2d0a00f585242062946a08ef608a5c5b4016fe752c1fed9c65b3e4e9be11fecb",
+    "mobile/ios/TeaVPN/Configuration/TeaVPN.entitlements": "5034e37647ff9947c9ce801289354af68969e0f59b200b5b31f1ec5a575c51f0",
     "mobile/ios/TeaVPN/Core/BrewClient.swift": "aa60135aa5b7e050d96a44ce32c34a2fda4efad746f67fec70e1cb3c65973571",
     "mobile/ios/TeaVPN/Core/BrewModel.swift": "4516240995c5354cf5750d459b9e934512c38778a5fa29afd3ca4ed3103abb4a",
     "mobile/ios/TeaVPN/Core/ConnectionMachine.swift": "59861c82e60d3d19ee2019ed4325f790d5e407172b4a72e3f310c764543dc803",
@@ -51,26 +57,39 @@
     "mobile/ios/TeaVPN/Features/Settings/PrivacyDisclosureScreen.swift": "9b5176187f1cf0b81cd460ba6783a5aec57c8a99943ecdfab0c872ccd89d0f3e",
     "mobile/ios/TeaVPN/Features/Settings/SettingsScreen.swift": "f29f5127495ec2a83794043f3450e5652d7a764b1c6f31384117bf58309bae0f",
     "mobile/ios/TeaVPN/Features/Subscription/SubscriptionScreen.swift": "65524da3cb05e09f56804c901e91e867f5d9f979bc67104b9fd4ddf2eaa512a9",
-    "mobile/ios/TeaVPN/Navigation/TeaRootView.swift": "2a020fb810e2be02120d93a90f0e4077b6e9130c117dbc166a0c1757a166ce29",
-    "mobile/ios/TeaVPN/PhoneVPN/PhoneVPNModel.swift": "bc33b307d92d0c936cbde8d75c8726fb4c9c77fb99290b778aabf0bd7e7bcf31",
+    "mobile/ios/TeaVPN/Navigation/TeaRootView.swift": "9e62179e4e89df605b45ded6ac8afd991e5843f2f62a7b655fd3ce77ee3b13cb",
+    "mobile/ios/TeaVPN/PhoneVPN/PhoneVPNModel.swift": "3fbf817ae811752501783e3e8c0568007feaa88e1885c926b51aaec24c960ebd",
+    "mobile/ios/TeaVPN/Resources/PrivacyInfo.xcprivacy": "3d08e6569fedd29f4283f7926595237e83acfbf626f70440a0a205b0e6725deb",
+    "mobile/ios/TeaVPN.xcodeproj/project.pbxproj": "60d3d2c7ad2c93306d077c7e9532ae6c19858d61c8d460cfe2459122d4c0e957",
     "mobile/ios/VPNShared/BrewSentinel.swift": "6a55314bfa25e97b8ea2e408aa1607929427eea557ab05bef53574798eace21f",
     "mobile/ios/VPNShared/GostTLS.swift": "0074b0a629ddb2f200b0502dfc7e2a00eb0948abbebfd48a65359a6c7b8ae957",
-    "mobile/ios/VPNShared/PhoneVPNContract.swift": "2a1294c89e5d8315554b133f78215a705c80c4dfbb6418f7570720b50389a8b6",
-    "mobile/ios/VPNShared/PhoneVPNKeychain.swift": "a0735d353701f22e47e91433653ab88df873d8f1ffcbd68223db91ac69e9e658"
+    "mobile/ios/VPNShared/NativeTLSBridge.swift": "670213bfd2ad191d51f34d860b99fc9b2843446cd205e37225326661e91b4ffe",
+    "mobile/ios/VPNShared/PhoneVPNContract.swift": "1a9423eb61081c778975915fe8c600be0e223582450da82c062f7cf6f6e50461",
+    "mobile/ios/VPNShared/PhoneVPNKeychain.swift": "6d44d762a29efb4fdd9addbe27f3e9f663fc3a3e5b0638f27ccad30e5b13dc7c",
+    "shared/network/gost-bridge/core-lock.json": "1e022e0b9f4db896dfca48a0706150d5dd5b41f58594c32acfc4046aef3b35c9"
   },
   "assets": {
     "TeaVPN-0.5.0-build10.ipa": {
-      "sha256": "91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f",
-      "bytes": 21448744
+      "sha256": "01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592",
+      "bytes": 21508049
     },
     "TeaVPN-0.5.0-build10.xcarchive.zip": {
-      "sha256": "ca318370d2aa835082edeb9162096a4729ba3254f518ebdb5aa9c302ebcf05e3",
-      "bytes": 22855394
+      "sha256": "aba0b20897caf2e71a273aa800e385d256135f128059d9d11cc32606164c4683",
+      "bytes": 22957054
     },
     "TeaVPN-Build10-privacy-screenshots.zip": {
       "sha256": "e250ee3fa6d56af1336d4fe1ba19fc6faeac71cd347c72eca6c87de93c36a72c",
       "bytes": 16954269
+    },
+    "TeaVPN-Build10-physical-guest-deletion.png": {
+      "sha256": "99b1a3dddae07a32cf8eb469d7641df20ef8270556c8d74a43fd8ac1b430d173",
+      "bytes": 626161
     }
   },
-  "superseded_by_unarchived_system_tls_source": true
+  "superseded_by_unarchived_system_tls_source": false,
+  "shipping_transport": "System-verified Apple TLS for free guest, local VLESS/Mux, no remote plaintext fallback",
+  "signed_archive": "/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261216-042234/TeaVPN.xcarchive",
+  "signed_ipa": "/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261216-042234/export/TeaVPN.ipa",
+  "source_ref_note": "Tag/main include documentation and a later DEBUG-only marker inspector; app_source_checkpoint is the exact signed binary source.",
+  "verification_summary": "docs/investor/VERIFICATION_SUMMARY.json"
 }

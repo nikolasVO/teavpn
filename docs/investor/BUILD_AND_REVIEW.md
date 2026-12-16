@@ -7,6 +7,11 @@
 [приватного GitHub prerelease](https://github.com/nikolasVO/teavpn/releases/tag/ios-0.5.0-build10-review-candidate).
 Git автоматически предоставляет Source code ZIP/TAR для отмеченного commit.
 
+Точный source checkpoint подписанного IPA: `7cef200670cdc729eff595780b59eba051f4f52a`.
+Для воспроизведения бинарного кандидата используйте этот commit. Последующие
+изменения main/тега включают документы и DEBUG-only инспектор сохранённого
+результата удаления; подписанный IPA не выдаётся за сборку из другого commit.
+
 Это текущий исходный код, включая исправления iOS и подготовленные backend/tools.
 Присутствие файла в main не означает, что он уже развёрнут в production:
 проверяйте [worklist](APP_STORE_WORKLIST.md) и deployment receipts.
@@ -15,7 +20,7 @@ Git автоматически предоставляет Source code ZIP/TAR д
 IPA SHA-256:
 
 ```text
-91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f
+01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592
 ```
 
 Сверить скачанный файл на macOS:
@@ -76,6 +81,9 @@ Frontend: `frontend/node_modules/.bin/tsc --project frontend/tsconfig.json --noE
 TeaVPN Internal. Для инвестора нужен разрешённый внутренний tester либо отдельно
 согласованный внешний TestFlight-процесс. Роль Account Holder всем не выдаётся.
 
-Apple/email OTP/Telegram interactive и physical DNS/IPv6/Wi-Fi/LTE/lock/reconnect
-пока не подтверждены. Их нельзя считать пройденными на основании UI/core/canary.
+Гостевой KG2 и registered GB data plane на iPhone подтверждены HTTPS/exit
+проверками; authenticated guest API/state через VPN также PASS. Удаление QA-гостя
+выполнено владельцем вручную, после перезапуска durable marker/token/UI проверены.
+Apple/email OTP/Telegram interactive, IPv6 leak на подходящей baseline-сети,
+Wi-Fi/LTE и lock/reconnect пока не подтверждены. Их нельзя считать пройденными на основании UI/core/canary.
 Существующий Build 9 в TestFlight не выдаётся за финальный Build 10.

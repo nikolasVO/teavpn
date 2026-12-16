@@ -1,3 +1,11 @@
+> Update 16.12.2026: the section-identity comparison below concerns the older
+> 194829 candidate. The current 20261216-042234 candidate, source 7cef200, adds
+> the Swift system-TLS/Mux adapter; its extension bytes differ from Build 9.
+> Pinned native crypto libraries/locks remain verified and unchanged. See
+> NATIVE_TLS_GUEST_FIX_20261216.md and docs/investor/BUILD_ARTIFACTS.json for the
+> current IPA. The previous comparison is historical evidence, not export
+> clearance or a whole-extension identity claim for the new candidate.
+
 # Native FileTimestamp и экспорт ГОСТ — решение для Build 9
 
 15.12.2026. **Оба вопроса остаются release blockers.** Техническое досье привязано

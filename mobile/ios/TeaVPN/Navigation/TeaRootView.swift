@@ -236,6 +236,25 @@ private struct TeaServiceView: View {
                 try? data.write(to: output, options: .atomic)
             }
         }
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-live-guest-marker-check"),
+                  ProcessInfo.processInfo.arguments.contains("-live-privacy-qa"),
+                  !model.nativeAccount.authenticated else { return }
+            UIApplication.shared.isIdleTimerDisabled = true
+            model.selectTab(.settings); model.navigate(.profile)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let report: [String: Bool] = ["guest_deleted": model.brew.guestDeleted,
+                "guest_token_present": model.brew.token != nil, "active_guest_identity": model.brew.hasGuestIdentity,
+                "registered_account_loaded": model.nativeAccount.authenticated]
+            if let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) {
+                try? data.write(to: directory.appendingPathComponent("guest-marker-check.json"), options: .atomic)
+            }
+            if let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) {
+                let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+                try? picture.pngData()?.write(to: directory.appendingPathComponent("guest-marker-check.png"), options: .atomic)
+            }
+        }
         #endif
         .task(id: model.routerAccount.credential?.token) {
             if RuntimeFlags.uiTestingGuest {

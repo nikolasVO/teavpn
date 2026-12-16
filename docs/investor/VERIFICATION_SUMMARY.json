@@ -1,0 +1,103 @@
+{
+  "as_of": "2026-12-16 Europe/Moscow",
+  "app_version": "0.5.0",
+  "build": "10",
+  "signed_app_source_commit": "7cef200670cdc729eff595780b59eba051f4f52a",
+  "ipa_sha256": "01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592",
+  "app_store_uploaded": false,
+  "publication_ready": false,
+  "local": {
+    "backend_tests_passed": 204,
+    "swift_tests_passed": 173,
+    "swift_self_signed_tls_rejected_before_application_bytes": true,
+    "store_phone": {
+      "tests": 23,
+      "skipped": 9,
+      "failures": 0,
+      "status": "passed"
+    },
+    "store_pad": {
+      "tests": 23,
+      "skipped": 8,
+      "failures": 0,
+      "status": "passed"
+    },
+    "release_bundle_signatures_verified": 4,
+    "release_developer_markers_absent": true,
+    "native_library_locks_verified": true
+  },
+  "physical_iphone": {
+    "build_kind": "development; same shipping transport source, not TestFlight installation",
+    "guest": {
+      "status": "passed scoped checks",
+      "https_probes": 4,
+      "http_200": 4,
+      "authenticated_state_through_vpn": true,
+      "expected_exit_and_country_kg": true,
+      "mux_carriers": 5,
+      "rejected_carriers": 0
+    },
+    "registered": {
+      "password_login_and_account": true,
+      "https_ip_and_domain_http_200": true,
+      "expected_gb_exit": true,
+      "qa_session_revoked": true,
+      "transport": "native REALITY, not GOST"
+    },
+    "guest_deletion": {
+      "method": "owner-assisted manual UI, then automatic inspection after preserving-keychain reinstall/relaunch",
+      "owner_confirmed_new_guest_button": true,
+      "persisted_marker": {
+        "active_guest_identity": false,
+        "guest_deleted": true,
+        "guest_token_present": false,
+        "registered_account_loaded": false
+      },
+      "rendered_ui_reviewed": true,
+      "physical_xctest": "automation mode timed out before test body; not a pass"
+    },
+    "ipv6": "baseline unavailable; leak check not established",
+    "not_passed": [
+      "Wi-Fi/LTE switch",
+      "lock/reconnect",
+      "interactive Apple Sign In",
+      "interactive email OTP",
+      "interactive Telegram"
+    ]
+  },
+  "remote_ci": {
+    "last_green_run": 49635570963,
+    "last_green_commit": "dd65755d1c86631a18d46785d5259f52160289f0",
+    "generated_project_failure_run": 49715719365,
+    "generated_project_fixed_in_signed_source": true,
+    "signed_source_run": 49716988933,
+    "signed_source_result": "jobs did not start: failed account payments or spending limit; GitHub check annotations saved"
+  },
+  "production": {
+    "history_purge_records": 50161,
+    "replicas_checked_after_purge": 3,
+    "target_history_collections_empty": 4,
+    "files_and_backups_purged": false,
+    "independent_erasure_registry_enabled": false,
+    "backend_overlay_deployed_to": [
+      "API",
+      "LV2"
+    ],
+    "disposable_guest_registered_delete_retry_200": true,
+    "post_rollout_canary": {
+      "first_passed": 35,
+      "repeat_passed": 36,
+      "total": 36
+    }
+  },
+  "unresolved": [
+    "publisher/operator authority and provider agreements/countries/access/retention",
+    "native FileTimestamp required-reason review",
+    "exact export and Russia/5.4 assessment",
+    "residual logs/backups/retired hosts and restore suppression",
+    "policy publication conditions",
+    "ASC price/territory access",
+    "remaining physical network/auth QA",
+    "GitHub Actions billing"
+  ]
+}

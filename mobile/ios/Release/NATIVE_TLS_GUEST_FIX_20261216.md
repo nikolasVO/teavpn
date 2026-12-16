@@ -68,8 +68,8 @@ It does not establish no-logs, remove old copies, change retention or resolve 5.
   that failure is preserved and checked against the real client's retry path.
 - Follow-up run again confirmed KG2; one Cloudflare domain request timed out.
   A short probe timeout alone is not substituted for the app's 15/20-second
-  transport budget. Authenticated API/state and physical deletion are separate
-  checks, not inferred from public-website success.
+  transport budget. Authenticated API/state and physical deletion were checked separately
+  rather than inferred from public-website success.
 - The pre-Mux adapter saturated at 32 carriers: 99 TLS handshakes succeeded but
   217 new connections were rejected. After enabling Mux, the real iPhone run
   used 5 carriers with no rejections: all four HTTPS probes returned 200,
@@ -83,9 +83,20 @@ It does not establish no-logs, remove old copies, change retention or resolve 5.
 
 New QA flags, stage codes and standalone probes are DEBUG-only and use isolated
 credentials/preferences. Their reports/credentials are private and excluded from
-Git. Release binary marker checks and a new signed candidate are required after
-this shipping-code change. The old 194829 archive/IPA predates this adapter and
-must not be presented as containing it.
+Git. A new signed candidate was built from clean source `7cef200670cdc729eff595780b59eba051f4f52a`:
+`mobile/ios/build/app-store/20261216-042234/TeaVPN.xcarchive`, exported IPA SHA-256
+`01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592`. All four archive/IPA app/extension signatures, profiles and
+entitlements passed. Actual Release binaries contain the transport marker and
+none of the developer QA markers. The old 194829 archive/IPA is superseded.
+The later DEBUG-only marker inspector and documents are separate from that
+exact binary source checkpoint. Build 10 has not been uploaded to Apple.
+
+The owner manually deleted the isolated QA guest and reported the explicit new
+guest button. After reinstall/relaunch preserving the QA keychain, the on-device
+inspector confirmed deleted=true, token/identity absent, registered account not
+loaded; a real rendered screenshot shows the deletion result and CREATE A NEW
+GUEST. This is human-assisted evidence. Physical XCTest failed to enable
+automation before its test body; it is not reported as an automated pass.
 
 Pinned LibXray/Go/GOST/OpenSSL library versions and source locks did not change.
 The extension's Swift code and binary do change; the former whole-extension

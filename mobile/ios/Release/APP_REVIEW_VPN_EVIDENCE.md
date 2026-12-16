@@ -1,3 +1,52 @@
+# Актуальное дополнение: 16 декабря 2026 года (МСК)
+
+Этот раздел имеет приоритет над прежними срезами ниже. Старые failures и
+артефакты сохранены для аудита; они не описывают новый signed candidate.
+
+- Source подписанного кандидата: `7cef200670cdc729eff595780b59eba051f4f52a` (чистое дерево при archive).
+  Archive `mobile/ios/build/app-store/20261216-042234/TeaVPN.xcarchive`;
+  IPA `mobile/ios/build/app-store/20261216-042234/export/TeaVPN.ipa`;
+  SHA-256 `01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592`. Disclosure `2026-12-15.2`.
+- System-verified Apple TLS + loopback VLESS/Mux исправили наблюдавшийся guest
+  data plane. На iPhone: 4/4 HTTPS HTTP 200 (literal IP, Cloudflare, ipify,
+  TeaVPN providers), authenticated guest state через VPN PASS, KG2 exit/country
+  PASS. После Mux: 5 carriers, 0 rejects. До Mux: 32 cap/217 rejects; ранние
+  TLS/timeouts не удалены. Registered GB/REALITY, password/account, HTTPS/exit
+  PASS; тестовая session отозвана. Это development device checks, не TestFlight.
+- Владелец вручную удалил QA-гостя и подтвердил кнопку нового гостя. После
+  relaunch: guest_deleted=true, token=false, active identity=false, registered
+  account=false; фактический экран показывает результат и CREATE A NEW GUEST.
+  XCTest automation mode не включился до test body; automated PASS не заявлен.
+- 173 Swift tests PASS; self-signed TLS rejected before VLESS app bytes.
+  iPhone Store Preview полный suite: 23 tests/9 expected skips/0 failures.
+  Полный iPad Store Preview: 23 tests/8 expected skips/0 failures.
+- Все четыре подписи/profile/entitlements PASS; app/tunnel manifest 14/6 types,
+  no tracking. Фактические Release bytes не содержат developer QA markers.
+  Native library locks/payloads проверены, но whole extension изменился:
+  старое сравнение 43 секций с Build 9 относится только к старому archive.
+- Production recheck 16.12: API/LV2 health/ready/providers 200, четыре target
+  history collections 0, independent registry disabled. Проверка всех трёх
+  Mongo replicas после разрешённого purge выполнена ранее 15.12.
+- Run 49715719365 failed на generated project; исправлен в 7cef200 и локально
+  проверен. Run 49716988933 нового source не стартовал из-за GitHub account
+  payments/spending limit (check annotations сохранены). Последний remote green
+  49635570963 относится к dd65755. Не переносить его PASS на новый source.
+- IPv6 baseline отсутствует; leak freedom не доказана. Wi-Fi/LTE, lock/reconnect,
+  interactive Apple/email OTP/Telegram остаются непроверенными. Юридические,
+  FileTimestamp/export, providers/retention/backup/restore gates не закрыты.
+  Policy не опубликована; Build 10 upload/reply/resubmit не выполнялись.
+
+Private receipts: `artifacts/investor-handoff-20261215/`:
+`physical-mux-qa-check.private.json`, `guest-marker-check.json/.png`,
+`candidate-system-tls-verification.json`, `native-tls-archive-source.json`,
+`native-tls-mux-unit-tests.log`, `store-phone-final.xcresult`,
+`store-pad-final.xcresult`, `ci-7cef200-annotations.json`,
+`production-alternate-acceptance.json`. Sanitized investor summary:
+[VERIFICATION_SUMMARY.json](../../../docs/investor/VERIFICATION_SUMMARY.json).
+Transport design and limits: [NATIVE_TLS_GUEST_FIX_20261216.md](NATIVE_TLS_GUEST_FIX_20261216.md).
+
+---
+
 # Продолжение исправлений для передачи исходников в main
 
 15.12.2026. NL2 raw Xray и Nginx logging отключены; до Xray restart 0 клиентов
@@ -61,7 +110,7 @@ failed; через GB альтернативный маршрут успешно
 | Объём трафика | Да, counters/stats | Usage/accounting totals; очистка истории их не затронула | Квоты/учёт/защита; общего срока нет |
 | Профили и их ID | Да, авторизация на backend/узлах | Активные profiles/config и ссылки в usage/остаточных копиях | Выдача/отзыв доступа; целевой purge не удалял profiles |
 | Аккаунт/устройство | Да, app/backend/выбранный login provider | Account/guest/install/device/session IDs; pseudonymous не anonymous | Login/access/anti-abuse; session 24h + 7d post-expiry cleanup, прочие записи дольше |
-| Диагностика | Да, служебные errors/OS/SSH/firewall | System/security и старые logs; retired NL2 всё ещё пишет network log | Защита/support; предложенные 7/14-day limits не deployed |
+| Диагностика | Да, служебные errors/OS/SSH/firewall | System/security и старые logs; retired NL2 raw Xray/Nginx выключены 15.12, прежние файлы сохранены | Защита/support; предложенные 7/14-day limits не deployed |
 | TEA BREW guest | Да, guest secret/token и подтверждённые server events | Game/progress/taps/time/lease/ledger/risk records; ordinary deletion частичный | Расчёт времени/прогресс/anti-cheat; granular deletion есть, полный deadline не установлен |
 
 ## Единственный текущий подписанный кандидат
