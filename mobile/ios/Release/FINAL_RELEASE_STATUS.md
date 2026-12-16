@@ -14,7 +14,7 @@ resubmit, public App Store release и публикация policy не выпо�
 - Версия 0.5.0 (11), Team GYKLS69DQ3, Bundle app.teavpn.ios,
   disclosure 2026-12-16.1.
 - Exact clean source: `89f64193a8e7f34fe5a4eebaf4ff63cba6ddb2a7`.
-  Последующие commits меняют download-retry tooling и документы; SHA всех
+  Последующие commits меняют tooling, CI, UI tests и документы; SHA всех
   shipping sources сопоставлены с archive receipt. Не выдавать main HEAD за
   точный исходный commit IPA.
 - Archive: `mobile/ios/build/app-store/20261216-090743/TeaVPN.xcarchive`.
@@ -57,6 +57,11 @@ Private receipts: `artifacts/build11-remediation-20261216/`:
 `review-account.json`, `post-erasure-canary.json`. Они не публикуются в Git.
 Старые purge/replica receipts остаются в `artifacts/final-release-20261215/`.
 
+Расширенный census17:53UTC: ещё domain_stats/rkn_cache/blocked_attempts=0.
+Остаются legacy registry cache1 918 343 entries,55 import logs и1 collector state;
+они не входили в разрешённую очистку. Классификация по старому import source/
+выборке schema и её пределы — в evidence; не объявлять всю БД очищенной.
+
 ## Проверки
 
 173 Swift,228 selected backend,12 retention (9 пересекаются),4 helper-retirement,
@@ -65,13 +70,14 @@ Release guard, offline checks и4 bundle signatures PASS. Все58 shipping sour
 hashes совпадают с signed source89f6419; последующие изменения относятся к
 инструментам/тестам/документам и policy draft.
 
-iPhone Store Preview23/9skips/0fail. iPad full23/8/1 по timing; старый combined
-metric разделён на snapshot<3s/tap<5s/destination3s. Полный revised run имел
-один tap8.386s failure при параллельной загрузке debugger symbols; focused quiet
-retry PASS. Privacy5/5 PASS. Full local green не заявлен. Receipts и границы:
+iPhone Store Preview23/9skips/0fail. iPad Store Preview полный23/8skips/0fail
+PASS с Swift -O, как в shipping Release, и прежними DEBUG/APP_STORE_PREVIEW flags.
+Исторические failures5.595/5.871s combined timer и8.386s tap не скрыты:
+snapshot<3s/tap<5s/destination3s измеряются отдельно; full optimized suite PASS.
+Privacy5/5 PASS. Это не TestFlight. Receipts и границы:
 [verification](../../../docs/investor/VERIFICATION_20261215.md).
 
-Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
+Remote [run49873363176](https://github.com/nikolasVO/teavpn/actions/runs/49873363176) на source86fc25c: in_progress; backend-access=SUCCESS, verify и три независимых полных UI jobs выполняются на macos-15-intel. Итог remote пока не заявлен PASS.
 
 Свежие Build 11 development checks на iPhone17 Pro Max, isolated QA:
 новое consent16.1 подтверждено; guest KG2 — 32 taps, 4/4 HTTPS200, expected
@@ -137,3 +143,7 @@ approval и свежего smoke. Тарифы, балансы и действу
 
 Все3 Mongo replicas read-only перепроверены16.12: primary/RU3 direct и GB loopback;
 four history counts0. Вечерний API/LV2 recheck и history0 после device QA PASS.
+
+Final read-only fleet recheck:10/10 active, legacy history function absent,
+Xray access/error/loglevel none; known capture/collector process matches0.
+UFW/OS/security logs и неразрешённые старые copies остаются отдельно.

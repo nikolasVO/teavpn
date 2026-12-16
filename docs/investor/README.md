@@ -5,6 +5,7 @@
 - Код в [main](https://github.com/nikolasVO/teavpn/tree/main).
 - [Скачать подписанный IPA, XCArchive, скриншоты и checksums](https://github.com/nikolasVO/teavpn/releases/tag/ios-0.5.0-build11-review-candidate).
 - [Что именно уточнить об AVISEN и Skill Genius](AVISEN_OPERATOR_INFORMATION_REQUEST.md).
+- [Какие подтверждения нужны по hosting/backup](HOSTING_CONFIRMATION_REQUEST.md).
 - [Исправления и оставшиеся действия](APP_STORE_WORKLIST.md).
 - [Как открыть/проверить сборку](BUILD_AND_REVIEW.md),
   [artifact manifest](BUILD_ARTIFACTS.json), [проверки](VERIFICATION_20261215.md).
@@ -17,7 +18,8 @@ Build 11 подписан, collectors удалены из действующих
 helpers; live smoke/delete/reviewer checks PASS. Старый согласованный purge
 50 161 Mongo records завершён. Бэкапы/старые файлы в него не входили.
 173 Swift и 228 selected backend tests PASS; подробные пересечения suites,
-iPad timing failure с успешным адресным повтором и remote CI указаны в verification.
+iPad Store Preview23/8 expected skips/0fail PASS с shipping Swift -O;
+прежние timing failures и актуальный remote CI раскрыты в verification.
 Свежие Build11 device checks: guest KG2 4/4 HTTPS, registered GB2/2/exit и
 manual guest cancel/delete+relaunch PASS; отдельное QA-хранилище, без личного
 аккаунта. Это development install; TestFlight и оставшиеся network/auth QA не

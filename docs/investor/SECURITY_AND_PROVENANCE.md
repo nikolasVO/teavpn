@@ -28,6 +28,8 @@ owner Apple account. Нужные действия в App Store выполняю
 
 Build 11 подписан из clean checkpoint89f6419; production source retirement
 проверен отдельно. Source scan повторён после изменений.
+Финальный handoff scan16.12:2159 source files,24 уже проверенных срабатывания,
+новых непроверенных совпадений0; реальный reviewer password в source не найден.
 
 Передаваемый SHA-256 IPA и фактические runtime ограничения описаны в
 BUILD_AND_REVIEW.md. Четыре archive/IPA подписи проверены, app/tunnel — arm64;

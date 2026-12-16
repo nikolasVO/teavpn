@@ -22,7 +22,7 @@
 | FileTimestamp | Go/OpenSSL stat-family/system-file paths, нет доказанного reason | Vendor/Apple-compatible purpose либо проверенный native rebuild; не выдумывать C617.1 |
 | Export/РФ | Bundled non-Apple crypto остаётся | Нужна exact classification/условия поставки; Build 9 flag не доказательство |
 | Physical QA | Свежий Build11 guest KG2 4/4 HTTPS, registered GB2/2/exit и manual guest deletion+relaunch PASS | TestFlight, Wi-Fi/LTE, reconnect, IPv6 baseline и interactive auth остаются |
-| Remote CI | Backend SUCCESS; последующий Intel run49857604936 in_progress | Итог в verification; billing не текущая причина |
+| Remote CI | Backend SUCCESS; run49873363176: verify + три независимых UI jobs in_progress | Итог в verification; billing не текущая причина |
 | ASC роли/территория | Developer price/territory 403; последний read 15.12 REJECTED/Build9/MANUAL | Owner/Admin/App Manager; первый storefront Россия, free, не менять коммерческие тарифы |
 | Отправка Apple | EN/RU/Notes подготовлены, Notes <4000 символов | Upload/TestFlight/reply/resubmit не выполнялись; итоговое подтверждение после gates |
 

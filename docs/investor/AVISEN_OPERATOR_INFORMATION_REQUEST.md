@@ -77,3 +77,5 @@ SSH-ключи, дампы пользовательской БД, полные �
 Полное досье: [решения по издателю/РФ/export](../../mobile/ios/Release/RUSSIA_EXPORT_PUBLISHER_DECISIONS.md),
 [VPN evidence](../../mobile/ios/Release/APP_REVIEW_VPN_EVIDENCE.md).
 Согласие «всё устраивает» не заменяет отсутствующие фактические документы.
+
+Отдельная [форма подтверждений hosting/backup](HOSTING_CONFIRMATION_REQUEST.md).

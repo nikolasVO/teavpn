@@ -27,8 +27,9 @@ cleanup/manifest/disclosure/legal statements не принимались.
   входят в основной прогон, 3 добавлены после его collection), 4 node-retirement
   safety tests и 88 commerce/native-transport tests PASS.
 - iPhone Store Preview полный suite: 23 tests, 9 expected skips, 0 failures.
-- iPad: 23 tests, 8 skips, один timing failure animated cup (5.595s >5.0s).
-  Адресный повтор PASS без изменения source/threshold; privacy 5/5 PASS.
+- iPad: полный Store Preview23 tests/8 expected skips/0fail PASS с Swift -O,
+  как в shipping Release; DEBUG/APP_STORE_PREVIEW и все тесты сохранены.
+  Первоначальные timing failures и адресные повторы раскрыты в verification.
 - Signed Build 11 archive/IPA PASS, exact clean source 89f6419, четыре bundle
   signatures/profiles/entitlements проверены, Release QA markers absent.
   IPA SHA-256: `57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581`.
@@ -39,8 +40,8 @@ cleanup/manifest/disclosure/legal statements не принимались.
 - После deployment: retention disabled/indexes=0, registry disabled, history0;
   live disposable guest/registered DELETE+retry PASS, старые tokens 401;
   reviewer HTTPS login/account 200 + session revoke200. Canary36/36 up=true.
-- 6 download retry tests PASS. Remote backend SUCCESS, macOS job не получил
-  hosted runner из-за GitHub capacity; повтор запрошен, статус в verification.
+- 6 download retry tests PASS. Прежний arm64 runner не был назначен; текущие
+  Intel runners запускаются. Итог актуального пяти-job CI — ниже.
 - Свежий physical Build11 QA: guest4/4HTTPS, registered2/2/exit/session-revoke,
   owner cancel/delete + durable relaunch marker PASS. Consent16.1 в QA store
   подтверждён; старые device reports исключены. Backend7collections0, accounting
@@ -75,9 +76,9 @@ Primary private receipts: `artifacts/build11-remediation-20261216/`:
 `store-pad-cup-retry.xcresult`. Не публиковать private raw receipts.
 
 16.12 повторно проверены все три Mongo replicas: четыре target collections=0,
-read-only. Remote run49768335416 на явном macos-15-intel назначен и выполняется;
-backend SUCCESS. Новый runner не меняет shipping app sources. Прежний arm64
-capacity failure сохранён как исторический результат, не как ошибка git push.
+read-only. Исторический run49768335416 на macos-15-intel выявил generated-project
+drift; Python test перенесён в Verification, discovery path исправлен.
+Прежний arm64 capacity failure сохранён как исторический результат, не ошибка push.
 
-Текущий remote итог: Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
+Текущий remote итог: Remote [run49873363176](https://github.com/nikolasVO/teavpn/actions/runs/49873363176) на source86fc25c: in_progress; backend-access=SUCCESS, verify и три независимых полных UI jobs выполняются на macos-15-intel. Итог remote пока не заявлен PASS.
 Policy16.12 RU/EN exact source sync/typecheck PASS, не опубликована.

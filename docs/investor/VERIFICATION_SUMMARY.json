@@ -31,10 +31,28 @@
       "unchanged_metric_targeted_rerun": "passed",
       "old_metric_full_retry": "5.871s aggregate timing failure; all other test bodies passed",
       "revised_metric": "accessibility snapshots <3s, tap <5s, destination existence within3s; shipping app source unchanged",
-      "revised_metric_full_run": "one 8.386s tap failure while local debugger symbol loading overlapped; no full green claim",
+      "revised_metric_full_run": "Historical: one 8.386s tap failure while local debugger symbol loading overlapped; later optimized full suite passed",
       "focused_quiet_rerun": "passed unchanged revised test with debugger closed and no concurrent local build",
       "privacy_tests_passed": 5,
-      "full_local_suite_green_claimed": false
+      "full_local_suite_green_claimed": true,
+      "optimized_full_suite": {
+        "test_source_commit": "95d963aac2e03d994949254ee70c60ee02a6e65c",
+        "configuration": "StorePreview, DEBUG+APP_STORE_PREVIEW, Swift -O matching shipping Release",
+        "tests": 23,
+        "passed": 15,
+        "skipped": 8,
+        "failures": 0,
+        "status": "passed",
+        "receipt": "store-pad-release-optimization.xcresult"
+      },
+      "latest_privacy_synchronization_regression": {
+        "test_source_commit": "86fc25ca81cc51302072f5e76389402d16df4543",
+        "passed": 5,
+        "skipped": 0,
+        "failures": 0,
+        "status": "passed",
+        "receipt": "store-pad-privacy-synchronization.xcresult"
+      }
     },
     "release_bundle_signatures_verified": 4,
     "release_developer_markers_absent": true,
@@ -166,20 +184,35 @@
     ]
   },
   "remote_ci": {
-    "run": 49857604936,
-    "head_commit": "ea1053cc9fc20928efa59240946be2930c006f46",
-    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49857604936",
+    "run": 49873363176,
+    "head_commit": "86fc25ca81cc51302072f5e76389402d16df4543",
+    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49873363176",
     "status": "in_progress",
     "conclusion": "",
     "hosted_runner": "macos-15-intel",
     "jobs": [
+      {
+        "name": "verify",
+        "status": "in_progress",
+        "conclusion": ""
+      },
+      {
+        "name": "ui-pad-store",
+        "status": "in_progress",
+        "conclusion": ""
+      },
       {
         "name": "backend-access",
         "status": "completed",
         "conclusion": "success"
       },
       {
-        "name": "verify",
+        "name": "ui-phone-store",
+        "status": "in_progress",
+        "conclusion": ""
+      },
+      {
+        "name": "ui-phone-development",
         "status": "in_progress",
         "conclusion": ""
       }
@@ -196,6 +229,10 @@
       {
         "run": 49768335416,
         "finding": "Python tool test drifted generated Xcode project; moved to Verification and CI discovery path corrected"
+      },
+      {
+        "run": 49857604936,
+        "finding": "Cancelled serial suite had missing tabs after premature startup assumption, immediate checkbox state check and unoptimized 5.229s tap failure. Replaced with independent full UI jobs, shipping Swift -O, explicit launch/acknowledgement state waits in 86fc25c; no tests skipped."
       }
     ],
     "billing_is_not_current_failure": true,
@@ -230,7 +267,45 @@
       "checked_at": "2026-12-16T09:22:17.253804+00:00"
     },
     "all_three_replicas_rechecked": "2026-12-16: two direct authenticated reads and GB authenticated loopback; all four target counts zero",
-    "history_still_zero_after_physical_vpn_tests": true
+    "history_still_zero_after_physical_vpn_tests": true,
+    "extended_legacy_census": {
+      "at": "2026-12-16T17:53:33.679263+00:00",
+      "read_only": true,
+      "empty_collections": [
+        "client_domains",
+        "xray_activity",
+        "dns_logs",
+        "dns_queries",
+        "domain_stats",
+        "rkn_cache",
+        "blocked_attempts"
+      ],
+      "retained": {
+        "rkn_blocked_domains": 1918343,
+        "rkn_import_logs": 39,
+        "rkn_import_log": 16,
+        "domain_monitor_state": 1
+      },
+      "classification": "Legacy registry-domain cache and import/run diagnostics; import code plus sampled cache schema/all55 log schemas inspected, no full-content erasure claim",
+      "new_retention_indexes": 0,
+      "unapproved_records_deleted": false
+    },
+    "final_active_fleet_read_only_recheck": {
+      "nodes": 10,
+      "successful_reads": 10,
+      "history_function_absent": 10,
+      "xray_active": 10,
+      "xray_access_error_logging_none": 10,
+      "matching_legacy_capture_processes": 0,
+      "process_patterns": [
+        "tcpdump",
+        "dns_sniffer.py",
+        "dns_monitor.py",
+        "domain_monitor.py",
+        "xray_log_parser.py"
+      ],
+      "does_not_claim_all_security_system_logging_absent": true
+    }
   },
   "unresolved": [
     "publisher/operator authority and provider agreements/countries/access/retention",

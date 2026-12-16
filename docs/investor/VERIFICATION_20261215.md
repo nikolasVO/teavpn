@@ -21,19 +21,30 @@ iPad initial полный:23/8/1 — общий automation timer5.595s >5.0s. С
 snapshot<3s и tap<5s, destination timeout3s; shipping app source не менялся.
 Полный прогон нового теста:23/8/1, tap8.386s при параллельной загрузке символов
 отладчиком. Последующий адресный прогон без отладчика и concurrent local build
-PASS. Все privacy5/5 PASS; полный локальный suite не объявляется green.
-Failures и их timing сохранены, результат не заменён выдуманным full PASS.
+PASS. Затем полный Store Preview с Swift -O, как в shipping Release,
+и сохранёнными DEBUG/APP_STORE_PREVIEW flags:23 tests/8 expected skips/0fail
+PASS, test-source95d963a. Все privacy5/5 PASS. Receipt:
+`store-pad-release-optimization.xcresult`/summary/exit.json. Подписанный app
+source не менялся. Прежние failures и их timing сохранены как история.
+После изменения helper86fc25c отдельный regression всех5 PrivacyConsentUITests
+PASS,0 skips/0fail: `store-pad-privacy-synchronization.xcresult`.
 
 ## GitHub Actions
 
-Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
+Remote [run49873363176](https://github.com/nikolasVO/teavpn/actions/runs/49873363176) на source86fc25c: in_progress; backend-access=SUCCESS, verify и три независимых полных UI jobs выполняются на macos-15-intel. Итог remote пока не заявлен PASS.
 
 История:49760099208 — native download504, retryfix сохраняет strict TLS/URL/SHA.
 49761541878 — hosted arm64 runner не назначен/capacity constraint, retry superseded.
 49768335416 — generated project drift из нового Python test. Test перемещён в
 Verification, discovery path исправлен; reproducibility PASS. Intel runner
-поддерживает Xcode26.3. Для native compilation+трёх UI suites timeout75 минут;
-набор проверок сохранён. Billing относится к раннему run49716988933 и не является
+поддерживает Xcode26.3. Serial run49857604936 выявил реальные UI failures:
+4s startup ожидание принимало пустой экран за уже принятое consent, состояние
+кнопки проверялось немедленно после checkbox, unoptimized cup tap5.229s>5s.
+Run отменён при переходе на пять независимых jobs, не является PASS.
+В86fc25c helper ждёт disclosure либо home до20s и enabled acceptance до8s,
+не предвыбирая consent. Три полных UI suites выполняются отдельно с -O,
+timeout75 минут на job; backend и unsigned-device/offline проверки сохранены.
+Billing относится к раннему run49716988933 и не является
 текущим диагнозом. Промежуточные cancelled runs не объявляются green.
 
 ## Физический iPhone

@@ -13,9 +13,10 @@ absent; 269 остальных paths/auth/health PASS. Все 10 current node he
 retired, config hashes/Xray PIDs сохранены. Новые TTL disabled/indexes=0,
 registry disabled, history0. Live disposable deletion+retry и reviewer login
 PASS; authenticated canary36/36, 09:22:17 UTC. Build11 signed source89f6419,
-archive090743, IPA57a8ed0…; 173Swift/228backend PASS. iPad initial timingfailure
-и targeted unchanged retryPASS отражены в новом status. Build11 physicalQA
-не выполнен (устройство недоступно). Private receipts:
+archive090743, IPA57a8ed0…; 173Swift/228backend PASS. Полный оптимизированный
+iPad Store Preview23/8skips/0fail PASS; прежние timing failures сохранены ниже.
+Свежий physical Build11 guest/registered VPN и guest deletion+relaunch PASS
+в отдельном QA-хранилище; TestFlight/IPv6/network-switch ещё не проверены. Private receipts:
 artifacts/build11-remediation-20261216. Rollout не означает очистку backup. C617.1 без основания,
 анонимность guest, отсутствие provider access, договор AVISEN и расширение
 территорий на все страны из внешнего предложения не принимались.
@@ -26,15 +27,52 @@ artifacts/build11-remediation-20261216. Rollout не означает очист
 
 
 Повторный read-only check 16.12 всех трёх Mongo replicas: четыре target counts=0;
-primary/RU3 direct и GB loopback. Никакого нового purge. Remote Intel run
-49768335416 назначен, backend PASS; итог в verification summary.
+primary/RU3 direct и GB loopback. Никакого нового purge. Исторический Intel run
+49768335416 выявил generated-project drift; исправление и текущий CI — ниже.
 
 Свежие physical Build11 reports (не старые файлы): consent16.1, guestKG2
 4/4HTTPS/state/exit, registeredGB2/2/password/account/exit/revoked-session PASS.
 Owner cancel/delete нового QA-гостя + marker после relaunch PASS. Seven game
 collections0, active leases0;22 ledger/1lease/8lots/1score retained. Screen
 реально проверен. Device TestFlight/IPv6/network-switch/interactive-auth не PASS.
-Current remote: Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
+Current remote: [run49873363176](https://github.com/nikolasVO/teavpn/actions/runs/49873363176) на source86fc25c: in_progress; backend-access=SUCCESS, verify и три независимых полных UI jobs выполняются на macos-15-intel. Итог remote пока не заявлен PASS.
+
+## Расширенный read-only census 16.12, 17:53 UTC
+
+Проверены11 legacy names. `client_domains`, `xray_activity`, `dns_logs`,
+`dns_queries`, `domain_stats`, `rkn_cache`, `blocked_attempts` —0.
+`rkn_blocked_domains` —1 918 343, `rkn_import_logs` —39,
+`rkn_import_log` —16, `domain_monitor_state` —1. Они не удалялись.
+
+Код импорта из864dfac определяет registry-domain metadata. Выборка100 записей
+кеша: domain/reason/source/added_at/imported_at и ObjectId; без sampled user-ID
+полей. Проверены ключи/типы всех55 import logs: источники, сроки, counts/status,
+errors; admin_id у16 записей None. State writer сохраняет node ok/error,
+line/pair counts и время. Это выборочная schema/code классификация, не обещание
+отсутствия чувствительной информации в любых старых error strings.
+Действующих import/comparison jobs нет; конечный срок остатков не установлен.
+
+Retention census: новых TTL indexes0; source markers не означают cleanup.
+Полное удаление files/backups/provider copies не объявляется. Private receipts:
+`legacy-census.json`, `legacy-schema.json`; анализ старого source read-only,
+действующий release не изменялся. Reply/Notes раскрывают оставшиеся DB data.
+
+Final fleet recheck16.12:10/10 root reads PASS; installed domains function
+absent10/10, Xray active10/10, access/error/loglevel=none10/10; known tcpdump/
+DNS-sniffer/domain-monitor/Xray-log-parser process matches0. Это не отсутствие
+UFW/OS/security logs и не аудит всех недоступных retired hosts. Private receipt:
+`active-fleet-final.json`. Конфигурация/процессы этим read-only recheck не менялись.
+
+Публичные условия повторно прочитаны16.12: [Apple5.4](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
+сохраняет organization/pre-use disclosure и ограничения использования/раскрытия
+данных; hosting/consent не дают автоматического исключения.
+[Export overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)
+требует определить статус bundled encryption, а не перенести exemption старой сборки.
+Условия [Cloudflare](https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/),
+[Google DNS](https://developers.google.com/speed/public-dns/privacy) и
+[Resend](https://resend.com/security/gdpr)/[subprocessors](https://resend.com/legal/subprocessors)
+подтверждают описанные в EN response пределы/исключения. Они не подтверждают
+план TeaVPN, физическую страну каждой DNS-копии или фактическое удаление.
 
 ## Матрица VPN-данных текущего Build 11 / production
 
