@@ -75,11 +75,12 @@ PASS с Swift -O, как в shipping Release, и прежними DEBUG/APP_STOR
 Исторические failures5.595/5.871s combined timer и8.386s tap не скрыты:
 snapshot<3s/tap<5s/destination3s измеряются отдельно; full optimized suite PASS.
 Privacy5/5 PASS. Позже в phone CI9.788s driver tap включал >7s SpringBoard
-handling; этот round-trip теперь диагностический, snapshot<3s/destination3s
-сохранены. Не объявляется измеренной app latency<5s. Это не TestFlight. Receipts и границы:
+handling; query/tap driver durations теперь диагностические, финальный тест
+использует3s ожидания cup/destination и проверку label. App-latency SLA не
+объявляется. Это не TestFlight. Receipts и границы:
 [verification](../../../docs/investor/VERIFICATION_20261215.md).
 
-Remote [run49884105392](https://github.com/nikolasVO/teavpn/actions/runs/49884105392) на source9960292: queued; новый полный пяти-job CI с viewport/consent helper,300s per-test timeout и диагностическим driver round-trip вместо ложного app-latency assertion. Snapshot<3s и destination3s сохранены. Итог remote пока не заявлен PASS.
+Remote [run49898033849](https://github.com/nikolasVO/teavpn/actions/runs/49898033849) на source303000d: in_progress; полный пяти-job CI с предварительной загрузкой Simulator и3s ожиданиями элементов интерфейса. Query/tap driver round-trip сохраняются как diagnostics, не app-latency SLA. Итог remote пока не заявлен PASS.
 
 Свежие Build 11 development checks на iPhone17 Pro Max, isolated QA:
 новое consent16.1 подтверждено; guest KG2 — 32 taps, 4/4 HTTPS200, expected

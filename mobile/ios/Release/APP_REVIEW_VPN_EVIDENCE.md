@@ -35,7 +35,7 @@ primary/RU3 direct и GB loopback. Никакого нового purge. Исто
 Owner cancel/delete нового QA-гостя + marker после relaunch PASS. Seven game
 collections0, active leases0;22 ledger/1lease/8lots/1score retained. Screen
 реально проверен. Device TestFlight/IPv6/network-switch/interactive-auth не PASS.
-Current remote: [run49884105392](https://github.com/nikolasVO/teavpn/actions/runs/49884105392) на source9960292: queued; новый полный пяти-job CI с viewport/consent helper,300s per-test timeout и диагностическим driver round-trip вместо ложного app-latency assertion. Snapshot<3s и destination3s сохранены. Итог remote пока не заявлен PASS.
+Current remote: [run49898033849](https://github.com/nikolasVO/teavpn/actions/runs/49898033849) на source303000d: in_progress; полный пяти-job CI с предварительной загрузкой Simulator и3s ожиданиями элементов интерфейса. Query/tap driver round-trip сохраняются как diagnostics, не app-latency SLA. Итог remote пока не заявлен PASS.
 
 ## Расширенный read-only census 16.12, 17:53 UTC
 

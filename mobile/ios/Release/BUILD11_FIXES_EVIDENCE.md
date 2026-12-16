@@ -80,5 +80,5 @@ read-only. Исторический run49768335416 на macos-15-intel выяв�
 drift; Python test перенесён в Verification, discovery path исправлен.
 Прежний arm64 capacity failure сохранён как исторический результат, не ошибка push.
 
-Текущий remote итог: Remote [run49884105392](https://github.com/nikolasVO/teavpn/actions/runs/49884105392) на source9960292: queued; новый полный пяти-job CI с viewport/consent helper,300s per-test timeout и диагностическим driver round-trip вместо ложного app-latency assertion. Snapshot<3s и destination3s сохранены. Итог remote пока не заявлен PASS.
+Текущий remote итог: Remote [run49898033849](https://github.com/nikolasVO/teavpn/actions/runs/49898033849) на source303000d: in_progress; полный пяти-job CI с предварительной загрузкой Simulator и3s ожиданиями элементов интерфейса. Query/tap driver round-trip сохраняются как diagnostics, не app-latency SLA. Итог remote пока не заявлен PASS.
 Policy16.12 RU/EN exact source sync/typecheck PASS, не опубликована.

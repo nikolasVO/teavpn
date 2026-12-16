@@ -31,7 +31,7 @@ PASS,0 skips/0fail: `store-pad-privacy-synchronization.xcresult`.
 
 ## GitHub Actions
 
-Remote [run49884105392](https://github.com/nikolasVO/teavpn/actions/runs/49884105392) на source9960292: queued; новый полный пяти-job CI с viewport/consent helper,300s per-test timeout и диагностическим driver round-trip вместо ложного app-latency assertion. Snapshot<3s и destination3s сохранены. Итог remote пока не заявлен PASS.
+Remote [run49898033849](https://github.com/nikolasVO/teavpn/actions/runs/49898033849) на source303000d: in_progress; полный пяти-job CI с предварительной загрузкой Simulator и3s ожиданиями элементов интерфейса. Query/tap driver round-trip сохраняются как diagnostics, не app-latency SLA. Итог remote пока не заявлен PASS.
 
 История:49760099208 — native download504, retryfix сохраняет strict TLS/URL/SHA.
 49761541878 — hosted arm64 runner не назначен/capacity constraint, retry superseded.
@@ -61,6 +61,19 @@ Privacy5/5 PASS; job помечен cancelled при supersede. Development navi
 Финальный cup test записывает driver round-trip как attachment; ошибочный
 порог tap<5s удалён, snapshot<3s и destination3s сохранены. Это коррекция
 измерения, не доказательство задержки приложения<5s и не скрытый skip case.
+
+Run49884105392/source9960292: backend220/verify/Release PASS; Development Runner
+не подключился к XCTest, system watchdog0x2182BAAD на Initialization. Store phone
+23/9skips/1fail на7.787s AX round trip, privacy5/5 PASS. iPad: первый account-screen
+test превысил300s, затем terminate/launch errors; последующий recovery14 tests
+PASS, общий результатFAIL. Эти результаты не объявляются green.
+
+Source303000d убирает также неверный snapshot wall-time threshold: сохраняет
+3s cup/destination existence waits и label assertions; оба driver round trips
+записываются как attachments. Добавлен simctl boot/bootstatus перед XCTest для
+полной инициализации Simulator. Нет обещания app latency<3s/5s. На локальном
+iOS26.0.1 consent1/1 и новый navigation1/1 PASS, Demo26.3.1 с300s flags1/1 PASS.
+Все тестовые cases остаются, shipping app source по прежнему89f6419.
 
 ## Физический iPhone
 
