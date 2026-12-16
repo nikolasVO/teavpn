@@ -236,7 +236,9 @@
       }
     ],
     "billing_is_not_current_failure": true,
-    "intermediate_superseded_runs_are_not_green_claims": true
+    "intermediate_superseded_runs_are_not_green_claims": true,
+    "backend_tests_passed": 220,
+    "backend_count_note": "220 tests in the workflow selection; the separately recorded local 228-test selection is not added to this count."
   },
   "production": {
     "backend_deployed_to": [
@@ -315,6 +317,7 @@
     "policy publication conditions",
     "ASC price/territory access",
     "remaining TestFlight/network-switch/IPv6/interactive-auth QA",
-    "remote macOS verification result"
+    "remote macOS verification result",
+    "paid website-account access without IAP: substantiate applicable 3.1 model; UI renaming does not establish an exception"
   ]
 }

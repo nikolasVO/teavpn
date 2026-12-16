@@ -119,6 +119,11 @@ TestFlight/IPv6 baseline/Wi-Fi-LTE/lock-reconnect/interactive Apple/OTP/Telegram
 7. ASC Owner/Admin/App Manager того же provider: Developer получает 403 на
    prices/territories. Первый storefront — Россия, free; фактические настройки
    этими правами пока не подтверждены.
+8. Платный доступ, приобретённый на сайте, остаётся доступен после входа без IAP.
+   Удаление purchase CTA и переименование UI не подтверждают исключение из3.1.
+   Нужны фактическая модель и обоснование: [purchase review](../../../docs/investor/PURCHASE_MODEL_REVIEW.md).
+   Если потребуются StoreKit/изменения продукта — это отдельный согласованный
+   объём и новая сборка; коммерческие тарифы в этой работе сохранены.
 
 RU/EN policy content согласован, публикация удержана до operator/legal условий.
 App/tunnel manifests сохраняют 14/6 типов, Browsing History не снята из-за

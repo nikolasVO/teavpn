@@ -13,6 +13,7 @@
 | Restore suppression | Independent registry/tools подготовлены, registry disabled | Нужны independent keys/authority/latest digest и restore gate |
 | Guest/account deletion | Server DELETE+retry 200; старые fixture tokens/secret/account 401, primary login/game erased | Live disposable PASS; полное backup erasure не заявлено |
 | iOS UI | Disclosure .1, explicit guest deletion/new guest, purchase CTA и unfinished/prize/demo UI убраны | Build 11 signed, simulator evidence |
+| Платный web-доступ/3.1 | Существующие account rights доступны после входа, IAP нет; тарифы сохранены | Нужен обоснованный разбор модели по PURCHASE_MODEL_REVIEW.md; смена слов не даёт исключения |
 | Release flags | Actual app/extension bytes без QA markers; 4 signatures/entitlements PASS | Выполнено |
 | Reviewer account | HTTPS password/account 200, созданная session revoked 200 | Повторно проверено 16.12; не physical UI |
 | Policy | RU/EN content согласован | Не публиковать до operator/legal условий |

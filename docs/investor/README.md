@@ -7,6 +7,7 @@
 - [Что именно уточнить об AVISEN и Skill Genius](AVISEN_OPERATOR_INFORMATION_REQUEST.md).
 - [Какие подтверждения нужны по hosting/backup](HOSTING_CONFIRMATION_REQUEST.md).
 - [Исправления и оставшиеся действия](APP_STORE_WORKLIST.md).
+- [Что проверить о платном доступе без IAP](PURCHASE_MODEL_REVIEW.md).
 - [Как открыть/проверить сборку](BUILD_AND_REVIEW.md),
   [artifact manifest](BUILD_ARTIFACTS.json), [проверки](VERIFICATION_20261215.md).
 - [Ответ Apple EN](../../mobile/ios/Release/APP_REVIEW_VPN_RESPONSE_EN.md),
@@ -29,7 +30,7 @@ manual guest cancel/delete+relaunch PASS; отдельное QA-хранилищ
 provider contracts/страны/retention/остаточные copies, FileTimestamp/export,
 ASC price/territory access и оставшийся QA раскрыты в worklist.
 Policy подготовлена/согласована по содержанию, не опубликована; Apple reply,
-upload/resubmit/public release не выполнялись. Условия нельзя закрыть одной
+upload/resubmit/public App Store release не выполнялись. Условия нельзя закрыть одной
 сменой слов в disclosure или неподтверждённым договором.
 
 Репозиторий при повторной проверке public; видимость нами не менялась. Секреты,

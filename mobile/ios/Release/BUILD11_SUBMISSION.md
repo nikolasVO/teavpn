@@ -26,6 +26,8 @@ FileTimestamp reason, Browsing History не снята без проверки. 
 notification/demo screens, prize UI, purchase CTA; «Account access» описывает
 права, но не устанавливает само по себе соответствие правилам покупок.
 Тарифы/балансы/права не меняются.
+[Проверка модели web-доступа без IAP](../../../docs/investor/PURCHASE_MODEL_REVIEW.md)
+остаётся условием отправки; исключение из3.1 не предполагается автоматически.
 
 ## Территория и шифрование
 
@@ -37,7 +39,7 @@ flag не переносится автоматически. Нет придум
 
 ## Порядок после закрытия условий
 
-1. Подтвердить полномочия издателя/оператора, recipients/retention и native/export.
+1. Подтвердить полномочия издателя/оператора, recipients/retention, native/export и модель3.1.
 2. Проверить exact signed source/hash, production receipts и оставшийся physical QA.
 3. Опубликовать согласованную policy после выполнения её operator/legal условий.
 4. Разрешённый upload → processing/export → existing TeaVPN Internal → TestFlight.
