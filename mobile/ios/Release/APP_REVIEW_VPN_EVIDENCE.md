@@ -7,7 +7,10 @@
 DELETE+retry 200, revoked tokens/guest secret 401, granular game records 0.
 Опциональный independent registry не включён, complete-erasure deadline не придуман.
 Физический TLS PASS после отключения других VPN; guest accrual UI выполнен,
-при connect потерян Xcode remote channel — VPN success пока не заявлен.
+при connect потерян Xcode remote channel. Автономный on-device probe отдельно
+получил connected=true, но HTTPS/domain и HTTPS literal IP timeout; VPN success
+не заявлен. Post-rollout canary: первый прогон 35/36 (RU3→SG DNS timeout),
+повтор 36/36 up=true (2026-12-15T20:17:07.732971+00:00).
 Новые receipts: artifacts/investor-handoff-20261215 (приватные), публичная
 техническая передача: docs/investor. Артефакты предшествующего финального этапа
 ниже исторические; текущий signed candidate 20261215-194829, disclosure .2.

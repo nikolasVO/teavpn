@@ -18,16 +18,29 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var freeToken: String?
     private var sentinel:BrewSentinel?
     private var gostBridge: GostTLSBridge?
+    private var nativeTLS: NativeTLSBridge?
+    #if DEBUG
+    private var isolatedQA = false
+    #endif
 
-    private func prepare(_ lease: PhoneVPNLease, fd: Int32) throws -> (String, GostTLSBridge?) {
+    private func prepare(_ lease: PhoneVPNLease, fd: Int32) async throws -> (String, GostTLSBridge?, NativeTLSBridge?) {
         let profile = try GostTLSProfile.parse(lease.config)
         let bridge: GostTLSBridge?
         if profile == gostBridge?.profile { bridge = gostBridge }
         else { bridge = try profile.map { try GostTLSBridge($0) } }
-        return (try PhoneVPNConfiguration.runtime(lease.config, tunFD: fd, gostLocalPort: bridge?.port), bridge)
+        let validated = try PhoneVPNConfiguration.runtime(lease.config, tunFD: fd, gostLocalPort: bridge?.port)
+        guard lease.free else { return (validated, bridge, nil) }
+        let profileTLS = try NativeTLSProfile.parse(lease.config)
+        let transport: NativeTLSBridge
+        if let existing = nativeTLS, existing.profile == profileTLS, existing.alive { transport = existing }
+        else { transport = try NativeTLSBridge(profileTLS); try await transport.start() }
+        return (try PhoneVPNConfiguration.runtime(lease.config, tunFD: fd, tlsLocalPort: transport.port), nil, transport)
     }
     private func adopt(_ bridge: GostTLSBridge?) {
         if gostBridge !== bridge { gostBridge?.close(); gostBridge = bridge }
+    }
+    private func adoptTLS(_ bridge: NativeTLSBridge?) {
+        if nativeTLS !== bridge { nativeTLS?.close(); nativeTLS = bridge }
     }
 
     nonisolated override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
@@ -37,12 +50,28 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             let client = PhoneVPNLeaseClient(); self.client = client
             self.startup = Task { @MainActor in
                 do {
+                    #if DEBUG
+                    let qa = options?["qa"] as? Bool ?? false
+                    self.isolatedQA = qa
+                    if qa { PhoneVPNKeychain.qaPhase(10) }
+                    #endif
                     guard let configuration = self.protocolConfiguration as? NETunnelProviderProtocol,
                           let ref = configuration.passwordReference,
                           let country = configuration.providerConfiguration?["country"] as? String else { throw PhoneVPNError.invalidConfiguration }
                     let token = try PhoneVPNKeychain.load(ref)
                     let free = configuration.providerConfiguration?["free"] as? Bool ?? false
                     let lease = try await client.lease(token: token, country: country, free: free)
+                    #if DEBUG
+                    if qa { PhoneVPNKeychain.qaPhase(20) }
+                    if qa, free, options?["qaNativePreflight"] as? Bool == true {
+                        try await self.engine.start("{\"log\":{\"loglevel\":\"none\"},\"outbounds\":[{\"protocol\":\"blackhole\"}]}")
+                        await self.engine.stop()
+                        let mask = try await self.engine.qaTLSPreflight(lease.config)
+                        await client.stopFree(token: token)
+                        PhoneVPNKeychain.qaPhase(80 + mask)
+                        completionHandler(NSError(domain: "TeaVPN.Debug.NativePreflight", code: 80 + mask)); return
+                    }
+                    #endif
                     self.freeToken = lease.free ? token : nil
                     try self.check(ticket)
                     let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "198.18.0.1")
@@ -55,17 +84,28 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                     let dns = NEDNSSettings(servers: ["1.1.1.1", "2606:4700:4700::1111"])
                     dns.matchDomains = [""]; dns.matchDomainsNoSearch = true; settings.dnsSettings = dns
                     try await self.setTunnelNetworkSettings(settings)
+                    #if DEBUG
+                    if qa { PhoneVPNKeychain.qaPhase(30) }
+                    #endif
                     try self.check(ticket)
                     let fd = try Self.tunnelDescriptor()
-                    let (config, bridge) = try self.prepare(lease, fd: fd)
+                    let (config, bridge, tlsBridge) = try await self.prepare(lease, fd: fd)
+                    try self.check(ticket)
                     try await self.engine.start(config)
+                    #if DEBUG
+                    if qa { PhoneVPNKeychain.qaPhase(40) }
+                    #endif
                     if lease.free {
                         let sentinel=BrewSentinel();self.sentinel=sentinel
                         try await sentinel.start(config:lease.config)
                     }
                     try self.check(ticket)
                     self.adopt(bridge)
+                    self.adoptTLS(tlsBridge)
                     self.activeConfig = config; self.accept(lease)
+                    #if DEBUG
+                    if qa { PhoneVPNKeychain.qaPhase(50) }
+                    #endif
                     self.startWatchdog(ticket)
                     self.startRenewal(ticket, token: token, country: country, free: lease.free, fd: fd, interval: lease.refreshAfter, client: client)
                     completionHandler(nil)
@@ -73,6 +113,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                     self.sentinel?.stop();self.sentinel=nil
                     await self.engine.stop()
                     self.adopt(nil)
+                    self.adoptTLS(nil)
                     if self.revision == ticket { self.client?.close(); self.client = nil; self.startup = nil }
                     completionHandler(error is CancellationError ? PhoneVPNError.cancelled : ((error as? PhoneVPNError) ?? PhoneVPNError.service))
                 }
@@ -93,9 +134,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 do {
                     try await Task.sleep(nanoseconds: 2_000_000_000)
                     try self.check(ticket)
+                    #if DEBUG
+                    if self.isolatedQA, let bridge = self.nativeTLS { PhoneVPNKeychain.qaSnapshot(bridge.qaSnapshot()) }
+                    #endif
                     guard Date() < self.expiresAt, ProcessInfo.processInfo.systemUptime < self.monotonicExpiry else { throw PhoneVPNError.expired }
                     if !self.reasserting, try await !self.engine.isRunning() { throw PhoneVPNError.engine }
                     if !self.reasserting,self.freeToken != nil,self.sentinel?.alive != true { throw PhoneVPNError.service }
+                    if !self.reasserting, let transport = self.nativeTLS, !transport.alive { throw PhoneVPNError.service }
                 } catch is CancellationError { return }
                 catch { await self.fail(error, ticket: ticket); return }
             }
@@ -111,13 +156,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                     if routeFree { self.reasserting=true }
                     let lease = try await client.lease(token: token, country: country, free: routeFree)
                     try self.check(ticket)
-                    let (config, bridge) = try self.prepare(lease, fd: fd)
+                    let (config, bridge, tlsBridge) = try await self.prepare(lease, fd: fd)
+                    try self.check(ticket)
                     if config != self.activeConfig {
                         self.reasserting = true
                         self.sentinel?.stop();self.sentinel=nil
                         await self.engine.stop()
                         try self.check(ticket)
                         self.adopt(bridge)
+                        self.adoptTLS(tlsBridge)
                         try await self.engine.start(config)
                         if lease.free {
                             let sentinel=BrewSentinel();self.sentinel=sentinel
@@ -149,6 +196,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         sentinel?.stop();sentinel=nil;freeToken=nil
         await engine.stop(); activeConfig = nil; reasserting = false
         adopt(nil)
+        adoptTLS(nil)
         // Do not expose server/core error strings: they can contain credentials.
         cancelTunnelWithError((error as? PhoneVPNError) ?? PhoneVPNError.service)
     }
@@ -159,6 +207,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             await self.startup?.value
             await self.engine.stop()
             self.adopt(nil)
+            self.adoptTLS(nil)
             if let token=self.freeToken { await self.client?.stopFree(token:token) }
             self.freeToken=nil; self.client?.close(); self.client=nil
             self.startup = nil; self.renewal = nil; self.watchdog = nil; self.activeConfig = nil

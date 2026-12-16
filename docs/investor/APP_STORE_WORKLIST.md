@@ -19,7 +19,8 @@
 | FileTimestamp | В pinned Go/OpenSSL есть stat-family paths без доказанного допустимого purpose | Нужны reachable iOS call sites/purpose и SDK manifest либо безопасный rebuild + regression; reason не выдумывать |
 | AVISEN / Skill Genius | Разные signing/operator names зафиксированы, отношения не подтверждены | Дать сведения из AVISEN_OPERATOR_INFORMATION_REQUEST.md |
 | РФ/export/5.4 | Фактические recipient/crypto data собраны, применение требований не подтверждено полностью | Уполномоченный owner/специалист: документы/классификация/условия конкретной поставки |
-| Physical QA | После отключения других VPN/filters физический TLS PASS (TeaVPN/Apple 200). UI начисление времени выполнено; при старте VPN потерян Xcode remote-process channel. Полный VPN/IPv6 цикл пока не отмечен PASS | Телефон подключён; продолжить on-device проверку, не зависящую от Xcode control channel, и остальные real scenarios |
+| Physical QA | TLS TeaVPN/Apple 200/200; guest UI taps подтверждены. Registered QA: password/account, GB VPN, HTTPS IP/domain 200/200, ожидаемый выход PASS, session revoked. Guest KG2 HTTPS timeout остаётся | Продолжить guest diagnosis и IPv6/lock/LTE; см. VERIFICATION_20261215.md |
+| Новый guest TLS transport | Apple system TLS, strict verification; 173 unit tests PASS, self-signed peer rejected before app bytes. На iPhone KG2 HTTPS/exit подтверждены; API/часть запросов ещё нестабильны | Не объявлен финально готовым; новый signed candidate заменит старый archive 194829. См. NATIVE_TLS_GUEST_FIX_20261216.md |
 | Review credentials | Real HTTPS API login/account 200, active до 08.06.2027, созданный QA session отозван | Выполнено на серверном vhost; не равнозначно physical sign-in |
 | Apple access | Developer account читает app/privacy/TestFlight; pricing/availability 403 | Owner/Admin/App Manager того же provider; пароль/2FA не передавать в Git |
 | Apple status | 0.5.0 REJECTED, Build 9 attached, release MANUAL, TeaVPN Internal существует | После закрытия blockers загрузить final build, дождаться processing, проверить exact binary/permissions/territory |
@@ -46,6 +47,7 @@ iOS: 170 Swift tests, AppModel 39 assertions, Release flags guard; Store Preview
 сохранены; после исправления прокрутки language row адресные 2/2 PASS. Canary
 36/36 после Mongo purge — серверная проверка, не physical iPhone QA.
 
-Remote GitHub Actions для main проверяется отдельно после push; вывод workflow
-нельзя считать выполненным до фактического завершения. Бинарная передача и CI
-связаны с commit/asset checksums в release metadata.
+Remote GitHub Actions run 49635570963 для main dd65755 полностью SUCCESS:
+оба jobs, 170 Swift tests, Debug/Store Preview iPhone UI и полный iPad UI PASS.
+Новые диагностические изменения относятся к следующему checkpoint и проверяются
+отдельно. Бинарная передача и CI связаны с commit/asset checksums в release metadata.

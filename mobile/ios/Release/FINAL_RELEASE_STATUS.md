@@ -1,102 +1,136 @@
-> Актуальное продолжение 15.12: raw Xray/Nginx logging на NL2 отключены с сохранением
-> старых файлов; проверены zero configured clients/established Xray TCP sessions.
-> Backend deletion-retry overlay активирован на API/LV2: 301 paths + auth/health
-> PASS, live disposable guest/registered delete/retry PASS, revoked access=401.
-> Registry code присутствует, feature/independent authority остаётся disabled.
-> Physical TLS теперь PASS (TeaVPN/Apple 200); старт VPN оборвал Xcode remote
-> channel, полный цикл ещё проверяется. Source публикуется в main по прямому
-> поручению владельца. Текущий candidate: 20261215-194829, disclosure .2;
-> 185531 также superseded. Последующие документы инвестора: docs/investor.
-> Исторические результаты ниже, где они расходятся с этим update, не являются
-> текущими. App Store upload/resubmit/public release не выполнялись.
+# TeaVPN 0.5.0 (10): текущая готовность и передача
 
-# TeaVPN 0.5.0 (10): FINAL RELEASE STATUS
+> Обновление 16.12: новый guest TLS transport использует системную проверку TLS
+> Apple. 173 Swift tests PASS, включая отказ недоверенному сертификату. На iPhone
+> подтверждены HTTPS и KG2 exit, но API/некоторые запросы ещё нестабильны; IPv6
+> baseline отсутствует. Подробности: NATIVE_TLS_GUEST_FIX_20261216.md.
+> Archive 194829 ниже предшествует этому изменению и будет заменён новым
+> подписанным кандидатом; его 43-section comparison не относится к новому коду.
+> Новая сборка в Apple не загружалась. Release-ready не подтверждён.
 
-15 декабря 2026 года, МСК. **Подписанный финальный кандидат подготовлен;
-загрузка/повторная отправка/публичный выпуск не выполнены.** Условия технической
-и юридической готовности не закрыты. Этот отчёт имеет приоритет над прежними
-BUILD9_HANDOFF/BUILD10_FINAL_REPORT и historical baseline.
+Срез 15 декабря 2026 года. **Подписанный кандидат подготовлен и исходники
+переданы в main. К публикации в App Store приложение пока не готово.**
+Текущая работа относится только к App Store. Доступ инвестору к приватному
+репозиторию выдаёт владелец; Google Console исключена из задачи.
 
-## Статусы этапов
+## Сборка и исходники
 
-| Этап | Статус | Выполнено / оставшееся препятствие |
+- Канонический код: https://github.com/nikolasVO/teavpn/tree/main.
+- Вход для инвестора: [docs/investor/README.md](../../../docs/investor/README.md).
+- Подписанный кандидат: 0.5.0 (10), Team GYKLS69DQ3, Bundle app.teavpn.ios,
+  версия disclosure 2026-12-15.2.
+- XCArchive: `mobile/ios/build/app-store/20261215-194829/TeaVPN.xcarchive`.
+- Distribution IPA: `mobile/ios/build/app-store/20261215-194829/export/TeaVPN.ipa`.
+- IPA SHA-256: `91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f`.
+- Исходный checkpoint этой сборки: `a58577c4fcd2650923c847fd113077149a433152`;
+  последующие диагностические DEBUG-изменения указываются отдельно. История Git
+  сохранена, main обновлён fast-forward. Артефакты передаются отдельным private
+  prerelease; source ZIP привязан к commit тега. Exact hashes/provenance:
+  [BUILD_ARTIFACTS.json](../../../docs/investor/BUILD_ARTIFACTS.json).
+- Все четыре code signatures/profiles/entitlements проверены. Архив development
+  signed, IPA distribution signed. 43 Mach-O секции туннеля совпали с Build 9;
+  pinned криптография не менялась. В Release IPA нет developer launch flags,
+  mock guest token, QA suites или пароля ревьюера.
+- Предыдущие локальные archives 161401/163415/185531 superseded. Build 10
+  в App Store Connect не загружен, в TestFlight не устанавливался.
+
+## Production: что действительно применено
+
+| Пункт | Фактический результат | Ограничение |
 | --- | --- | --- |
-| 1. Исходные данные и прежняя работа | DONE | Прочитаны задание, локальные изменения, доказательства; ASC прочитана непосредственно. Build 10 свободен: в ASC 9/8/7. Bundle/team/version сохранены |
-| 2. Историческая Mongo-история | DONE | После явного owner/legal-hold подтверждения удалены ровно 50 161 records по согласованному manifest. Все 3 replicas: четыре коллекции 0. Protected users/profiles/balances не изменены |
-| 3. Все privacy-блокеры production | BLOCKED | Файлы/backup/старые узлы не входят в разрешённую очистку; NL2 network logging остаётся; 4 прежних узла полностью недоступны. Общие конечные сроки/полный erasure/registry/restore gate не deployed |
-| 4. RU/EN Privacy Policy | OWNER ACTION REQUIRED | Полные тексты согласованы владельцем; факт выполненного purge обновлён, предыдущие редакции сохранены. Source и policy-only overlay готовы, 4 browser render checks PASS. Публикация удержана до подтверждения operator/publisher/legal conditions |
-| 5. iOS-клиент | DONE | Guest deletion, confirm/cancel, durable deletion marker, RU/EN disclosure; новый fix: UI-test/live-QA paths только DEBUG, Release test flags всегда false. Дизайн/тарифы/IAP не менялись |
-| 6. Локальные unit/integration/UI проверки | DONE | Swift 170; AppModel 39; flags guard PASS. Store Preview 23 tests/9 skips/0 failures, iPad13 privacy 5/5. Debug initial 2 failures и targeted reruns сохранены; после исправления scroll теста финальные 2/2 PASS. Remote Actions не запускался |
-| 7. Physical/network/auth QA | OWNER ACTION REQUIRED | Предыдущий physical API TLS −9816/utun5[lte] не закрыт; подтверждения готовности телефона после отключения других VPN/фильтров пока нет. Apple/email OTP/Telegram interactive, Wi-Fi/LTE/lock/reconnect/leaks/IPv6 на physical не PASS |
-| 8. Финальная сборка | DONE | 0.5.0 (10), archive 20261215-194829. XCArchive/IPA, 4 signatures/entitlements/profiles/cert checks PASS; IPA Distribution, arm64, manifests 14/6, native sections 43/43 unchanged |
-| 9. Загрузка в Apple | BLOCKED | Developer может быть допустим для upload, но пользователь разрешил загрузку после обязательных технических/юридических проверок. FileTimestamp, export, publisher и physical/residual privacy ещё open; upload не запускался. Нужный архив открыт в Xcode |
-| 10. Export Compliance | OWNER ACTION REQUIRED | Фактическое шифрование проверено. У Build 9/8/7 сохранено usesNonExemptEncryption=false; основание exemption не доказано. Новые ответы/коды не назначены наугад. Нужны классификация exact supplied crypto и полномочия экспортёра |
-| 11. TestFlight | BLOCKED | Existing TeaVPN Internal найдена, новая группа не создавалась; 9/8/7 остаются. Build 10 отсутствует, поэтому добавить его/проверить установку пока невозможно |
-| 12. Скриншоты | DONE | 34 реальных simulator PNG RU/EN: iPhone17ProMax 1320×2868, iPad13 2064×2752; ZIP/receipt готовы. Guest result — isolated mock UI evidence, не production erasure. Снимки в ASC не заменялись |
-| 13. App Privacy | DONE | Реальная опубликованная декларация прочитана: 14 категорий/15 purposes, linked/no tracking, Analytics только User ID. Совпадает с таблицей/manifest. Browsing History сохраняется из-за остаточных copies/provider scope; новое publish не требовалось/не выполнялось |
-| 14. Карточка/территории/контакты | OWNER ACTION REQUIRED | Имя/Bundle/Utilities, primary en-US, content-rights, 4+, review contact/credentials и MANUAL прочитаны. Pricing/availability — 403 под Developer, RUS-only/free не подтверждены независимо. Advertising=true/contests=INFREQUENT_OR_MILD questionnaire нужно сверить под нужной ролью |
-| 15. Ответ Apple/Notes | DONE | EN/RU ответы обновлены после purge; Notes 3939 символов сохраняют login/VPN/Brew/router/deletion инструкции и 3 ответа. В переписку и live Notes не отправлены |
-| 16. Resubmit | BLOCKED | Нельзя просить единое подтверждение «всё готово», пока открыты критические требования. После их закрытия — итоговый отчёт/одно подтверждение, затем Reply + Notes + processed final build + resubmit + receipt статуса |
-| 17. После одобрения / public release | BLOCKED | Сейчас REJECTED, не Pending Developer Release. Публичный выпуск потребует отдельного подтверждения после одобрения и свежего smoke |
+| Новый сбор истории | Отключён на 10 действующих VPN nodes и обоих API; прежнее registry comparison / ip-api.com enrichment отключено | Не означает отсутствия всех сетевых/system logs |
+| Raw Nginx | Отключён на 11 текущих hosts, включая main/stream | UFW/security/system logs сохраняются |
+| Точный Mongo purge | Owner approval + no-holds: удалены 34 580 client_domains и 15 581 xray_activity по manifest `4af00ac2c95f36b5a595d0dc67a48005bd1501ce4db07db45d461e651ba1561f`; все 3 replicas: 4 target collections пусты | Файлы/backups/retired copies не входили; повторно apply не запускался |
+| Защищённые данные | Инварианты accounts/profiles/balances при purge PASS | Тарифы и действующие VPN права не менялись |
+| Retired NL2 | До restart проверены clients=0, established Xray TCP=0; raw Xray и Nginx отключены, non-log Xray hash сохранён, nginx -t PASS | Старые файлы сохранены; 4 других retired hosts недоступны и через alternate route |
+| Backend overlay | Checked deployer: candidate health/readiness, 301 route/auth checks; standby LV2 затем API активированы, rollback подготовлен | Присутствие остальных tools в main не означает их deployment |
+| Реальное удаление disposable identities | Guest/registered: DELETE и повторный DELETE=200, state/account и старый token/secret после удаления=401; 7 granular game collections=0 | Только специально созданные fixtures; не доказательство уничтожения всех backup |
+| Erasure registry / restore | Код установлен и изолированно проверен | Registry disabled: независимые key/authority/latest digest и обязательный restore gate не развёрнуты |
+| Серверный data plane после rollout | Повторный authenticated canary: 36/36, up=true, checked_at 2026-12-15T20:17:07.732971+00:00 | Первый прогон 35/36: DNS timeout RU3→SG; сохранён, не переписан как PASS |
 
-## Проблема / исправление / проверка / доказательство / остаточный риск
+Deployment receipts: `artifacts/investor-handoff-20261215/`:
+`API-backend-activate.json`, `LV2-backend-activate.json`,
+`live-deletion-verification.json`, `production-alternate-acceptance.json`,
+`post-erasure-canary.json`, `legacy-minimize.json`, `legacy-nginx-minimize.json`,
+`retired-alternate-inspection.json`. Они приватны и не добавляются в Git.
+Первичный purge и replica receipts: `artifacts/final-release-20261215/`.
 
-| Проблема | Исправление | Проверка | Доказательство | Остаточный риск |
-| --- | --- | --- | --- | --- |
-| История в live Mongo | Точный history-only purge после owner approval | 34 580 + 15 581 удалены, все 3 replicas 0; protected invariant PASS | approved-history-erasure.json, history-after-commit.json, gb-replica-check.json | Старые файлы/copies не удалены; без restore gate возможен возврат из старого backup |
-| Тестовые аргументы в Release | DEBUG gate и RuntimeFlags=false | Actual IPA markers absent; отдельный Release/Debug executable guard PASS | RuntimeFlags.swift, release-content-check.json | Native FileTimestamp этим не устраняется |
-| Guest deletion отсутствовал | UI confirm/result/marker и explicit new guest | Unit/UI PASS, no silent recreation | BrewModel/Profile/tests | Current backend erasure частичный; физический полный цикл не PASS |
-| Language UI test ошибочно нажимал невидимую строку | Scroll выше tab bar перед tap с frame assertion | Targeted Debug 2/2 PASS | demo-scroll-fixed.xcresult | Первый full Debug run не объявляется задним числом успешным |
-| Policy устарела | RU/EN, источник синхронизирован, policy-only AST overlay | TSC + 4 local render checks PASS; terms/refund byte-preserved | policy-source-sync.json, policy-browser.json | Public URL ещё старой редакции; юридические условия не подтверждены |
-| Прямой маршрут к production failed | Проверка через авторизованный GB hop | API/LV2 health/ready/providers 200; reviewer login/account 200, QA session revoked | production-alternate-acceptance.json, review-account-verification-on-api.json | Не доказательство работы с physical RUS Wi-Fi/LTE; direct failures сохранены |
-| Native/export/publisher | Exact binary dossier + legal decisions | Crypto bytes unchanged, AVISEN signer подтверждён | candidate-verification.json, RUSSIA_EXPORT_PUBLISHER_DECISIONS.md | Нужны фактические документы/допустимые purposes; не заменять согласием или подписью |
+## Проверки и реальные ограничения
 
-Все receipts этого обновления — `artifacts/final-release-20261215/`.
-Детальная текущая матрица VPN-данных и исторический baseline:
-[APP_REVIEW_VPN_EVIDENCE.md](APP_REVIEW_VPN_EVIDENCE.md).
+Локально: 204 backend tests PASS с отдельной loopback Mongo replica set;
+170 Swift tests PASS, AppModel 39 assertions и Release flags guard PASS.
+Store Preview: 23 tests, 9 expected skips, 0 failures; iPad privacy 5/5.
+После disclosure .2 адресные privacy/guest UI: 2/2 iPhone и 2/2 iPad PASS.
+Initial Debug failures сохранены; language-row scroll исправлен и адресно
+проверен 2/2. Remote CI для main dd65755 полностью SUCCESS (оба jobs):
+https://github.com/nikolasVO/teavpn/actions/runs/49635570963.
+Debug iPhone 23 tests/9 skips/0 failures, Store Preview iPhone 23/9/0,
+iPad 23/8/0. Следующий диагностический checkpoint проверяется отдельно.
 
-## Фактическая передача и 13 обязательных пунктов
+Physical iPhone: после отключения других VPN/filters строгий TLS к TeaVPN/Apple
+200/200. Реальный guest загрузился, 40 UI taps начислены. При старте VPN
+потерян Xcode control channel. Отдельная автономная on-device проверка получила
+connected=true, но HTTPS/DNS probes завершились timeout; полноценный VPN PASS
+не заявляется. Повтор с HTTPS по literal IP и удержанием экрана включённым
+проводится отдельно. Registered QA на iPhone: настоящий password login, account
+load/active subscription, GB VPN, HTTPS по IP/domain 200/200, expected GB exit
+подтверждены. Созданная QA session отозвана. Это SDK/API device test, не проверка
+всего sign-in UI. Guest deletion UI на физическом устройстве,
+IPv6 baseline/tunnel/leak, Wi-Fi/LTE, lock/reconnect и interactive Apple/email OTP/
+Telegram ещё не объявлены PASS. Simulator/server проверки их не заменяют.
 
-1. **Финальная локальная сборка:** 0.5.0 (10). В Apple фактически загружена последней 0.5.0 (9). Ранние локальные Build 10 archives 161401/163415 superseded.
-2. **XCArchive:** `mobile/ios/build/app-store/20261215-194829/TeaVPN.xcarchive`. **IPA:** `mobile/ios/build/app-store/20261215-194829/export/TeaVPN.ipa`. Архив открыт в Xcode; Distribute/Upload/Submit не нажимались.
-3. **IPA SHA-256:** `91d00df52f8ea12ece30e0b8c964261d8da244f582801340a3cc301aa90be20f`.
-4. **CI:** локальные результаты выше; remote GitHub Actions не запускался, незакоммиченное дерево целиком не публиковалось. Backend 65 + отдельная selection 89 PASS из предыдущего прогона применимы к неизменившимся модулям, hashes backend-пакета проверяются. Full Debug initial FAIL/targeted corrected PASS явно разделены.
-5. **Physical:** новый PASS не получен; прежний TLS −9816, необходим повтор после действий с телефоном. Canary/core/UI не заменяют physical сценарии.
-6. **Production:** разрешённый Mongo purge committed, все три replicas 0/0/0/0; API/LV2 health/ready/providers 200 после purge. Reviewer account: 200/200, active до 08.06.2027, созданный QA session отозван=200. Post-purge data-plane canary: 36/36 routes, up=true, checked_at 2026-12-15T19:27:41.137009+00:00; receipt post-erasure-canary.json. Защитные механизмы/активные права/тарифы не отключались и не менялись.
-7. **Privacy Policy:** RU/EN подготовлены, owner agreed; фактическое изменение после purge отражено, предыдущий текст сохранён. Локальный render 4/4 PASS. Не опубликованы до operator/publisher/legal closure; live `/legal/privacy` пока прежний, HTTP 200 через task proxy. English candidate `/legal/privacy-en` только подготовлен.
-8. **App Privacy:** опубликованные 14 категорий прочитаны/совпали; не снимали Browsing History. Новая публикация не выполнялась.
-9. **Export Compliance:** OPEN. Сохранённый false у Build 9 не равен доказанной корректности; новый exemption/CCATS/ANSSI code не выдуман.
-10. **TestFlight:** группа TeaVPN Internal существует; 9/8/7 остаются; Build 10 не загружен, установки Build 10 через TestFlight нет.
-11. **App Review:** 0.5.0 REJECTED, submission UNRESOLVED_ISSUES, Build 9 attached; release MANUAL. Ответ/Notes/resubmit этой работой не отправлены.
-12. **Действия владельца:** вход с правами в подготовленном отдельном Chrome; документы AVISEN/Skill Genius (уже обещаны позднее); решения по РФ/export/5.4 и поставщикам/срокам; отдельный reviewed scope для files/backups/retired/registry rollout; подготовка iPhone и интерактивных auth accounts. A-purge уже разрешён/выполнен, повторного разрешения на него не нужно.
-13. **Публичная ссылка:** фактический storefront listing после выпуска не подтверждён; активную ссылку не заявляем. App ID 6845230672 известен, но это не receipt публикации.
+## Документы, право и App Store Connect
 
-## Документы и пакеты
+RU/EN политики подготовлены и согласованы по содержанию, source согласован с
+документами. Текущая редакция отражает purge и отключение NL2 logging.
+Policy-only overlay подготовлен; terms/refund byte-preserved. Новый текст
+**не опубликован**: остаются ранее установленные operator/publisher/legal
+условия. Согласие с текстом не устанавливает фактические договоры/страны/сроки.
 
-- [Русская policy](PRIVACY_POLICY_FINAL.md), [English policy](PRIVACY_POLICY_FINAL_EN.md).
-- [Все 35 App Privacy categories](APP_PRIVACY_FINAL.md).
-- [Ответ Apple EN](APP_REVIEW_VPN_RESPONSE_EN.md), [перевод RU](APP_REVIEW_VPN_RESPONSE_RU.md).
-- [Notes ≤4000](APP_REVIEW_NOTES_FINAL.md), [доказательства](APP_REVIEW_VPN_EVIDENCE.md).
-- [Решения владельца](FINAL_OWNER_APPROVALS.md), [production scope](PRIVACY_PRODUCTION_APPROVAL_BUILD10.md), [юридические/export decisions](RUSSIA_EXPORT_PUBLISHER_DECISIONS.md).
-- `artifacts/final-release-20261215/TeaVPN-Build10-privacy-screenshots.zip` — 34 PNG + receipt/README.
-- `artifacts/final-release-20261215/policy-publication-candidate/` — точный двуязычный overlay; hashes в policy-publication-receipt.json. Previous approved/pre-erasure texts сохранены отдельно. Публиковать только после проверки baseline hashes на обоих roots и согласования актуальных фактов.
-- Backend-кандидат: `artifacts/build10-privacy-20261215/production-payload.tar.gz`, SHA `742a5b8c1db4f0df6be6142d41988b5d3d3132d644c55c9b7e52d8ae4c46dcf8`; checked-deployer validation PASS, не deployed.
-- Итоговая проверка передачи: `artifacts/final-release-20261215/final-handoff-receipt.json`, `SHA256SUMS`.
+App Privacy: live 14 категорий совпали с таблицей, linked/no tracking,
+Analytics только User ID. Browsing History не снята из-за неустранённых copies.
+Notes включают прежние reviewer instructions и три ответа, меньше 4000 символов.
+Ответы Apple и Notes не отправлены.
 
-## Минимальный следующий шаг для доступа и дальнейшая отправка
+Критические открытые вопросы:
 
-В отдельном обычном Google Chrome профиле открыт Apple login через task-only
-SOCKS на 127.0.0.1:10882 (GB). Общий proxy Mac не менялся; cookies/профиль приватны
-и gitignored. Окно Chrome for Testing закрыто после проблемы entitlement Touch ID;
-использовать обычный Chrome. Доступ владельца/2FA выполняются пользователем,
-пароли и коды в чат не передаются. Task session metadata хранится приватно.
-Прокси нужен, пока открыто это окно; после завершения его следует закрыть вместе
-с task SSH session, не затрагивая другие VPN/процессы.
+1. Реальная передача трафика на iPhone и остальные physical auth/network сценарии.
+2. AVISEN / ТОО «Skill Genius»: юрлицо, membership/team, право публикации и
+   operator/processor roles. Владелец обещал сведения позднее; NDA по KG не
+   позволяет объявлять неизвестную инфраструктуру собственной.
+3. FileTimestamp в pinned Go/OpenSSL: нужны реальные reachable call sites и
+   допустимые purposes/SDK manifest либо безопасный rebuild + regression.
+   Подпись/совпадение crypto bytes не устраняют этот вопрос.
+4. Exact export classification, условия РФ и Guideline 5.4: все получатели,
+   договорная цепочка, физические страны copies, доступ и retention.
+5. Retired hosts, log/backup copies, обоснованные сроки и independent restore
+   suppression. На blanket удаление 419 inventory files разрешения нет;
+   нужен отдельный reviewed content scope/holds. Разрешённый Mongo purge завершён.
+6. Законная роль Owner/Admin/App Manager того же provider: текущий Developer
+   получает 403 на prices/territories. Фактические RUS-only/free пока не доказаны.
 
-Одна только смена роли не закрывает legal/native/device requirements. Сейчас
-upload не запускается и «готовность к resubmit» не запрашивается. После закрытия
-условий загрузка разрешена заданием: проверить доступный Xcode/Transporter/ASC
-способ, загрузить exact approved IPA, дождаться processing, проверить warnings,
-выбрать его в существующей версии и группе. После отдельного финального
-подтверждения — Reply/Notes/resubmit. Public release — ещё одно подтверждение
-после одобрения, вручную, с проверкой реальной storefront-ссылки.
+ASC: версия 0.5.0 REJECTED, submission UNRESOLVED_ISSUES, Build 9 attached,
+release MANUAL. TeaVPN Internal существует, 9/8/7 в группе; Build 10 не загружен.
+Reviewer password login/account проверены на HTTPS vhost: 200/200, access до
+08.06.2027, созданная QA session отозвана. Это не physical sign-in.
+Новые сертификаты не создавались/не отзывались. Цены не менялись.
+
+После закрытия требований: exact build upload → processing/export → проверить
+App Privacy/metadata/территорию/цену → разрешённая TestFlight проверка → итоговый
+отчёт и одно подтверждение resubmit. Reply/Notes/resubmit затем выполняются
+вместе с фиксацией exact attached build. Публичный выпуск — отдельное
+подтверждение после Apple approval и свежего smoke. Активный storefront URL
+не заявляется; известный App ID 6845230672 не является receipt публикации.
+
+## Материалы
+
+- [Ответ Apple EN](APP_REVIEW_VPN_RESPONSE_EN.md), [перевод RU](APP_REVIEW_VPN_RESPONSE_RU.md),
+  [Notes](APP_REVIEW_NOTES_FINAL.md), [полная evidence matrix](APP_REVIEW_VPN_EVIDENCE.md).
+- [Policy RU](PRIVACY_POLICY_FINAL.md), [Policy EN](PRIVACY_POLICY_FINAL_EN.md),
+  [App Privacy](APP_PRIVACY_FINAL.md), [owner approvals](FINAL_OWNER_APPROVALS.md).
+- [Подробный запрос инвестору по AVISEN](../../../docs/investor/AVISEN_OPERATOR_INFORMATION_REQUEST.md),
+  [worklist](../../../docs/investor/APP_STORE_WORKLIST.md),
+  [проверка кода/IPA](../../../docs/investor/BUILD_AND_REVIEW.md).
+
+Исторические baseline и ранние ограничения остаются в evidence и Git history.
+Этот документ заменяет прежний срез готовности; прошлые FAIL не удалены.

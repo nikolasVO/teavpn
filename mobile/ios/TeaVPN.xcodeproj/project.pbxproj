@@ -533,6 +533,12 @@
 			"path" = "GostTLS.swift";
 			"sourceTree" = "<group>";
 		};
+		"D69E159E6A2524D160178102" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "NativeTLSBridge.swift";
+			"sourceTree" = "<group>";
+		};
 		"C4D7E9E5B94C45CA59CD3958" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -550,6 +556,7 @@
 			"children" = (
 				"061FACDE94267EE47F6255D5",
 				"13D24B60468D2CDD93A64BC0",
+				"D69E159E6A2524D160178102",
 				"C4D7E9E5B94C45CA59CD3958",
 				"B0D3CD63F029825377C4B047",
 			);
@@ -1151,6 +1158,14 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "13D24B60468D2CDD93A64BC0";
 		};
+		"D41E0D95D33DAAB30965C477" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D69E159E6A2524D160178102";
+		};
+		"FE41D9DDEFB07E3931599689" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D69E159E6A2524D160178102";
+		};
 		"58D76DB0145A15FD457ACE49" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "C4D7E9E5B94C45CA59CD3958";
@@ -1231,6 +1246,7 @@
 				"432F7E431E9F7E1C1DCA9975",
 				"B7A1FC64604983177F4B7A34",
 				"D087159C1D723479F30642C9",
+				"D41E0D95D33DAAB30965C477",
 				"58D76DB0145A15FD457ACE49",
 				"1C21D9FF4B53D416307DA598",
 			);
@@ -1291,6 +1307,7 @@
 			"files" = (
 				"F244F6774442DD6925EE7961",
 				"DA45830A739D06F6F9747168",
+				"FE41D9DDEFB07E3931599689",
 				"2E40329D513C2D5CA62E855B",
 				"8D241A262FB2D2855F1B83B5",
 				"08EA2D1C9EE82F92E6525714",

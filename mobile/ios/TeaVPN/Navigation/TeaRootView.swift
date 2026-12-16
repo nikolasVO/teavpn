@@ -50,15 +50,34 @@ private struct TeaServiceView: View {
         // The owner still connects through the normal disclosure/permission UI.
         .task {
             guard ProcessInfo.processInfo.arguments.contains("-live-free-vpn-check"),
+                  ProcessInfo.processInfo.arguments.contains("-live-privacy-qa"),
                   !model.nativeAccount.authenticated else { return }
+            UIApplication.shared.isIdleTimerDisabled = true
+            defer { if !ProcessInfo.processInfo.arguments.contains("-live-qa-keep-awake") { UIApplication.shared.isIdleTimerDisabled = false } }
             let file=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("free-vpn-check.json")
             try? FileManager.default.removeItem(at:file)
             var report:[String:Any]=["connected":false,"https_ok":false,"kg2_exit":false,"country_kg":false]
+            func persist() {
+                if let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) { try? data.write(to: file, options: .atomic) }
+            }
+            PhoneVPNKeychain.clearQAPhase()
+            let ipv6Configuration = URLSessionConfiguration.ephemeral
+            ipv6Configuration.timeoutIntervalForRequest = 5; ipv6Configuration.timeoutIntervalForResource = 6
+            let ipv6Session = URLSession(configuration: ipv6Configuration)
+            defer { ipv6Session.invalidateAndCancel() }
+            let ipv6URL = URL(string: "https://ipv6.icanhazip.com")!
+            let ipv6Before = try? await ipv6Session.data(from: ipv6URL)
+            let ipv6BaselineOK = (ipv6Before?.1 as? HTTPURLResponse)?.statusCode == 200
+            report["ipv6_baseline_available"] = ipv6BaselineOK
             do {
                 var attempted=false
                 for _ in 0..<120 {
                     try Task.checkCancellation()
+                    let phase = PhoneVPNKeychain.qaPhase()
+                    report["native_phase"] = phase
+                    if phase >= 80 { break }
                     if model.phoneVPN.status == .connected { break }
+                    if attempted, !model.phoneVPN.active, model.phoneVPN.issue != nil { break }
                     // This explicit development check may reuse consent and a
                     // system profile already approved by the owner. Earn a
                     // bounded test budget through the normal tap/outbox API.
@@ -72,6 +91,9 @@ private struct TeaServiceView: View {
                         }
                         await model.brew.flush()
                         report["test_taps"]=taps
+                        report["balance_seconds"] = model.brew.state?.balanceSeconds ?? -1
+                        report["qa_owner"] = model.brew.state?.owner ?? ""
+                        report["phase"] = "attempting"; persist()
                         if model.brew.canConnect,let token=model.brew.token {
                             await model.phoneVPN.connectBrew(token:token)
                         }
@@ -82,14 +104,15 @@ private struct TeaServiceView: View {
                     throw URLError(.timedOut)
                 }
                 report["connected"]=true
+                report["phase"] = "connected"; persist()
                 let config=URLSessionConfiguration.ephemeral
-                config.timeoutIntervalForRequest=8;config.timeoutIntervalForResource=10
+                config.timeoutIntervalForRequest=15;config.timeoutIntervalForResource=20
                 let session=URLSession(configuration:config)
                 defer { session.invalidateAndCancel();model.phoneVPN.disconnect() }
                 let nonce=UUID().uuidString.lowercased()
                 report["probe_id"]=nonce
                 var probes:[[String:Any]]=[]
-                for address in ["https://www.cloudflare.com/cdn-cgi/trace","https://api.ipify.org?format=json","https://teavpn.cc/api/health/ios-"+nonce] {
+                for address in ["https://1.1.1.1/cdn-cgi/trace","https://www.cloudflare.com/cdn-cgi/trace","https://api.ipify.org?format=json","https://teavpn.cc/api/tea-brew/v1/auth/providers"] {
                     let url=URL(string:address)!
                     var probe:[String:Any]=["host":url.host!]
                     do {
@@ -118,13 +141,99 @@ private struct TeaServiceView: View {
                         probe["errors"]=errors
                     }
                     probes.append(probe)
+                    report["probes"] = probes; persist()
                 }
                 report["probes"]=probes
+                if let token = model.brew.token {
+                    do {
+                        let state = try await BrewHTTPClient.shared.state(token: token)
+                        report["state_through_vpn"] = state.owner == model.brew.state?.owner && state.guest
+                    } catch { report["state_through_vpn"] = false; report["state_error_code"] = (error as NSError).code }
+                }
+                let ipv6During = try? await ipv6Session.data(from: ipv6URL)
+                let ipv6TunnelOK = (ipv6During?.1 as? HTTPURLResponse)?.statusCode == 200
+                report["ipv6_tunnel_available"] = ipv6TunnelOK
+                report["ipv6_same_address_bypass"] = ipv6BaselineOK && ipv6TunnelOK && ipv6Before?.0 == ipv6During?.0
             } catch {
                 report["error_code"]=(error as NSError).code
             }
+            report["vpn_state"] = String(describing: model.phoneVPN.status)
+            report["native_phase"] = PhoneVPNKeychain.qaPhase()
+            report["adapter_stats"] = PhoneVPNKeychain.qaSnapshot()
+            PhoneVPNKeychain.clearQAPhase()
+            report["phase"] = "finished"
             if let data=try? JSONSerialization.data(withJSONObject:report,options:[.sortedKeys]) {
                 try? data.write(to:file,options:.atomic)
+            }
+        }
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-live-paid-vpn-check"),
+                  ProcessInfo.processInfo.arguments.contains("-live-privacy-qa"),
+                  !model.nativeAccount.authenticated else { return }
+            UIApplication.shared.isIdleTimerDisabled = true
+            defer { if !ProcessInfo.processInfo.arguments.contains("-live-qa-keep-awake") { UIApplication.shared.isIdleTimerDisabled = false } }
+            let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            let input = directory.appendingPathComponent("registered-qa-input.json")
+            let output = directory.appendingPathComponent("registered-vpn-check.json")
+            var report: [String: Any] = ["connected": false, "https_ok": false]
+            var login: NativeAccountLogin?
+            do {
+                let data = try Data(contentsOf: input)
+                try FileManager.default.removeItem(at: input)
+                guard let credentials = try JSONSerialization.jsonObject(with: data) as? [String: String],
+                      let email = credentials["email"], let password = credentials["password"],
+                      let country = credentials["country"] else { throw PhoneVPNError.invalidConfiguration }
+                let api = NativeAccountHTTPClient()
+                let session = try await api.login(email: email, password: password, installationID: UUID())
+                login = session
+                report["password_login"] = true
+                let account = try await api.account(token: session.token)
+                report["account_loaded"] = true
+                report["subscription_active"] = account.subscription.status == "active"
+                await model.phoneVPN.connect(token: session.token, country: country)
+                for _ in 0..<40 {
+                    if model.phoneVPN.status == .connected { break }
+                    if !model.phoneVPN.active, model.phoneVPN.issue != nil { break }
+                    try await Task.sleep(nanoseconds: 1_000_000_000)
+                }
+                guard model.phoneVPN.status == .connected else { throw PhoneVPNError.tunnel }
+                report["connected"] = true
+                let configuration = URLSessionConfiguration.ephemeral
+                configuration.timeoutIntervalForRequest = 8; configuration.timeoutIntervalForResource = 10
+                let probe = URLSession(configuration: configuration)
+                defer { probe.invalidateAndCancel() }
+                var probes: [[String: Any]] = []
+                for address in ["https://1.1.1.1/cdn-cgi/trace", "https://www.cloudflare.com/cdn-cgi/trace"] {
+                    do {
+                        let (data, response) = try await probe.data(from: URL(string: address)!)
+                        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+                        if code == 200 { report["https_ok"] = true }
+                        let lines = String(decoding: data, as: UTF8.self).split(separator: "\n")
+                        report["expected_exit"] = lines.contains(Substring("ip=" + (credentials["expected_ip"] ?? "")))
+                        probes.append(["host": URL(string: address)!.host!, "status": code])
+                    } catch { probes.append(["host": URL(string: address)!.host!, "error_code": (error as NSError).code]) }
+                }
+                report["probes"] = probes
+            } catch { report["error_code"] = (error as NSError).code }
+            model.phoneVPN.disconnect(clearSession: true)
+            if let login {
+                for _ in 0..<15 {
+                    if !model.phoneVPN.active, model.phoneVPN.status != .disconnecting { break }
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                }
+                var request = URLRequest(url: URL(string: "https://teavpn.cc/api/mobile/v1/devices/" + login.deviceID)!)
+                request.httpMethod = "DELETE"; request.setValue("Bearer " + login.token, forHTTPHeaderField: "Authorization")
+                let configuration = URLSessionConfiguration.ephemeral
+                configuration.timeoutIntervalForRequest = 8; configuration.timeoutIntervalForResource = 10
+                let cleanup = URLSession(configuration: configuration)
+                defer { cleanup.invalidateAndCancel() }
+                let response = try? await cleanup.data(for: request)
+                report["qa_session_revoked"] = (response?.1 as? HTTPURLResponse)?.statusCode == 200
+                // This identifier permits scoped server-side cleanup if the network reply was lost.
+                report["qa_device_id"] = login.deviceID
+            }
+            if let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) {
+                try? data.write(to: output, options: .atomic)
             }
         }
         #endif

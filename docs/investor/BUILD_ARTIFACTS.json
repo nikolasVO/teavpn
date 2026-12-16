@@ -66,6 +66,11 @@
     "TeaVPN-0.5.0-build10.xcarchive.zip": {
       "sha256": "ca318370d2aa835082edeb9162096a4729ba3254f518ebdb5aa9c302ebcf05e3",
       "bytes": 22855394
+    },
+    "TeaVPN-Build10-privacy-screenshots.zip": {
+      "sha256": "e250ee3fa6d56af1336d4fe1ba19fc6faeac71cd347c72eca6c87de93c36a72c",
+      "bytes": 16954269
     }
-  }
+  },
+  "superseded_by_unarchived_system_tls_source": true
 }

@@ -50,7 +50,7 @@ struct PhoneVPNLease {
 /// environment variables, direct fallbacks or an unverified split-routing policy.
 enum PhoneVPNConfiguration {
     static let mtu = 1400
-    static func runtime(_ source: Data, tunFD: Int32, gostLocalPort: UInt16? = nil) throws -> String {
+    static func runtime(_ source: Data, tunFD: Int32, gostLocalPort: UInt16? = nil, tlsLocalPort: UInt16? = nil) throws -> String {
         guard tunFD >= 0, !source.isEmpty, source.count <= 262144,
               let root = try JSONSerialization.jsonObject(with: source) as? [String: Any] else {
             throw PhoneVPNError.invalidConfiguration
@@ -83,6 +83,7 @@ enum PhoneVPNConfiguration {
             runtimeUser["flow"] = flow
         }
         let key = security == "tls" ? "tlsSettings" : "realitySettings"
+        guard tlsLocalPort == nil || (tlsLocalPort != 0 && gost == nil && network == "tcp" && security == "tls" && (user["flow"] as? String ?? "").isEmpty) else { throw PhoneVPNError.invalidConfiguration }
         guard let secure = stream[key] as? [String: Any],
               secure["allowInsecure"] == nil || secure["allowInsecure"] as? Bool == false,
               secure["allowInsecureIfPinnedPeerCertificate"] == nil || secure["allowInsecureIfPinnedPeerCertificate"] as? Bool == false,
@@ -124,9 +125,10 @@ enum PhoneVPNConfiguration {
             }
             safeStream["xhttpSettings"] = safeHTTP
         }
+        if tlsLocalPort != nil { safeStream = ["network": "tcp", "security": "none"] }
         let outbound: [String: Any] = ["tag": "tea-proxy", "protocol": "vless",
-            "settings": ["vnext": [["address": gost == nil ? address : "127.0.0.1",
-                                    "port": gostLocalPort.map(Int.init) ?? port, "users": [runtimeUser]]]], "streamSettings": safeStream]
+            "settings": ["vnext": [["address": gost == nil && tlsLocalPort == nil ? address : "127.0.0.1",
+                                    "port": tlsLocalPort.map(Int.init) ?? gostLocalPort.map(Int.init) ?? port, "users": [runtimeUser]]]], "streamSettings": safeStream]
         let runtime: [String: Any] = ["log": ["loglevel": "none", "access": "none", "error": "none"],
             "env": ["xray.tun.fd": String(tunFD)],
             "inbounds": [["tag": "tea-tun", "protocol": "tun", "settings": ["name": "teavpn", "mtu": mtu]]],

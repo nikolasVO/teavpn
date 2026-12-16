@@ -15,6 +15,8 @@ build artifacts остаются вне Git согласно .gitignore. Signed 
 синтетическим test fixtures (включая подписанный example payload). Пароль
 действующего reviewer account отдельной проверкой в source не найден.
 Это целевой scan/review, а не математическая гарантия отсутствия любой тайны.
+Повторный scan после добавления BUILD_ARTIFACTS.json: 24 срабатывания; три новых
+совпадения проверены как 64-символьные SHA-256 в manifest, не credentials.
 Сырые scan отчёты и production receipts не публикуются, секретные значения не
 добавляются в issue/commit/README.
 

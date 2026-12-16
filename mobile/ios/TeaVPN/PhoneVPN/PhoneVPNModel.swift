@@ -72,7 +72,15 @@ final class PhoneVPNModel: ObservableObject {
             try check(ticket)
             try await value.loadFromPreferences()
             try check(ticket)
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-live-privacy-qa") {
+                PhoneVPNKeychain.qaPhase(0)
+                try value.connection.startVPNTunnel(options: ["qa": NSNumber(value: true),
+                    "qaNativePreflight": NSNumber(value: ProcessInfo.processInfo.arguments.contains("-live-native-preflight"))])
+            } else { try value.connection.startVPNTunnel() }
+            #else
             try value.connection.startVPNTunnel()
+            #endif
             updateStatus()
         } catch is CancellationError { return }
         catch {
