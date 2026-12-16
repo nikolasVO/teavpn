@@ -8,9 +8,46 @@ import tempfile
 import subprocess
 import sys
 import urllib.request
+import urllib.error
+import http.client
+import ssl
+import time
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def fetch_archive(url, archive, expected_sha256, attempts=4):
+    """Retry only transient transport failures; every attempt starts a fresh file.
+
+    The pinned URL/hash and system TLS verification are unchanged. Invalid
+    certificates, non-transient HTTP errors and checksum mismatch fail closed.
+    """
+    for attempt in range(attempts):
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=archive.parent, delete=False) as tmp:
+                temporary = pathlib.Path(tmp.name)
+                with urllib.request.urlopen(url, timeout=30) as response:
+                    shutil.copyfileobj(response, tmp)
+            if hashlib.sha256(temporary.read_bytes()).hexdigest() != expected_sha256:
+                raise ValueError("VPN core checksum mismatch")
+            temporary.replace(archive)
+            return
+        except urllib.error.HTTPError as error:
+            if error.code not in (408, 429, 500, 502, 503, 504) or attempt + 1 == attempts:
+                raise
+        except urllib.error.URLError as error:
+            if isinstance(error.reason, ssl.SSLCertVerificationError) or attempt + 1 == attempts:
+                raise
+        except (TimeoutError, ConnectionError, http.client.IncompleteRead):
+            if attempt + 1 == attempts:
+                raise
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        print(f"Transient VPN core download failure; retry {attempt + 2}/{attempts}", file=sys.stderr)
+        time.sleep(2 ** attempt)
 
 
 def main():
@@ -19,17 +56,7 @@ def main():
     vendor.mkdir(exist_ok=True)
     archive = vendor / "libxray-apple-cgo.zip"
     if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != lock["sha256"]:
-        with tempfile.NamedTemporaryFile(dir=vendor, delete=False) as tmp:
-            temporary = pathlib.Path(tmp.name)
-            try:
-                with urllib.request.urlopen(lock["url"], timeout=120) as response:
-                    shutil.copyfileobj(response, tmp)
-                tmp.close()
-                if hashlib.sha256(temporary.read_bytes()).hexdigest() != lock["sha256"]:
-                    raise ValueError("VPN core checksum mismatch")
-                temporary.replace(archive)
-            finally:
-                temporary.unlink(missing_ok=True)
+        fetch_archive(lock["url"], archive, lock["sha256"])
     with tempfile.TemporaryDirectory(dir=vendor) as work:
         with zipfile.ZipFile(archive) as contents:
             for entry in contents.infolist():

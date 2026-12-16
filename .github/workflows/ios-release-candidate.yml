@@ -68,6 +68,8 @@ jobs:
           persist-credentials: false
       - name: Toolchain
         run: xcodebuild -version
+      - name: Native download integrity and retry checks
+        run: python3 -m unittest discover -s mobile/ios/Tests -p 'test_vpn_core_fetch.py'
       - name: Verified native library
         run: python3 mobile/ios/Scripts/fetch-vpn-core.py
       - name: Reproducible project and public configuration
