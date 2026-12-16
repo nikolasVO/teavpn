@@ -1,0 +1,77 @@
+# Подготовка App Store: 17 декабря 2026 года
+
+Текущий запрос владельца: публикация приложения, передача инвестору отменена;
+все текущие территории App Store, кроме материкового Китая; конкурсы отложены.
+Основная инструкция: [APP_STORE_PUBLISH_GUIDE_RU.md](APP_STORE_PUBLISH_GUIDE_RU.md).
+Машинный план: [APP_STORE_RELEASE_PLAN.json](APP_STORE_RELEASE_PLAN.json).
+
+## Исходники и сохранение конкурсов
+
+Полная прежняя iOS-реализация сохранена в каноническом репозитории в ветке
+`archive/ios-contests-20261217`, commit
+`864dfacc54d42fd1591cfb302bcbde36d01ad2bb`. Она содержит состояния/запросы
+лидеров, призов, claim и правил. Это исторический snapshot; не deployment branch.
+
+В текущем исходном коде удалены пять DTO конкурсов, `leagueEnabled`, enum
+`.league` и недоступная заглушка этой панели. Из раскрытия удалено описание
+будущей выдачи призов; версия `2026-12-17.1`. Проверен поиск оставшихся моделей,
+панели и обращений к конкурсным endpoints в iOS. Отдельная проверка API-совместимости
+декодирует состояние с `league_enabled=false`, `true` и без этого поля: баланс,
+нажатия и права бесплатного доступа сохраняются. Серверный флаг не создаёт панели
+конкурсов в клиенте. Базовый TEA BREW, серверные данные, тарифы и балансы не менялись.
+
+## Проверки текущего исходного кода
+
+| Проверка | Результат | Ограничение |
+| --- | --- | --- |
+| Swift Package | 174 tests, 0 failures | Включает новый тест совместимости; не physical QA |
+| Release arm64 iPhone app + PacketTunnel | Build PASS, native locks проверены | Unsigned; не App Store archive/upload |
+| Store Preview UI: принятие/повторное чтение disclosure | PASS | iPhone Simulator iOS26.0.1, Swift -O |
+| Store Preview UI: отмена/подтверждение удаления гостя | PASS | Изолированные mock stores; не production deletion |
+| Политики RU/EN ↔ frontend | 20 sections/96 paragraphs exact match | Только prepared source; сайт не публиковался |
+| Остальные legal objects | Bytes unchanged | Terms/refund/requisites не переписаны |
+| Frontend TypeScript | Typecheck PASS | Текст политики, без deployment |
+| Release plan/локальные ссылки | JSON valid; local links checked, 0 broken | Не подтверждает сохранение ASC |
+| Прежний Build11 tag | Все58 shipping hashes подтверждены по immutable tag | Текущий main уже отличается в4 shipping files |
+
+Private receipts: `artifacts/appstore-publication-20261217/`:
+`swift-tests.log`, `release-device-build.log`, `contest-free-privacy.xcresult`,
+`contest-free-privacy-summary.json`, `contest-free-privacy-exit.json`,
+`frontend-typecheck.log`, `policy-sync.json`, `source-and-doc-validation.json`.
+Они исключены из Git; пароли, профили доступа и raw production data не добавлены.
+
+## Что подтверждено и что нужно сохранить в ASC
+
+Read-only архив чтения от15.12:
+`artifacts/final-release-20261215/asc-appInfo.private.json` и
+`asc-initial-1.private.json` содержат `contests=INFREQUENT_OR_MILD`,
+`gambling=false`, `gamblingSimulated=NONE`, `lootBox=false`.
+Целевое новое значение contests — `NONE`; остальные три остаются отрицательными.
+Это Age Ratings, а не категории данных App Privacy. Gameplay Content и Product
+Interaction остаются применимыми к обычному TEA BREW; их не снимаем.
+
+Read-only попытка17.12 через существующую Chrome-сессию остановилась:
+`Existing ASC tab unavailable`. Новые ответы/страны не сохранялись. Прежняя роль
+Developer недостаточна для availability/age/privacy/Review; инструкция разделяет
+Mac Developer upload и действия Owner/App Manager в ASC. План стран — Specific
+Countries or Regions: все текущие кроме `CHN`, HKG/MAC/TWN включены; auto-add
+future territories выключен. Количество доступных стран не предполагается.
+
+## Бинарные файлы и оставшиеся условия
+
+Ранее подписанный IPA 0.5.0 (11), SHA
+`57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581`,
+не изменялся и не содержит нового disclosure17.1/очистки моделей. Новый signed
+candidate ещё не собран. Build number в generator пока11, следующий свободный
+номер проверяется в ASC; доступность12 не утверждается.
+
+Новые privacy/footer тексты сами по себе не закрывают required-reason
+FileTimestamp, точную классификацию Go/GOST/OpenSSL, полномочия AVISEN/Skill Genius,
+условия поставщиков/остаточных копий/retention, публикацию policy, модель web-access
+без IAP и оставшийся TestFlight/network QA. Удаление прежних approved50161 records
+не повторялось; новые erasure/retention операции не выполнялись.
+
+После закрытия этих условий нужен один итоговый архив со всеми исправлениями,
+его validation/processing/QA и актуализация EN reply/Notes под фактическую сборку.
+Сохранённые в Release тексты о Build11 — прежняя проверенная база, не доказательство
+проверки нового IPA. Apple reply/Review upload/resubmit/public release не выполнялись.

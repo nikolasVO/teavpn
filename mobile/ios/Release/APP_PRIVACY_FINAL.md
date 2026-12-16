@@ -1,4 +1,6 @@
-# App Privacy — TeaVPN 0.5.0 (11)
+# App Privacy — TeaVPN 0.5.0, следующий кандидат
+
+17.12: конкурсы удалены из текущего iOS source; анкета Age Ratings описана в [инструкции публикации](APP_STORE_PUBLISH_GUIDE_RU.md). Ниже сохранены фактические данные; новое сохранение ASC не выполнялось.
 
 Подготовленные точные ответы для всех 35 категорий. Сохранённая форма ASC прочитана 15.12.2026: 14 категорий и purposes
 совпадают с таблицей; это не новое сохранение декларации. Первоначально владелец подтвердил последний загруженный номер 9; Build 11 подписан отдельно; не загружен нами.
@@ -9,9 +11,9 @@ account/game/time/byte данных и не удаляет старую исто
 
 | Категория | Выбор | Purpose | Linked to User | Tracking | Основание |
 | --- | --- | --- | --- | --- | --- |
-| Name | SELECT | App Functionality | YES | NO | Имя существующего аккаунта и сведения выбранного входа; призовая доставка не запущена. |
+| Name | SELECT | App Functionality | YES | NO | Имя существующего аккаунта и сведения выбранного входа. |
 | Email Address | SELECT | App Functionality | YES | NO | Email/password, OTP и Apple relay email; доставка OTP через Resend. |
-| Phone Number | DO NOT SELECT | — | — | — | Build 11 не запрашивает номер; призы выключены. Телефон веб-плательщика относится к отдельному checkout. |
+| Phone Number | DO NOT SELECT | — | — | — | Текущий iOS source не запрашивает номер. Телефон веб-плательщика относится к отдельному checkout. |
 | Physical Address | DO NOT SELECT | — | — | — | В iOS нет действующего запроса адреса/доставки. |
 | Other User Contact Info | SELECT | App Functionality | YES | NO | Telegram username и предоставленный контакт поддержки. |
 | Health | DO NOT SELECT | — | — | — | Соответствующий сбор в финальной iOS-сборке не обнаружен. |
@@ -53,7 +55,7 @@ DNS и retired-server scope не закрыты. Псевдоним или HMAC 
 без последующего хранения сама по себе не является collection по определению
 Apple; это не основание объявлять всю внешнюю DNS-цепочку проверенной.
 
-Новый bundled disclosure 2026-12-16.1 описывает действующее production, а не
+Подписанный Build 11 содержит disclosure 2026-12-16.1; новые исходники — 2026-12-17.1. Они описывают действующее production, а не
 будущую очистку, DNS-миграцию или новые сроки. На retired NL2 новая raw-запись Xray/Nginx также отключена; отсутствие новой
 истории на всех retired-хостах не подтверждено. Сторонний SDK рекламы/analytics/
 crash-upload не добавлялся. Required Reason API/FileTimestamp и экспорт ГОСТ

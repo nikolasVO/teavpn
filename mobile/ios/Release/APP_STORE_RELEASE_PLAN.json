@@ -1,0 +1,40 @@
+{
+  "as_of": "2026-12-17",
+  "goal": "App Store publication; investor handoff cancelled",
+  "app_id": "6845230672",
+  "bundle_id": "app.teavpn.ios",
+  "apple_team_id": "GYKLS69DQ3",
+  "version": "0.5.0",
+  "next_build_number": null,
+  "build_number_policy": "Check current ASC uploads; use next unused number. 12 is not confirmed available.",
+  "source_status": "post-Build11 contest cleanup; new signed candidate not yet archived",
+  "privacy_disclosure_version": "2026-12-17.1",
+  "availability": {
+    "selection": "all current App Store territories except China mainland",
+    "excluded_territory_ids": ["CHN"],
+    "keep_selected_if_available": ["HKG", "MAC", "TWN"],
+    "automatically_add_future_territories": false,
+    "saved_to_app_store_connect": false
+  },
+  "age_rating_desired": {
+    "contests": "NONE",
+    "gamblingSimulated": "NONE",
+    "gambling": false,
+    "lootBox": false
+  },
+  "last_read_age_rating": {
+    "date": "2026-12-15",
+    "contests": "INFREQUENT_OR_MILD",
+    "gamblingSimulated": "NONE",
+    "gambling": false,
+    "lootBox": false
+  },
+  "age_rating_saved_to_app_store_connect": false,
+  "contest_archive_branch": "archive/ios-contests-20261217",
+  "contest_archive_commit": "864dfacc54d42fd1591cfb302bcbde36d01ad2bb",
+  "price_of_app_download": "Free",
+  "commercial_vpn_tariffs_changed": false,
+  "app_store_upload_performed": false,
+  "review_submission_performed": false,
+  "guide": "APP_STORE_PUBLISH_GUIDE_RU.md"
+}

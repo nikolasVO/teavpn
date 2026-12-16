@@ -18,7 +18,7 @@ struct BrewScreen: View {
     @State private var cupPressed=false
     @State private var creditTask:Task<Void,Never>?
     @State private var pressTask:Task<Void,Never>?
-    enum BrewPanel: String, Identifiable { case calendar, league, collection, information, notifications; var id:String { rawValue } }
+    enum BrewPanel: String, Identifiable { case calendar, collection, information, notifications; var id:String { rawValue } }
     var body: some View {
         ScreenBody(spacing:12) {
             if brew.guestDeleted {

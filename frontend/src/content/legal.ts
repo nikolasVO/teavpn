@@ -42,7 +42,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
   "id": "privacy",
   "title": "Политика конфиденциальности",
   "description": "Политика конфиденциальности — VPN, TEA BREW, data, recipients, retention and deletion.",
-  "edition": "16 декабря 2026 года",
+  "edition": "17 декабря 2026 года",
   "sections": [
     {
       "title": "TeaVPN для iPhone и iPad: данные до первого использования",
@@ -50,7 +50,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
         "Этот раздел описывает VPN-сервис приложения TeaVPN для iOS, в том числе бесплатный доступ TEA BREW, доступ по подписке и управление роутером. Общие положения сайта о покупке, доставке и платёжных операторах не означают, что эти операции или передача платёжных данных выполняются приложением iOS: покупок в приложении нет.",
         "До первого входа, создания гостевой игровой сессии, управления роутером или подключения приложение показывает отдельный экран «Данные и VPN». Он содержит данные и цели обработки, ссылку на эту политику и явный выбор пользователя. Согласие не выбрано заранее; при отказе сервисы не запускаются. Версия раскрытия и дата принятия хранятся на устройстве; новая редакция раскрытия требует нового решения. Текст можно повторно открыть в настройках приложения.",
         "Для входа и защиты аккаунта используются email либо подтверждённый идентификатор Apple или Telegram, идентификатор установки, сведения об устройстве и сеансе. Для доступа к VPN — идентификатор аккаунта или гостя, подписка или баланс времени, выбранная страна, время подключения и счётчики трафика. IP обращения к API используется для защиты от злоупотреблений. Секреты сеансов хранятся в Связке ключей устройства; пароли и одноразовые коды на телефоне не сохраняются.",
-        "TEA BREW сохраняет подтверждённые нажатия, задания, игровой прогресс, начисление и расход времени, а также признаки злоупотреблений для расчёта баланса, сохранения прогресса и предотвращения накрутки. Управление роутером обрабатывает идентификатор роутера, команды, выбранную страну и введённые пользователем доменные исключения. Исключения являются настройками маршрутизации, а не историей посещённых сайтов. Число аккаунтов учитывается во внутренней статистике сервиса. Выдача призов TEA BREW ещё не запускалась; имя получателя, телефон и адрес доставки для призов сейчас не запрашиваются. До начала выдачи должны быть утверждены правила, необходимые данные, получатели и сроки обработки; сведения об этом предоставляются отдельно до сбора. Обращения в поддержку пользователь направляет добровольно через указанный канал связи."
+        "TEA BREW сохраняет подтверждённые нажатия, задания, игровой прогресс, начисление и расход времени, а также признаки злоупотреблений для расчёта баланса, сохранения прогресса и предотвращения накрутки. Управление роутером обрабатывает идентификатор роутера, команды, выбранную страну и введённые пользователем доменные исключения. Исключения являются настройками маршрутизации, а не историей посещённых сайтов. Число аккаунтов учитывается во внутренней статистике сервиса. Обращения в поддержку пользователь направляет добровольно через указанный канал связи."
       ]
     },
     {
@@ -77,7 +77,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
     {
       "title": "1. Оператор и область действия",
       "paragraphs": [
-        "Оператор персональных данных сервиса VPN TEA — Товарищество с ограниченной ответственностью «Skill Genius», БИН 230940003876, Республика Казахстан. Контакты и реквизиты приведены ниже. Политика распространяется на сайт teavpn.cc, кабинет, связанные приложения и официальный бот. Редакция от 16 декабря 2026 года.",
+        "Оператор персональных данных сервиса VPN TEA — Товарищество с ограниченной ответственностью «Skill Genius», БИН 230940003876, Республика Казахстан. Контакты и реквизиты приведены ниже. Политика распространяется на сайт teavpn.cc, кабинет, связанные приложения и официальный бот. Редакция от 17 декабря 2026 года.",
         "Данные обрабатываются для заключения и исполнения договора, выполнения законных обязанностей и на основании согласия пользователя в случаях, когда оно необходимо. Предоставление данных для покупки не означает согласия на рекламные рассылки."
       ]
     },
@@ -148,7 +148,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
   "id": "privacy-en",
   "title": "Privacy Policy",
   "description": "Privacy Policy — VPN, TEA BREW, data, recipients, retention and deletion.",
-  "edition": "December 16, 2026",
+  "edition": "December 17, 2026",
   "sections": [
     {
       "title": "TeaVPN for iPhone and iPad: information before first use",
@@ -156,7 +156,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
         "This section describes the VPN service in the TeaVPN iOS app, including free TEA BREW access, subscription access and router management. General website provisions about purchasing, delivery and payment processors do not mean that these transactions or payment-data transfers occur in the iOS app. The app does not offer purchases.",
         "Before the first sign-in, creation of a guest game session, router management or connection, the app displays a separate “Data and VPN” screen. It explains the data and processing purposes, links to this policy and requires an explicit choice. Consent is not selected in advance; declining does not start the services. The disclosure version and acceptance date are stored on the device. A new disclosure version requires a new decision. The information can be reopened in Settings.",
         "Sign-in and account protection use an email address or a verified Apple or Telegram identifier, an installation identifier, and device/session information. VPN access uses an account or guest identifier, subscription or time balance, selected country, connection times and traffic counters. The address of an API request is used to prevent abuse. Session secrets are stored in the device Keychain. Passwords and one-time codes are not retained on the phone.",
-        "TEA BREW stores confirmed taps, tasks, game progress, earned/spent time and abuse signals to calculate balances, preserve progress and prevent cheating. Router management processes router identifiers, commands, selected countries and user-entered domain exceptions. Exceptions are routing settings, rather than observed browsing history. Account counts are used in internal service statistics. TEA BREW prize distribution has not launched; prize recipient names, phone numbers and delivery addresses are not currently requested. Rules, necessary data, recipients and retention must be approved and disclosed separately before such collection starts. Users voluntarily provide support information through the listed contact channel."
+        "TEA BREW stores confirmed taps, tasks, game progress, earned/spent time and abuse signals to calculate balances, preserve progress and prevent cheating. Router management processes router identifiers, commands, selected countries and user-entered domain exceptions. Exceptions are routing settings, rather than observed browsing history. Account counts are used in internal service statistics. Users voluntarily provide support information through the listed contact channel."
       ]
     },
     {
@@ -183,7 +183,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
     {
       "title": "1. Operator and scope",
       "paragraphs": [
-        "The personal-data operator of VPN TEA is Товарищество с ограниченной ответственностью «Skill Genius» (Skill Genius limited liability partnership), Business Identification Number 230940003876, Republic of Kazakhstan. Contacts and details appear below. This policy covers teavpn.cc, the account area, related applications and the official bot. Edition: December 16, 2026.",
+        "The personal-data operator of VPN TEA is Товарищество с ограниченной ответственностью «Skill Genius» (Skill Genius limited liability partnership), Business Identification Number 230940003876, Republic of Kazakhstan. Contacts and details appear below. This policy covers teavpn.cc, the account area, related applications and the official bot. Edition: December 17, 2026.",
         "Processing is for entering into and performing the contract, fulfilling legal duties, and based on consent where required. Providing purchase data is not consent to advertising mailings."
       ]
     },

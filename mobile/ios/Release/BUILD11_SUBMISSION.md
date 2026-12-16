@@ -1,4 +1,6 @@
-# TeaVPN 0.5.0 (11): материалы и условия отправки
+# TeaVPN 0.5.0 (11): исторический пакет кандидата
+
+17.12: текущая цель — публикация в App Store, все текущие территории кроме China mainland, без конкурсов. Новые исходники отличаются от Build 11 и требуют нового проверенного архива. Актуальный порядок: [APP_STORE_PUBLISH_GUIDE_RU.md](APP_STORE_PUBLISH_GUIDE_RU.md).
 
 Подготовленный кандидат. Не загружен, не отправлен Apple; отсутствие всех
 release blockers не объявляется. Нет неподтверждённого publishing agreement,
@@ -31,7 +33,7 @@ notification/demo screens, prize UI, purchase CTA; «Account access» описы
 
 ## Территория и шифрование
 
-Первый storefront по заданию — только Россия. Фактическое availability/price
+17.12 владелец изменил цель: все текущие storefronts, кроме материкового Китая; Hong Kong/Macao/Taiwan остаются включёнными. Фактическое availability/price
 требует роли ASC с соответствующими правами; страны самостоятельно не менялись.
 Сторонняя криптография остаётся в поставке. Exact export classification и
 FileTimestamp требуют подтверждённого основания; сохранённый Build 9 exemption

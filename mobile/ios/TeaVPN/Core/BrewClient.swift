@@ -22,7 +22,7 @@ public struct BrewState: Decodable, Sendable {
     public let nickname, selectedCup: String
     public let cups: [String]
     public let badges: [String]?
-    public let enabled, freeConnectionsEnabled, haptics, marketingNotifications, leagueEnabled: Bool
+    public let enabled, freeConnectionsEnabled, haptics, marketingNotifications: Bool
     public let speedMbps, dailyTrafficBytes, dailyTrafficLimitBytes: Int64
     public let tasks: [BrewTask]
     public let nextReward: BrewReward?
@@ -55,38 +55,9 @@ public struct BrewCalendar: Decodable, Sendable {
     public let rewards: [BrewLedgerEntry]
     public let streakRewards: [BrewReward]
 }
-public struct BrewPrize: Decodable, Sendable {
-    public let place, months: Int
-    public let title, product: String
-}
-public struct BrewLeader: Decodable, Identifiable, Sendable {
-    public let place, points: Int
-    public let nickname, participant: String
-    public var id: String { participant }
-}
-public struct BrewLeagueHistory: Decodable, Identifiable, Sendable {
-    public let season: String
-    public let confirmed: Bool
-    public let winners: [BrewLeader]
-    public var id: String { season }
-}
-public struct BrewLeague: Decodable, Sendable {
-    public let enabled: Bool
-    public let message, season, endsAt, officialRules, appleDisclaimer: String?
-    public let leaderboard: [BrewLeader]
-    public let position, points, pointsToPrize: Int?
-    public let prizes: [BrewPrize]?
-    public let history: [BrewLeagueHistory]?
-}
 public struct BrewNotification: Decodable, Identifiable, Sendable {
     public let title, createdAt: String
     public var id: String { createdAt + title }
-}
-public struct BrewPrizeClaim: Decodable, Identifiable, Sendable {
-    public let _id, season, status: String
-    public let place: Int
-    public let prize: BrewPrize
-    public var id: String { _id }
 }
 public struct BrewItems<Item: Decodable>: Decodable { public let items: [Item] }
 public struct BrewTapSession: Codable, Sendable {

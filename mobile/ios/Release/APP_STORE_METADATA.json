@@ -1,5 +1,5 @@
 {
-  "status": "prepared Build 11 source; signed artifact/deployment receipts recorded separately; ASC upload and legal/native conditions pending",
+  "status": "post-Build11 source: contests removed; new signed build and ASC settings pending",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "version": "0.5.0",
@@ -30,5 +30,19 @@
   ],
   "download_price": "free",
   "submission_ready": false,
-  "review_contact_email": "admin@teavpn.cc"
+  "review_contact_email": "admin@teavpn.cc",
+  "release_plan": "APP_STORE_RELEASE_PLAN.json",
+  "availability_target": {
+    "all_current_territories_except": [
+      "CHN"
+    ],
+    "include_hong_kong_macao_taiwan": true,
+    "saved_to_asc": false
+  },
+  "age_rating_target": {
+    "contests": "NONE",
+    "gamblingSimulated": "NONE",
+    "gambling": false,
+    "lootBox": false
+  }
 }

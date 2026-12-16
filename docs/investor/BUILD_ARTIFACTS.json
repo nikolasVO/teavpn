@@ -90,7 +90,8 @@
   "shipping_transport": "System-verified Apple TLS for free guest, local VLESS/Mux, no remote plaintext fallback",
   "signed_archive": "mobile/ios/build/app-store/20261216-090743/TeaVPN.xcarchive",
   "signed_ipa": "mobile/ios/build/app-store/20261216-090743/export/TeaVPN.ipa",
-  "source_ref_note": "Release tag/main include later Python-test placement, CI runner/matrix tooling, Release-optimized UI tests, explicit element-state/visible-coordinate consent and orientation waits, policy drafts and documentation. app_source_checkpoint is the exact clean signed binary source; all 58 listed shipping app/extension source hashes remain identical.",
+  "source_ref_note": "This manifest describes the preserved Build11 artifact and its immutable release tag, exact signed source89f6419. Main changed on2026-12-17 for contest removal/disclosure17.1; current main no longer matches these Build11 shipping hashes and needs a new signed candidate. Do not treat the old IPA as the current source.",
   "verification_summary": "docs/investor/VERIFICATION_SUMMARY.json",
-  "supersedes": "ios-0.5.0-build10-review-candidate"
+  "supersedes": "ios-0.5.0-build10-review-candidate",
+  "current_publication_plan": "mobile/ios/Release/APP_STORE_RELEASE_PLAN.json"
 }

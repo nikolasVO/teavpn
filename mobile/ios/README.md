@@ -1,8 +1,10 @@
 # TeaVPN iOS — ASCII Terminal
 
-**Prepared signed candidate: 0.5.0 (11), December 16, 2026.**
-[Current release status and remaining conditions](Release/FINAL_RELEASE_STATUS.md),
-[investor source/build handoff](../../docs/investor/README.md).
+**Publication plan updated December 17, 2026:** all current App Store territories
+except China mainland; contests deferred to an archive branch. The current source
+needs a new signed candidate; the old Build11 IPA does not include these changes.
+[Mac/owner-VPS publication instructions](Release/APP_STORE_PUBLISH_GUIDE_RU.md),
+[current release status and remaining conditions](Release/FINAL_RELEASE_STATUS.md).
 
 Four tabs: VPN, Tea, Router, Settings. TEA BREW provides server-owned free time,
 progress, tasks and cosmetic cups. Guest play/free VPN require no registration.

@@ -2,15 +2,27 @@ import XCTest
 import Foundation
 @testable import TeaCore
 
-private func brewFixture(balance:Int=0,taps:Int=0) throws -> BrewState {
+private func brewFixture(balance:Int=0,taps:Int=0,legacyLeagueFlag:Bool?=false) throws -> BrewState {
     let stamp=ISO8601DateFormatter().string(from:Date())
-    let object:[String:Any]=["owner":"guest_synthetic","guest":true,"server_time":stamp,"day":"2026-12-05","reset_at":"2099-01-01T00:00:00Z",
+    var object:[String:Any]=["owner":"guest_synthetic","guest":true,"server_time":stamp,"day":"2026-12-05","reset_at":"2099-01-01T00:00:00Z",
         "balance_seconds":balance,"balance_limit_seconds":86400,"daily_taps":taps,"daily_tap_limit":2700,"seconds_per_tap":1,"taps_per_second":8,
         "tea_strength":Double(taps)/27,"streak":0,"best_streak":0,"points":0,"nickname":"Synthetic","selected_cup":"TEA BASIC","cups":["TEA BASIC"],
-        "enabled":true,"free_connections_enabled":true,"haptics":false,"marketing_notifications":false,"league_enabled":false,
+        "enabled":true,"free_connections_enabled":true,"haptics":false,"marketing_notifications":false,
         "speed_mbps":20,"daily_traffic_bytes":0,"daily_traffic_limit_bytes":5368709120,"tasks":[],"referrals":["awarded":0,"season_limit":5,"points":500,"active_days_required":3]]
+    if let legacyLeagueFlag { object["league_enabled"] = legacyLeagueFlag }
     let decoder=JSONDecoder();decoder.keyDecodingStrategy = .convertFromSnakeCase
     return try decoder.decode(BrewState.self,from:JSONSerialization.data(withJSONObject:object))
+}
+final class BrewCompatibilityTests:XCTestCase {
+    func testStateDecodesWithAndWithoutRetiredLeagueFlag() throws {
+        for flag:Bool? in [nil, false, true] {
+            let state=try brewFixture(balance:120,taps:30,legacyLeagueFlag:flag)
+            XCTAssertEqual(state.balanceSeconds,120)
+            XCTAssertEqual(state.dailyTaps,30)
+            XCTAssertTrue(state.guest)
+            XCTAssertTrue(state.freeConnectionsEnabled)
+        }
+    }
 }
 private final class MemoryBrewStore:BrewIdentityStore {
     var value:BrewLocalIdentity?

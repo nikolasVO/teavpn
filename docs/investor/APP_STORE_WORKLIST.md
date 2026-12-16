@@ -1,3 +1,7 @@
+# Исторический worklist Build 11
+
+17.12 задача передачи инвестору отменена. [Текущий план публикации](../../mobile/ios/Release/APP_STORE_PUBLISH_GUIDE_RU.md). Таблица ниже — состояние прежнего кандидата.
+
 # App Store: исправлено и что остаётся
 
 Срез 16.12.2026. Только App Store, текущий кандидат 0.5.0 (11).
@@ -24,7 +28,7 @@
 | Export/РФ | Bundled non-Apple crypto остаётся | Нужна exact classification/условия поставки; Build 9 flag не доказательство |
 | Physical QA | Свежий Build11 guest KG2 4/4 HTTPS, registered GB2/2/exit и manual guest deletion+relaunch PASS | TestFlight, Wi-Fi/LTE, reconnect, IPv6 baseline и interactive auth остаются |
 | Remote CI | Last completed run49898033849: verify/Release build, Store iPhone и backend220 после retry PASS; Development/iPad по1 failure. Test-only fixes182d312: оба сценария локально3/3 PASS | Полный повтор49911920668 запущен; итог ещё не подтверждён, весь CI не объявлен green |
-| ASC роли/территория | Developer price/territory 403; последний read 15.12 REJECTED/Build9/MANUAL | Owner/Admin/App Manager; первый storefront Россия, free, не менять коммерческие тарифы |
+| ASC роли/территория | Developer price/territory 403; последний read 15.12 REJECTED/Build9/MANUAL | Owner/Admin/App Manager; актуальная цель17.12: все текущие страны кроме материкового Китая, free, не менять коммерческие тарифы |
 | Отправка Apple | EN/RU/Notes подготовлены, Notes <4000 символов | Upload/TestFlight/reply/resubmit не выполнялись; итоговое подтверждение после gates |
 
 Apple в исходном сообщении фактически задала три VPN-вопроса по 2.1.

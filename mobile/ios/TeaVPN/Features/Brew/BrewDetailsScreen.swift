@@ -33,7 +33,6 @@ struct BrewDetailsScreen: View {
                 if let issue { InfoCard(title:model.t("Не удалось загрузить", "Could not load"),message:issue,warning:true) }
                 switch panel {
                 case .calendar: calendarView
-                case .league: leagueView
                 case .collection: collectionView
                 case .information: informationView
                 case .notifications: notificationsView
@@ -44,7 +43,7 @@ struct BrewDetailsScreen: View {
             .task(id:monthID) { await load() }
     }
     private var title:String {
-        switch panel { case .calendar:return "DAILY BREW_"; case .league:return "TEA BREW_"; case .collection:return "TEA COLLECTION_"; case .information:return "FREE VPN_"; case .notifications:return "TEA REWARDS_" }
+        switch panel { case .calendar:return "DAILY BREW_"; case .collection:return "TEA COLLECTION_"; case .information:return "FREE VPN_"; case .notifications:return "TEA REWARDS_" }
     }
     @ViewBuilder private var calendarView:some View {
         HStack {
@@ -93,10 +92,6 @@ struct BrewDetailsScreen: View {
     private var leadingDays:Int {
         let first=moscow.date(from:moscow.dateComponents([.year,.month],from:month))!
         return (moscow.component(.weekday,from:first)+5)%7
-    }
-    // Seasons, leaderboard and prizes are not offered in this build.
-    @ViewBuilder private var leagueView:some View {
-        InfoCard(title:"TEA BREW_",message:model.t("Заваривайте чай каждый день и копите бесплатное время VPN.", "Brew tea every day to earn free VPN time."))
     }
     @ViewBuilder private var collectionView:some View {
         ForEach(brew.state?.badges ?? [],id:\.self) { badge in

@@ -1,7 +1,7 @@
-# Privacy Policy — Build 11 candidate, English translation
+# Privacy Policy — post-Build 11 source, English translation
 
 **PREPARED; NOT PUBLISHED.** This is the English translation of
-PRIVACY_POLICY_FINAL.md. It describes the current service and iOS Build 11.
+PRIVACY_POLICY_FINAL.md. It describes the current service and iOS source after contest removal; a new signed candidate has not yet been produced.
 Proposed shorter retention, recursive DNS, complete file/backup erasure and an independent
 erasure registry are not represented as deployed. The operator and commercial
 provisions are preserved. The legal relationship between AVISEN and Skill Genius
@@ -13,7 +13,7 @@ no website deployment has occurred.
 
 # Privacy Policy
 
-December 16, 2026
+December 17, 2026
 
 ## TeaVPN for iPhone and iPad: information before first use
 
@@ -23,7 +23,7 @@ Before the first sign-in, creation of a guest game session, router management or
 
 Sign-in and account protection use an email address or a verified Apple or Telegram identifier, an installation identifier, and device/session information. VPN access uses an account or guest identifier, subscription or time balance, selected country, connection times and traffic counters. The address of an API request is used to prevent abuse. Session secrets are stored in the device Keychain. Passwords and one-time codes are not retained on the phone.
 
-TEA BREW stores confirmed taps, tasks, game progress, earned/spent time and abuse signals to calculate balances, preserve progress and prevent cheating. Router management processes router identifiers, commands, selected countries and user-entered domain exceptions. Exceptions are routing settings, rather than observed browsing history. Account counts are used in internal service statistics. TEA BREW prize distribution has not launched; prize recipient names, phone numbers and delivery addresses are not currently requested. Rules, necessary data, recipients and retention must be approved and disclosed separately before such collection starts. Users voluntarily provide support information through the listed contact channel.
+TEA BREW stores confirmed taps, tasks, game progress, earned/spent time and abuse signals to calculate balances, preserve progress and prevent cheating. Router management processes router identifiers, commands, selected countries and user-entered domain exceptions. Exceptions are routing settings, rather than observed browsing history. Account counts are used in internal service statistics. Users voluntarily provide support information through the listed contact channel.
 
 ## Commitments concerning iOS VPN data
 
@@ -53,7 +53,7 @@ The production database has replicas on the main API, RU3 and GB infrastructure.
 
 ## 1. Operator and scope
 
-The personal-data operator of VPN TEA is Товарищество с ограниченной ответственностью «Skill Genius» (Skill Genius limited liability partnership), Business Identification Number 230940003876, Republic of Kazakhstan. Contacts and details appear below. This policy covers teavpn.cc, the account area, related applications and the official bot. Edition: December 16, 2026.
+The personal-data operator of VPN TEA is Товарищество с ограниченной ответственностью «Skill Genius» (Skill Genius limited liability partnership), Business Identification Number 230940003876, Republic of Kazakhstan. Contacts and details appear below. This policy covers teavpn.cc, the account area, related applications and the official bot. Edition: December 17, 2026.
 
 Processing is for entering into and performing the contract, fulfilling legal duties, and based on consent where required. Providing purchase data is not consent to advertising mailings.
 

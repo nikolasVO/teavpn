@@ -443,5 +443,6 @@
     "remote macOS verification result",
     "paid website-account access without IAP: substantiate applicable 3.1 model; UI renaming does not establish an exception"
   ],
-  "ci_snapshot_at_utc": "2026-12-16T21:42:32.756Z"
+  "ci_snapshot_at_utc": "2026-12-16T21:42:32.756Z",
+  "scope_note": "Historical Build11 results. Investor handoff cancelled2026-12-17; post-Build11 contest-removal source/disclosure17.1 requires its own new signed-candidate verification. See mobile/ios/Release/APP_STORE_PUBLISH_GUIDE_RU.md."
 }
