@@ -71,7 +71,7 @@ jobs:
       - name: Toolchain
         run: xcodebuild -version
       - name: Native download integrity and retry checks
-        run: python3 -m unittest discover -s mobile/ios/Tests -p 'test_vpn_core_fetch.py'
+        run: python3 -m unittest discover -s mobile/ios/Verification -p 'test_vpn_core_fetch.py'
       - name: Verified native library
         run: python3 mobile/ios/Scripts/fetch-vpn-core.py
       - name: Reproducible project and public configuration
@@ -112,7 +112,7 @@ jobs:
             mkdir -p "$output"
             xcrun xcresulttool export attachments --path "$result" --output-path "$output"
           done
-      - name: Keep private build and test evidence
+      - name: Keep build and test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
