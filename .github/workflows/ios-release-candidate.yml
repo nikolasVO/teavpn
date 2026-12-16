@@ -58,7 +58,9 @@ jobs:
         if: always()
         run: docker stop tea-ci-mongo || true
   verify:
-    runs-on: macos-15
+    # Pin the supported x64 image: the arm64 pool behind macos-15 failed
+    # to acquire a runner. Both native libraries include x86_64 slices.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
