@@ -1,3 +1,8 @@
+> Current 16.12 Build 11: clean source89f6419, archive090743, IPA57a8ed0…;
+> pinned libraries unchanged, whole extension differs. See current
+> [artifact manifest](../../../docs/investor/BUILD_ARTIFACTS.json).
+> Earlier candidate statements below are historical.
+
 > Update 16.12.2026: the section-identity comparison below concerns the older
 > 194829 candidate. The current 20261216-042234 candidate, source 7cef200, adds
 > the Swift system-TLS/Mux adapter; its extension bytes differ from Build 9.

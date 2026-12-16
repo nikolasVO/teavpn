@@ -10,6 +10,7 @@ release blockers не объявляется. Нет неподтверждён�
 - [App Privacy: 14 категорий, включая Email Address](APP_PRIVACY_FINAL.md).
 - [Production cleanup и retention scope](../../../docs/PRIVACY_CLEANUP_RU.md).
 - [Exact signed artifact и текущая готовность](FINAL_RELEASE_STATUS.md).
+- [Оставшийся device/TestFlight QA](PHYSICAL_QA_REMAINING.md).
 
 ## Изменения кандидата
 

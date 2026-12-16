@@ -1,3 +1,8 @@
+> Build 11, 16.12.2026: exact clean source89f6419, signed archive090743,
+> IPA57a8ed0…; native library hashes/locks unchanged. Actual app/tunnel imports
+> still include stat-family. Dossier below remains applicable; no reason has
+> been invented. Current artifact: [manifest](../../../docs/investor/BUILD_ARTIFACTS.json).
+
 > Для текущего Build 9: [точная привязка binaries и критерии закрытия](NATIVE_EXPORT_BUILD9_20261215.md). Вопросы ниже сохранены; ответы поставщика/Apple не получены.
 
 # FileTimestamp — вопросы для закрытия native review
@@ -24,3 +29,5 @@ Apple и не разрешает добавление произвольного
 build number или формально валидного plist недостаточно.
 
 [Официальные причины Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons?language=objc).
+
+Готовый [запрос maintainer на английском](FILE_TIMESTAMP_REVIEW_REQUEST_EN.md), не отправлен.

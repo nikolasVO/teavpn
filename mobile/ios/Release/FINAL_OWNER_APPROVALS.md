@@ -1,3 +1,8 @@
+> Build 11 update16.12: API/LV2 and ten node helpers source retirement deployed;
+> reversible code changes preserve configs/Xray PIDs and do not extend approval A.
+> No new user-data purge/TTL backfill/file or backup erasure performed. Current
+> [status](FINAL_RELEASE_STATUS.md). A remains completed; do not rerun it.
+
 > Обновление 15.12: пункт A явно разрешён владельцем и выполнен в 22:09:54 МСК.
 > Удалены только 34 580 client_domains + 15 581 xray_activity по указанному SHA.
 > На всех 3 live replicas четыре target collections пусты; protected данные
@@ -100,7 +105,7 @@ archives. Нужен отдельный reviewed subset и доступ к че�
 KG NDA не доказывает собственность/no third parties. Вопросы 5.4, территории РФ,
 export classification и FileTimestamp не закрываются простым согласием владельца
 или успешной подписью IPA. Сохранённое usesNonExemptEncryption=false у Build 9
-не используется как доказанное основание для нового Build 10.
+не используется как доказанное основание для нового Build 11.
 
 ## E. Отправка и публичный выпуск
 

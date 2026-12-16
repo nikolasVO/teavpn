@@ -1,27 +1,39 @@
 # TeaVPN iOS — ASCII Terminal
 
-**Current development version: 0.5.0 / TEA BREW, 9 December 2026.**
-Four tabs: VPN, Tea, Router, Settings. TEA BREW includes a 3D ASCII cup, server-owned
-free-time wallet, calendar, tasks, cosmetic cups and a gated monthly league.
-Guest play/free VPN do not require registration. Optional account methods are
-Apple ID, email code, Telegram and the existing email/password flow.
+**Prepared signed candidate: 0.5.0 (11), December 16, 2026.**
+[Current release status and remaining conditions](Release/FINAL_RELEASE_STATUS.md),
+[investor source/build handoff](../../docs/investor/README.md).
 
-The VPN engine is checksum-locked Apple libXray v26.10.31 with a separate
-Packet Tunnel target. Free access uses a dedicated KG pool and a scoped VPN token;
-paid subscriptions keep their existing priority. Backend/node deployment and real
-provider configuration are required. Free connections and public league are off
-by default. API origin: `https://teavpn.cc`, Bundle ID: `app.teavpn.ios`, iOS 17+.
+Four tabs: VPN, Tea, Router, Settings. TEA BREW provides server-owned free time,
+progress, tasks and cosmetic cups. Guest play/free VPN require no registration.
+Prize/league UI and unfinished demo/notification screens are removed from the
+candidate. Existing account access remains; commercial tariffs are unchanged.
+Optional sign-in includes Apple, email OTP, Telegram and email/password.
 
-Read [TEA BREW architecture and deployment](../../docs/TEA_BREW.md),
-[current verification](Release/TEA_BREW_VERIFICATION.md),
-[device QA](Release/DEVICE_QA.md), [review notes](Release/REVIEW_NOTES.md).
+The checksum-locked LibXray Network Extension provides phone VPN. Free guest
+access uses the KG pool with system-verified Apple TLS and local VLESS/Mux;
+registered access uses the supplied native profiles. Fresh Build11 development
+checks passed guest KG2 HTTPS/state/exit, registered GB HTTPS/exit/session revoke,
+and human-assisted guest cancel/delete plus the persisted relaunch marker.
+These are scoped QA checks, not a TestFlight installation or IPv6/network-switch
+certification. API origin: `https://teavpn.cc`, Bundle ID: `app.teavpn.ios`.
+
+Disclosure16.1 is shown before services. Legacy history collectors/jobs/routes
+were retired on active APIs and node helpers. Security logs, old copies and
+accounting records remain disclosed. Native FileTimestamp/export, publisher/
+operator/provider facts and other release conditions remain open.
+
+Read [Build11 submission packet](Release/BUILD11_SUBMISSION.md),
+[current notes](Release/APP_REVIEW_NOTES_FINAL.md),
+[remaining device QA](Release/PHYSICAL_QA_REMAINING.md),
+[artifact hashes](../../docs/investor/BUILD_ARTIFACTS.json).
 Run `python3 Scripts/fetch-vpn-core.py` before opening the Xcode project.
 Build artifacts, private credentials and signing material stay outside Git.
-This version has not been submitted to Apple. Physical-device VPN QA, provider
-end-to-end tests, privacy declarations and full KG quota verification remain.
-Strict pinned-RU/resilience profiles are refused without weakening server policy.
+No Build11 App Store upload/reply/resubmit was performed by this work.
+Strict pinned-RU/resilience profiles remain refused when unsupported.
 
 The following description records the earlier redesign and is historical.
+
 
 Native SwiftUI for iPhone and iPad, with exactly three sections: **VPN / Router / Settings**. The supplied reference defines the muted sage palette, monospaced text, dashed outlines, dotted globe/router, and full light theme. See [shared design and integration limits](../ASCII_TERMINAL.md).
 

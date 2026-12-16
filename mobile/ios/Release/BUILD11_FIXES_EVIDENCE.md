@@ -9,7 +9,7 @@ cleanup/manifest/disclosure/legal statements не принимались.
 | --- | --- |
 | Dormant history collectors | Из source удалены восемь collector modules, scheduler jobs, node domains action и 32 history API paths. Учет доступа/байтов/времени сохраняется |
 | Additive deployment оставлял файлы | Checked manifest v2: точные source SHA/absence pins, ограниченный remove allowlist, точные retired methods; удаление в новом release, предыдущий release и configs сохранены |
-| Live source отличался от Git | Подготовлены payloads через live-preserving three-way merge. Auth/config/subscription baseline сохраняется. Raw source/provenance — только private artifacts; проверяются final hashes |
+| Live source отличался от Git | На API/LV2 активированы payloads через live-preserving three-way merge. Auth/config/subscription baseline сохраняется. Raw source/provenance — только private artifacts; проверяются final hashes |
 | Недостаточный TTL coverage | Active sessions не получают expiry marker; heartbeat/admin sync снимают старый marker. Terminal sessions получают BSON date, partial TTL filter исключает active. Tap-session expiry/events/counter writes маркируются серверным временем |
 | Произвольные retention defaults | Новые indexes disabled по умолчанию. Явные durations обязательны при opt-in; существующий TTL drift останавливает запуск. Нет automatic collMod/backfill; изменения сроков требуют отдельного reviewed решения |
 | Массовая очистка | Внешний destructive script заменён read-only census. Legacy apply/confirm/backfill flags отвергаются до Mongo connection. Разрешённый 50161-record purge завершён ранее и не повторяется |
@@ -27,14 +27,24 @@ cleanup/manifest/disclosure/legal statements не принимались.
   входят в основной прогон, 3 добавлены после его collection), 4 node-retirement
   safety tests и 88 commerce/native-transport tests PASS.
 - iPhone Store Preview полный suite: 23 tests, 9 expected skips, 0 failures.
-- iPad Store Preview и новый signed archive в работе; итог указывается в
-  FINAL_RELEASE_STATUS.md и artifact manifest по фактическим receipts.
-- Точные планы source retirement получены на всех десяти действующих узлах.
-  Они ещё не означают применение. Backend/node production activation оформляется
-  отдельно после подготовки проверенного immutable payload.
-- iPhone в текущем прогоне недоступен Xcode; разрешённый физический QA
-  нового кандидата не объявляется пройденным. Прежний Build 10 physical PASS
-  сохранён отдельно; это не автоматическое доказательство нового UI/бинарника.
+- iPad: 23 tests, 8 skips, один timing failure animated cup (5.595s >5.0s).
+  Адресный повтор PASS без изменения source/threshold; privacy 5/5 PASS.
+- Signed Build 11 archive/IPA PASS, exact clean source 89f6419, четыре bundle
+  signatures/profiles/entitlements проверены, Release QA markers absent.
+  IPA SHA-256: `57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581`.
+- API/LV2 activation PASS: 8 collector modules и 32 paths absent, 269 остальных
+  paths/auth/health сохранены; old immutable rollback releases сохранены.
+- На 10/10 current VPN nodes установленный domains helper удалён. Все 10 config
+  SHA и Xray PID неизменны, active; никакого restart/config/profile/tariff change.
+- После deployment: retention disabled/indexes=0, registry disabled, history0;
+  live disposable guest/registered DELETE+retry PASS, старые tokens 401;
+  reviewer HTTPS login/account 200 + session revoke200. Canary36/36 up=true.
+- 6 download retry tests PASS. Remote backend SUCCESS, macOS job не получил
+  hosted runner из-за GitHub capacity; повтор запрошен, статус в verification.
+- Свежий physical Build11 QA: guest4/4HTTPS, registered2/2/exit/session-revoke,
+  owner cancel/delete + durable relaunch marker PASS. Consent16.1 в QA store
+  подтверждён; старые device reports исключены. Backend7collections0, accounting
+  records остаются. См. current verification для тестовых границ.
 
 ## Согласованность материалов
 
@@ -50,10 +60,24 @@ Review Notes укладываются в 4000 символов. EN/RU responses 
 FileTimestamp/export/условия РФ, старые logs/backups/retired copies и independent
 restore authority остаются проверяемыми условиями. Операторские ключи/договоры
 не публикуются в Git. Blanket deletion не выполнялась. Policy, Apple reply,
-upload/resubmit/public release не выполняются до ранее заданных условий.
+App Store upload/resubmit/public release не выполняются до ранее заданных условий.
 
 Primary private receipts: `artifacts/build11-remediation-20261216/`:
 `safety-tests.log`, `backend-suite.log`, `retention-extra-tests.log`,
 `node-retirement-tests.log`, `commerce-transport-tests.log`, `swift-tests.log`,
 `store-phone.xcresult`, `store-pad.xcresult`, `node-retirement-plans.json`,
 `API/LV2-merge-provenance.private.json`, `payload-validation.log`.
+
+Дополнительные receipts: `API-activate.json`, `LV2-activate.json`,
+`node-retirement-applied.json`, `production-acceptance.json`,
+`live-deletion-verification.json`, `review-account.json`, `post-erasure-canary.json`,
+`archive-result.json`, `candidate-system-tls-verification.json`,
+`store-pad-cup-retry.xcresult`. Не публиковать private raw receipts.
+
+16.12 повторно проверены все три Mongo replicas: четыре target collections=0,
+read-only. Remote run49768335416 на явном macos-15-intel назначен и выполняется;
+backend SUCCESS. Новый runner не меняет shipping app sources. Прежний arm64
+capacity failure сохранён как исторический результат, не как ошибка git push.
+
+Текущий remote итог: Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
+Policy16.12 RU/EN exact source sync/typecheck PASS, не опубликована.

@@ -1,8 +1,8 @@
 # TeaVPN: издатель, РФ, экспорт и монетизация — решения перед загрузкой
 
-15.12.2026. **Не является подтверждением лицензии, классификации или готовности.**
-Техническая поставка привязана к candidate-verification.json в
-`artifacts/final-release-20261215/`. Обращения Apple/органам/поставщикам не отправлялись.
+Обновлено 16.12.2026 для подписанного Build 11. **Не является подтверждением лицензии, классификации или готовности.**
+Техническая поставка привязана к [artifact manifest](../../../docs/investor/BUILD_ARTIFACTS.json),
+source89f6419, signed archive090743. Обращения Apple/органам/поставщикам не отправлялись.
 
 ## Подтверждённое и необходимое решение
 
@@ -35,8 +35,10 @@ Encryption used: **YES**. Only Apple OS encryption: **NO**. Standard third-party
 encryption: **YES**. Exemption, proprietary/both, ECCN/CCATS, применимость
 отчётности/лицензий и документы: **не подтверждены**. Коды Apple/ANSSI/CCATS не
 выдумывать; `ITSAppUsesNonExemptEncryption=NO` без основания не добавлять.
-Все 43 PacketTunnel Mach-O sections нового candidate совпали с точным Build 9.
-Это доказательство неизменности native bytes, а не правовой классификации.
+Pinned native library payloads/locks проверены и не менялись. Swift extension
+изменился с system TLS/Mux: прежнее совпадение 43 sections относится только к
+старому archive194829 и не применяется к Build11. Ни hashes, ни signature не
+устанавливают правовую классификацию.
 
 Предлагаемое техническое описание для подтверждённой декларации (не отправлено):
 

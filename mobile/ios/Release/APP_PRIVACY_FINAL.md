@@ -1,7 +1,7 @@
 # App Privacy — TeaVPN 0.5.0 (11)
 
-Подготовленные точные ответы для всех 35 категорий. Сохранённая форма ASC прочитана: текущие 14 категорий и purposes
-совпадают с таблицей; это не новое сохранение декларации. Первоначально владелец подтвердил последний загруженный номер 9; Build 11 готовится отдельно.
+Подготовленные точные ответы для всех 35 категорий. Сохранённая форма ASC прочитана 15.12.2026: 14 категорий и purposes
+совпадают с таблицей; это не новое сохранение декларации. Первоначально владелец подтвердил последний загруженный номер 9; Build 11 подписан отдельно; не загружен нами.
 14 SELECT / 21 DO NOT SELECT; linked YES/tracking NO для всех SELECT,
 App Functionality; Analytics дополнительно только User ID.
 Изменение disclosure и guest deletion UI не прекращает серверный сбор
@@ -11,7 +11,7 @@ account/game/time/byte данных и не удаляет старую исто
 | --- | --- | --- | --- | --- | --- |
 | Name | SELECT | App Functionality | YES | NO | Имя существующего аккаунта и сведения выбранного входа; призовая доставка не запущена. |
 | Email Address | SELECT | App Functionality | YES | NO | Email/password, OTP и Apple relay email; доставка OTP через Resend. |
-| Phone Number | DO NOT SELECT | — | — | — | Build 10 не запрашивает номер; призы выключены. Телефон веб-плательщика относится к отдельному checkout. |
+| Phone Number | DO NOT SELECT | — | — | — | Build 11 не запрашивает номер; призы выключены. Телефон веб-плательщика относится к отдельному checkout. |
 | Physical Address | DO NOT SELECT | — | — | — | В iOS нет действующего запроса адреса/доставки. |
 | Other User Contact Info | SELECT | App Functionality | YES | NO | Telegram username и предоставленный контакт поддержки. |
 | Health | DO NOT SELECT | — | — | — | Соответствующий сбор в финальной iOS-сборке не обнаружен. |
@@ -39,7 +39,7 @@ account/game/time/byte данных и не удаляет старую исто
 | Other Usage Data | SELECT | App Functionality | YES | NO | VPN time/bytes, lease/heartbeat, начисление и расход бесплатного времени. |
 | Crash Data | DO NOT SELECT | — | — | — | Собственная передача crash reports/SDK не обнаружена; локальные системные crash logs не приравниваются к сбору разработчиком. |
 | Performance Data | DO NOT SELECT | — | — | — | Передача клиентских launch/hang/energy/memory/latency метрик не обнаружена. |
-| Other Diagnostic Data | SELECT | App Functionality | YES | NO | Служебные статусы/ошибки и исторические API/nginx/Xray/router журналы, связанные с IP/UID; новая raw-запись nginx/Xray отключена на текущих проверенных узлах; retired logging сохраняется. |
+| Other Diagnostic Data | SELECT | App Functionality | YES | NO | Служебные статусы/ошибки и исторические API/nginx/Xray/router журналы, связанные с IP/UID; новая raw-запись nginx/Xray отключена на текущих проверенных узлах; прочие retired hosts полностью не проверены. |
 | Environment Scanning | DO NOT SELECT | — | — | — | Соответствующий сбор в финальной iOS-сборке не обнаружен. |
 | Hands | DO NOT SELECT | — | — | — | Соответствующий сбор в финальной iOS-сборке не обнаружен. |
 | Head | DO NOT SELECT | — | — | — | Соответствующий сбор в финальной iOS-сборке не обнаружен. |
@@ -53,7 +53,7 @@ DNS и retired-server scope не закрыты. Псевдоним или HMAC 
 без последующего хранения сама по себе не является collection по определению
 Apple; это не основание объявлять всю внешнюю DNS-цепочку проверенной.
 
-Новый bundled disclosure 2026-12-15.2 описывает действующее production, а не
+Новый bundled disclosure 2026-12-16.1 описывает действующее production, а не
 будущую очистку, DNS-миграцию или новые сроки. На retired NL2 новая raw-запись Xray/Nginx также отключена; отсутствие новой
 истории на всех retired-хостах не подтверждено. Сторонний SDK рекламы/analytics/
 crash-upload не добавлялся. Required Reason API/FileTimestamp и экспорт ГОСТ

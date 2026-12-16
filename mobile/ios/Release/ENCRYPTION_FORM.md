@@ -1,14 +1,16 @@
 # App Encryption Documentation — ответы по полям
 
-TeaVPN 0.5.0/build 7, 10.12.2026. **Черновик для заполнения, не отправлен.**
-Фактические диалоги авторизованного App Store Connect в этой работе не открыты;
+TeaVPN 0.5.0/build 11, обновлено 16.12.2026. **Черновик для заполнения, не отправлен.**
+Exact signed artifact: [BUILD_ARTIFACTS](../../../docs/investor/BUILD_ARTIFACTS.json).
+Новая export declaration не отправлялась; последнее чтение ASC15.12 относится к Build9,
+availability/price недоступны роли Developer;
 формулировки/ветвление могут отличаться. Ниже покрыты encryption questions,
 официальные declaration attributes и поля документов; отсутствующие данные
 не заменяются догадками. Inventory: [ENCRYPTION_REVIEW](ENCRYPTION_REVIEW.md).
 
 | Поле / смысл вопроса | Значение для TeaVPN | Статус |
 | --- | --- | --- |
-| App / version / platform | TeaVPN, app.teavpn.ios, 0.5.0 (7), iOS/iPadOS; ASC app ID 6845230672 из ТЗ | Подтверждено локальным архивом; сверить саму карточку |
+| App / version / platform | TeaVPN, app.teavpn.ios, 0.5.0 (11), iOS/iPadOS; ASC app ID 6845230672 | Bundle/signing проверены; последний ASC read15.12, новый upload не выполнялся |
 | App description / appDescription | Английский блок ниже | Подготовлено по коду |
 | Does your app use encryption? / usesEncryption | **YES / true** | Подтверждено VPN/TLS |
 | Encryption limited to Apple operating system? | **NO** | libXray/Go и OpenSSL/GOST встроены в app/extension |

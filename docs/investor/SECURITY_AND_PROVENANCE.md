@@ -21,10 +21,13 @@ build artifacts остаются вне Git согласно .gitignore. Signed 
 добавляются в issue/commit/README.
 
 Инвестору для просмотра кода и downloadable assets достаточно разрешённого
-доступа к приватному репозиторию. Передача source не предоставляет права
+доступа к репозиторию (на повторной проверке public). Передача source не предоставляет права
 входить в production, менять тарифы, публиковать приложение или использовать
 owner Apple account. Нужные действия в App Store выполняются через отдельные
 законно предоставленные роли, без передачи общего пароля Account Holder.
+
+Build 11 подписан из clean checkpoint89f6419; production source retirement
+проверен отдельно. Source scan повторён после изменений.
 
 Передаваемый SHA-256 IPA и фактические runtime ограничения описаны в
 BUILD_AND_REVIEW.md. Четыре archive/IPA подписи проверены, app/tunnel — arm64;

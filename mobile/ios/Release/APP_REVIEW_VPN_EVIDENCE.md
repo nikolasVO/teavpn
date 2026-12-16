@@ -1,4 +1,4 @@
-# Продолжение: проверенные исправления Build 11
+# TeaVPN 0.5.0 (11): проверенные доказательства
 
 16.12.2026. Build 11 source, disclosure 2026-12-16.1. Коллекторы истории,
 scheduler jobs и 32 history API paths удалены из source. Checked deployment v2
@@ -8,9 +8,15 @@ node helper retirement сохраняет все остальные функци
 active sessions исключены, admin sync снимает marker. Blanket cleanup не
 импортирован: совместимые CLI теперь только inventory и отвергают apply flags.
 
-Source/local evidence: artifacts/build11-remediation-20261216. Действующее
-production и новый signed artifact будут указаны по фактическим receipts;
-наличие кода не означает deployment или очистку backup. C617.1 без основания,
+Production deployment 16.12: API/LV2 активированы, 8 collector files и 32 paths
+absent; 269 остальных paths/auth/health PASS. Все 10 current node helpers
+retired, config hashes/Xray PIDs сохранены. Новые TTL disabled/indexes=0,
+registry disabled, history0. Live disposable deletion+retry и reviewer login
+PASS; authenticated canary36/36, 09:22:17 UTC. Build11 signed source89f6419,
+archive090743, IPA57a8ed0…; 173Swift/228backend PASS. iPad initial timingfailure
+и targeted unchanged retryPASS отражены в новом status. Build11 physicalQA
+не выполнен (устройство недоступно). Private receipts:
+artifacts/build11-remediation-20261216. Rollout не означает очистку backup. C617.1 без основания,
 анонимность guest, отсутствие provider access, договор AVISEN и расширение
 территорий на все страны из внешнего предложения не принимались.
 
@@ -18,11 +24,47 @@ production и новый signed artifact будут указаны по факт
 [FINAL_RELEASE_STATUS.md](FINAL_RELEASE_STATUS.md), пакет:
 [BUILD11_SUBMISSION.md](BUILD11_SUBMISSION.md).
 
+
+Повторный read-only check 16.12 всех трёх Mongo replicas: четыре target counts=0;
+primary/RU3 direct и GB loopback. Никакого нового purge. Remote Intel run
+49768335416 назначен, backend PASS; итог в verification summary.
+
+Свежие physical Build11 reports (не старые файлы): consent16.1, guestKG2
+4/4HTTPS/state/exit, registeredGB2/2/password/account/exit/revoked-session PASS.
+Owner cancel/delete нового QA-гостя + marker после relaunch PASS. Seven game
+collections0, active leases0;22 ledger/1lease/8lots/1score retained. Screen
+реально проверен. Device TestFlight/IPv6/network-switch/interactive-auth не PASS.
+Current remote: Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
+
+## Матрица VPN-данных текущего Build 11 / production
+
+| Тип | Временная обработка и сервер | Сохраняется сейчас / остатки | Срок и цель |
+| --- | --- | --- | --- |
+| Исходный IP | Да, API/VPN получают сетевой источник | Security/UFW BLOCK IP, anti-abuse hashes, старые файлы/copies; current raw Nginx off | Защита/сеть; агрегат guest signup 2 дня, прочие сроки не подтверждены как общий предел |
+| Выходной IP | Узел использует свой адрес при forwarding | Инфраструктурная конфигурация, выбранный узел/страна могут связываться с usage | Маршрутизация/учёт; общего срока нет |
+| История сайтов | Ресурсы нужны для передачи пакетов | Live domain/Xray history collections теперь 0; связанные старые файлы/backup/retired scope остаются | Current collector source retired; общая конечная дата copies не установлена |
+| Домены/DNS | Да, tunnel/resolvers; Cloudflare/Google получают queries/metadata | Две DNS-коллекции 0; собственный per-query сбор current nodes off; старые files/provider scope отдельно | Forwarding/resolution; provider terms/исключения в response, свои конечные copy deadlines не подтверждены |
+| IP назначения | Да, VPN routing | UFW blocked-packet destinations и старые сетевые copies могут сохраняться | Безопасность/маршрутизация; общего предела нет |
+| Содержимое трафика | Да, для forwarding; HTTPS сохраняет собственную защиту сайта | Payload recording в reviewed active paths не обнаружен; все старые архивы не просмотрены | Не утверждать отсутствие любой инспекции/всех логов |
+| Время подключений | Да, lease/start/activity/expiry | Account/Brew/VPN usage и leases, а не полная per-flow история | Доступ/расчёт времени/диагностика; нет общего final TTL |
+| Объём трафика | Да, counters/stats | Usage/accounting totals; очистка истории их не затронула | Квоты/учёт/защита; общего срока нет |
+| Профили и их ID | Да, авторизация на backend/узлах | Активные profiles/config и ссылки в usage/остаточных копиях | Выдача/отзыв доступа; целевой purge не удалял profiles |
+| Аккаунт/устройство | Да, app/backend/выбранный login provider | Account/guest/install/device/session IDs; pseudonymous не anonymous | Login/access/anti-abuse; session 24h + 7d post-expiry cleanup, прочие записи дольше |
+| Диагностика | Да, служебные errors/OS/SSH/firewall | System/security и старые logs; retired NL2 raw Xray/Nginx выключены 15.12, прежние файлы сохранены | Защита/support; новые log-retention limits не deployed |
+| TEA BREW guest | Да, guest secret/token и подтверждённые server events | Game/progress/taps/time/lease/ledger/risk records; ordinary deletion частичный | Расчёт времени/прогресс/anti-cheat; granular deletion есть, полный deadline не установлен |
+
+
+## Граница исторических материалов
+
+Ниже сохранены предыдущие этапы Build 10/9. Их слова «текущий», номера архивов,
+старые FAIL/PASS и CI Billing относятся к указанным историческим этапам.
+Для Build 11 имеют приоритет эта сводка, FINAL_RELEASE_STATUS и artifact manifest.
+
 ---
 
-# Актуальное дополнение: 16 декабря 2026 года (МСК)
+# Историческое дополнение: предыдущий кандидат Build 10
 
-Этот раздел имеет приоритет над прежними срезами ниже. Старые failures и
+Текущая Build 11 сводка выше имеет приоритет. Старые failures и
 артефакты сохранены для аудита; они не описывают новый signed candidate.
 
 - Source подписанного кандидата: `7cef200670cdc729eff595780b59eba051f4f52a` (чистое дерево при archive).
@@ -88,7 +130,7 @@ DELETE+retry 200, revoked tokens/guest secret 401, granular game records 0.
 
 ---
 
-# TeaVPN 0.5.0 (10): текущие доказательства завершения подготовки
+# Исторический срез TeaVPN 0.5.0 (10)
 
 15.12.2026. **Приоритет у этого обновления.** Следующие ниже прежние Build 10/9
 отчёты сохранены как исторический baseline, а не текущие статусы. Release-ready
@@ -118,24 +160,11 @@ Receipts в `artifacts/final-release-20261215/`:
 failed; через GB альтернативный маршрут успешно проверил сервис. Первые failures
 не объявляются outage production и не удалены из evidence.
 
-## Актуальная матрица VPN-данных
+## Матрица этого исторического этапа
 
-| Тип | Временная обработка и сервер | Сохраняется сейчас / остатки | Срок и цель |
-| --- | --- | --- | --- |
-| Исходный IP | Да, API/VPN получают сетевой источник | Security/UFW BLOCK IP, anti-abuse hashes, старые файлы/copies; current raw Nginx off | Защита/сеть; агрегат guest signup 2 дня, прочие сроки не подтверждены как общий предел |
-| Выходной IP | Узел использует свой адрес при forwarding | Инфраструктурная конфигурация, выбранный узел/страна могут связываться с usage | Маршрутизация/учёт; общего срока нет |
-| История сайтов | Ресурсы нужны для передачи пакетов | Live domain/Xray history collections теперь 0; связанные старые файлы/backup/retired scope остаются | Current collector disabled; общая конечная дата copies не установлена |
-| Домены/DNS | Да, tunnel/resolvers; Cloudflare/Google получают queries/metadata | Две DNS-коллекции 0; собственный per-query сбор current nodes off; старые files/provider scope отдельно | Forwarding/resolution; provider terms/исключения в response, свои конечные copy deadlines не подтверждены |
-| IP назначения | Да, VPN routing | UFW blocked-packet destinations и старые сетевые copies могут сохраняться | Безопасность/маршрутизация; общего предела нет |
-| Содержимое трафика | Да, для forwarding; HTTPS сохраняет собственную защиту сайта | Payload recording в reviewed active paths не обнаружен; все старые архивы не просмотрены | Не утверждать отсутствие любой инспекции/всех логов |
-| Время подключений | Да, lease/start/activity/expiry | Account/Brew/VPN usage и leases, а не полная per-flow история | Доступ/расчёт времени/диагностика; нет общего final TTL |
-| Объём трафика | Да, counters/stats | Usage/accounting totals; очистка истории их не затронула | Квоты/учёт/защита; общего срока нет |
-| Профили и их ID | Да, авторизация на backend/узлах | Активные profiles/config и ссылки в usage/остаточных копиях | Выдача/отзыв доступа; целевой purge не удалял profiles |
-| Аккаунт/устройство | Да, app/backend/выбранный login provider | Account/guest/install/device/session IDs; pseudonymous не anonymous | Login/access/anti-abuse; session 24h + 7d post-expiry cleanup, прочие записи дольше |
-| Диагностика | Да, служебные errors/OS/SSH/firewall | System/security и старые logs; retired NL2 raw Xray/Nginx выключены 15.12, прежние файлы сохранены | Защита/support; предложенные 7/14-day limits не deployed |
-| TEA BREW guest | Да, guest secret/token и подтверждённые server events | Game/progress/taps/time/lease/ledger/risk records; ordinary deletion частичный | Расчёт времени/прогресс/anti-cheat; granular deletion есть, полный deadline не установлен |
+Текущая 13-типовая матрица перенесена в начало этого файла.
 
-## Единственный текущий подписанный кандидат
+## Подписанный кандидат исторического этапа 15.12
 
 Archive: `/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261215-185531/TeaVPN.xcarchive`.
 IPA: `/Users/nik/Documents/01_project/02.teavpn/mobile/ios/build/app-store/20261215-185531/export/TeaVPN.ipa`.

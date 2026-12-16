@@ -3,7 +3,7 @@
 Основной репозиторий проекта: [nikolasVO/teavpn](https://github.com/nikolasVO/teavpn).
 Все новые изменения и ветки публикуются только туда.
 
-**App Store 0.5.0 (10):** [пакет для инвестора](docs/investor/README.md),
+**App Store 0.5.0 (11):** [пакет для инвестора](docs/investor/README.md),
 [текущий статус релиза](mobile/ios/Release/FINAL_RELEASE_STATUS.md).
 Подписанная сборка передаётся как кандидат; готовность к App Store не подтверждена.
 

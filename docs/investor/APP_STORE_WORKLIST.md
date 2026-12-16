@@ -1,57 +1,33 @@
-# Что исправлено и что требуется завершить для App Store
+# App Store: исправлено и что остаётся
 
-Срез 16 декабря 2026 года. Таблица предназначена для совместной работы владельца,
-инвестора и технической команды. Это не заявление о готовности к публикации.
+Срез 16.12.2026. Только App Store, текущий кандидат 0.5.0 (11).
 
-| Пункт | Результат / дальнейшее действие | Ответственный |
+| Пункт | Проверенный результат / действие | Статус |
 | --- | --- | --- |
-| Live browsing-history Mongo | Разрешённый purge 50 161 records выполнен; все 3 replicas проверены, 4 коллекции пусты; protected profiles/balances не изменены | Выполнено технически после owner approval |
-| Current nodes/API collectors | Новый сбор отключён на 10 действующих VPN nodes и обоих API; raw Nginx logging отключён на 11 текущих hosts | Техническая команда; подтверждения в evidence |
-| Retired NL2 | Xray raw logging теперь отключено; config clients=0, TCP sessions=0 до перезапуска, non-log config hash сохранён, файлы не удалены | Nginx raw logs также отключены reload; существующие файлы сохранены, остальные старые hosts проверяются отдельно |
-| Старые logs/backups/disks | Остаточные файлы и backup не входили в разрешённую очистку; 4 прежних hosts полностью не обследованы | Нужны доступы/подтверждения и отдельный точный reviewed deletion scope/holds |
-| Retention/restore | Кандидаты log retention и independent erasure registry/restore gate подготовлены; не объявлены полностью deployed | Утвердить основания/сроки/copy policy и independent authority, затем rollout/verification |
-| Guest deletion | iOS button + confirm/result + durable marker + explicit new guest реализованы и проверены unit/UI | Owner-assisted physical deletion PASS; после relaunch marker=true, token/identity отсутствуют, UI предлагает явное создание нового гостя. XCTest automation mode не запустился — это не автоматический PASS |
-| Потеря DELETE response | Scoped idempotent retry собственного уже удалённого guest/registered identity и truthful partial-erasure receipt проверены | Overlay активирован на API/LV2 после проверки 301 routes/auth/health. Live disposable guest/registered DELETE и repeated DELETE=200, state после удаления=401; registry остаётся disabled |
-| Release test flags | DEBUG gate; реальные IPA bytes не содержат test flags/mock token/QA suite/reviewer password | Выполнено, signed artifact проверен |
-| Privacy Policy | RU/EN подготовлены и согласованы по содержанию, source согласован с документами, local render PASS | До публикации подтвердить operator/publisher/legal conditions; фактические updates отражаются отдельно |
-| App Privacy | Live опубликованные 14 категорий совпали с таблицей, linked/no tracking, Analytics только User ID | Не снимать Browsing History только из-за live purge: copies/provider scope остаются |
-| Подпись/криптография | Team/Bundle/entitlements/profiles/signatures/crypto locks проверены | Подпись не заменяет export classification или права издателя |
-| FileTimestamp | В pinned Go/OpenSSL есть stat-family paths без доказанного допустимого purpose | Нужны reachable iOS call sites/purpose и SDK manifest либо безопасный rebuild + regression; reason не выдумывать |
-| AVISEN / Skill Genius | Разные signing/operator names зафиксированы, отношения не подтверждены | Дать сведения из AVISEN_OPERATOR_INFORMATION_REQUEST.md |
-| РФ/export/5.4 | Фактические recipient/crypto data собраны, применение требований не подтверждено полностью | Уполномоченный owner/специалист: документы/классификация/условия конкретной поставки |
-| Physical QA | TLS TeaVPN/Apple 200/200; guest UI taps подтверждены. Registered QA: password/account, GB VPN, HTTPS IP/domain 200/200, ожидаемый выход PASS, session revoked. Guest KG2: после system TLS/Mux 4/4 HTTPS=200, API/state через VPN, exit/country KG PASS | IPv6 baseline отсутствует; Wi-Fi/LTE/lock/reconnect/interactive auth остаются; см. VERIFICATION_20261215.md |
-| Новый guest TLS transport | Apple system TLS, strict verification; 173 unit tests PASS, self-signed peer rejected before app bytes. На iPhone 4/4 HTTPS, guest API/state, KG2 exit/country PASS; после Mux 5 carriers, без отказов | Новый signed archive 20261216-042234/IPA 01e3d1a… включает изменение; прежний 194829 superseded. См. NATIVE_TLS_GUEST_FIX_20261216.md |
-| Review credentials | Real HTTPS API login/account 200, active до 08.06.2027, созданный QA session отозван | Выполнено на серверном vhost; не равнозначно physical sign-in |
-| Apple access | Developer account читает app/privacy/TestFlight; pricing/availability 403 | Owner/Admin/App Manager того же provider; пароль/2FA не передавать в Git |
-| Apple status | 0.5.0 REJECTED, Build 9 attached, release MANUAL, TeaVPN Internal существует | После закрытия blockers загрузить final build, дождаться processing, проверить exact binary/permissions/territory |
-| Resubmit/public release | Ни reply, ни resubmit, ни public release не выполнены | Единое подтверждение resubmit после готовности; отдельное подтверждение public release после Apple approval |
+| История в live Mongo | Разрешённые 50 161 records удалены ранее; 3 replicas, 4 target collections=0; profiles/balances preserved | Выполнено, не повторять purge |
+| Collector source | API/LV2: 8 modules, jobs, 32 routes retired; остальные 269 paths и auth сохранены | Deployed PASS |
+| Node helpers | Domains collector removed на 10/10 current nodes, config SHA и Xray PID прежние | Deployed PASS |
+| Raw/security logs | Current raw nginx off на 11 hosts; retired NL2 raw Xray/nginx off, UFW/OS/security logs остаются | Не основание no-logs |
+| Старые files/backups | Exact Mongo approval не охватывает broad file/backup deletion; 4 retired hosts недоступны | Нужен content inventory, holds/access и точный reviewed scope |
+| Retention | Terminal-only BSON markers и strict index checks реализованы/проверены; новые TTL disabled/indexes=0 | Reviewed сроки/основания нужны до необратимого expiry |
+| Restore suppression | Independent registry/tools подготовлены, registry disabled | Нужны independent keys/authority/latest digest и restore gate |
+| Guest/account deletion | Server DELETE+retry 200; старые fixture tokens/secret/account 401, primary login/game erased | Live disposable PASS; полное backup erasure не заявлено |
+| iOS UI | Disclosure .1, explicit guest deletion/new guest, purchase CTA и unfinished/prize/demo UI убраны | Build 11 signed, simulator evidence |
+| Release flags | Actual app/extension bytes без QA markers; 4 signatures/entitlements PASS | Выполнено |
+| Reviewer account | HTTPS password/account 200, созданная session revoked 200 | Повторно проверено 16.12; не physical UI |
+| Policy | RU/EN content согласован | Не публиковать до operator/legal условий |
+| App Privacy | Последнее чтение: 14 linked/no tracking, Email Address выбран, Analytics только User ID | Не снимать Browsing History из-за одного live purge |
+| AVISEN/Skill Genius | Signing org и названный оператор различаются | Сведения по AVISEN_OPERATOR_INFORMATION_REQUEST.md; договор не подтверждён |
+| Providers/5.4 | Реальные infrastructure/DNS/auth recipients раскрыты | Договорная цепочка, страны/copies/access/retention/safeguards требуют подтверждения |
+| FileTimestamp | Go/OpenSSL stat-family/system-file paths, нет доказанного reason | Vendor/Apple-compatible purpose либо проверенный native rebuild; не выдумывать C617.1 |
+| Export/РФ | Bundled non-Apple crypto остаётся | Нужна exact classification/условия поставки; Build 9 flag не доказательство |
+| Physical QA | Свежий Build11 guest KG2 4/4 HTTPS, registered GB2/2/exit и manual guest deletion+relaunch PASS | TestFlight, Wi-Fi/LTE, reconnect, IPv6 baseline и interactive auth остаются |
+| Remote CI | Backend SUCCESS; последующий Intel run49857604936 in_progress | Итог в verification; billing не текущая причина |
+| ASC роли/территория | Developer price/territory 403; последний read 15.12 REJECTED/Build9/MANUAL | Owner/Admin/App Manager; первый storefront Россия, free, не менять коммерческие тарифы |
+| Отправка Apple | EN/RU/Notes подготовлены, Notes <4000 символов | Upload/TestFlight/reply/resubmit не выполнялись; итоговое подтверждение после gates |
 
-## Что является требованием Apple, а что результатом внутренней проверки
-
-Apple фактически задала три VPN-вопроса по 2.1. Ответы подготовлены в
-[APP_REVIEW_VPN_RESPONSE_EN.md](../../mobile/ios/Release/APP_REVIEW_VPN_RESPONSE_EN.md).
-FileTimestamp, exact export classification, publisher/operator authority,
-остаточные данные/сроки и непройденный physical QA — выявленные условия подготовки,
-а не выдуманные дополнительные письма Apple. Наличие unresolved вопросов раскрыто.
-
-## Проверки кода
-
-Для текущего source checkpoint выполнены 204 backend tests: Brew, erasure/restore,
-checkout validation, X-Hub, recurring, native route, host persistence, provisioning
-index, scope/privacy и Apple transport. Использовалась отдельная loopback Mongo,
-production URI в тесты не подставлялся. Ранний запуск до готовности disposable
-replica set дал setup errors; последующий полный прогон 204 PASS сохранён.
-
-iOS: 173 Swift tests (включая недоверенный TLS peer), AppModel 39 assertions, Release flags guard; Store Preview
-23 tests/9 expected skips/0 failures, полный iPad 23/8/0, privacy 5/5. Debug initial failures
-сохранены; после исправления прокрутки language row адресные 2/2 PASS. Canary
-36/36 после Mongo purge — серверная проверка, не physical iPhone QA.
-
-Remote GitHub Actions run 49635570963 для main dd65755 полностью SUCCESS:
-оба jobs, 170 Swift tests, Debug/Store Preview iPhone UI и полный iPad UI PASS.
-Run 49715719365 выявил несинхронизированный generated project; исправлено
-в 7cef200, локальная reproducibility проверка PASS. Run 49716988933 для 7cef200
-не запустил jobs: GitHub сообщает failed account payments/spending limit. Это
-внешний billing blocker, не зелёная проверка нового source. Локальные unit,
-подписи/Release markers и UI suites описаны в VERIFICATION_20261215.md.
-Бинарная передача связана с exact commit/asset checksums в release metadata.
+Apple в исходном сообщении фактически задала три VPN-вопроса по 2.1.
+Остальные вопросы выявлены внутренней проверкой; не приписывать Apple новое письмо.
+[Полный статус](../../mobile/ios/Release/FINAL_RELEASE_STATUS.md),
+[Build 11 evidence](../../mobile/ios/Release/BUILD11_FIXES_EVIDENCE.md),
+[точные проверки](VERIFICATION_20261215.md), [manifest](BUILD_ARTIFACTS.json).

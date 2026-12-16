@@ -1,19 +1,19 @@
-# Privacy Policy — Build 10 candidate, English translation
+# Privacy Policy — Build 11 candidate, English translation
 
-**PREPARED FOR APPROVAL; NOT PUBLISHED.** This is the English translation of
-PRIVACY_POLICY_FINAL.md. It describes the current service and iOS Build 10.
-Proposed shorter retention, recursive DNS, historical erasure and an independent
+**PREPARED; NOT PUBLISHED.** This is the English translation of
+PRIVACY_POLICY_FINAL.md. It describes the current service and iOS Build 11.
+Proposed shorter retention, recursive DNS, complete file/backup erasure and an independent
 erasure registry are not represented as deployed. The operator and commercial
 provisions are preserved. The legal relationship between AVISEN and Skill Genius
 remains unconfirmed. Neither language version certifies compliance with Apple
-Guideline 5.4 or replaces the operator's approval. Publication requires approval
-of the exact Russian and English texts and the proposed language selection.
+Guideline 5.4 or replaces the operator's approval. Publication remains held pending operator/publisher/legal confirmation;
+no website deployment has occurred.
 
 ---
 
 # Privacy Policy
 
-December 15, 2026
+December 16, 2026
 
 ## TeaVPN for iPhone and iPad: information before first use
 
@@ -53,7 +53,7 @@ The production database has replicas on the main API, RU3 and GB infrastructure.
 
 ## 1. Operator and scope
 
-The personal-data operator of VPN TEA is Товарищество с ограниченной ответственностью «Skill Genius» (Skill Genius limited liability partnership), Business Identification Number 230940003876, Republic of Kazakhstan. Contacts and details appear below. This policy covers teavpn.cc, the account area, related applications and the official bot. Edition: December 15, 2026.
+The personal-data operator of VPN TEA is Товарищество с ограниченной ответственностью «Skill Genius» (Skill Genius limited liability partnership), Business Identification Number 230940003876, Republic of Kazakhstan. Contacts and details appear below. This policy covers teavpn.cc, the account area, related applications and the official bot. Edition: December 16, 2026.
 
 Processing is for entering into and performing the contract, fulfilling legal duties, and based on consent where required. Providing purchase data is not consent to advertising mailings.
 
@@ -95,7 +95,7 @@ Older Xray/Nginx files have daily rotation with seven and fourteen archived copi
 
 Regular local backups have a seven-day target and 2 GiB limit; offsite backups have a thirty-day target and 4 GiB limit. Pruning is periodic and preserves at least the newest copy even if it is older. These settings do not govern ad hoc archives or hosting-provider snapshots. Account deletion does not immediately rewrite/destroy all encrypted archives. Encryption or pseudonymization does not automatically make a record anonymous.
 
-In TeaVPN 0.5.0 (10), delete a registered account in Settings > Profile > DELETE ACCOUNT. For a guest, use Settings > Guest account and deletion > DELETE GUEST ACCOUNT. Guest deletion does not require registration. Explicit confirmation is required, with recent sign-in for registered accounts where necessary. The server revokes sessions/access, erases primary login fields and granular game records. Renewal-cancellation requests, Apple-token revocation and node reconciliation are asynchronous. The app shows the server-confirmed result, clears the device's guest secret and does not create another guest without a separate user action. Older versions may lack the guest-deletion interface; section 6 contacts are available.
+In TeaVPN 0.5.0 (11), delete a registered account in Settings > Profile > DELETE ACCOUNT. For a guest, use Settings > Guest account and deletion > DELETE GUEST ACCOUNT. Guest deletion does not require registration. Explicit confirmation is required, with recent sign-in for registered accounts where necessary. The server revokes sessions/access, erases primary login fields and granular game records. Renewal-cancellation requests, Apple-token revocation and node reconciliation are asynchronous. The app shows the server-confirmed result, clears the device's guest secret and does not create another guest without a separate user action. Older versions may lack the guest-deletion interface; section 6 contacts are available.
 
 The server procedure erases related game events, tap batches/sessions, days, risks, notifications and rewards, and clears game device/network fields and encrypted prize contacts. The normal deletion operation does not comprehensively erase historical network files/copies, some accounting identifiers, ledger/lease/tombstone records or backups. The separate global purge of the four targeted history collections on December 15 does not erase every copy. A final completion deadline has not yet been established; the app states this after deletion. Residual records are not automatically represented as legally required. Users can request the data inventory, retention grounds and complete deletion through section 6. External systems and older copies require separate handling.
 

@@ -71,7 +71,8 @@ SSH-ключи, дампы пользовательской БД, полные �
   usesNonExemptEncryption=false само по себе этого не доказывает.
 - **SDK privacy:** доказанные reachable iOS call sites/purpose stat-family
   API и подходящий Required Reason либо воспроизводимое исправление библиотеки.
-  [Технический запрос](../../mobile/ios/Release/FILE_TIMESTAMP_REVIEW_REQUEST.md).
+  [Технический запрос RU](../../mobile/ios/Release/FILE_TIMESTAMP_REVIEW_REQUEST.md),
+  [готовый EN для SDK maintainer](../../mobile/ios/Release/FILE_TIMESTAMP_REVIEW_REQUEST_EN.md).
 
 Полное досье: [решения по издателю/РФ/export](../../mobile/ios/Release/RUSSIA_EXPORT_PUBLISHER_DECISIONS.md),
 [VPN evidence](../../mobile/ios/Release/APP_REVIEW_VPN_EVIDENCE.md).

@@ -4,29 +4,30 @@
 
 Канонический репозиторий: https://github.com/nikolasVO/teavpn.git, ветка main.
 Права инвестору выдаёт владелец репозитория. Сборка находится в assets
-[приватного GitHub prerelease](https://github.com/nikolasVO/teavpn/releases/tag/ios-0.5.0-build10-review-candidate).
+[GitHub prerelease](https://github.com/nikolasVO/teavpn/releases/tag/ios-0.5.0-build11-review-candidate).
 Git автоматически предоставляет Source code ZIP/TAR для отмеченного commit.
 
-Точный source checkpoint подписанного IPA: `7cef200670cdc729eff595780b59eba051f4f52a`.
-Для воспроизведения бинарного кандидата используйте этот commit. Последующие
-изменения main/тега включают документы и DEBUG-only инспектор сохранённого
-результата удаления; подписанный IPA не выдаётся за сборку из другого commit.
+Точный source checkpoint подписанного IPA: `89f64193a8e7f34fe5a4eebaf4ff63cba6ddb2a7`.
+Для проверки исходников бинарного кандидата используйте этот commit.
+Повторная сборка/подпись может дать другой SHA; опубликованный SHA относится
+к передаваемому IPA. Последующие
+изменения main/тега включают документы и download-retry tooling; подписанный IPA не выдаётся за сборку из другого commit.
 
 Это текущий исходный код, включая исправления iOS и подготовленные backend/tools.
 Присутствие файла в main не означает, что он уже развёрнут в production:
 проверяйте [worklist](APP_STORE_WORKLIST.md) и deployment receipts.
 
-Версия 0.5.0 (10), Team GYKLS69DQ3, Bundle app.teavpn.ios.
+Версия 0.5.0 (11), Team GYKLS69DQ3, Bundle app.teavpn.ios.
 IPA SHA-256:
 
 ```text
-01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592
+57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581
 ```
 
 Сверить скачанный файл на macOS:
 
 ```sh
-shasum -a 256 TeaVPN-0.5.0-build10.ipa
+shasum -a 256 TeaVPN-0.5.0-build11.ipa
 ```
 
 XCArchive содержит development-signed archive; экспортированный IPA имеет
@@ -36,7 +37,8 @@ Distribution signature. Эти артефакты не следует назыв
 
 ## Открыть проект и проверить UI
 
-Нужны macOS и совместимый Xcode с iOS 26.3 SDK/runtime, Swift и Python 3.
+Проверено с Xcode 26.3, установленными iOS SDK 26.2 и Simulator runtime 26.3.
+Нужны macOS, совместимый Xcode, Swift и Python 3.
 Зафиксированные сторонние зависимости и licenses находятся в source locks.
 Vendor-файлы восстанавливаются штатными scripts; код подписи не входит в репозиторий.
 
@@ -76,14 +78,15 @@ Frontend: `frontend/node_modules/.bin/tsc --project frontend/tsconfig.json --noE
 
 Переданный Distribution IPA предназначен для App Store Connect/TestFlight.
 Он не устанавливается на произвольный iPhone обычным sideload. После закрытия
-критических требований загрузить точный Build 10, дождаться processing и
+критических требований загрузить точный Build 11, дождаться processing и
 корректно заполнить Export Compliance. Затем добавить его в существующую
 TeaVPN Internal. Для инвестора нужен разрешённый внутренний tester либо отдельно
 согласованный внешний TestFlight-процесс. Роль Account Holder всем не выдаётся.
 
-Гостевой KG2 и registered GB data plane на iPhone подтверждены HTTPS/exit
+В свежем Build11 development-прогоне гостевой KG2 и registered GB data plane подтверждены HTTPS/exit
 проверками; authenticated guest API/state через VPN также PASS. Удаление QA-гостя
 выполнено владельцем вручную, после перезапуска durable marker/token/UI проверены.
 Apple/email OTP/Telegram interactive, IPv6 leak на подходящей baseline-сети,
 Wi-Fi/LTE и lock/reconnect пока не подтверждены. Их нельзя считать пройденными на основании UI/core/canary.
-Существующий Build 9 в TestFlight не выдаётся за финальный Build 10.
+Build11 device evidence свежая, App Store IPA через TestFlight не устанавливался.
+Существующий Build 9 в TestFlight не выдаётся за финальный Build 11.

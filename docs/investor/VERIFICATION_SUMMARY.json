@@ -1,15 +1,22 @@
 {
   "as_of": "2026-12-16 Europe/Moscow",
   "app_version": "0.5.0",
-  "build": "10",
-  "signed_app_source_commit": "7cef200670cdc729eff595780b59eba051f4f52a",
-  "ipa_sha256": "01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592",
+  "build": "11",
+  "signed_app_source_commit": "89f64193a8e7f34fe5a4eebaf4ff63cba6ddb2a7",
+  "ipa_sha256": "57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581",
   "app_store_uploaded": false,
   "publication_ready": false,
   "local": {
-    "backend_tests_passed": 204,
+    "backend_selected_suite_passed": 228,
+    "retention_tests_passed": 12,
+    "retention_tests_overlap_main_suite": 9,
+    "node_retirement_tests_passed": 4,
+    "commerce_native_tests_passed": 88,
+    "download_retry_tests_passed": 6,
+    "test_counts_are_overlapping_not_additive": true,
     "swift_tests_passed": 173,
     "swift_self_signed_tls_rejected_before_application_bytes": true,
+    "project_checks_passed": 572,
     "store_phone": {
       "tests": 23,
       "skipped": 9,
@@ -17,87 +24,222 @@
       "status": "passed"
     },
     "store_pad": {
-      "tests": 23,
-      "skipped": 8,
-      "failures": 0,
-      "status": "passed"
+      "initial_tests": 23,
+      "initial_skipped": 8,
+      "initial_failures": 1,
+      "initial_failure": "combined automation timing 5.595s >5.0s",
+      "unchanged_metric_targeted_rerun": "passed",
+      "old_metric_full_retry": "5.871s aggregate timing failure; all other test bodies passed",
+      "revised_metric": "accessibility snapshots <3s, tap <5s, destination existence within3s; shipping app source unchanged",
+      "revised_metric_full_run": "one 8.386s tap failure while local debugger symbol loading overlapped; no full green claim",
+      "focused_quiet_rerun": "passed unchanged revised test with debugger closed and no concurrent local build",
+      "privacy_tests_passed": 5,
+      "full_local_suite_green_claimed": false
     },
     "release_bundle_signatures_verified": 4,
     "release_developer_markers_absent": true,
-    "native_library_locks_verified": true
+    "native_library_locks_verified": true,
+    "offline_core_model_router_native_account_phone_vpn_xray": "passed"
   },
   "physical_iphone": {
-    "build_kind": "development; same shipping transport source, not TestFlight installation",
+    "build": "11",
+    "shipping_source_checkpoint": "89f64193a8e7f34fe5a4eebaf4ff63cba6ddb2a7",
+    "configuration": "Development; same shipping transport source, isolated QA namespace. Not TestFlight.",
+    "privacy_disclosure_version": "2026-12-16.1",
+    "freshness": "Sentinels replaced; guest probe identifier differs from old Build10 reports. Old files excluded.",
     "guest": {
-      "status": "passed scoped checks",
-      "https_probes": 4,
-      "http_200": 4,
-      "authenticated_state_through_vpn": true,
-      "expected_exit_and_country_kg": true,
-      "mux_carriers": 5,
-      "rejected_carriers": 0
+      "connected": true,
+      "https_ok": true,
+      "kg2_exit": true,
+      "country_kg": true,
+      "test_taps": 32,
+      "state_through_vpn": true,
+      "error_code": null,
+      "ipv6_baseline_available": false,
+      "ipv6_tunnel_available": false,
+      "ipv6_same_address_bypass": false,
+      "probe_identifier_is_new": true,
+      "probes": [
+        {
+          "host": "1.1.1.1",
+          "status": 200,
+          "error_code": null
+        },
+        {
+          "host": "www.cloudflare.com",
+          "status": 200,
+          "error_code": null
+        },
+        {
+          "host": "api.ipify.org",
+          "status": 200,
+          "error_code": null
+        },
+        {
+          "host": "teavpn.cc",
+          "status": 200,
+          "error_code": null
+        }
+      ],
+      "fresh_sentinel_replaced": true
     },
     "registered": {
-      "password_login_and_account": true,
-      "https_ip_and_domain_http_200": true,
-      "expected_gb_exit": true,
+      "pending_build11_probe": null,
+      "password_login": true,
+      "account_loaded": true,
+      "subscription_active": true,
+      "connected": true,
+      "https_ok": true,
+      "expected_exit": true,
       "qa_session_revoked": true,
-      "transport": "native REALITY, not GOST"
+      "error_code": null,
+      "probes": [
+        {
+          "host": "1.1.1.1",
+          "status": 200,
+          "error_code": null
+        },
+        {
+          "host": "www.cloudflare.com",
+          "status": 200,
+          "error_code": null
+        }
+      ],
+      "fresh_sentinel_replaced": true
     },
     "guest_deletion": {
-      "method": "owner-assisted manual UI, then automatic inspection after preserving-keychain reinstall/relaunch",
-      "owner_confirmed_new_guest_button": true,
-      "persisted_marker": {
+      "owner_cancel_then_confirm": true,
+      "new_guest_button_observed": true,
+      "after_relaunch_marker": {
         "active_guest_identity": false,
         "guest_deleted": true,
         "guest_token_present": false,
         "registered_account_loaded": false
       },
-      "rendered_ui_reviewed": true,
-      "physical_xctest": "automation mode timed out before test body; not a pass"
+      "rendered_physical_ui_reviewed": true,
+      "server_read_only_verification": {
+        "scoped_to_fresh_device_qa_guest": true,
+        "read_only": true,
+        "profile_deleted": true,
+        "devices_cleared": true,
+        "signup_network_removed": true,
+        "balance_zero": true,
+        "game_records_remaining": {
+          "brew_events": 0,
+          "brew_batches": 0,
+          "brew_tap_sessions": 0,
+          "brew_days": 0,
+          "brew_risks": 0,
+          "brew_notifications": 0,
+          "brew_awards": 0
+        },
+        "active_leases": 0,
+        "retained_accounting_records": {
+          "brew_ledger": 22,
+          "brew_leases": 1,
+          "brew_lots": 8,
+          "brew_scores": 1
+        },
+        "history_counts_after_device_tests": {
+          "client_domains": 0,
+          "xray_activity": 0,
+          "dns_logs": 0,
+          "dns_queries": 0
+        }
+      }
     },
-    "ipv6": "baseline unavailable; leak check not established",
+    "cleanup": {
+      "qa_registered_session_revoked": true,
+      "temporary_password_input_absent_from_device": true,
+      "local_temporary_password_copy_removed": true,
+      "app_relaunched_without_diagnostic_flags": true,
+      "app_idle_timer_reset_by_relaunch": true
+    },
     "not_passed": [
+      "TestFlight installation of exact App Store IPA",
       "Wi-Fi/LTE switch",
       "lock/reconnect",
+      "IPv6 leak check: baseline unavailable",
       "interactive Apple Sign In",
       "interactive email OTP",
       "interactive Telegram"
     ]
   },
   "remote_ci": {
-    "last_green_run": 49635570963,
-    "last_green_commit": "dd65755d1c86631a18d46785d5259f52160289f0",
-    "generated_project_failure_run": 49715719365,
-    "generated_project_fixed_in_signed_source": true,
-    "signed_source_run": 49716988933,
-    "signed_source_result": "jobs did not start: failed account payments or spending limit; GitHub check annotations saved"
+    "run": 49857604936,
+    "head_commit": "ea1053cc9fc20928efa59240946be2930c006f46",
+    "url": "https://github.com/nikolasVO/teavpn/actions/runs/49857604936",
+    "status": "in_progress",
+    "conclusion": "",
+    "hosted_runner": "macos-15-intel",
+    "jobs": [
+      {
+        "name": "backend-access",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "verify",
+        "status": "in_progress",
+        "conclusion": ""
+      }
+    ],
+    "history": [
+      {
+        "run": 49760099208,
+        "finding": "pinned dependency HTTP 504; bounded strict-TLS/hash-preserving download retries added"
+      },
+      {
+        "run": 49761541878,
+        "finding": "arm64 hosted runner not acquired; GitHub capacity annotation, later retry superseded"
+      },
+      {
+        "run": 49768335416,
+        "finding": "Python tool test drifted generated Xcode project; moved to Verification and CI discovery path corrected"
+      }
+    ],
+    "billing_is_not_current_failure": true,
+    "intermediate_superseded_runs_are_not_green_claims": true
   },
   "production": {
-    "history_purge_records": 50161,
-    "replicas_checked_after_purge": 3,
-    "target_history_collections_empty": 4,
-    "files_and_backups_purged": false,
-    "independent_erasure_registry_enabled": false,
-    "backend_overlay_deployed_to": [
+    "backend_deployed_to": [
       "API",
       "LV2"
     ],
+    "retired_history_source_modules": 8,
+    "retired_history_api_paths": 32,
+    "preserved_api_paths": 269,
+    "node_helper_retired": 10,
+    "node_config_hashes_preserved": 10,
+    "node_xray_pids_preserved": 10,
+    "history_purge_records_previously_approved": 50161,
+    "replicas_checked_after_purge": 3,
+    "target_history_collections_empty": 4,
+    "files_and_backups_purged": false,
+    "new_retention_enabled": false,
+    "new_retention_index_count": 0,
+    "independent_erasure_registry_enabled": false,
     "disposable_guest_registered_delete_retry_200": true,
+    "old_fixture_tokens_secrets_accounts_after_delete": 401,
+    "reviewer_https_login_account": 200,
+    "reviewer_created_qa_session_revoked": true,
     "post_rollout_canary": {
-      "first_passed": 35,
-      "repeat_passed": 36,
-      "total": 36
-    }
+      "passed": 36,
+      "total": 36,
+      "up": true,
+      "checked_at": "2026-12-16T09:22:17.253804+00:00"
+    },
+    "all_three_replicas_rechecked": "2026-12-16: two direct authenticated reads and GB authenticated loopback; all four target counts zero",
+    "history_still_zero_after_physical_vpn_tests": true
   },
   "unresolved": [
     "publisher/operator authority and provider agreements/countries/access/retention",
     "native FileTimestamp required-reason review",
     "exact export and Russia/5.4 assessment",
-    "residual logs/backups/retired hosts and restore suppression",
+    "residual logs/backups/retired hosts and independent restore suppression",
     "policy publication conditions",
     "ASC price/territory access",
-    "remaining physical network/auth QA",
-    "GitHub Actions billing"
+    "remaining TestFlight/network-switch/IPv6/interactive-auth QA",
+    "remote macOS verification result"
   ]
 }

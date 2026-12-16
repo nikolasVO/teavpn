@@ -1,86 +1,76 @@
-# Проверенные результаты на 16 декабря 2026 года
+# Проверки Build 11 на 16 декабря 2026 года
 
-Это технический срез для инвестора. Он не подтверждает готовность к публикации.
-Первичные receipts хранятся приватно в `artifacts/investor-handoff-20261215/`;
-дампы аккаунтов, tokens, cookies и сырые production logs в комплект не входят.
-[Сводка JSON](VERIFICATION_SUMMARY.json), [exact artifact provenance](BUILD_ARTIFACTS.json).
+Имя файла сохранено для прежних ссылок. Exact signed app source89f6419,
+clean at archive090743, disclosure16.1. [Manifest](BUILD_ARTIFACTS.json),
+[JSON summary](VERIFICATION_SUMMARY.json). Primary private receipts:
+`artifacts/build11-remediation-20261216/`; credentials/raw dumps не публикуются.
 
-## Подписанный кандидат и локальные проверки
+## Код и локальные проверки
 
-Чистый source `7cef200670cdc729eff595780b59eba051f4f52a`, disclosure .2,
-archive `20261216-042234`, IPA SHA-256 `01e3d1a6e4576d15b2de856ce8a0e148c9b9f457bf845184c6101cfe60d7c592`.
-Все четыре archive/IPA app/extension подписи, profiles и entitlements PASS.
-Archive development signed; IPA distribution signed. Фактические Release bytes
-не содержат developer QA markers. Native library payloads/locks проверены,
-Swift extension изменился; прежнее 43-section comparison с Build 9 не применимо.
+173 Swift tests; 228 selected backend; дополнительно12 retention (9 пересекаются),
+4 node-helper, 88 commerce/native, 6 download-retry tests PASS. Не суммировать
+пересекающиеся suites. Project572 checks, reproducibility/config sync, Release
+guard, все offline core/model/router/native-account/phone-VPN/macOS-Xray PASS.
+Четыре archive/IPA signatures/profiles/entitlements PASS, native locks проверены,
+actual Release QA markers absent. Все58 shipping source hashes по прежнему совпадают.
 
-204 backend tests PASS с отдельной loopback Mongo replica set. 173 Swift tests
-PASS, включая self-signed TLS rejection до передачи VLESS app bytes.
-Generated project reproducibility/verify и Release flags guard PASS.
-Полный локальный iPhone Store Preview: 23 tests, 9 expected skips, 0 failures.
-Полный локальный iPad Store Preview: 23 tests, 8 expected skips, 0 failures.
-Последующий main содержит документы и DEBUG-only marker inspector; для exact
-binary source нужно использовать указанный commit, а не произвольный HEAD.
+iPhone Store Preview полный:23 tests/9 expected skips/0fail.
+iPad initial полный:23/8/1 — общий automation timer5.595s >5.0s. Старый адресный
+повтор PASS, следующий полный повтор снова5.871s. По step logs общая метрика
+включала queries, tap, idle checks и polling. В test source1eb938b выделены
+snapshot<3s и tap<5s, destination timeout3s; shipping app source не менялся.
+Полный прогон нового теста:23/8/1, tap8.386s при параллельной загрузке символов
+отладчиком. Последующий адресный прогон без отладчика и concurrent local build
+PASS. Все privacy5/5 PASS; полный локальный suite не объявляется green.
+Failures и их timing сохранены, результат не заменён выдуманным full PASS.
 
-## GitHub CI
+## GitHub Actions
 
-Run [49635570963](https://github.com/nikolasVO/teavpn/actions/runs/49635570963)
-для `dd65755d1c86631a18d46785d5259f52160289f0`: SUCCESS обоих jobs. Проверены
-170 Swift tests, native lock, project generation, Release guard, unsigned device
-Release build, iPhone Debug/Store Preview и полный iPad UI. Это прежний commit.
+Remote [run49857604936](https://github.com/nikolasVO/teavpn/actions/runs/49857604936) на sourceea1053c: in_progress; backend-access=completed/success, verify=in_progress/. Remote green пока не заявлен.
 
-Run [49715719365](https://github.com/nikolasVO/teavpn/actions/runs/49715719365)
-для acee76b failed: test source добавлен после project generation. Project
-синхронизирован в 7cef200; локальная reproducibility проверка PASS.
-Run [49716988933](https://github.com/nikolasVO/teavpn/actions/runs/49716988933)
-для подписанного source НЕ запустил jobs. Check annotations: failed account
-payments / spending limit; runner_id=0, steps отсутствуют. Это внешний GitHub
-Billing blocker. Успех старого run не выдаётся за CI нового commit; billing
-настройки и расходы не менялись.
+История:49760099208 — native download504, retryfix сохраняет strict TLS/URL/SHA.
+49761541878 — hosted arm64 runner не назначен/capacity constraint, retry superseded.
+49768335416 — generated project drift из нового Python test. Test перемещён в
+Verification, discovery path исправлен; reproducibility PASS. Intel runner
+поддерживает Xcode26.3. Для native compilation+трёх UI suites timeout75 минут;
+набор проверок сохранён. Billing относится к раннему run49716988933 и не является
+текущим диагнозом. Промежуточные cancelled runs не объявляются green.
 
 ## Физический iPhone
 
-Изолированное QA-хранилище; личный аккаунт владельца не загружается.
-Проверки development сборкой используют shipping VPN transport/configuration;
-Distribution IPA через TestFlight не устанавливался.
+Свежие Build 11 development checks на iPhone17 Pro Max, isolated QA:
+новое consent16.1 подтверждено; guest KG2 — 32 taps, 4/4 HTTPS200, expected
+exit/country и authenticated state через VPN PASS. Registered reviewer QA:
+password/account/active access PASS, GB/REALITY, 2/2 HTTPS200, expected exit,
+созданная QA session revoked. Старые device files определены по времени/probe ID
+и исключены; свежие sentinel/probe-ID checks сохранены.
 
-- Строгий TLS к TeaVPN/Apple: HTTP 200/200. Guest API/state и 40 реальных UI taps:
-  начисление подтверждено.
-- Registered QA: настоящий password login/account, active subscription, GB
-  REALITY VPN, HTTPS по IP/domain HTTP 200/200, ожидаемый GB exit PASS.
-  Созданная QA session отозвана. Это SDK/API device test, не весь sign-in UI.
-- Guest KG2: прежние timeout/TLS failures сохранены. System TLS adapter с
-  обычной проверкой сертификата и Mux: 4/4 HTTPS probes HTTP 200, включая API;
-  authenticated guest state через VPN PASS, ожидаемый KG2 exit/country PASS.
-  После Mux 5 carriers/0 rejects; прежнее насыщение 32 carriers/217 rejects
-  устранено в наблюдаемом прогоне. Exact underlying SDK/network cause прежнего
-  TLS поведения не установлен. См. NATIVE_TLS_GUEST_FIX_20261216.md.
-- Владелец вручную прошёл UI-удаление QA-гостя и подтвердил кнопку нового гостя.
-  После preserving-keychain reinstall/relaunch marker=true, token/identity=false,
-  registered account=false. Фактический screenshot проверен: результат удаления
-  и CREATE A NEW GUEST; новый гость автоматически не создан. Это human-assisted
-  evidence. XCTest не смог включить automation mode до test body — не PASS.
-- IPv6 baseline и tunnel IPv6 недоступны на текущей сети. Это НЕ доказательство
-  отсутствия IPv6 leaks. Wi-Fi/LTE, lock/reconnect и interactive Apple/email OTP/
-  Telegram ещё не объявлены PASS.
+Владелец сначала отменил, затем подтвердил DELETE GUEST ACCOUNT нового QA-гостя.
+После relaunch: guest_deleted=true, token/identity=false, registered=false;
+реальный экран показывает результат и CREATE NEW GUEST, скрытого создания нет.
+Read-only backend verification именно этого guest: deleted profile, devices
+cleared, balance0, signup_network removed, семь granular game collections=0,
+active leases0. Остались 22 ledger, 1 lease, 8 lots, 1 score и tombstone:
+это частичное удаление, не обещание уничтожения accounting/backups.
+После реальных VPN-проверок все четыре history counts по прежнему0.
 
-Xcode control channel при VPN может теряться; самостоятельные device probes
-позволяют проверить HTTP независимо. Standalone baseline подтвердил обычный HTTPS
-без GB/KG2 exit. Device idle timer после проверки восстановлен перезапуском без
-QA keep-awake флагов.
+QA VPN отключён, session отозвана, input с паролем удалён, app перезапущен только
+с флагом изоляции, без diagnostic/keep-awake tasks. Личный аккаунт не загружен.
+TestFlight/IPv6 baseline/Wi-Fi-LTE/lock-reconnect/interactive Apple/OTP/Telegram
+не засчитаны; [оставшийся план](../../mobile/ios/Release/PHYSICAL_QA_REMAINING.md).
 
-## Production и документы
+## Production и policy
 
-После checked backend rollout живые disposable guest/registered DELETE и retry
-дают 200; старые token/secret/account — 401, 7 granular game collections пусты.
-Independent registry остаётся disabled. Все 3 replicas после согласованного
-Mongo purge проверены; files/backups не удалялись. Серверный canary после rollout:
-первый прогон 35/36 с DNS timeout RU3→SG; повтор 36/36 up=true. Оба сохранены.
-Recheck 16.12: API/LV2 health/ready/providers 200, target history 0/0/0/0.
+API/LV2 deployed:8 legacy modules/jobs и32 history paths retired,269 других paths
+и auth/health сохранены. 10/10 node helpers retired, config SHA/Xray PID неизменны
+при rollout. Retention disabled/indexes0, independent registry disabled.
+Разрешённый ранее50 161-record purge не повторялся; все3 replicas read-only
+перепроверены16.12, four history counts0. Files/backups не удалялись.
+Canary36/36 up=true, checked_at09:22:17UTC. Вечерний API/LV2 recheck PASS.
 
-RU/EN policy .2 прошла 4 local browser render checks: iPhone/iPad × RU/EN,
-все paragraphs видимы, overflow нет. Это local intercept production assets с
-policy-only overlay; сайт не публиковался. Terms/refund byte-preserved.
-Notes укладываются в 4000 символов. Ответ Apple/Notes не отправлялись, Build 10
-не загружен, resubmit/public release не выполнялись. Юридические/provider/
-retention/backup/FileTimestamp/export вопросы — в [worklist](APP_STORE_WORKLIST.md).
+RU/EN prepared policy/website source синхронизированы с Build11, edition16.12:
+10 sections каждого языка exact match, terms/refund/прочие source bytes preserved,
+frontend typecheck PASS. Policy не опубликована; owner content approval не
+устанавливает publisher/operator/provider facts. Notes<4000 chars.
+App Store upload/reply/resubmit не выполнялись. Последний ASC read15.12:
+REJECTED, Build9 attached, MANUAL; текущей авторизованной вкладки нет.
