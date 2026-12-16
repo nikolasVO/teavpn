@@ -114,8 +114,26 @@ final class Build10PhysicalPrivacyTests: XCTestCase {
 
 func revealPrivacyActions(_ app: XCUIApplication) {
     let scroll = app.scrollViews["privacy.scroll"]
+    let controls = [app.switches["privacy.acknowledge"], app.buttons["privacy.accept"], app.buttons["privacy.decline"]]
+    func fullyVisible() -> Bool {
+        let viewport = scroll.frame.intersection(app.frame).insetBy(dx: 4, dy: 12)
+        return controls.allSatisfy { $0.exists && $0.isHittable && !$0.frame.isEmpty && viewport.contains($0.frame) }
+    }
     for _ in 0..<18 {
-        if app.switches["privacy.acknowledge"].isHittable && app.buttons["privacy.decline"].isHittable { return }
+        if fullyVisible() {
+            // SwiftUI can report offscreen controls as hittable while the long
+            // disclosure is still laying out. Require complete, stable geometry
+            // before the real acknowledgement tap; never preseed agreement.
+            var previous = controls.map { $0.frame }
+            var stableSince = Date()
+            let settled = NSPredicate { _, _ in
+                guard fullyVisible() else { stableSince = Date(); return false }
+                let frames = controls.map { $0.frame }
+                if frames != previous { previous = frames; stableSince = Date(); return false }
+                return Date().timeIntervalSince(stableSince) >= 0.5
+            }
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 5) == .completed { return }
+        }
         scroll.swipeUp()
     }
     XCTFail("Privacy actions must be reachable on this device")
@@ -133,8 +151,10 @@ func acceptPrivacyDisclosureIfNeeded(_ app: XCUIApplication) {
     revealPrivacyActions(app)
     let accept = app.buttons["privacy.accept"]
     XCTAssertFalse(accept.isEnabled, "Agreement must never be preselected")
-    app.switches["privacy.acknowledge"].tap()
-    let acknowledged = NSPredicate { _, _ in accept.isEnabled }
+    let acknowledge = app.switches["privacy.acknowledge"]
+    XCTAssertEqual(acknowledge.value as? String, "0", "The visible switch must start off")
+    acknowledge.tap()
+    let acknowledged = NSPredicate { _, _ in (acknowledge.value as? String) == "1" && accept.isEnabled }
     XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: acknowledged, object: nil)], timeout: 8), .completed,
                    "The acknowledgement tap must enable acceptance")
     accept.tap()

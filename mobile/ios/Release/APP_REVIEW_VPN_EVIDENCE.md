@@ -74,6 +74,17 @@ UFW/OS/security logs и не аудит всех недоступных retired 
 подтверждают описанные в EN response пределы/исключения. Они не подтверждают
 план TeaVPN, физическую страну каждой DNS-копии или фактическое удаление.
 
+Telegram не ограничен login: `telegram_bot.py:handle_xray_new` отправляет по
+запросу subscription URL с `sub_token`; `handle_xray_status` — expiry/traffic.
+Пути подтверждены также в API/LV2 deployed-source snapshots, не исполнением
+команд бота из личного Telegram. Это потенциальная передача VPN access credentials
+и account metadata; EN/RU reply/Notes уточнены. VPN packets/history через эти
+bot paths не отправляются. Такой flow требует отдельного5.4 анализа.
+
+Current Resend subprocessor register16.12 датирован09.12.2026: Turbopuffer есть,
+Elastic не перечислен. Старый список в историческом приложении ниже не является
+актуальным register. Новая проверка не устанавливает enabled features аккаунта.
+
 ## Матрица VPN-данных текущего Build 11 / production
 
 | Тип | Временная обработка и сервер | Сохраняется сейчас / остатки | Срок и цель |
