@@ -362,6 +362,13 @@ final class NavigationSmokeTests: XCTestCase {
     func testIPadLandscape() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad-only orientation check") }
         XCUIDevice.shared.orientation = .landscapeLeft
+        // Rotation can still be animating when XCTest reports the orientation
+        // change. Wait for the window before deriving the Settings tap point.
+        let landscape = NSPredicate { [self] _, _ in
+            let window = app.windows.firstMatch.frame
+            return window.width > window.height
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: landscape, object: nil)], timeout: 20), .completed)
         XCTAssertTrue(app.buttons["tab.settings"].waitForExistence(timeout: 5))
         app.buttons["tab.settings"].tap()
         XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 3))

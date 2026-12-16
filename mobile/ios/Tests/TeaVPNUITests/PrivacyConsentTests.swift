@@ -153,7 +153,18 @@ func acceptPrivacyDisclosureIfNeeded(_ app: XCUIApplication) {
     XCTAssertFalse(accept.isEnabled, "Agreement must never be preselected")
     let acknowledge = app.switches["privacy.acknowledge"]
     XCTAssertEqual(acknowledge.value as? String, "0", "The visible switch must start off")
-    acknowledge.tap()
+    // On hosted iOS 26.2, Toggle.tap() synthesized an accessibility activation
+    // point below the visible switch (confirmed by the event recording/video).
+    // Tap the trailing control inside its stable frame, keeping the real gesture
+    // and both off -> on assertions rather than preloading or retrying consent.
+    let acknowledgementPoint = acknowledge.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+    let initialValue = String(describing: acknowledge.value)
+    let geometry = XCTAttachment(string: "switch_frame=\(acknowledge.frame)\ntap_point=\(acknowledgementPoint.screenPoint)\ninitial_value=\(initialValue)")
+    geometry.name = "Privacy-acknowledgement-gesture-geometry"; geometry.lifetime = .keepAlways
+    XCTContext.runActivity(named: "Tap the visible acknowledgement control") { activity in
+        activity.add(geometry)
+        acknowledgementPoint.tap()
+    }
     let acknowledged = NSPredicate { _, _ in (acknowledge.value as? String) == "1" && accept.isEnabled }
     XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: acknowledged, object: nil)], timeout: 8), .completed,
                    "The acknowledgement tap must enable acceptance")
