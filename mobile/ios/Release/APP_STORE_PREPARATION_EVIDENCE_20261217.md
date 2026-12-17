@@ -111,3 +111,16 @@ Private receipt: `artifacts/build12-20261217/review-account-20261217-curl.json`.
 Notes сохранены в пределах4000 UTF-8 bytes. Условия native/export/publisher/
 providers/policy/3.1 остаются открытыми; кнопка Resubmit пока не подтверждает
 готовность отправки.
+
+
+## Обновление18.12: назначение12 в TestFlight
+
+Владелец сообщил, что снял Enable automatic distribution и назначение стало
+доступным. Скриншот TeaVPN QA12:0.5.0(12), Ready to Test,1 Build,0 Testers.
+Ранее QA12 была автоматической и содержала9/8/7; теперь назначение12 подтверждено.
+Это не подтверждает приём приглашения, установку/физический QA или отправку
+App Review. Фактический ответ анкеты шифрования не показан; Ready to Test
+не используется как доказательство корректности export classification.
+Следующий этап подготовки: Distribution → существующая0.5.0 → Build → заменить9
+на12 → Save. Перед resubmit нужны актуальные VPN-ответы/Notes и закрытие условий
+native/export/legal/policy/модели доступа. Ничего в Apple нами не отправлено.

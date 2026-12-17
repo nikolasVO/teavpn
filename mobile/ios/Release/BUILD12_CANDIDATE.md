@@ -1,5 +1,11 @@
 # TeaVPN 0.5.0 (12): загруженный кандидат
 
+18.12: владелец сообщил, что после снятия Enable automatic distribution
+назначение стало доступно. Новый скриншот группы TeaVPN QA12 показывает
+0.5.0(12), Ready to Test, 1 Build, 0 Testers. Привязка к внутренней группе
+подтверждена; физическая установка/QA12 и повторная отправка Review не подтверждены.
+Выбранный владельцем ответ анкеты шифрования на снимке не виден и не проверен.
+
 17 декабря 2026 года. **Archive/export и локальная проверка подписей завершены.
 Владелец загрузил сборку: его скриншоты Organizer/TestFlight показывают
 0.5.0 (12), Uploaded with warnings / Complete. В заявке App Review на скриншоте
@@ -41,7 +47,7 @@ Private receipts: `artifacts/build12-20261217/source-receipt.json`,
 
 ## Что показал владелец
 
-Последний скриншот TestFlight: uploaded0.5.0 builds12,9,8,7; у12 status Complete
+Первый скриншот TestFlight17.12: uploaded0.5.0 builds12,9,8,7; у12 status Complete
 с предупреждением90725. В таблице12 пока без группы тестирования; у9/8/7 есть
 TeaVPN Internal. Скриншот App Review показывает Unresolved Issues, Ready for
 Review и прикреплённый9. Это доказательства из снимков владельца, не live API

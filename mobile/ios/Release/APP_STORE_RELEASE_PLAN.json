@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-17",
+  "as_of": "2026-12-18",
   "goal": "App Store publication; investor handoff cancelled",
   "app_id": "6845230672",
   "bundle_id": "app.teavpn.ios",
@@ -7,7 +7,7 @@
   "version": "0.5.0",
   "next_build_number": 12,
   "build_number_policy": "Build12 uploaded and Complete in owner screenshots on2026-12-17. Preserve local10/11 artifacts; do not reuse12 for a changed binary.",
-  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload processed Complete; current Review screenshot still attached9; TestFlight QA12 and resubmission pending",
+  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload processed; assigned to TeaVPN QA12 and Ready to Test; physical QA and App Store build attachment/resubmission not confirmed",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland",
@@ -92,7 +92,7 @@
     "upload_processed_complete": true,
     "upload_evidence": "owner screenshots",
     "testflight_qa_completed": false,
-    "internal_group_shown_in_latest_screenshot": false,
+    "internal_group_shown_in_latest_screenshot": true,
     "export_compliance_form_observed": {
       "date": "2026-12-17",
       "source": "owner screenshot of build12 detail with App Encryption Documentation modal",
@@ -103,6 +103,18 @@
       "gost_standard_only_or_both_confirmed": false,
       "support_request": "EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md",
       "support_request_sent": false
+    },
+    "testflight_group_observation": {
+      "date": "2026-12-18",
+      "source": "owner screenshot and report",
+      "name": "TeaVPN QA12",
+      "build": "0.5.0 (12)",
+      "status": "Ready to Test",
+      "group_build_count": 1,
+      "group_tester_count": 0,
+      "owner_reported_automatic_distribution_unchecked": true,
+      "physical_installation_or_qa_inferred": false,
+      "encryption_answer_inferred": false
     }
   },
   "app_store_upload_performed_by": "owner; evidenced by supplied Organizer and TestFlight screenshots",
