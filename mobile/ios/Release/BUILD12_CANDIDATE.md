@@ -1,8 +1,10 @@
-# TeaVPN 0.5.0 (12): подписанный локальный кандидат
+# TeaVPN 0.5.0 (12): загруженный кандидат
 
 17 декабря 2026 года. **Archive/export и локальная проверка подписей завершены.
-В App Store Connect этой работой файл не загружался, TestFlight QA нового IPA
-не проводился. Это не подтверждение готовности к App Review/публикации.**
+Владелец загрузил сборку: его скриншоты Organizer/TestFlight показывают
+0.5.0 (12), Uploaded with warnings / Complete. В заявке App Review на скриншоте
+ещё прикреплена 0.5.0 (9). TestFlight QA нового IPA не проводился.
+Это не подтверждение готовности к App Review/публикации.**
 
 ## Точный файл
 
@@ -39,11 +41,14 @@ Private receipts: `artifacts/build12-20261217/source-receipt.json`,
 
 ## Что показал владелец
 
-Скриншот TestFlight: uploaded0.5.0 builds9,8,7; status Complete с предупреждением.
-Сохранённые локально10/11 не показаны как uploads. Владелец также сообщил, что
+Последний скриншот TestFlight: uploaded0.5.0 builds12,9,8,7; у12 status Complete
+с предупреждением90725. В таблице12 пока без группы тестирования; у9/8/7 есть
+TeaVPN Internal. Скриншот App Review показывает Unresolved Issues, Ready for
+Review и прикреплённый9. Это доказательства из снимков владельца, не live API
+readback. Сохранённые локально10/11 не показаны как uploads. Владелец также сообщил, что
 настройки ASC изменены; независимого чтения этих значений здесь нет.
 
-Для build9 владелец скопировал предупреждение90725: SDK26.2 и требование SDK27
+Для build9 владелец скопировал, а для12 показал предупреждение90725: SDK26.2 и требование SDK27
 с апреля2027. По приведённому тексту это будущий срок. На странице текущих
 [SDK minimum requirements Apple](https://developer.apple.com/support/upcoming-requirements/)
 при проверке указаны Xcode26/iOS26 с28.04.2026; этот конкретный warning не
@@ -52,15 +57,13 @@ Private receipts: `artifacts/build12-20261217/source-receipt.json`,
 
 ## Следующие действия
 
-1. **На Mac под своим приглашённым Apple Account:** открыть указанный
-   `.xcarchive` в Xcode → Organizer → выбрать TeaVPN0.5.0(12) → Validate App.
-   Затем Distribute App → App Store Connect → Upload. Если предлагается
-   автоматически менять version/build, сохранить0.5.0/12. Либо загрузить уже
-   экспортированный IPA через Apple Transporter.
-2. Дождаться обработки. Для нового build отдельно ответить на Export Compliance
-   по проверенной криптографии; ответы build9 не считать автоматическим
-   подтверждением нового файла. Добавить12 в существующую внутреннюю группу
-   TeaVPN и установить через TestFlight.
+1. Повторный upload12 не требуется: обработка Complete уже показана владельцем.
+   Для тестирования: TestFlight → TeaVPN Internal → Add Builds / плюс у Builds →
+   выбрать0.5.0(12) → Next → заполнить What to Test → Add.
+2. Если интерфейс запросит Export Compliance, отвечать по проверенной
+   криптографии; ответы build9 не считать подтверждением нового файла.
+   На показанном скриншоте Missing Compliance не установлен. Установить12
+   на iPhone через TestFlight из существующей внутренней группы.
 3. Пройти проверки входа/подписки существующего аккаунта, бесплатного VPN,
    согласия17.1, отмены/подтверждения удаления и сохранения результата,
    Wi-Fi/LTE/переподключения/IPv6. Старые device receipts Build11 не являются
@@ -68,12 +71,24 @@ Private receipts: `artifacts/build12-20261217/source-receipt.json`,
 4. **На VPS под владельцем:** в существующей версии0.5.0 заменить прикреплённый
    build9 на12 и нажать Save. Новую версию0.5.1/новую карточку не создавать.
 5. Проверить Review Notes/EN response под12, реальные policy/данные/получателей
-   и условия ниже. После закрытия условий — Add for Review → Submit for Review.
+   и условия ниже. Для текущей заявки с Unresolved Issues после исправлений —
+   Add for Review, если предложено, затем Resubmit to App Review.
    Upload и статус Complete сами по себе не отправляют приложение на Review.
 
 [Upload Apple](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/),
 [выбор билда](https://developer.apple.com/help/app-store-connect/manage-builds/choose-a-build-to-submit/),
 [отправка Review](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app).
+
+## Данные входа ревьюера
+
+17.12 в23:32МСК старые сохранённые в закрытых полях ASC данные успешно
+проверены через публичный HTTPS API с обычной проверкой TLS: login200,
+account200, active,6 доступных серверов,1 профиль, доступ до08.06.2027.
+Созданная QA-сессия отозвана200; пароль/права/лимиты не менялись.
+Это серверная проверка, не TestFlight UI QA и не чтение текущих полей ASC.
+Если владелец не менял эти поля, прежнюю пару можно оставить. Пароль не вставлять
+в Notes, переписку или Git. Private receipt:
+`artifacts/build12-20261217/review-account-20261217-curl.json`.
 
 До финального Review остаются FileTimestamp purpose/reason, export assessment,
 издатель/оператор/поставщики/retention/policy и применимое основание модели3.1.

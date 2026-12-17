@@ -6,8 +6,8 @@
   "apple_team_id": "GYKLS69DQ3",
   "version": "0.5.0",
   "next_build_number": 12,
-  "build_number_policy": "Use12 for the next local candidate; owner screenshot on2026-12-17 shows uploaded0.5.0 builds9,8,7. Preserve historical local10/11 artifacts.",
-  "source_status": "0.5.0(12) signed local candidate exported and verified; upload/TestFlight/Review pending",
+  "build_number_policy": "Build12 uploaded and Complete in owner screenshots on2026-12-17. Preserve local10/11 artifacts; do not reuse12 for a changed binary.",
+  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload processed Complete; current Review screenshot still attached9; TestFlight QA12 and resubmission pending",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland",
@@ -42,7 +42,7 @@
   "contest_archive_commit": "864dfacc54d42fd1591cfb302bcbde36d01ad2bb",
   "price_of_app_download": "Free",
   "commercial_vpn_tariffs_changed": false,
-  "app_store_upload_performed": false,
+  "app_store_upload_performed": true,
   "review_submission_performed": false,
   "guide": "APP_STORE_PUBLISH_GUIDE_RU.md",
   "access_model": {
@@ -64,17 +64,18 @@
   "age_rating_readback_verified": false,
   "asc_builds_observed": {
     "date": "2026-12-17",
-    "source": "Owner-provided screenshot of TestFlight Build Uploads and Version0.5.0, All Statuses",
+    "source": "Latest owner-supplied Organizer/TestFlight screenshots; no live ASC API readback",
     "version": "0.5.0",
     "builds": [
+      12,
       9,
       8,
       7
     ],
-    "highest_build": 9,
+    "highest_build": 12,
     "upload_status": "Complete with warning",
-    "warning_code_for_build9": "90725",
-    "warning_text_source": "Owner copied SDK warning: iOS26.2, iOS27 SDK required startingApril2027",
+    "warning_code_for_build12": "90725",
+    "warning_text_source": "Organizer screenshot: SDK26.2; SDK27 required starting April2027",
     "app_review_approval_inferred": false
   },
   "candidate": {
@@ -87,6 +88,52 @@
     "ipa_bytes": 21443911,
     "privacy_disclosure_version": "2026-12-17.1",
     "signature_profile_checks_passed": 4,
-    "publication_ready": false
+    "publication_ready": false,
+    "upload_processed_complete": true,
+    "upload_evidence": "owner screenshots",
+    "testflight_qa_completed": false,
+    "internal_group_shown_in_latest_screenshot": false
+  },
+  "app_store_upload_performed_by": "owner; evidenced by supplied Organizer and TestFlight screenshots",
+  "app_store_upload_performed_by_assistant": false,
+  "asc_builds_observed_history": [
+    {
+      "date": "2026-12-17",
+      "source": "Owner-provided screenshot of TestFlight Build Uploads and Version0.5.0, All Statuses",
+      "version": "0.5.0",
+      "builds": [
+        9,
+        8,
+        7
+      ],
+      "highest_build": 9,
+      "upload_status": "Complete with warning",
+      "warning_code_for_build9": "90725",
+      "warning_text_source": "Owner copied SDK warning: iOS26.2, iOS27 SDK required startingApril2027",
+      "app_review_approval_inferred": false
+    }
+  ],
+  "current_review_submission_observed": {
+    "source": "owner screenshot",
+    "date": "2026-12-17",
+    "status": "Unresolved Issues",
+    "item_status": "Ready for Review",
+    "attached_version": "0.5.0",
+    "attached_build": 9,
+    "resubmit_button_shown": true,
+    "build12_resubmission_verified": false
+  },
+  "reviewer_account_check": {
+    "at": "2026-12-17T20:32:39.710898+00:00",
+    "login_status": 200,
+    "account_status": 200,
+    "access_status": "active",
+    "expires_at": "2027-06-08T03:06:08.790207+00:00",
+    "server_count": 6,
+    "profile_count": 1,
+    "only_created_qa_session_revoked": true,
+    "credentials_changed": false,
+    "subscription_or_quotas_changed": false,
+    "source": "previously saved private ASC credentials; public HTTPS API login/account; no current ASC field readback or TestFlight UI check"
   }
 }
