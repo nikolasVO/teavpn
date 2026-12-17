@@ -11,8 +11,14 @@
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland",
-    "excluded_territory_ids": ["CHN"],
-    "keep_selected_if_available": ["HKG", "MAC", "TWN"],
+    "excluded_territory_ids": [
+      "CHN"
+    ],
+    "keep_selected_if_available": [
+      "HKG",
+      "MAC",
+      "TWN"
+    ],
     "automatically_add_future_territories": false,
     "saved_to_app_store_connect": false
   },
@@ -36,5 +42,14 @@
   "commercial_vpn_tariffs_changed": false,
   "app_store_upload_performed": false,
   "review_submission_performed": false,
-  "guide": "APP_STORE_PUBLISH_GUIDE_RU.md"
+  "guide": "APP_STORE_PUBLISH_GUIDE_RU.md",
+  "access_model": {
+    "confirmed_by_owner": "Paid subscription on website; sign in to the same TeaVPN account in iOS; backend returns existing access rights",
+    "implemented": "account sign-in and backend access rights",
+    "certificate_import_required": false,
+    "activation_code_entry_required": false,
+    "storekit_implemented": false,
+    "iap_exception_confirmed": false,
+    "app_store_connect_monetization_inspected_live": false
+  }
 }

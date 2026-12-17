@@ -1,5 +1,5 @@
 {
-  "status": "post-Build11 source: contests removed; new signed build and ASC settings pending",
+  "status": "post-Build11 source: contests removed; account access from backend; public purchase copy removed; new signed build and ASC checks pending",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "version": "0.5.0",
@@ -17,7 +17,7 @@
     },
     "en-US": {
       "subtitle": "VPN and router control",
-      "description": "TeaVPN connects your iPhone and iPad to VPN and controls linked home routers. TEA BREW lets you earn free VPN time by brewing ASCII tea. Free access uses Auto through Kyrgyzstan; your account access determines the other available countries. No registration is required to play or use earned free VPN time. Sign in with Apple, email or Telegram to save your progress. Phone VPN and home router VPN are controlled separately. The app does not offer purchases.",
+      "description": "TeaVPN connects your iPhone and iPad to VPN and controls linked home routers. TEA BREW lets you earn free VPN time by brewing ASCII tea. Free access uses Auto through Kyrgyzstan; your account access determines the other available countries. No registration is required to play or use earned free VPN time. Sign in with Apple, email or Telegram to save your progress. Phone VPN and home router VPN are controlled separately.",
       "keywords": "vpn,router,connection,network,privacy",
       "whats_new": "Data and VPN disclosure before first use, explicit consent and access to the disclosure in Settings. TEA BREW and Apple, email and Telegram sign-in."
     }

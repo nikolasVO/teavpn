@@ -4,6 +4,7 @@
 except China mainland; contests deferred to an archive branch. The current source
 needs a new signed candidate; the old Build11 IPA does not include these changes.
 [Mac/owner-VPS publication instructions](Release/APP_STORE_PUBLISH_GUIDE_RU.md),
+[Apple Developer / purchase settings audit](Release/APPLE_DEVELOPER_SETTINGS_RU.md),
 [current release status and remaining conditions](Release/FINAL_RELEASE_STATUS.md).
 
 Four tabs: VPN, Tea, Router, Settings. TEA BREW provides server-owned free time,
