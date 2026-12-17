@@ -10,9 +10,10 @@
   "source_status": "0.5.0(12) signed/exported/locally verified; owner upload and TestFlight group assignment evidenced; owner reports attaching12 to App Store version; incorrect None encryption answer requires correction; exact QA and publication not confirmed",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
-    "selection": "all current App Store territories except China mainland",
+    "selection": "all current App Store territories except China mainland and France",
     "excluded_territory_ids": [
-      "CHN"
+      "CHN",
+      "FRA"
     ],
     "keep_selected_if_available": [
       "HKG",
@@ -21,8 +22,10 @@
     ],
     "automatically_add_future_territories": false,
     "saved_to_app_store_connect": null,
-    "owner_reported_saved": true,
-    "readback_verified": false
+    "owner_reported_saved": false,
+    "readback_verified": false,
+    "owner_decision_date": "2026-12-18",
+    "current_plan_save_status": "owner action pending; prior report referred to earlier CHN-only exclusion"
   },
   "age_rating_desired": {
     "contests": "NONE",
@@ -115,7 +118,8 @@
         "approved_apple_declaration_confirmed": false,
         "anssi_confirmed": false,
         "ccats_or_classification_confirmed": false
-      }
+      },
+      "support_request_owner_intent": "Owner says they will send the prepared text; sending not confirmed"
     },
     "testflight_group_observation": {
       "date": "2026-12-18",
@@ -185,5 +189,34 @@
     "credentials_changed": false,
     "subscription_or_quotas_changed": false,
     "source": "previously saved private ASC credentials; public HTTPS API login/account; no current ASC field readback or TestFlight UI check"
+  },
+  "availability_history": [
+    {
+      "superseded_by_owner_decision": "2026-12-18 exclude France for initial release",
+      "previous_plan_and_report": {
+        "selection": "all current App Store territories except China mainland",
+        "excluded_territory_ids": [
+          "CHN"
+        ],
+        "keep_selected_if_available": [
+          "HKG",
+          "MAC",
+          "TWN"
+        ],
+        "automatically_add_future_territories": false,
+        "saved_to_app_store_connect": null,
+        "owner_reported_saved": true,
+        "readback_verified": false
+      }
+    }
+  ],
+  "owner_deferred_actions": {
+    "date": "2026-12-18",
+    "scope": [
+      "correct encryption declaration after classification/documentation",
+      "physical QA12 and operator/privacy/policy completion",
+      "new review submission and public release"
+    ],
+    "is_waiver_of_requirements": false
   }
 }

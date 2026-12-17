@@ -1,5 +1,10 @@
 # App Encryption Documentation — ответы по полям
 
+Последнее решение18.12: первый выпуск **без Франции и материкового Китая**.
+Это изменение плана, не подтверждение сохранения в ASC. После его сохранения
+вопрос availableOnFrenchStore должен отражать NO. Классификация ГОСТ и исправление
+None остаются открытыми; владелец отложил эти действия и финальную отправку.
+
 TeaVPN **0.5.0 (12)**, обновлено **18.12.2026**. Подтверждённые технические
 ответы и незакрытые поля перечислены отдельно. Декларация не исправлена и не
 отправлена этой работой; одобрение экспорта не установлено.
@@ -28,8 +33,8 @@ Exact signed artifact: [BUILD12_CANDIDATE.md](BUILD12_CANDIDATE.md), source
 | Encryption for authentication/digital signature only? | **NO**, если вопрос именно об исключительном назначении | Шифруется произвольный пользовательский VPN traffic |
 | Encryption for banking/medical only? | **NO** | Приложение общего назначения |
 | Purpose of encryption | Protect VPN traffic and authenticate endpoints; HTTPS API/login; secure local credentials | Подтверждено; подробности ниже |
-| Available on the French App Store? / availableOnFrenchStore | **YES**, если сохранён согласованный план стран | План — все текущие страны кроме материкового Китая; Франция включена. Фактическое сохранение сообщено владельцем, без readback. По таблице Apple для standard outside OS требуется французская декларация при Франции |
-| Distribution countries | Все текущие территории App Store, кроме China mainland (CHN); HKG/MAC/TWN включены, auto-add future territories выключен | Решение владельца17.12. Территории распространения не являются перечнем стран хранения данных или доказательством разрешения VPN |
+| Available on the French App Store? / availableOnFrenchStore | **NO**, после фактического исключения FRA в ASC | Владелец18.12 исключил Францию из плана первого выпуска. В ASC ещё нужно сохранить и проверить отсутствие FRA; до этого ответ не считать приведённым в соответствие |
+| Distribution countries | Все текущие территории App Store, кроме China mainland (CHN) и France (FRA); HKG/MAC/TWN включены, auto-add future territories выключен | Решение владельца18.12; сохранение нового исключения FRA в ASC ещё не подтверждено. Территории распространения не являются перечнем стран хранения данных или доказательством разрешения VPN |
 | US classification / ECCN / CCATS number, если запрошены | Не получены | Не вводить 5D002/5D992/CCATS «по аналогии» |
 | French declaration number / ANSSI receipt, если запрошены | Не получены; необходимость зависит от Франции и классификации | Не выдумывать номер и не загружать техническую записку вместо принятого документа |
 | Choose File / documentName / documentType | Подлинный документ после определения обязанности, в принимаемом Connect формате | Пока загрузка недопустима: документа нет |

@@ -47,11 +47,14 @@ proprietary/non-standard category alongside the standard implementations?
 Please clarify the applicable form category and documentation route, or direct
 us to the appropriate export compliance contact.
 
-Our intended distribution is all current App Store territories except China
-mainland, including France. Please confirm which documents must be submitted
-in App Store Connect for the appropriate category, including any French
-encryption declaration and/or US CCATS requirements. We will not claim an
-exemption or enter an approval/declaration number without supporting evidence.
+Our intended initial distribution is all current App Store territories except
+China mainland and France. On December 18, the owner decided to exclude France;
+the corresponding availability change still needs to be saved and verified in
+App Store Connect before the final declaration. Please confirm the applicable
+classification and documentation requirements for the remaining territories,
+including any US CCATS requirements. Excluding France is not a claim of a general
+export exemption. We will not enter an approval/declaration number without
+supporting evidence.
 
 The technical source and implementation inventory are available at:
 https://github.com/nikolasVO/teavpn/blob/main/mobile/ios/Release/ENCRYPTION_REVIEW.md
