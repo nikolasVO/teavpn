@@ -1,5 +1,5 @@
 {
-  "status": "post-Build11 source: contests removed; account access from backend; public purchase copy removed; new signed build and ASC checks pending",
+  "status": "0.5.0(12) signed local candidate verified; owner reports ASC settings saved; upload/TestFlight QA and review conditions pending",
   "bundle_id": "app.teavpn.ios",
   "extension_bundle_id": "app.teavpn.ios.PacketTunnel",
   "version": "0.5.0",

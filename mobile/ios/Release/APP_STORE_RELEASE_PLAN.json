@@ -7,7 +7,7 @@
   "version": "0.5.0",
   "next_build_number": 12,
   "build_number_policy": "Use12 for the next local candidate; owner screenshot on2026-12-17 shows uploaded0.5.0 builds9,8,7. Preserve historical local10/11 artifacts.",
-  "source_status": "0.5.0(12) source prepared; signed archive pending",
+  "source_status": "0.5.0(12) signed local candidate exported and verified; upload/TestFlight/Review pending",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland",
@@ -76,5 +76,17 @@
     "warning_code_for_build9": "90725",
     "warning_text_source": "Owner copied SDK warning: iOS26.2, iOS27 SDK required startingApril2027",
     "app_review_approval_inferred": false
+  },
+  "candidate": {
+    "version": "0.5.0",
+    "build": "12",
+    "app_source_commit": "3e1df9050c7c586c2325965f1d7f1f62d4683018",
+    "archive_path": "mobile/ios/build/app-store/20261217-195817/TeaVPN.xcarchive",
+    "ipa_path": "mobile/ios/build/app-store/20261217-195817/export/TeaVPN.ipa",
+    "ipa_sha256": "34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79",
+    "ipa_bytes": 21443911,
+    "privacy_disclosure_version": "2026-12-17.1",
+    "signature_profile_checks_passed": 4,
+    "publication_ready": false
   }
 }

@@ -1,7 +1,7 @@
 # Privacy Policy — post-Build 11 source, English translation
 
 **PREPARED; NOT PUBLISHED.** This is the English translation of
-PRIVACY_POLICY_FINAL.md. It describes the current service and iOS source after contest removal; a new signed candidate has not yet been produced.
+PRIVACY_POLICY_FINAL.md. It describes the current service and iOS source after contest removal; a signed local candidate12 has been produced, but has not been uploaded by this work or tested through TestFlight.
 Proposed shorter retention, recursive DNS, complete file/backup erasure and an independent
 erasure registry are not represented as deployed. The operator and commercial
 provisions are preserved. The legal relationship between AVISEN and Skill Genius

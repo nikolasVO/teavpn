@@ -70,9 +70,10 @@ future territories выключен. Количество доступных с�
 
 Ранее подписанный IPA 0.5.0 (11), SHA
 `57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581`,
-не изменялся и не содержит нового disclosure17.1/очистки моделей. Новый signed
-candidate ещё не собран. Build number в generator пока11, следующий свободный
-номер проверяется в ASC; доступность12 не утверждается.
+не изменялся и не содержит нового disclosure17.1/очистки моделей. Позже17.12 после скриншота uploaded9/8/7 подготовлен новый signed candidate12,
+source3e1df9050c7c586c2325965f1d7f1f62d4683018. Все4 signatures/profiles PASS;
+source/resource hashes174 match. [Точный IPA/receipt и ограничения](BUILD12_CANDIDATE.md).
+Build number в generator и обоих targets теперь12. Upload/TestFlight12 не выполнялись.
 
 Новые privacy/footer тексты сами по себе не закрывают required-reason
 FileTimestamp, точную классификацию Go/GOST/OpenSSL, полномочия AVISEN/Skill Genius,
@@ -80,7 +81,8 @@ FileTimestamp, точную классификацию Go/GOST/OpenSSL, полн
 без IAP и оставшийся TestFlight/network QA. Удаление прежних approved50161 records
 не повторялось; новые erasure/retention операции не выполнялись.
 
-После закрытия этих условий нужен один итоговый архив со всеми исправлениями,
-его validation/processing/QA и актуализация EN reply/Notes под фактическую сборку.
+После закрытия этих условий нужны validation/processing/QA итогового архива
+и актуализация данных Review. EN/RU reply/Notes переведены на фактическую
+подготовленную версию0.5.0(12), но это не означает отправку Apple.
 Сохранённые в Release тексты о Build11 — прежняя проверенная база, не доказательство
 проверки нового IPA. Apple reply/Review upload/resubmit/public release не выполнялись.

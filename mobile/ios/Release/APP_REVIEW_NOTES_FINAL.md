@@ -1,4 +1,4 @@
-TeaVPN 0.5.0 (11), prepared candidate: phone VPN, free time-based TEA BREW guest VPN and optional router management. No IAP or checkout. No purchase required. Build 11 has not been uploaded by this work.
+TeaVPN 0.5.0 (12): phone VPN, free TEA BREW VPN and optional router management. Existing customers sign in with their website TeaVPN account; existing paid access is loaded from our backend. No in-app checkout or purchase links.
 
 FIRST LAUNCH
 Select EN on Data and VPN if needed, read, check the acknowledgement and tap AGREE AND CONTINUE. Reopen at Settings > Data and VPN.
@@ -10,7 +10,7 @@ PHONE VPN
 VPN > available country > CONNECT; allow iOS VPN configuration and wait for VPN CONNECTED. DISCONNECT stops it. Reconnect after changing country. No router required.
 
 TEA BREW
-Sign out at Settings > Profile. In Brew, tap the cup and wait for confirmed seconds; earn at least 30 for a short test. VPN > CONNECT. Free Auto uses Kyrgyzstan and consumes the balance. No registration. Prize distribution has not launched.
+Sign out at Settings > Profile. In Brew, tap the cup and wait for confirmed seconds; earn at least 30 for a short test. VPN > CONNECT. Free Auto uses Kyrgyzstan and consumes the balance. No registration.
 
 DELETION / ROUTERS
 Registered deletion: Settings > Profile > DELETE ACCOUNT; confirm, with recent sign-in if requested. Guest deletion: Settings > Guest account and deletion > DELETE GUEST ACCOUNT; confirm. Results appear after the server replies. Creating a new guest requires a separate action. Sessions/access and main login/game records are erased; Apple revocation, node sync and renewal cancellation are asynchronous. Old network/accounting records and backups remain; no final full-erasure deadline is established. Router management needs a compatible paired router; none is paired to the review account.
@@ -21,7 +21,7 @@ VPN QUESTIONS
 3) Third parties: rented VPN/backend/database/backup infrastructure and Cloudflare/Google DNS. Owner-confirmed sellers: IQHost, Evoxt, xHost24, Hetzner; KG nodes operated by TeaVPN. Infrastructure chain/DPA/access/snapshots are not fully verified. Configured locations RU/DE/UK/PL/FI/SG/KG are not full physical-storage guarantees. DB copies: API/RU3/GB; backups: API/LV2 (designated PL). Optional Apple/Telegram login, Telegram VPN links/support and Resend OTP are separate communication flows; no intentional VPN-history/payload export through those APIs was found. Resend states US storage; other provider retention/locations remain open. Website payments use X-Hub; no iOS checkout.
 
 DISCLOSURE STATUS
-Build 11 updates the pre-use screen and guest-deletion UI. The revised website policy is prepared, unpublished. Full 5.4 compliance, final deletion deadlines and AVISEN/operator authorization remain unconfirmed. See the full VPN response. Device/IPv6 QA is reported separately; server tests alone do not prove physical-phone operation.
+Build 12 contains disclosure17.1 and guest-deletion UI. The revised website policy is prepared, unpublished. Full 5.4 compliance, final deletion deadlines and AVISEN/operator authorization remain unconfirmed. See the full VPN response. Device/IPv6 QA is reported separately; server tests alone do not prove physical-phone operation.
 
 Privacy: https://teavpn.cc/legal/privacy
 Support: https://teavpn.cc/help

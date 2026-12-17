@@ -1,8 +1,10 @@
 # TeaVPN iOS — ASCII Terminal
 
 **Publication plan updated December 17, 2026:** all current App Store territories
-except China mainland; contests deferred to an archive branch. The current source
-needs a new signed candidate; the old Build11 IPA does not include these changes.
+except China mainland; contests deferred to an archive branch.
+[Signed local candidate0.5.0(12)](Release/BUILD12_CANDIDATE.md) is prepared;
+upload, new TestFlight QA and remaining review conditions are still pending.
+The old Build11 IPA does not include these changes.
 [Mac/owner-VPS publication instructions](Release/APP_STORE_PUBLISH_GUIDE_RU.md),
 [Apple Developer / purchase settings audit](Release/APPLE_DEVELOPER_SETTINGS_RU.md),
 [current release status and remaining conditions](Release/FINAL_RELEASE_STATUS.md).

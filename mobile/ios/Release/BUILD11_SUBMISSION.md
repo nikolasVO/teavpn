@@ -1,6 +1,6 @@
 # TeaVPN 0.5.0 (11): исторический пакет кандидата
 
-17.12: текущая цель — публикация в App Store, все текущие территории кроме China mainland, без конкурсов. Новые исходники отличаются от Build 11 и требуют нового проверенного архива. Актуальный порядок: [APP_STORE_PUBLISH_GUIDE_RU.md](APP_STORE_PUBLISH_GUIDE_RU.md).
+17.12: текущая цель — публикация в App Store, все текущие территории кроме China mainland, без конкурсов. Новые исходники отличаются от Build11; [локальный подписанный кандидат12](BUILD12_CANDIDATE.md) уже подготовлен, upload/TestFlight ещё не выполнялись. Актуальный порядок: [APP_STORE_PUBLISH_GUIDE_RU.md](APP_STORE_PUBLISH_GUIDE_RU.md).
 
 Подготовленный кандидат. Не загружен, не отправлен Apple; отсутствие всех
 release blockers не объявляется. Нет неподтверждённого publishing agreement,
