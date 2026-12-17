@@ -5,9 +5,9 @@
   "bundle_id": "app.teavpn.ios",
   "apple_team_id": "GYKLS69DQ3",
   "version": "0.5.0",
-  "next_build_number": null,
-  "build_number_policy": "Check current ASC uploads; use next unused number. 12 is not confirmed available.",
-  "source_status": "post-Build11 contest cleanup; new signed candidate not yet archived",
+  "next_build_number": 12,
+  "build_number_policy": "Use12 for the next local candidate; owner screenshot on2026-12-17 shows uploaded0.5.0 builds9,8,7. Preserve historical local10/11 artifacts.",
+  "source_status": "0.5.0(12) source prepared; signed archive pending",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland",
@@ -20,7 +20,9 @@
       "TWN"
     ],
     "automatically_add_future_territories": false,
-    "saved_to_app_store_connect": false
+    "saved_to_app_store_connect": null,
+    "owner_reported_saved": true,
+    "readback_verified": false
   },
   "age_rating_desired": {
     "contests": "NONE",
@@ -35,7 +37,7 @@
     "gambling": false,
     "lootBox": false
   },
-  "age_rating_saved_to_app_store_connect": false,
+  "age_rating_saved_to_app_store_connect": null,
   "contest_archive_branch": "archive/ios-contests-20261217",
   "contest_archive_commit": "864dfacc54d42fd1591cfb302bcbde36d01ad2bb",
   "price_of_app_download": "Free",
@@ -51,5 +53,28 @@
     "storekit_implemented": false,
     "iap_exception_confirmed": false,
     "app_store_connect_monetization_inspected_live": false
+  },
+  "owner_settings_report": {
+    "date": "2026-12-17",
+    "reported_saved": true,
+    "scope": "Owner says App Store Connect settings changed following the instructions",
+    "readback_verified": false
+  },
+  "age_rating_owner_reported_saved": true,
+  "age_rating_readback_verified": false,
+  "asc_builds_observed": {
+    "date": "2026-12-17",
+    "source": "Owner-provided screenshot of TestFlight Build Uploads and Version0.5.0, All Statuses",
+    "version": "0.5.0",
+    "builds": [
+      9,
+      8,
+      7
+    ],
+    "highest_build": 9,
+    "upload_status": "Complete with warning",
+    "warning_code_for_build9": "90725",
+    "warning_text_source": "Owner copied SDK warning: iOS26.2, iOS27 SDK required startingApril2027",
+    "app_review_approval_inferred": false
   }
 }
