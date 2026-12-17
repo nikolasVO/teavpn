@@ -154,7 +154,9 @@ IPA12 экспортирован и локально проверен: [файл
 ## 5. На VPS владельца: Export Compliance и тексты
 
 Если у нового build появляется Missing Compliance, открыть Manage / Provide
-Export Compliance. На последнем скриншоте такой статус не показан.
+Export Compliance. Позднейший скриншот карточки12 показывает кнопку Provide
+Export Compliance Information и открытую App Encryption Documentation:
+требование заполнить анкету теперь подтверждено; Groups(0), плюс доступен.
 Приложение использует шифрование: ответ об использовании — **Yes**. Оно не
 ограничено криптографией Apple OS: в поставке остаются Go/GOST/OpenSSL. Точную
 категорию алгоритмов, исключение и запрашиваемые документы нужно установить по
@@ -162,6 +164,16 @@ Export Compliance. На последнем скриншоте такой ста�
 Если форма спрашивает о распространении во Франции, в выбранном плане это
 **Yes**. Коды CCATS/ANSSI/лицензий не придумывать; чужой ответ от Build 9 не копировать.
 [Export Compliance](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/).
+
+В показанном вопросе с четырьмя вариантами `None` не соответствует сторонней
+криптографии сборки. Standard outside OS подтверждён для Go/OpenSSL, но выбор
+standard-only либо both для ГОСТ TLS ещё не подтверждён. RFC9367 описывает
+тот же cipher suite, однако имеет статус Informational/Independent Submission,
+а не Internet Standard; одна публикация не закрывает классификацию всей поставки.
+Пока не сохранять предположительный ответ. Для владельца подготовлен
+[точный запрос Apple Developer Support](EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md)
+с составом криптографии и вопросом о категории/документах. Он не отправлялся
+и не заменяет требуемую классификацию или подлинные документы.
 
 Затем в карточке 0.5.0 проверить:
 

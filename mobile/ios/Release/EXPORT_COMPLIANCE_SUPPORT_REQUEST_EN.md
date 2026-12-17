@@ -1,0 +1,71 @@
+# TeaVPN 0.5.0 (12): export form clarification request
+
+Prepared 17 December 2026. **Draft for the authorized publisher to review and
+send through Apple Developer Support. Nothing has been sent.** This is a
+technical question, not an export classification, CCATS or French declaration.
+
+## Message
+
+Subject: TeaVPN 0.5.0 (12) — classification of embedded GOST TLS in App Encryption Documentation
+
+Hello Apple Developer Support,
+
+We are preparing TeaVPN 0.5.0 (12), App Store Connect app ID 6845230672,
+bundle ID app.teavpn.ios, team ID GYKLS69DQ3. The uploaded build has completed
+processing. Its TestFlight App Encryption Documentation form asks us to choose
+between standard algorithms outside Apple's operating system, proprietary or
+non-standard algorithms, both, or none.
+
+The app's primary function is a VPN client. It contains third-party encryption
+implementations, not just operating-system HTTPS:
+
+- libXray v26.10.31, built with Go 1.27.3, for VLESS over TLS/REALITY, with
+  optional XTLS Vision. Its compiled crypto includes AES-GCM,
+  ChaCha20-Poly1305, SHA-256/384 and public-key/key-exchange implementations.
+- TeaGOST, with patched OpenSSL 3.5.10 and a built-in GOST provider. Our bridge
+  restricts its GOST transport to TLS 1.3, cipher suite
+  TLS_GOSTR341112_256_WITH_KUZNYECHIK_MGM_L, group GC256A and signature scheme
+  gostr34102012_256a. The source and patches are publicly available; we have
+  not established that this implementation has an export exemption.
+- Apple system TLS is also used for API/authentication connections.
+
+RFC 9367 describes that GOST TLS cipher suite. It is an Informational document
+in the Independent Submission stream, not an Internet Standards Track
+specification. We do not want to equate publication with standards approval or
+incorrectly describe our app as using only Apple operating-system encryption.
+
+For this App Store Connect form, should the supplied GOST TLS profile be
+declared under standard algorithms outside Apple OS, or under the
+proprietary/non-standard category alongside the standard implementations?
+Please clarify the applicable form category and documentation route, or direct
+us to the appropriate export compliance contact.
+
+Our intended distribution is all current App Store territories except China
+mainland, including France. Please confirm which documents must be submitted
+in App Store Connect for the appropriate category, including any French
+encryption declaration and/or US CCATS requirements. We will not claim an
+exemption or enter an approval/declaration number without supporting evidence.
+
+The technical source and implementation inventory are available at:
+https://github.com/nikolasVO/teavpn/blob/main/mobile/ios/Release/ENCRYPTION_REVIEW.md
+https://github.com/nikolasVO/teavpn/blob/main/shared/network/gost-bridge/core-lock.json
+
+Thank you.
+
+## Evidence and boundaries
+
+- Current exact app source:
+  `3e1df9050c7c586c2325965f1d7f1f62d4683018`.
+- Locally exported IPA SHA-256:
+  `34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79`.
+  The owner screenshots confirm build12 processing, not a server-side IPA hash.
+- Source: `shared/network/gost-bridge/bridge.c`, SUITE and TLS setup;
+  `shared/network/gost-bridge/core-lock.json`; build12 verification receipts.
+- [RFC 9367](https://www.rfc-editor.org/rfc/rfc9367.html).
+- [Apple algorithm/document table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/).
+- [Apple export compliance overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/).
+
+The publisher must confirm the legal applicant and any applicable export
+obligations with qualified assistance. Apple form guidance does not establish
+all export/import permissions. Do not send credentials, signing keys, VPN
+profiles, production customer data or unreviewed private receipts.

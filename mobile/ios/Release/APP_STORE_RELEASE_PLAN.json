@@ -92,7 +92,18 @@
     "upload_processed_complete": true,
     "upload_evidence": "owner screenshots",
     "testflight_qa_completed": false,
-    "internal_group_shown_in_latest_screenshot": false
+    "internal_group_shown_in_latest_screenshot": false,
+    "export_compliance_form_observed": {
+      "date": "2026-12-17",
+      "source": "owner screenshot of build12 detail with App Encryption Documentation modal",
+      "answer_saved_verified": false,
+      "groups_count": 0,
+      "groups_add_button_shown": true,
+      "third_party_crypto_confirmed": true,
+      "gost_standard_only_or_both_confirmed": false,
+      "support_request": "EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md",
+      "support_request_sent": false
+    }
   },
   "app_store_upload_performed_by": "owner; evidenced by supplied Organizer and TestFlight screenshots",
   "app_store_upload_performed_by_assistant": false,
