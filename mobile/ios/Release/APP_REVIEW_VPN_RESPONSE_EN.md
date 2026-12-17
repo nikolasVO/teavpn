@@ -1,6 +1,6 @@
 Dear App Review Team,
 
-Thank you for the VPN information request under Guideline 2.1. This response describes the current production service and distinguishes submitted TeaVPN 0.5.0 (9) from prepared candidate 0.5.0 (12). The candidate contains the updated pre-use disclosure and guest deletion.
+Thank you for the VPN information request under Guideline 2.1. This response concerns TeaVPN 0.5.0 (12), prepared to replace the previously submitted Build 9. The production findings below come from technical checks on December 15–17, 2026. Build 12 contains the updated pre-use disclosure and guest deletion.
 
 1. What user information is the app collecting using VPN?
 
@@ -52,7 +52,7 @@ Separate website payments/renewals use X-Hub; Existing website subscriptions are
 
 Build 12 bundles disclosure version 2026-12-17.1 before service use with explicit acknowledgement, current processing/storage/recipient/retention limitations, deletion paths and a policy link. App/tunnel manifests retain linked categories, including browsing history, without tracking. The saved App Privacy declaration was read from App Store Connect: fourteen categories, all linked to users, no tracking, App Functionality, with Analytics additionally for User ID only. Browsing History remains selected because linked historical copies and external DNS processing have not been comprehensively resolved. The website still serves the earlier privacy policy; the revised policy is prepared, not published: https://teavpn.cc/legal/privacy.
 
-We do not claim Guideline 5.4 is fully satisfied merely because recipients are hosting/DNS providers or users consent. The allowed scope of infrastructure disclosures, recipient safeguards, final erasure/retention and the relationship between the AVISEN publisher and the currently named TeaVPN operator, ТОО «Skill Genius», require confirmation. This response does not claim the revised policy/Notes have already been published/saved or all review blockers are closed. The last App Store Connect inspection on December 15 showed the version rejected with Build 9 attached; this work has not submitted a replacement for review. The saved exemption flag on Build 9 does not establish export classification for the candidate.
+We do not claim Guideline 5.4 is fully satisfied merely because recipients are hosting/DNS providers or users consent. The allowed scope of infrastructure disclosures, recipient safeguards, final erasure/retention and the relationship between the AVISEN publisher and the currently named TeaVPN operator, ТОО «Skill Genius», require confirmation. This response does not claim the revised policy/Notes have already been published/saved or all review blockers are closed. On December 18, the owner reported selecting Build 12 for version 0.5.0. A new review submission has not been confirmed. Export classification is being addressed separately; neither the prior Build 9 flag nor the TestFlight Ready to Test status establishes the correct declaration for Build 12.
 
 Kind regards,
 TeaVPN

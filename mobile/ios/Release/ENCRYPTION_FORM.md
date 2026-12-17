@@ -1,16 +1,23 @@
 # App Encryption Documentation — ответы по полям
 
-TeaVPN 0.5.0/build 11, обновлено 16.12.2026. **Черновик для заполнения, не отправлен.**
-Exact signed artifact: [BUILD_ARTIFACTS](../../../docs/investor/BUILD_ARTIFACTS.json).
-Новая export declaration не отправлялась; последнее чтение ASC15.12 относится к Build9,
-availability/price недоступны роли Developer;
-формулировки/ветвление могут отличаться. Ниже покрыты encryption questions,
-официальные declaration attributes и поля документов; отсутствующие данные
-не заменяются догадками. Inventory: [ENCRYPTION_REVIEW](ENCRYPTION_REVIEW.md).
+TeaVPN **0.5.0 (12)**, обновлено **18.12.2026**. Подтверждённые технические
+ответы и незакрытые поля перечислены отдельно. Декларация не исправлена и не
+отправлена этой работой; одобрение экспорта не установлено.
+
+Exact signed artifact: [BUILD12_CANDIDATE.md](BUILD12_CANDIDATE.md), source
+`3e1df9050c7c586c2325965f1d7f1f62d4683018`, IPA SHA-256
+`34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79`.
+18.12 повторно сопоставлены IPA hash и174 pinned shipping source/resource hashes.
+Владелец сообщил о выборе12 в версии0.5.0 и о сохранённом **None** в анкете
+шифрования. None не соответствует встроенной криптографии. Последний показанный
+статус TestFlight — Ready to Test; это не подтверждает правильность декларации.
+Наличие ANSSI/CCATS/одобренной Apple декларации владелец обозначил
+«Нет или неизвестно»; документы не предоставлены. Inventory:
+[ENCRYPTION_REVIEW](ENCRYPTION_REVIEW.md).
 
 | Поле / смысл вопроса | Значение для TeaVPN | Статус |
 | --- | --- | --- |
-| App / version / platform | TeaVPN, app.teavpn.ios, 0.5.0 (11), iOS/iPadOS; ASC app ID 6845230672 | Bundle/signing проверены; последний ASC read15.12, новый upload не выполнялся |
+| App / version / platform | TeaVPN, app.teavpn.ios, 0.5.0 (12), iOS/iPadOS; ASC app ID 6845230672 | Локальные подписи/IPA проверены; upload и Ready to Test показаны владельцем; привязка12 к версии сообщена владельцем, без live readback |
 | App description / appDescription | Английский блок ниже | Подготовлено по коду |
 | Does your app use encryption? / usesEncryption | **YES / true** | Подтверждено VPN/TLS |
 | Encryption limited to Apple operating system? | **NO** | libXray/Go и OpenSSL/GOST встроены в app/extension |
@@ -21,25 +28,25 @@ availability/price недоступны роли Developer;
 | Encryption for authentication/digital signature only? | **NO**, если вопрос именно об исключительном назначении | Шифруется произвольный пользовательский VPN traffic |
 | Encryption for banking/medical only? | **NO** | Приложение общего назначения |
 | Purpose of encryption | Protect VPN traffic and authenticate endpoints; HTTPS API/login; secure local credentials | Подтверждено; подробности ниже |
-| Available on the French App Store? / availableOnFrenchStore | **NO только при подтверждённом выборе исключительно России** | RUS — план из ТЗ, текущая availability в Connect не проверена. Если включена Франция, ответ YES и проверить French declaration; не снимать страну автоматически |
-| Distribution countries | Russia — proposed; не утверждённый правовой допуск | Решение владельца после legal review, не перечень расположения серверов |
+| Available on the French App Store? / availableOnFrenchStore | **YES**, если сохранён согласованный план стран | План — все текущие страны кроме материкового Китая; Франция включена. Фактическое сохранение сообщено владельцем, без readback. По таблице Apple для standard outside OS требуется французская декларация при Франции |
+| Distribution countries | Все текущие территории App Store, кроме China mainland (CHN); HKG/MAC/TWN включены, auto-add future territories выключен | Решение владельца17.12. Территории распространения не являются перечнем стран хранения данных или доказательством разрешения VPN |
 | US classification / ECCN / CCATS number, если запрошены | Не получены | Не вводить 5D002/5D992/CCATS «по аналогии» |
 | French declaration number / ANSSI receipt, если запрошены | Не получены; необходимость зависит от Франции и классификации | Не выдумывать номер и не загружать техническую записку вместо принятого документа |
 | Choose File / documentName / documentType | Подлинный документ после определения обязанности, в принимаемом Connect формате | Пока загрузка недопустима: документа нет |
 | documentUrl / uploadedDate / declaration state / codeValue | Формирует Apple после загрузки/проверки | Не генерировать и не копировать значения из примеров API |
 | Compliance contact | Madina Zhetibayeva; admin@teavpn.cc; +77474208854 | Контакт подтверждён владельцем; полномочия заявителя по AVISEN не подтверждены |
-| Exporter / developer legal name, address, authority | Требуется подтверждённый заявитель | Skill Genius — оператор; случайные данные купленного Apple membership не подтверждают publisher. Не подменять названия |
+| Exporter / developer legal name, address, authority | Требуется подтверждённый заявитель | В policy указан Skill Genius; Apple team отображает AVISEN. Их отношения и полномочия заявителя не подтверждены. Не подменять названия |
 | ITSAppUsesNonExemptEncryption | Сейчас отсутствует в обоих plist/IPA; **не устанавливать NO без основания** | При подтверждённом non-exempt — YES и нужные документы; при подтверждённом exemption — NO с записанным основанием |
 | ITSEncryptionExportComplianceCode | Не задавать до получения кода именно этой декларации от Apple | Чужой/примерный код недопустим |
 
 ## App description — готовый английский текст
 
 ```text
-TeaVPN is a VPN client for iPhone and iPad with optional management of compatible routers. Encryption protects user network traffic and authenticates VPN endpoints. The Network Extension embeds libXray v26.10.31 (Go 1.27.3) for VLESS over TLS/REALITY, with TCP or WebSocket transport and optional XTLS Vision. It also embeds TeaGOST, using patched OpenSSL 3.5.10 and a built-in GOST provider. The GOST bridge uses TLS 1.3, TLS_GOSTR341112_256_WITH_KUZNYECHIK_MGM_L, GC256A and gostr34102012_256a. System TLS is additionally used for API requests and account authentication. These are embedded third-party cryptographic implementations; the app is not limited to encryption supplied by the Apple operating system. We request confirmation of the appropriate classification and documentation for the supplied GOST TLS implementation. See the attached technical inventory and exact binary/source hashes.
+TeaVPN is a VPN client for iPhone and iPad with optional management of compatible routers. Encryption protects user network traffic and authenticates VPN endpoints. The Network Extension embeds libXray v26.10.31 (Go 1.27.3) for VLESS over TLS/REALITY, with TCP or WebSocket transport and optional XTLS Vision. It also embeds TeaGOST, using patched OpenSSL 3.5.10 and a built-in GOST provider. The GOST bridge uses TLS 1.3, TLS_GOSTR341112_256_WITH_KUZNYECHIK_MGM_L, GC256A and gostr34102012_256a. System TLS is additionally used for API requests and account authentication. These are embedded third-party cryptographic implementations; the app is not limited to encryption supplied by the Apple operating system. We request confirmation of the appropriate classification and documentation for the supplied GOST TLS implementation. The technical inventory and pinned source references are available in the TeaVPN repository.
 ```
 
 Это текст **для анкеты шифрования/обращения**, не рекламное Description.
-Не писать «attached», пока inventory действительно не приложен.
+Текст не утверждает наличия разрешений, exemption или приложенных документов.
 
 ## Документы и вопросы специалисту
 
@@ -72,3 +79,36 @@ Apple может потребовать дополнительные сведе�
 Текущая инструкция: [Determine and upload](https://developer.apple.com/help/app-store-connect/manage-app-information/determine-and-upload-app-encryption-documentation/),
 [официальные declaration fields](https://developer.apple.com/documentation/appstoreconnectapi/get-v1-appencryptiondeclarations).
 Ничего не отправлялось в Apple, экспортные органы или иные организации.
+
+
+## Как исправлять сохранённый None у12
+
+1. Действия в ASC выполняет Account Holder/Admin/App Manager того же Apple
+   provider. В доступном браузере на Mac активной ASC-сессии не обнаружено;
+   владелец работает на VPS. Доступный подключаемый инструмент ASC не найден.
+2. Distribution → General → App Information → App Encryption Documentation →
+   **«+»** создаёт декларацию и открывает вопросы. **Upload** нужен для
+   запрошенных подлинных документов. Эти кнопки сами по себе не доказывают
+   изменения прежнего ответа, сохранённого для12.
+3. Перед сохранением единственного варианта standard-only/both подтвердить
+   категорию для поставляемого ГОСТ TLS. Публикация RFC9367 имеет статус
+   Informational/Independent Submission; из неё не делается автоматический
+   вывод о proprietary или export exemption. Подготовленный
+   [запрос поддержке](EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md) содержит exact
+   состав и просьбу открыть/исправить ошибочный None.
+4. Если требуются документы, их оформляет уполномоченный издатель по применимой
+   процедуре. Наличие подтверждённого документа или освобождения фиксируется;
+   технический Markdown не загружается вместо ANSSI/CCATS.
+5. После классификации и необходимых документов декларация должна быть
+   связана **именно с build12**. Apple документирует
+   [Modify a build](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-builds-_id_)
+   для изменения encryption exemption setting и связи appEncryptionDeclaration.
+   Его наличие не даёт готового значения usesNonExemptEncryption для нашего
+   приложения. Это значение и ID декларации не угадываются.
+6. Проверить readback build/app/version, encryption attributes, связанную
+   declaration и её state. Исправление считать завершённым после этого,
+   а не после появления Ready to Test или создания декларации без связи с12.
+
+Новую сборку только ради повторного открытия формы пока не делаем. Если будет
+нужно менять сам native SDK/manifest, потребуется отдельный новый build с QA;
+загруженный12 и его подписанный IPA не переписываются.

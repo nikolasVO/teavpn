@@ -7,7 +7,7 @@
   "version": "0.5.0",
   "next_build_number": 12,
   "build_number_policy": "Build12 uploaded and Complete in owner screenshots on2026-12-17. Preserve local10/11 artifacts; do not reuse12 for a changed binary.",
-  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload processed; assigned to TeaVPN QA12 and Ready to Test; physical QA and App Store build attachment/resubmission not confirmed",
+  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload and TestFlight group assignment evidenced; owner reports attaching12 to App Store version; incorrect None encryption answer requires correction; exact QA and publication not confirmed",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland",
@@ -108,7 +108,14 @@
       "answer_source": "owner explicit text reply; no live ASC readback",
       "correction_required": true,
       "correction_reason": "None does not match embedded Go/OpenSSL and GOST cryptographic implementations",
-      "correction_completed": false
+      "correction_completed": false,
+      "supporting_documents_owner_report": {
+        "date": "2026-12-18",
+        "answer": "No or unknown",
+        "approved_apple_declaration_confirmed": false,
+        "anssi_confirmed": false,
+        "ccats_or_classification_confirmed": false
+      }
     },
     "testflight_group_observation": {
       "date": "2026-12-18",
@@ -121,6 +128,19 @@
       "owner_reported_automatic_distribution_unchecked": true,
       "physical_installation_or_qa_inferred": false,
       "encryption_answer_inferred": false
+    },
+    "app_store_attachment_owner_report": {
+      "date": "2026-12-18",
+      "version": "0.5.0",
+      "build": 12,
+      "reported_attached": true,
+      "live_readback_verified": false
+    },
+    "reverification_20261218": {
+      "local_ipa_hash_matches": true,
+      "pinned_shipping_source_resource_hashes_match": 174,
+      "asc_correction_performed": false,
+      "new_build_created": false
     }
   },
   "app_store_upload_performed_by": "owner; evidenced by supplied Organizer and TestFlight screenshots",
@@ -150,7 +170,8 @@
     "attached_version": "0.5.0",
     "attached_build": 9,
     "resubmit_button_shown": true,
-    "build12_resubmission_verified": false
+    "build12_resubmission_verified": false,
+    "historical_before_owner_reported_replacement": true
   },
   "reviewer_account_check": {
     "at": "2026-12-17T20:32:39.710898+00:00",
