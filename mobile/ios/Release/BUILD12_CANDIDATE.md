@@ -1,5 +1,16 @@
 # TeaVPN 0.5.0 (12): загруженный кандидат
 
+18.12, последующее уточнение владельца: в анкете шифрования сохранён
+вариант **None of the algorithms mentioned above**. Он не соответствует
+встроенной сторонней криптографии сборки12; исправление декларации ещё не
+выполнено. Ready to Test не закрывает этот вопрос. Apple документирует
+[изменение encryption setting существующей сборки](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-builds-_id_);
+это не подтверждает наличие кнопки редактирования в текущем UI или exemption.
+Для просмотра документации: Distribution → General → App Information →
+App Encryption Documentation. Точный выбор standard-only/both для ГОСТ остаётся
+неподтверждённым; [запрос поддержке](EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md)
+дополнен просьбой исправить сохранённый None для12. Запрос не отправлен.
+
 18.12: владелец сообщил, что после снятия Enable automatic distribution
 назначение стало доступно. Новый скриншот группы TeaVPN QA12 показывает
 0.5.0(12), Ready to Test, 1 Build, 0 Testers. Привязка к внутренней группе

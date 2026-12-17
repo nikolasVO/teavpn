@@ -102,7 +102,13 @@
       "third_party_crypto_confirmed": true,
       "gost_standard_only_or_both_confirmed": false,
       "support_request": "EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md",
-      "support_request_sent": false
+      "support_request_sent": false,
+      "owner_report_date": "2026-12-18",
+      "owner_reported_saved_algorithm_answer": "None of the algorithms mentioned above",
+      "answer_source": "owner explicit text reply; no live ASC readback",
+      "correction_required": true,
+      "correction_reason": "None does not match embedded Go/OpenSSL and GOST cryptographic implementations",
+      "correction_completed": false
     },
     "testflight_group_observation": {
       "date": "2026-12-18",

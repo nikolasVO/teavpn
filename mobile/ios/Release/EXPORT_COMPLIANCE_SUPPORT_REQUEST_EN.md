@@ -1,6 +1,6 @@
 # TeaVPN 0.5.0 (12): export form clarification request
 
-Prepared 17 December 2026. **Draft for the authorized publisher to review and
+Prepared 17 December 2026; updated 18 December after the owner confirmed the saved answer. **Draft for the authorized publisher to review and
 send through Apple Developer Support. Nothing has been sent.** This is a
 technical question, not an export classification, CCATS or French declaration.
 
@@ -15,6 +15,13 @@ bundle ID app.teavpn.ios, team ID GYKLS69DQ3. The uploaded build has completed
 processing. Its TestFlight App Encryption Documentation form asks us to choose
 between standard algorithms outside Apple's operating system, proprietary or
 non-standard algorithms, both, or none.
+
+On December 18, the owner confirmed that "None of the algorithms mentioned
+above" was saved in that form by mistake. This does not match the embedded
+implementations described below. Please advise how to reopen/correct this
+saved answer for build12 and associate the appropriate declaration/documents.
+We would like to correct the existing build's metadata if possible, rather
+than upload an unchanged binary solely to reopen the questionnaire.
 
 The app's primary function is a VPN client. It contains third-party encryption
 implementations, not just operating-system HTTPS:
