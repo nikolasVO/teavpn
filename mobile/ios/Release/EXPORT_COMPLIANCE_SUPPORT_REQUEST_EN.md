@@ -1,8 +1,12 @@
 # TeaVPN 0.5.0 (12): export form clarification request
 
-Prepared 17 December 2026; updated 18 December after the owner confirmed the saved answer. **Draft for the authorized publisher to review and
-send through Apple Developer Support. Nothing has been sent.** This is a
-technical question, not an export classification, CCATS or French declaration.
+Prepared 17 December 2026; updated 18 December. **The owner reports sending
+the encryption inquiry through Apple Developer Support > App Setup > Encryption.**
+A shorter adaptation for the observed form was supplied in chat. The exact
+submitted body and case number have not been independently read back; no reply
+or correction of the saved None is confirmed. The assistant did not send it.
+The full prepared wording below remains a reference, not a byte-for-byte
+receipt of the submitted message or an export classification, CCATS or French declaration.
 
 ## Message
 

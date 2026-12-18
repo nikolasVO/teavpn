@@ -106,7 +106,7 @@
       "third_party_crypto_confirmed": true,
       "gost_standard_only_or_both_confirmed": false,
       "support_request": "EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md",
-      "support_request_sent": false,
+      "support_request_sent": true,
       "owner_report_date": "2026-12-18",
       "owner_reported_saved_algorithm_answer": "None of the algorithms mentioned above",
       "answer_source": "owner explicit text reply; no live ASC readback",
@@ -120,7 +120,17 @@
         "anssi_confirmed": false,
         "ccats_or_classification_confirmed": false
       },
-      "support_request_owner_intent": "Owner says they will send the prepared text; sending not confirmed"
+      "support_request_owner_intent": "Owner says they will send the prepared text; sending not confirmed",
+      "support_request_owner_report": {
+        "date": "2026-12-18",
+        "sent": true,
+        "source": "Owner explicitly reports sending the encryption email after the form-filling instructions",
+        "route": "Apple Developer Support > View topics > App Setup > Encryption",
+        "text_scope": "Form-adapted English text supplied in chat; exact submitted body not independently read back",
+        "case_number": null,
+        "response_received_confirmed": false,
+        "encryption_answer_correction_confirmed": false
+      }
     },
     "testflight_group_observation": {
       "date": "2026-12-18",
@@ -249,7 +259,8 @@
   ],
   "all_pre_submission_stages_active": true,
   "owner_active_actions": [
-    "send prepared export Support request and obtain procedure/classification",
+    "save encryption support case number and wait for the applicable procedure/category/documents",
+    "send separate native privacy question or obtain equivalent supported technical resolution",
     "correct build12 encryption declaration after confirmed classification/documents",
     "provide operator/publisher/provider facts",
     "complete policy/App Privacy/age/DSA/metadata checks",
@@ -310,7 +321,17 @@
     "shipping_code_change": false,
     "requires_replacing_uploaded_build12": false,
     "local_device_type": "simulators only; not physical Build12 QA",
-    "full_github_workflow_recheck": "not yet confirmed",
+    "full_github_workflow_recheck": {
+      "run_id": 50378700308,
+      "head_sha": "8af68edd5cc2b822aac7226fe1be94e558aac545",
+      "status": "in_progress",
+      "verify": "success",
+      "backend-access": "success",
+      "ui-phone-store": "in_progress",
+      "ui-pad-store": "in_progress",
+      "ui-phone-development": "in_progress",
+      "overall_pass_confirmed": false
+    },
     "status_only_json_triggers_full_ci": false,
     "local_results": [
       "mobile/ios/build/PrivacyTap-iPad-20261218.xcresult",
@@ -318,10 +339,55 @@
     ]
   },
   "support_navigation_20261218": {
-    "owner_needs_help_opening_form": true,
+    "owner_needs_help_opening_form": false,
     "entry_url": "https://developer.apple.com/contact/",
     "use_owner_account_on_vps": true,
-    "authenticated_topic_choices_observed": false,
-    "messages_sent_confirmed": false
+    "authenticated_topic_choices_observed": true,
+    "messages_sent_confirmed": true,
+    "message_scope": "encryption request only; native privacy request not confirmed sent",
+    "route_confirmed_by_owner_screenshots_and_text": [
+      "View topics",
+      "App Setup",
+      "Encryption"
+    ],
+    "observed_fields": [
+      "Name",
+      "Apple Account",
+      "Apple ID of the App",
+      "Date and time issue last occurred",
+      "Steps to reproduce",
+      "Message"
+    ]
+  },
+  "encryption_support_case": {
+    "owner_reported_sent": true,
+    "date": "2026-12-18",
+    "case_number": null,
+    "reply_received": false,
+    "wrong_none_corrected": false,
+    "sent_by_assistant": false
+  },
+  "remaining_plan_after_encryption_email": {
+    "date": "2026-12-18",
+    "done_owner_report": [
+      "owner VPS account access",
+      "availability excludes France and China mainland",
+      "encryption Support email sent"
+    ],
+    "can_progress_now": [
+      "native privacy technical question and analysis",
+      "operator/publisher and provider/backup facts",
+      "App Store metadata, Age Ratings, agreements/trader forms",
+      "draft App Privacy and policy reconciliation"
+    ],
+    "dependent_on_resolution": [
+      "correct saved encryption answer for build12",
+      "resolve actual native Required Reason purposes and any necessary SDK/manifest change",
+      "publish factually final policy",
+      "finalize VPN reply and Notes",
+      "submit final selected build"
+    ],
+    "repeat_physical_installation_of_existing_build12_required": false,
+    "ready_for_submission": false
   }
 }
