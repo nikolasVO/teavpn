@@ -7,7 +7,7 @@
   "version": "0.5.0",
   "next_build_number": 12,
   "build_number_policy": "Build12 uploaded and Complete in owner screenshots on2026-12-17. Preserve local10/11 artifacts; do not reuse12 for a changed binary.",
-  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload and TestFlight group assignment evidenced; owner reports attaching12 to App Store version; incorrect None encryption answer requires correction; exact QA and publication not confirmed",
+  "source_status": "0.5.0(12) signed/exported/locally verified; owner upload and group assignment evidenced; owner reports attaching12 to App Store version; incorrect None requires correction; repeat device installation waived by owner, not marked PASS; publication not confirmed",
   "privacy_disclosure_version": "2026-12-17.1",
   "availability": {
     "selection": "all current App Store territories except China mainland and France",
@@ -159,7 +159,8 @@
         "fstatat"
       ],
       "runtime_purpose_or_reason_confirmed": false
-    }
+    },
+    "repeat_device_qa_required_by_owner": false
   },
   "app_store_upload_performed_by": "owner; evidenced by supplied Organizer and TestFlight screenshots",
   "app_store_upload_performed_by_assistant": false,
@@ -252,12 +253,22 @@
     "correct build12 encryption declaration after confirmed classification/documents",
     "provide operator/publisher/provider facts",
     "complete policy/App Privacy/age/DSA/metadata checks",
-    "run physical TestFlight QA12",
     "finalize reviewer information and submit correct build"
   ],
   "developer_active_actions": [
     "native FileTimestamp reachability/purpose verification",
     "publish and read back policy after confirmed operator/legal facts",
     "finalize EN/RU reply and Notes after completed factual corrections"
-  ]
+  ],
+  "device_qa_decision": {
+    "date": "2026-12-18",
+    "source": "Owner requests omitting repeat iPhone installation because prior device checks were satisfactory",
+    "build_scope": 12,
+    "repeat_installation_and_manual_functional_smoke_required_by_owner": false,
+    "new_physical_test_performed": false,
+    "new_physical_test_result": "not performed",
+    "prior_evidence_scope": "Build11 physical guest/registered VPN and deletion checks; simulator/source/signature evidence recorded separately",
+    "carry_forward_build11_as_build12_pass": false,
+    "native_privacy_or_export_requirements_waived": false
+  }
 }

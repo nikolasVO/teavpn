@@ -177,3 +177,15 @@ fstatat. Private receipt artifacts/build12-20261218/native-imports.json.
 переведён на точный12/source/hash. QA-план теперь нацелен на TestFlight12;
 прежние Build11 receipts не переобозначены как12. ASC/production/новая сборка/
 Support messages/Review submission этой работой не выполнялись.
+
+
+18.12, новое уточнение владельца: повторную установку12 на iPhone можно не
+выполнять, прежняя проверка работы удовлетворительна. Установка/ручной smoke12
+исключены из обязательного owner checklist. testflight_qa_completed остаётсяfalse,
+физический PASS12 не переносится с11. Остальные условия не отменены.
+Официальные Apple encryption-docs и TestFlight overview повторно получены через
+обычный curl с проверкой TLS после сбоя web tool; копии сохранены приватно в
+artifacts/build12-20261218/public-apple. Таблица Apple для proprietary указывает
+CCATS, French declaration — при Франции. Это не готовая классификация ГОСТ;
+собственный bridge/патчи сами по себе не доказывают proprietary алгоритм.
+Внешние декларации, сообщения, code/IPA/production не менялись.
