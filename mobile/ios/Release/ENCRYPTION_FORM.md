@@ -3,8 +3,35 @@
 Последнее решение18.12: первый выпуск **без Франции и материкового Китая**.
 Это изменение плана, не подтверждение сохранения в ASC. После его сохранения
 вопрос availableOnFrenchStore должен отражать NO. Классификация ГОСТ и исправление
-None остаются открытыми; после уточнения владельца все этапы, включая QA и
-финальную отправку, активны и не отложены.
+None остаются открытыми. Повторную установку существующей12 на iPhone владелец
+исключил из обязательных действий; остальные этапы активны.
+
+## Почему нельзя выбрать категорию «с меньшим спросом»
+
+Проверка первичных источников18.12 уточнила прежнее объяснение: **ни наличие
+патча, ни статус Informational у RFC сами по себе не доказывают proprietary /
+non-standard cryptography**. В определении Apple и §772.1 EAR учитывается также
+публикация криптографических функций. ГОСТ TLS, используемый bridge, опубликован
+в RFC9367: cipher suite, GC256A, signature scheme и TLSTREE описаны в документе.
+Собственного неопубликованного шифра TeaVPN в просмотренных bridge/patch не
+обнаружено. Это ограниченный анализ интеграции, не доказательство соответствия
+всего бинарника RFC или окончательная экспортная классификация.
+
+При этом RFC9367 прямо не является IETF Standards Track/endorsement. Формулировка
+первого варианта показанной анкеты охватывает также алгоритмы, не принятые
+международными standard bodies. Самостоятельно объявить GOST «IETF-approved»
+или автоматически приравнять его к proprietary было бы неточно. Именно это
+различие нужно разрешить в готовом запросе Apple. Не выбираем Both только из-за
+слова GOST; не выбираем Standard-only только ради отсутствия запроса CCATS.
+
+Уверенно исключены **None** и **только proprietary**: сторонняя стандартная
+криптография в поставке точно есть. До разрешения указанной неоднозначности
+standard-only/both остаются открытыми. Корректная галочка не переносит
+ответственность за декларацию с издателя на Apple.
+
+Источники: [определение Apple](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/),
+[§772.1 EAR, Non-standard cryptography](https://www.bis.gov/regulations/ear/772),
+[RFC9367](https://www.rfc-editor.org/rfc/rfc9367.html).
 
 TeaVPN **0.5.0 (12)**, обновлено **18.12.2026**. Подтверждённые технические
 ответы и незакрытые поля перечислены отдельно. Декларация не исправлена и не
@@ -70,7 +97,8 @@ CCATS, registration/self-classification reporting или лицензия. Ук�
 
 По опубликованной таблице Apple для **standard outside Apple OS** документ
 French encryption declaration требуется при распространении во Франции;
-для **proprietary/non-standard** Apple указывает CCATS и French declaration
+для **proprietary algorithms not accepted by international standard bodies**
+Apple указывает CCATS и French declaration
 при Франции. Это требования загрузки в Connect, не полная юридическая проверка
 экспортных обязанностей. До решения по GOST нельзя уверенно выбрать одну ветвь.
 [Таблица Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/).

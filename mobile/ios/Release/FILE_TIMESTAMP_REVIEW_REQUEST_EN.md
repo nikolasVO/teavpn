@@ -1,4 +1,40 @@
-# Native FileTimestamp: maintainer review request
+# Native FileTimestamp: Apple question and maintainer review
+
+## Message for Apple Developer Support
+
+Subject: TeaVPN 0.5.0 (12) — FileTimestamp category for native descriptor checks
+
+Hello Apple Developer Support,
+
+We are preparing TeaVPN 0.5.0 (12), app ID 6845230672, team GYKLS69DQ3,
+bundle ID app.teavpn.ios. Our app and PacketTunnel extension embed
+libXray v26.10.31 (Go 1.27.3) and TeaGOST with OpenSSL 3.5.10.
+
+The signed binaries import stat/fstat/lstat; the extension also imports fstatat.
+We are auditing their actual callers rather than assuming every imported path
+executes. In the exact Go source, os.newFile uses fstat to read the file-type
+bits for kqueue compatibility. OpenSSL's entropy-device fallback uses fstat
+for device/inode identity. These specific source paths do not consume file
+timestamps. Other possible resolver/configuration paths are still under review.
+
+For native SDK calls that use stat/fstat only for descriptor type or identity
+and do not consume timestamps, does Apple require declaration under
+NSPrivacyAccessedAPICategoryFileTimestamp? If so, which approved reason covers
+that purpose, or should we request a new approved reason? We cannot truthfully
+apply C617.1 to system files or claim that this SDK-internal behavior is a
+0A2A.1 wrapper invoked by the app for user-selected file metadata.
+
+We are not requesting a waiver for accesses that actually consume timestamps.
+We will separately resolve each such reachable path and its purpose. Please
+advise the appropriate declaration or engineering procedure for the descriptor
+checks described above.
+
+Technical audit and exact artifact references:
+https://github.com/nikolasVO/teavpn/blob/main/mobile/ios/Release/NATIVE_PRIVACY_AUDIT.md
+
+Thank you.
+
+## Maintainer review request — not the message above
 
 Updated December 18, 2026 for the exact Build12 IPA. Not sent. This requests
 technical evidence; it does not declare an approved Apple Required Reason or

@@ -41,6 +41,17 @@ in the Independent Submission stream, not an Internet Standards Track
 specification. We do not want to equate publication with standards approval or
 incorrectly describe our app as using only Apple operating-system encryption.
 
+Your export-compliance overview reproduces the US definition of non-standard
+cryptography, including the distinction for functionality that has otherwise
+been published. The displayed questionnaire also refers to algorithms not
+accepted as standards by international standards bodies. Our reviewed bridge
+and compatibility patch integrate published GOST functions; we have not found
+a newly invented, unpublished TeaVPN cipher in those files. We are not claiming
+that the Informational RFC establishes IETF approval or an export exemption.
+Please clarify how that published-but-not-IETF-endorsed profile maps to these
+specific questionnaire choices. We do not want to infer that GOST is proprietary
+solely from its name or select standard-only simply to avoid documentation.
+
 For this App Store Connect form, should the supplied GOST TLS profile be
 declared under standard algorithms outside Apple OS, or under the
 proprietary/non-standard category alongside the standard implementations?
@@ -74,6 +85,7 @@ Thank you.
 - [RFC 9367](https://www.rfc-editor.org/rfc/rfc9367.html).
 - [Apple algorithm/document table](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/).
 - [Apple export compliance overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/).
+- [EAR §772.1, Non-standard cryptography](https://www.bis.gov/regulations/ear/772).
 
 The publisher must confirm the legal applicant and any applicable export
 obligations with qualified assistance. Apple form guidance does not establish

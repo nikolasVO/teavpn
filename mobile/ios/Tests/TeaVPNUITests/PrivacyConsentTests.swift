@@ -153,11 +153,14 @@ func acceptPrivacyDisclosureIfNeeded(_ app: XCUIApplication) {
     XCTAssertFalse(accept.isEnabled, "Agreement must never be preselected")
     let acknowledge = app.switches["privacy.acknowledge"]
     XCTAssertEqual(acknowledge.value as? String, "0", "The visible switch must start off")
-    // On hosted iOS 26.2, Toggle.tap() synthesized an accessibility activation
-    // point below the visible switch (confirmed by the event recording/video).
-    // Tap the trailing control inside its stable frame, keeping the real gesture
-    // and both off -> on assertions rather than preloading or retrying consent.
-    let acknowledgementPoint = acknowledge.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+    // SwiftUI exposes the whole labelled row as the switch frame. On the hosted
+    // iPad its width was 572pt: a 90% offset landed at the edge of the thumb,
+    // rather than inside the trailing control. Anchor a fixed inset from the
+    // trailing edge so the tap stays inside the switch on both phone and iPad.
+    // Keep a single real gesture and both off -> on assertions; never preseed
+    // consent or retry a missed tap until the test happens to pass.
+    let acknowledgementPoint = acknowledge.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+        .withOffset(CGVector(dx: -22, dy: 0))
     let initialValue = String(describing: acknowledge.value)
     let geometry = XCTAttachment(string: "switch_frame=\(acknowledge.frame)\ntap_point=\(acknowledgementPoint.screenPoint)\ninitial_value=\(initialValue)")
     geometry.name = "Privacy-acknowledgement-gesture-geometry"; geometry.lifetime = .keepAlways

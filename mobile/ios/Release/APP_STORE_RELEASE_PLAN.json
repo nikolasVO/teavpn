@@ -258,7 +258,8 @@
   "developer_active_actions": [
     "native FileTimestamp reachability/purpose verification",
     "publish and read back policy after confirmed operator/legal facts",
-    "finalize EN/RU reply and Notes after completed factual corrections"
+    "finalize EN/RU reply and Notes after completed factual corrections",
+    "follow up full CI after the consent test geometry fix; targeted simulator tests passed"
   ],
   "device_qa_decision": {
     "date": "2026-12-18",
@@ -270,5 +271,50 @@
     "prior_evidence_scope": "Build11 physical guest/registered VPN and deletion checks; simulator/source/signature evidence recorded separately",
     "carry_forward_build11_as_build12_pass": false,
     "native_privacy_or_export_requirements_waived": false
+  },
+  "independent_checks_20261218": {
+    "local_candidate_input_checks_passed": 10,
+    "shipping_source_resource_hashes_match": 174,
+    "ipa_sha256": "34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79",
+    "native_descriptor_callers_narrowed": true,
+    "all_native_purposes_closed": false,
+    "public_privacy_support_readback": "local TLS handshake failed (curl35), no HTTP response; no conclusion of global outage",
+    "new_archive_created": false,
+    "new_physical_qa_performed": false,
+    "production_changed": false,
+    "asc_changed": false,
+    "apple_messages_sent": false
+  },
+  "encryption_category_decision_20261218": {
+    "none_is_inaccurate": true,
+    "standard_crypto_outside_apple_os_confirmed": true,
+    "published_gost_does_not_by_itself_prove_proprietary": true,
+    "informational_rfc_does_not_prove_international_standards_approval": true,
+    "standard_only_vs_both_confirmed": false,
+    "choose_based_on_fewer_questions": false,
+    "primary_definition_sources": [
+      "https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/",
+      "https://www.bis.gov/regulations/ear/772"
+    ],
+    "support_clarification_draft": "EXPORT_COMPLIANCE_SUPPORT_REQUEST_EN.md"
+  },
+  "ci_followup_20261218": {
+    "run_id": 50233506417,
+    "head_sha": "4cc3a739e0b54ee71aee36a17298bf5b91bba7f8",
+    "overall_result": "failure",
+    "unsigned_device_build_and_backend": "success",
+    "failure": "iPad store UI acknowledgement gesture missed the trailing switch",
+    "evidence": "artifact17201876292, geometry and screen recording inspected",
+    "test_helper_change": "fixed trailing inset instead of percentage of labelled row",
+    "local_regression": "passed: 3 iPad and 2 iPhone selected UI tests, Release Swift optimization -O, zero failures",
+    "shipping_code_change": false,
+    "requires_replacing_uploaded_build12": false,
+    "local_device_type": "simulators only; not physical Build12 QA",
+    "full_github_workflow_recheck": "not yet confirmed",
+    "status_only_json_triggers_full_ci": false,
+    "local_results": [
+      "mobile/ios/build/PrivacyTap-iPad-20261218.xcresult",
+      "mobile/ios/build/PrivacyTap-iPhone-20261218.xcresult"
+    ]
   }
 }

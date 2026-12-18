@@ -1,4 +1,40 @@
-# Native privacy / Required Reason APIs — Build 7 и кандидат Build 8
+# Native privacy / Required Reason APIs — текущий Build12 и история
+
+## Проверка18.12.2026: точный Build12
+
+IPA SHA-256 `34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79`;
+174 pinned shipping source/resource hashes совпали. Release preflight прошёл
+все10 проверок входных файлов, включая обе native checksum locks и entitlements.
+Это не runtime PASS и не подтверждение декларации. В конечном app12 найдены
+`stat/fstat/lstat`, в tunnel12 также `fstatat`; прежние SHA manifests/числа
+категорий в исторических разделах ниже не переносятся на12.
+
+Дополнительно проверены конкретные исходные пути:
+
+| Источник | Что установлено | Граница вывода |
+| --- | --- | --- |
+| Go1.27.3 `os/file_unix.go`, `newFile` | Для iOS вызов `fstat` читает `Mode & S_IFMT`, чтобы не добавлять обычные файлы/каталоги в kqueue | Этот caller не читает timestamps; не характеризует остальные Go callers |
+| Go1.27.3 `net/conf.go`, `goosPrefersCgo` | iOS по умолчанию предпочитает cgo resolver | Это не доказывает отсутствие явного Go resolver в зависимостях или всех других файловых ветвей |
+| Точный iOS OpenSSL `ssl/ssl_init.c` и builder | `SSL_CTX_new_ex` приводит к инициализации SSL; автоматическая загрузка конфигурации не отключена флагом сборки | Фактическое чтение файла и последующий include/stat зависят от существования/содержимого конфигурации. Это не доказанная runtime-трасса iPhone |
+| OpenSSL `providers/implementations/rands/seeding/rand_unix.c` | В fallback к entropy-device `fstat` используется для идентичности device/inode; эти проверки не читают timestamps | При целевом iOS deployment>=17 доступен Apple RNG; не утверждаем, что каждый fallback исполнился или что SDK не содержит других file paths |
+| `bridge.c`, `credentials` | CA/cert/key загружаются из памяти; builtin provider и проверка peer certificate сохранены | Само по себе не отключает OpenSSL config auto-load и прочие transitive paths |
+
+Статический импорт `fstat` не является доказательством чтения времени файла или
+отправки такого времени на сервер. Но полный перечень активных callers/purposes
+и допустимая Required Reason декларация для12 пока **не установлены**. Поэтому
+FileTimestamp не отмечен закрытым. Не подставлены C617.1/0A2A.1 и не изменены
+stat results, RNG или проверка сертификатов ради прохождения формы.
+
+Подготовлен отдельный [вопрос Apple о descriptor checks](FILE_TIMESTAMP_REVIEW_REQUEST_EN.md).
+Отправка владельцем и ответ не подтверждены. Повторный физический smoke текущей12
+владелец исключил из обязательных действий; это не является privacy exemption.
+Если потребуется изменение native библиотеки/manifest, оно требует нового
+проверенного архива; уже загруженный12 таким текстом не исправляется.
+
+Локальный receipt: `artifacts/build12-20261218/remaining-plan-checks.json`
+(ignored; без credentials). Shipping bytes этой работой не менялись.
+
+## Исторический аудит Build7/8
 
 > 11.12.2026: клиент и native libraries в этой итерации не менялись; проверяется
 > тот же подписанный Build 8. Повторно сверены актуальные разрешённые причины

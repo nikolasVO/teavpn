@@ -8,6 +8,17 @@ IPA SHA-256 `34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79`.
 аудит и не классификационное заключение. Текущие поля/страны/сохранённый None и
 порядок исправления: [ENCRYPTION_FORM.md](ENCRYPTION_FORM.md).
 
+Уточнение18.12 по первичным источникам: опубликованность и international
+standards endorsement нельзя смешивать. Определение non-standard в
+[Apple overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)
+и [EAR772.1](https://www.bis.gov/regulations/ear/772) учитывает опубликованные
+функции. RFC9367 описывает используемые cipher/GC256A/signature/TLSTREE, но прямо
+не заявляет одобрения IETF. Просмотренный patch интегрирует provider, TLS record
+handling и опубликованные параметры; это не обнаруженный новый секретный шифр
+TeaVPN и не доказанная export exemption. Из самого наличия ГОСТ/патча нельзя
+вывести обязательный Both или допустимый None. Точная single-choice категория
+для показанной анкеты остаётся предметом подготовленного уточнения Apple.
+
 # Первоначальная инвентаризация Build7
 
 Техническая инвентаризация от 10 декабря 2026 года. Это сведения для анкеты
