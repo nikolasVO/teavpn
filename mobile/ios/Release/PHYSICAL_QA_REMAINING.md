@@ -1,15 +1,18 @@
 # Оставшиеся проверки устройства и TestFlight
 
-16.12.2026. Это план непроверенных сценариев, не отметка PASS.
+18.12.2026. Текущая цель — **TestFlight0.5.0(12)**. Все этапы активны.
+Это план непроверенных сценариев, не отметка PASS.
 Свежие Build 11 development checks гостя KG2 и registered GB описаны в
 [verification](../../../docs/investor/VERIFICATION_SUMMARY.json).
-Установка App Store IPA через TestFlight пока не выполнялась.
+Установка и физический QA12 через TestFlight не подтверждены.
+[Текущий artifact/source receipt](BUILD12_CANDIDATE.md).
 
 ## Условия
 
-После закрытия native/export/operator условий выполнить разрешённый upload,
-дождаться processing и установить именно согласованный build через существующую
-TeaVPN Internal. Сверить номер и source/hash в [manifest](../../../docs/investor/BUILD_ARTIFACTS.json).
+Build12 уже загружен владельцем и показан Ready to Test в TeaVPN QA12.
+После урегулирования export установить именно12 через эту внутреннюю группу:
+добавить своего приглашённого тестера, если их0, принять приглашение на iPhone.
+Сверить build и [актуальный artifact/source receipt](BUILD12_CANDIDATE.md).
 Использовать отдельный QA-аккаунт с достаточным временем доступа. Его секреты
 передаются приватно; пароль/OTP/token не помещать в Git или screenshots.
 Личный аккаунт владельца в эти проверки не входит.

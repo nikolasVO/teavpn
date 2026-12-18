@@ -99,10 +99,11 @@ Apps → TeaVPN → **App Privacy**. Сверить с
 анализ данных. Не выбирать «данные не собираются», если обработка продолжается.
 [Требование Apple о достоверности декларации](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/).
 
-## 5. Страны, цена загрузки и конкурсы: прежний план не меняется
+## 5. Страны, цена загрузки и конкурсы: текущий план18.12
 
 - **Pricing and Availability:** Free для загрузки приложения; Specific Countries
-  or Regions → все текущие территории, кроме **China mainland (`CHN`)**.
+  or Regions → все текущие территории, кроме **China mainland (`CHN`)** и
+  **France (`FRA`)**. Сохранение нового исключения FRA ещё не подтверждено.
   HKG/MAC/TWN включены; auto-add будущих территорий выключен.
 - **App Information → Age Ratings → Edit → Chance-Based Activities:** Contests —
   None; Simulated Gambling — None; Gambling — No; Loot Boxes — No. Save.

@@ -145,6 +145,20 @@
       "pinned_shipping_source_resource_hashes_match": 174,
       "asc_correction_performed": false,
       "new_build_created": false
+    },
+    "native_imports_rechecked_20261218": {
+      "app": [
+        "stat",
+        "fstat",
+        "lstat"
+      ],
+      "tunnel": [
+        "stat",
+        "fstat",
+        "lstat",
+        "fstatat"
+      ],
+      "runtime_purpose_or_reason_confirmed": false
     }
   },
   "app_store_upload_performed_by": "owner; evidenced by supplied Organizer and TestFlight screenshots",
@@ -212,11 +226,38 @@
   ],
   "owner_deferred_actions": {
     "date": "2026-12-18",
-    "scope": [
-      "correct encryption declaration after classification/documentation",
-      "physical QA12 and operator/privacy/policy completion",
-      "new review submission and public release"
-    ],
+    "active": false,
+    "scope": [],
     "is_waiver_of_requirements": false
-  }
+  },
+  "owner_instruction_history": [
+    {
+      "superseded_instruction": {
+        "date": "2026-12-18",
+        "scope": [
+          "correct encryption declaration after classification/documentation",
+          "physical QA12 and operator/privacy/policy completion",
+          "new review submission and public release"
+        ],
+        "is_waiver_of_requirements": false
+      },
+      "clarification_date": "2026-12-18",
+      "clarification": "Owner explicitly says stages3–5 are not deferred and must all be completed"
+    }
+  ],
+  "all_pre_submission_stages_active": true,
+  "owner_active_actions": [
+    "save availability without FRA/CHN",
+    "send prepared export Support request and obtain procedure/classification",
+    "correct build12 encryption declaration after confirmed classification/documents",
+    "provide operator/publisher/provider facts",
+    "complete policy/App Privacy/age/DSA/metadata checks",
+    "run physical TestFlight QA12",
+    "finalize reviewer information and submit correct build"
+  ],
+  "developer_active_actions": [
+    "native FileTimestamp reachability/purpose verification",
+    "publish and read back policy after confirmed operator/legal facts",
+    "finalize EN/RU reply and Notes after completed factual corrections"
+  ]
 }

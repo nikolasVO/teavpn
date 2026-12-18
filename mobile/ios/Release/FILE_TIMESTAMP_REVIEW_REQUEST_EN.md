@@ -1,12 +1,15 @@
 # Native FileTimestamp: maintainer review request
 
-Prepared December 16, 2026. Not sent. This requests technical evidence; it does
-not declare an approved Apple Required Reason or an export exemption.
+Updated December 18, 2026 for the exact Build12 IPA. Not sent. This requests
+technical evidence; it does not declare an approved Apple Required Reason or
+an export exemption.
 
-Candidate: TeaVPN 0.5.0 (11), app.teavpn.ios, PacketTunnel extension,
-clean shipping source `89f64193a8e7f34fe5a4eebaf4ff63cba6ddb2a7`.
-IPA SHA-256: `57a8ed077086761495a40c99c06c082c6d0581129bed84b8ed0edd8d096de581`.
-[Exact artifact manifest](../../../docs/investor/BUILD_ARTIFACTS.json).
+Candidate: TeaVPN 0.5.0 (12), app.teavpn.ios, PacketTunnel extension,
+clean shipping source `3e1df9050c7c586c2325965f1d7f1f62d4683018`.
+IPA SHA-256: `34ea67383b387d0dfb9e9d8d214fc29ec4e1477014d077eb514c2fb5d7b21b79`.
+[Exact artifact/source receipt](BUILD12_CANDIDATE.md).
+Imports were rechecked directly in that IPA on December18; the findings below
+are static imports, not a claim that every path executes.
 
 Dependencies remain pinned: LibXray v26.10.31 / Go 1.27.3 and TeaGOST with
 patched OpenSSL 3.5.10. Source/patch/archive digests are recorded in
