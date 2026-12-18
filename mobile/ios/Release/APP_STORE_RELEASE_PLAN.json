@@ -22,10 +22,11 @@
     ],
     "automatically_add_future_territories": false,
     "saved_to_app_store_connect": null,
-    "owner_reported_saved": false,
+    "owner_reported_saved": true,
     "readback_verified": false,
     "owner_decision_date": "2026-12-18",
-    "current_plan_save_status": "owner action pending; prior report referred to earlier CHN-only exclusion"
+    "current_plan_save_status": "Owner confirms steps1 and2 completed: owner VPS account access and availability without FRA/CHN; no independent ASC readback",
+    "owner_report_date": "2026-12-18"
   },
   "age_rating_desired": {
     "contests": "NONE",
@@ -248,7 +249,6 @@
   ],
   "all_pre_submission_stages_active": true,
   "owner_active_actions": [
-    "save availability without FRA/CHN",
     "send prepared export Support request and obtain procedure/classification",
     "correct build12 encryption declaration after confirmed classification/documents",
     "provide operator/publisher/provider facts",
@@ -316,5 +316,12 @@
       "mobile/ios/build/PrivacyTap-iPad-20261218.xcresult",
       "mobile/ios/build/PrivacyTap-iPhone-20261218.xcresult"
     ]
+  },
+  "support_navigation_20261218": {
+    "owner_needs_help_opening_form": true,
+    "entry_url": "https://developer.apple.com/contact/",
+    "use_owner_account_on_vps": true,
+    "authenticated_topic_choices_observed": false,
+    "messages_sent_confirmed": false
   }
 }

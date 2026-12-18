@@ -58,10 +58,9 @@ proprietary/non-standard category alongside the standard implementations?
 Please clarify the applicable form category and documentation route, or direct
 us to the appropriate export compliance contact.
 
-Our intended initial distribution is all current App Store territories except
-China mainland and France. On December 18, the owner decided to exclude France;
-the corresponding availability change still needs to be saved and verified in
-App Store Connect before the final declaration. Please confirm the applicable
+Our initial distribution excludes China mainland and France. The owner
+confirmed completion of the availability settings on December 18.
+Please confirm the applicable
 classification and documentation requirements for the remaining territories,
 including any US CCATS requirements. Excluding France is not a claim of a general
 export exemption. We will not enter an approval/declaration number without
